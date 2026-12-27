@@ -36,6 +36,7 @@ export const contactKinds = {
 
 // Where you met. It sets the opening regard and colours the first exchange.
 export const metWhere = {
+  nightLine: { id: 'nightLine', label: 'through Night Line', regard: [52, 64] },
   conference: { id: 'conference', label: 'at {venue}', regard: [40, 62] },
   poster: { id: 'poster', label: 'at the poster next to yours', regard: [44, 66] },
   seminar: { id: 'seminar', label: 'after their seminar', regard: [30, 50] },

@@ -40,7 +40,7 @@ export function beginRevisions(s) {
   log(s, t('Passed, with revisions. The committee signs the form that says you passed and hands you a second form that says what you must change first.'));
   chat(s, 'advisor', s.advisor.name, t(pick(s, postDefensePings.early)));
   message(s, t('Graduate Studies'), t('Defense result: PASS (conditional on revisions)'),
-    t('Congratulations, Doctor. Your degree is conferred once the revised dissertation is deposited and passes the format review. The deposit deadline for this term is {month}. You are, until then, in a state the university has a form for and no word for.', { month: dateLabel(s.thesis.dueMonth) }),
+    t('Congratulations, Doctor. Your degree is conferred once the revised dissertation is deposited and passes the format review. The deposit deadline for this term is {month}. You are, until then, in a state the university has a form for and no word for.', { month: dateLabel(s.thesis.dueMonth, s) }),
     'portal', 'inbox', 'policies');
   familyDefense(s);
   return s.thesis;
@@ -103,8 +103,8 @@ export function deposit(s) {
   message(s, t('Graduate Studies'), t('Degree conferred'),
     t('Your dissertation has been accepted and your degree is conferred as of today. {ceremony} Your student email will be deactivated in ninety days. Thank you for your years with us.',
       { ceremony: th.deferred
-        ? t('The hooding ceremony for your cohort takes place in {month}; you will be contacted separately about attending.', { month: dateLabel(ceremony) })
-        : t('The hooding ceremony is this {month}.', { month: dateLabel(ceremony) }) }),
+        ? t('The hooding ceremony for your cohort takes place in {month}; you will be contacted separately about attending.', { month: dateLabel(ceremony, s) })
+        : t('The hooding ceremony is this {month}.', { month: dateLabel(ceremony, s) }) }),
     'portal', 'inbox', 'degreeConferred');
   return { ok: true, deferred: th.deferred, ceremony };
 }
@@ -130,7 +130,7 @@ export function hoodingBeat(s) {
   if (!th || !th.deferred) return null;
   return {
     subject: t(hooding.subject),
-    body: vars(t(hooding.body), { month: dateLabel(th.defendedMonth) }),
+    body: vars(t(hooding.body), { month: dateLabel(th.defendedMonth, s) }),
     choices: hooding.choices.filter(c => !c.needs || s.flags[c.needs]),
   };
 }

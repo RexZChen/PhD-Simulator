@@ -2,14 +2,30 @@
 
 # Academic OS
 
-### A satirical simulator of a US computer-science PhD, as a desktop from 1998.
+### A US computer science PhD, told through the messages on a desktop from 1998.
 
-**[▶ Play it in your browser](https://rexzchen.github.io/PhD-Simulator/)** · no install · no account · nothing leaves your machine
+**[▶ Play in English or 简体中文](https://rexzchen.github.io/PhD-Simulator/)** · no account · saves and chat generation stay on this device
 
-<img src="docs/screens/desktop.png" width="820" alt="Academic OS v1.12.2: a connected workspace sidebar, planning choices, research projects, advisor status, and a plant on the desk.">
+<img src="docs/screens/story-start.png" width="30%" alt="Academic OS at 11:58 pm, with a one-tap start.">
+<img src="docs/screens/story-friday.png" width="30%" alt="Two students have saved you a seat. Your advisor asks if you are free.">
+<img src="docs/screens/story-buddy.png" width="30%" alt="A message and an invitation from the student at your Friday table.">
 
-*Captured in Chrome from the v1.12.2 production build using prepared game checkpoints.*
+</div>
 
+### A chair at 12:04
+
+Tap **Draw a life & play**. Put research or rent at the top of your spreadsheet. File your applications, open the envelopes, and see who saved you a seat at lunch.
+
+Want to see what happens next? **Speed → Highlights** handles routine paperwork and meetings after enrollment. **Desktop** opens the full simulator, with the same papers, friends and bank balance. Return through **My story**. At the end, save your annotated statement or try the same applicant with different decisions.
+
+点 **抽一份人生，开始**。先选研究方向还是房租，递交申请，拆信。入学后可以在 **常速 · 加速** 里选 **快读**。周五中午有人给你留了个座，也有人给你发了一句“有空吗”。当初在饭桌上给人看过的失败记录，几个月后可能派得上用场。
+
+**回看** 可以收藏三个瞬间。**桌面** 能接管实验、投稿和求职，再点 **我的故事** 继续同一份存档。结局里可以下载带批注的个人陈述。想试试 **同一个人，换条路**，先把喜欢的结局另存到存档位。
+
+<div align="center">
+<img src="docs/screens/desktop.png" width="820" alt="The Academic OS desktop with research projects, plans, advisor status and a plant on the desk.">
+
+*Screens captured in Chrome from the production build. Phone screens follow one applicant. Desktop screenshots use prepared game checkpoints.*
 </div>
 
 ---
@@ -39,6 +55,11 @@ Then it keeps going, because a PhD does not end at graduation and neither does y
 <div align="center">
 
 ### The decision arrives the way it actually arrives
+
+<img src="docs/screens/story-file.png" width="38%" alt="A new robotics applicant can put research fit or rent first.">
+<img src="docs/screens/story-letters.png" width="38%" alt="Six unopened admissions letters with the option to read one or all.">
+
+*The spreadsheet has six rows. You can decide how long March lasts.*
 
 <img src="docs/screens/preparation.png" width="760" alt="GradApply preparation: four tasks with progress, a persistent Energy and cash budget, and programs filtered by their faculty's research fields.">
 
@@ -124,6 +145,14 @@ Miserable and enjoyable at once. A PhD is genuinely hard, you go through a lot, 
 
 </details>
 
+## Pocket and offline play
+
+Open the published game once online. Wait for **Offline ready** on the welcome screen. On browsers with service workers and available storage, the game caches its release files for offline play. Use **Add to Home Screen** where supported. The save belongs to the current browser profile. Download a backup under **File → Saved runs** before moving phones or clearing site data.
+
+**Night Line** is a volunteer inbox with a story that can follow you from application season to graduation. **Buddy** opens a private LabChat thread with someone in your cohort. A conversation can turn into an invitation. The answer you give is part of the save.
+
+The Buddy model is a 10,400-byte set of 7,752 quantized parameters trained on 64 original bilingual exchanges. A small recurrent network samples phrases for the current subject and speaker, with constraints on invitations and punchlines. The browser does the inference. There is no API key, chat upload, or training on player messages. The model has a limited vocabulary, can repeat itself, and accepts only in-game prompts. Disable it in **Reading & comfort → Buddy chats**. The authored story and existing messages remain available.
+
 ## Run it locally
 
 ```bash
@@ -135,14 +164,19 @@ npm run dev
 |---|---|
 | `npm test` | engine, save and activity tests |
 | `npm run test:e2e` | browser gameplay and usability checks |
+| `npm run test:offline` | build the Pages version, install the offline cache in Chrome and replay while disconnected |
+| `PHD_WEBKIT=1 npm run test:offline` | run the same checks in WebKit by shutting down the local preview server after installation |
+| `npm run test:stories -- 6 all` | play each of six applicants at all four reading speeds |
+| `npm run train:buddy` | rebuild the local model from the bilingual game dialogue |
 | `npm run i18n` | plays real runs in Chinese; must print zero |
 | `npm run balance` | 40 seeds × 3 playstyles |
 | `npm run reach` | which written content anybody actually reaches |
 
 Vanilla ES modules and Vite. No framework or backend. Data in `src/data/`, rules in `src/engine/`, rendering in `src/ui/`.
 
-To refresh these screenshots, start `npm run dev -- --port 4173`, then run `node scripts/capture-readme.mjs`.
-The script opens prepared checkpoints in Chrome and captures the actual interface.
+Browser tests use installed Chrome by default. To run locally with WebKit, first run `npx playwright install webkit` and prefix the test command with `PHD_WEBKIT=1`. For a deployed release, run `PHD_PAGES=1 npx playwright test --config playwright.production.config.js` in Chrome.
+
+To refresh the desktop screenshots, run `npm run build` and `npm run preview -- --port 4174`. In another terminal, run `node scripts/capture-readme.mjs http://127.0.0.1:4174/PhD-Simulator/`. The script opens prepared checkpoints in Chrome and captures the actual interface. Stop the preview server before capturing the phone screens with `STORY_SCREENS=1 npm run test:offline`.
 
 
 **[Contributing →](CONTRIBUTING.md)** · [Report a bug](https://github.com/RexZChen/PhD-Simulator/issues/new?template=bug.yml) · [Suggest a scene](https://github.com/RexZChen/PhD-Simulator/issues/new?template=content.yml) · [Argue with a number](https://github.com/RexZChen/PhD-Simulator/issues/new?template=balance.yml)

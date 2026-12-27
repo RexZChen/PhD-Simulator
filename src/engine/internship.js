@@ -69,7 +69,7 @@ export function applyInternships(s) {
   log(s, t('{n} internship offer(s), for the summer. Now the harder conversation.', { n: offers.length }));
   for (const o of offers) {
     message(s, o.employer, t('Offer — summer internship'),
-      t('We would like to offer you the summer internship: {label}. Twelve weeks from {from}, at ${salary} a month. The formal paperwork is attached; it is nineteen pages and four of them matter.', { label: t(internTypes[o.typeId].label), from: dateLabel(o.start), salary: o.salary }),
+      t('We would like to offer you the summer internship: {label}. Twelve weeks from {from}, at ${salary} a month. The formal paperwork is attached; it is nineteen pages and four of them matter.', { label: t(internTypes[o.typeId].label), from: dateLabel(o.start, s), salary: o.salary }),
       'dashboard', 'inbox', null);
   }
   if (s.player.profile.international) log(s, t(CPT_NOTE));
@@ -241,7 +241,7 @@ function accept(s, offer) {
       && !(s.eventQueue || []).some(id => ['cpt', 'cpt_late'].includes(id))) {
     s.scheduled.push({ id: 'cpt', week: (s.month + 1) * 4 });
   }
-  log(s, t('Internship confirmed at {company} for {from}–{to}. Summer has a salary now.', { company: offer.employer, from: dateLabel(offer.start), to: dateLabel(offer.end) }));
+  log(s, t('Internship confirmed at {company} for {from}–{to}. Summer has a salary now.', { company: offer.employer, from: dateLabel(offer.start, s), to: dateLabel(offer.end, s) }));
 }
 
 // The end of the summer, where the deltas land and one of them takes research away.

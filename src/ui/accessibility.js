@@ -7,6 +7,7 @@ export function accessibilityDialog(settings) {
     <p>${t('Adjust how the game feels. You can change these at any time.')}</p>
     ${option('quiet', 'Reduce visual effects', 'Keep the desktop steady, without mood tinting, decorative motion or automatic notification popups. Updates stay in their apps.', settings.quiet)}
     ${option('sound', 'Sound', 'Play interface sounds and notifications.', settings.sound)}
+    ${option('buddy', 'Buddy chats', 'Generate optional replies on this device. Existing messages stay in LabChat.', settings.buddy !== false)}
     ${option('untimedChoices', 'Untimed conversation choices', 'Read advisor conversation choices without a countdown.', settings.untimedChoices)}
     ${option('selfPaced', 'Self-paced activities', 'Replace reflex timers with choices in exams, talks, reading, lectures and debugging. Choices still have consequences. Applies when the next activity starts.', settings.selfPaced)}
     <div class="row"><b>${t('Text size')}</b>${btn(t('Smaller'), 'text-size', { id: 'down', disabled: (settings.textSize ?? 1) <= 0 })}${btn(t('Bigger'), 'text-size', { id: 'up', disabled: (settings.textSize ?? 1) >= 4 })}</div>

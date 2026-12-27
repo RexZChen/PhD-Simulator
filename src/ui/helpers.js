@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 import { t } from '../i18n/index.js';
 import { dateLabel } from '../data/calendar.js';
-import { activeProject, editable } from '../engine/state.js';
+import { activeProject, editable, phaseLabel } from '../engine/state.js';
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Speech is the message. Everything else is the camera.
@@ -212,5 +212,4 @@ export function deltaBar(label, before, after, { max = 100, fmt = null, invert =
 // "September 2028" on scenes that fired in the autumn of 2027 — the game contradicting itself on
 // screen, in the first twenty minutes, on about a dozen dialogs. One function, so the title bar,
 // the taskbar and every modal say the same thing.
-const APPLYING = { prep: 'October 2027', application: 'December 2027', interviews: 'February 2028', admissions: 'April 2028' };
-export const stamp = s => (s && APPLYING[s.phase] ? t(APPLYING[s.phase]) : dateLabel(Math.min(71, s?.month ?? 0)));
+export const stamp = s => phaseLabel(s?.ending?.id === 'no_offer' ? 'admissions' : s?.phase, s) || dateLabel(Math.min(71, s?.month ?? 0), s);

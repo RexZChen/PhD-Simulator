@@ -1,7 +1,7 @@
 import { esc, money, btn, bar, group, tag, note, signed, band, effectPills, gauge, gaugeRow, mood, faceFor, deltaBar, voiced, rollReadout } from '../helpers.js';
 import { icon } from '../icons.js';
 import { avatar } from '../avatars.js';
-import { dateLabel, monthOf, semester, holidays, seasonalFlavor, phdYear, isTeachingTerm } from '../../data/calendar.js';
+import { cohortYear, dateLabel, monthOf, semester, holidays, seasonalFlavor, phdYear, isTeachingTerm } from '../../data/calendar.js';
 import { venueById, nextDeadline, venuesForTopic } from '../../data/venues.js';
 import { mutators, topics } from '../../data/catalog.js';
 import { requestById } from '../../data/requests.js';
@@ -86,7 +86,7 @@ export function revisionPanel(s) {
   const late = s.month > th.dueMonth;
   const pct = th.needed ? Math.round((th.done / th.needed) * 100) : 100;
   return `<div class="revisions ${late ? 'late' : ''}">
-    <div class="row between"><b>${icon('doc', 14)} ${t('Committee revisions')}</b><span class="${late ? 'overdue' : 'muted'} small">${late ? t('deposit deadline passed') : t('deposit by {month}', { month: dateLabel(th.dueMonth) })}</span></div>
+    <div class="row between"><b>${icon('doc', 14)} ${t('Committee revisions')}</b><span class="${late ? 'overdue' : 'muted'} small">${late ? t('deposit deadline passed') : t('deposit by {month}', { month: dateLabel(th.dueMonth, s) })}</span></div>
     ${bar(t('Revised'), pct, { cls: pct >= 100 ? 'green' : 'gold' })}
     <div class="rev-list">${th.items.map(x => {
       const done = x.done >= x.effort;
@@ -140,7 +140,7 @@ export function timelinePanel(s) {
     const handover = g.conditionHandover;
     const handedOverProject = handover ? s.projects.find(p => p.id === handover.projectId) : null;
     return `<div class="gradtalk settled">
-      <div class="row between"><b>${icon('flag', 14)} ${missed ? t('The earlier target has passed') : t('Agreed defense target')}${Number.isFinite(month) ? `: ${dateLabel(month)}` : ''}</b>${s.flags.committeeBacking ? tag(t('committee backing'), 'ok') : ''}</div>
+      <div class="row between"><b>${icon('flag', 14)} ${missed ? t('The earlier target has passed') : t('Agreed defense target')}${Number.isFinite(month) ? `: ${dateLabel(month, s)}` : ''}</b>${s.flags.committeeBacking ? tag(t('committee backing'), 'ok') : ''}</div>
       ${handover ? `<div class="gradcondition" data-timeline-receipt tabindex="-1" role="status" aria-label="${esc(t('Handover recorded'))}">
         <b>${t('Handover recorded')}</b>
         <p class="small">${esc(handedOverProject?.title || t('Project record unavailable'))}</p>
@@ -182,7 +182,7 @@ export function internPanel(s) {
     return `<div class="summertalk settled">
       <div class="row between"><b>${icon('case', 14)} ${t('The summer')}</b>${tag(running ? t('in progress') : t('confirmed'), 'ok')}</div>
       <p class="small"><b>${esc(s.internship.company)}</b>${ty ? ` — ${esc(t(ty.label))}` : ''}</p>
-      <p class="tiny muted">${t('{from} to {to}. ${salary} a month, which the ledger will notice.', { from: dateLabel(s.internship.start), to: dateLabel(s.internship.end), salary: s.internship.salary || 9000 })}</p>
+      <p class="tiny muted">${t('{from} to {to}. ${salary} a month, which the ledger will notice.', { from: dateLabel(s.internship.start, s), to: dateLabel(s.internship.end, s), salary: s.internship.salary || 9000 })}</p>
     </div>`;
   }
   const talk = it && it.talk;
@@ -297,12 +297,12 @@ export function journeyBar(s) {
     <div class="jb-track">
       ${terms}${years}
       <i class="jb-fill" style="width:${pct(now)}%"></i>
-      ${marks.map(x => `<span class="jb-mark ${x.kind} ${x.done ? 'past' : ''}" style="left:${pct(x.m)}%" title="${esc(`${x.label}${x.note ? ' — ' + x.note : ''} · ${dateLabel(x.m)}`)}"><i></i></span>`).join('')}
-      <span class="jb-now" style="left:${pct(now)}%" title="${esc(dateLabel(s.month))}"><i></i></span>
+      ${marks.map(x => `<span class="jb-mark ${x.kind} ${x.done ? 'past' : ''}" style="left:${pct(x.m)}%" title="${esc(`${x.label}${x.note ? ' — ' + x.note : ''} · ${dateLabel(x.m, s)}`)}"><i></i></span>`).join('')}
+      <span class="jb-now" style="left:${pct(now)}%" title="${esc(dateLabel(s.month, s))}"><i></i></span>
     </div>
     <div class="jb-legend">
       <span><b>${esc(semester(s.month))}</b> · ${t('Year {n}', { n: phdYear(s.month) })}</span>
-      ${holidays(s.month).length ? `<span class="jb-holiday">${esc(t(holidays(s.month)[0].name))}</span>` : ''}
+      ${holidays(s.month, s).length ? `<span class="jb-holiday">${esc(t(holidays(s.month, s)[0].name))}</span>` : ''}
       ${(() => {
         // The middle years do not get a countdown.
         //
@@ -323,7 +323,7 @@ export function journeyBar(s) {
         if (!next) return inTheMiddle(s)
           ? `<span class="jb-middle">${t('No date on it. Year three does not announce itself and year four does not end.')}</span>`
           : `<span class="muted">${t('Nothing scheduled. That is its own kind of pressure.')}</span>`;
-        return `<span class="jb-next">${t('Next milestone')}: <b>${esc(next.label)}</b> · ${esc(dateLabel(next.m))}${next.m > s.month ? ` (${t('{n} month(s)', { n: next.m - s.month })})` : ` (${t('this month')})`}</span>`;
+        return `<span class="jb-next">${t('Next milestone')}: <b>${esc(next.label)}</b> · ${esc(dateLabel(next.m, s))}${next.m > s.month ? ` (${t('{n} month(s)', { n: next.m - s.month })})` : ` (${t('this month')})`}</span>`;
       })()}
     </div>
   </div>`;
@@ -340,7 +340,7 @@ export function managerNextStep(s) {
   const openApp = (label, app, page = '') => btn(label, 'open', { app, cls: 'primary small', attrs: `data-guide="1"${page ? ` data-page="${page}"` : ''}` });
 
   if (s.stage !== 'plan') return { title: t('Something is waiting for you'), detail: t('Answer what is on screen. Number keys 1–4 pick a choice.'), cta: '' };
-  if (s.focus === 'recovery') return { title: t('Recovery leave'), detail: t('Continue to use your leave. Research and meetings wait.'), cta: go(t('Continue →'), 'continue') };
+  if (s.focus === 'recovery') return { title: t('Recovery leave'), detail: t('Continue to use your leave. Research and meetings wait.'), continueOnly: true, cta: go(t('Continue →'), 'continue') };
   if (s.thesis && !s.thesis.deposited) {
     if (canDeposit(s)) return { title: t('Deposit the dissertation'), detail: t('Every revision is done. The degree is conferred on deposit, not on the defense.'), cta: go(t('Deposit it →'), 'deposit') };
     const next = s.thesis.items.find(x => x.done < x.effort);
@@ -387,7 +387,7 @@ export function managerNextStep(s) {
   if (p && ['Drafting', 'Experiments', 'Prototype', 'Idea'].includes(p.status) && !p.targetVenueId && p.progress >= 35)
     return { title: t('Choose a venue'), detail: t('Work without a deadline expands, and your advisor will keep asking which one it is.'), cta: openApp(t('Set a target'), 'browser', 'openregret') };
   if (!s.focus) return null;
-  return { title: t('Plan set'), detail: t('Use the desktop if you want to, then continue. Everything else is optional.'), cta: go(t('Continue →'), 'continue') };
+  return { title: t('Plan set'), detail: t('Use the desktop if you want to, then continue. Everything else is optional.'), continueOnly: true, cta: go(t('Continue →'), 'continue') };
 }
 
 
@@ -469,7 +469,7 @@ export function readinessWidget(s) {
   const thesis = s.projects.find(p => p.kind === 'thesis');
   if (!ms) return '';
   const rows = ms.kind === 'defense' ? [[t('Dissertation'), thesis?.draft || 0, 'gold'], [t('Papers'), Math.min(100, s.counts.accepted * 34), 'green'], [t('Presentation'), s.readiness, '']] : [[t('Coursework'), s.coursework, ''], [t('Presentation'), s.readiness, 'gold'], [ms.kind === 'proposal' ? t('Papers') : t('Research'), ms.kind === 'proposal' ? Math.min(100, s.counts.accepted * 40 + best * .3) : best, 'green']];
-  return `<div class="readiness"><div class="row between"><b>${{ prelim: t('Prelim readiness'), proposal: t('Proposal readiness'), defense: t('Defense readiness') }[ms.kind]}</b><span class="tiny muted">${inTheMiddle(s) ? t('when you are ready') : dateLabel(ms.month)}</span></div>${rows.map(([l, v, c]) => gaugeRow(l, v, c)).join('')}</div>`;
+  return `<div class="readiness"><div class="row between"><b>${{ prelim: t('Prelim readiness'), proposal: t('Proposal readiness'), defense: t('Defense readiness') }[ms.kind]}</b><span class="tiny muted">${inTheMiddle(s) ? t('when you are ready') : dateLabel(ms.month, s)}</span></div>${rows.map(([l, v, c]) => gaugeRow(l, v, c)).join('')}</div>`;
 }
 
 export function agenda(s) {
@@ -479,27 +479,27 @@ export function agenda(s) {
   const monthsAway = n => n === 0 ? t('this month') : t('{n} month(s)', { n });
   if (crunch && crunch.type !== 'zoom') items.push(`<li>${tag(crunch.type === 'prelim' || crunch.type === 'defense' ? t('MILESTONE MONTH') : crunch.type === 'rebuttal' ? t('REBUTTAL WINDOW') : t('DEADLINE MONTH'), 'crunch')} ${esc(crunchLabel(crunch))}${crunch.type === 'deadline' && crunch.projectId ? ` — ${t('{n} week(s) left', { n: 4 - s.week })}` : ''}</li>`);
   for (const p of s.projects) {
-    if (p.targetMonth !== null && p.targetMonth !== undefined && p.targetMonth >= s.month && !['Submitted', 'Rebuttal', 'Accepted', 'Abandoned'].includes(p.status)) items.push(`<li>${icon('flag', 14)} ${t('Target')}: <b>${esc(p.targetVenue)}</b> ${dateLabel(p.targetMonth)} (${monthsAway(p.targetMonth - s.month)}) — “${esc(p.title)}”</li>`);
-    if (p.status === 'Submitted' && p.timeline) items.push(`<li>${icon('clock', 14)} ${t('“{title}” under review at {venue} — {next}', { title: p.title, venue: venueById[p.venueId]?.name, next: p.timeline.rebuttal !== null && s.month < p.timeline.rebuttal ? t('reviews {month}', { month: dateLabel(p.timeline.rebuttal) }) : t('decision {month}', { month: dateLabel(p.timeline.decision) }) })}</li>`);
+    if (p.targetMonth !== null && p.targetMonth !== undefined && p.targetMonth >= s.month && !['Submitted', 'Rebuttal', 'Accepted', 'Abandoned'].includes(p.status)) items.push(`<li>${icon('flag', 14)} ${t('Target')}: <b>${esc(p.targetVenue)}</b> ${dateLabel(p.targetMonth, s)} (${monthsAway(p.targetMonth - s.month)}) — “${esc(p.title)}”</li>`);
+    if (p.status === 'Submitted' && p.timeline) items.push(`<li>${icon('clock', 14)} ${t('“{title}” under review at {venue} — {next}', { title: p.title, venue: venueById[p.venueId]?.name, next: p.timeline.rebuttal !== null && s.month < p.timeline.rebuttal ? t('reviews {month}', { month: dateLabel(p.timeline.rebuttal, s) }) : t('decision {month}', { month: dateLabel(p.timeline.decision, s) }) })}</li>`);
     if (p.status === 'Rebuttal') items.push(`<li>${icon('warn', 14)} ${t('Rebuttal for “{title}” due this month — open OpenRegret', { title: p.title })}</li>`);
     if (p.status === 'Advisor Review') items.push(`<li>${icon('doc', 14)} ${t('Draft with {name} — reply in ~{n} wk', { name: lastName(s.advisor.name), n: Math.max(0, p.reviewDueWeek - absWeek(s)) })}</li>`);
     if (p.status === 'Ready' && p.kind !== 'thesis') items.push(`<li>${icon('send', 14)} ${t('“{title}” is approved — submit when a venue is open', { title: p.title })}</li>`);
-    if (p.status === 'Accepted' && p.timeline?.conference !== null && p.timeline?.conference >= s.month) items.push(`<li>${icon('plane', 14)} ${t('Conference for “{title}”: {month}', { title: p.title, month: dateLabel(p.timeline.conference) })}</li>`);
+    if (p.status === 'Accepted' && p.timeline?.conference !== null && p.timeline?.conference >= s.month) items.push(`<li>${icon('plane', 14)} ${t('Conference for “{title}”: {month}', { title: p.title, month: dateLabel(p.timeline.conference, s) })}</li>`);
   }
   const openVenues = venuesForTopic(s.player.profile.topic).filter(v => !v.rolling && v.deadlines.includes(m));
   if (openVenues.length) items.push(`<li>${icon('calendar', 14)} ${t('Deadlines this month')}: ${openVenues.map(v => esc(v.name)).join(', ')}</li>`);
-  for (const h of holidays(s.month)) items.push(`<li>${icon(m === 12 || m === 1 ? 'snow' : m >= 6 && m <= 8 ? 'sun' : 'gift', 14)} ${esc(h.name)} <span class="muted">— ${esc(h.note)}</span></li>`);
+  for (const h of holidays(s.month, s)) items.push(`<li>${icon(m === 12 || m === 1 ? 'snow' : m >= 6 && m <= 8 ? 'sun' : 'gift', 14)} ${esc(h.name)} <span class="muted">— ${esc(h.note)}</span></li>`);
   items.push(`<li>${icon('chat', 14)} ${t('One-on-ones')}: <b>${t(s.cadence.oneOnOne)}</b> · ${t('group meeting')}: ${t(s.cadence.group)}${s.ta ? ` · ${t('TA this term')}` : ''}</li>`);
-  if (s.internship && s.month >= s.internship.start && s.month <= s.internship.end) items.push(`<li>${icon('case', 14)} ${t('Interning at {company} until {month}', { company: s.internship.company, month: dateLabel(s.internship.end) })}</li>`);
-  else if (s.internship) items.push(`<li>${icon('case', 14)} ${t('Internship at {company} starts {month}', { company: s.internship.company, month: dateLabel(s.internship.start) })}</li>`);
+  if (s.internship && s.month >= s.internship.start && s.month <= s.internship.end) items.push(`<li>${icon('case', 14)} ${t('Interning at {company} until {month}', { company: s.internship.company, month: dateLabel(s.internship.end, s) })}</li>`);
+  else if (s.internship) items.push(`<li>${icon('case', 14)} ${t('Internship at {company} starts {month}', { company: s.internship.company, month: dateLabel(s.internship.start, s) })}</li>`);
   if (s.leaveWeeks) items.push(`<li>${icon('moon', 14)} ${t('{n} week(s) of approved leave banked', { n: s.leaveWeeks })}</li>`);
   const ms = milestoneOf(s);
   // The proposal was named with a date in three separate boxes — the journey legend, the readiness
   // header, and here. Removing it from one and leaving it in the others would just have moved the
   // promise. In the middle years the agenda names the thing without naming a month for it.
   if (ms && inTheMiddle(s)) items.push(`<li>${icon('portal', 14)} ${t('The proposal, eventually. Nobody has given you a date and nobody is going to.')}</li>`);
-  else if (ms) items.push(`<li>${icon('portal', 14)} ${{ prelim: t('Prelim'), proposal: t('Thesis proposal'), defense: t('Defense') }[ms.kind]}: ${dateLabel(ms.month)} (${monthsAway(ms.month - s.month)})${s.milestones?.prelim === 'conditional' && ms.kind === 'proposal' ? ` · ${t('conditional pass: needs an accepted paper by Aug 2031')}` : ''}</li>`);
-  else if (s.milestones?.proposal === 'pass' && !s.milestones.thesisStarted) items.push(`<li>${icon('doc', 14)} ${t('Candidate. The dissertation can start from {month}.', { month: dateLabel(thesisFloor(s)) })}</li>`);
+  else if (ms) items.push(`<li>${icon('portal', 14)} ${{ prelim: t('Prelim'), proposal: t('Thesis proposal'), defense: t('Defense') }[ms.kind]}: ${dateLabel(ms.month, s)} (${monthsAway(ms.month - s.month)})${s.milestones?.prelim === 'conditional' && ms.kind === 'proposal' ? ` · ${t('conditional pass: needs an accepted paper by Aug {year}', {year:cohortYear(s)+3})}` : ''}</li>`);
+  else if (s.milestones?.proposal === 'pass' && !s.milestones.thesisStarted) items.push(`<li>${icon('doc', 14)} ${t('Candidate. The dissertation can start from {month}.', { month: dateLabel(thesisFloor(s), s) })}</li>`);
   else if (s.milestones?.thesisStarted && !s.milestones.defenseMonth) items.push(`<li>${icon('doc', 14)} ${t('Dissertation in progress. Get it approved, then schedule the defense.')}</li>`);
   if (s.jobs?.track) items.push(`<li>${icon('case', 14)} ${t('Job market: {track} track', { track: t(s.jobs.track) })}${s.jobs.offers.length ? ` · ${t('offers')}: ${s.jobs.offers.map(o => esc(t(o))).join(', ')}` : ''}</li>`);
   if (s.flags.fundingGap) items.push(`<li>${icon('money', 14)} ${t('Year-six funding gap: stipend at 70%')}</li>`);
@@ -518,7 +518,7 @@ export function requestList(s) {
 
 export function projectList(s) {
   if (!s.projects.length) return `<p class="muted small">${t('No project yet. Everything starts with one idea that seemed manageable.')}</p>`;
-  return s.projects.map(p => `<button class="project-row ${p.id === s.activeProjectId ? 'selected' : ''}" data-action="select-project" data-id="${p.id}" title="${esc(t('Make this the active project'))}"><span><b>${esc(p.title)}</b><span class="muted small"> · ${p.kind === 'side' ? t('side project') : p.kind === 'thesis' ? t('dissertation') : t('main project')}${p.collaborators.length > 1 ? ` · ${t('with {names}', { names: p.collaborators.slice(1).map(lastName).join(', ') })}` : ''}</span></span>${tag(t(p.status), p.status === 'Accepted' ? 'ok' : p.status === 'Rejected' ? 'bad' : ['Submitted', 'Rebuttal', 'Advisor Review'].includes(p.status) ? 'info' : '')}<span class="bars">${bar(t('Research'), p.progress, { cls: 'teal' })}${bar(t('Draft'), p.draft)}</span><span class="dia" title="${esc(t('Absolute quality: {word}. It tilts the odds. It does not decide them.', { word: diamondWord(diamonds(p)) }))}">${diamondBar(diamonds(p))} <span class="muted tiny">${esc(diamondWord(diamonds(p)))}</span></span>${p.targetVenue ? `<span class="small muted">${t('Target')}: ${esc(p.targetVenue)} · ${dateLabel(p.targetMonth)}</span>` : ''}</button>`).join('');
+  return s.projects.map(p => `<button class="project-row ${p.id === s.activeProjectId ? 'selected' : ''}" data-action="select-project" data-id="${p.id}" title="${esc(t('Make this the active project'))}"><span><b>${esc(p.title)}</b><span class="muted small"> · ${p.kind === 'side' ? t('side project') : p.kind === 'thesis' ? t('dissertation') : t('main project')}${p.collaborators.length > 1 ? ` · ${t('with {names}', { names: p.collaborators.slice(1).map(lastName).join(', ') })}` : ''}</span></span>${tag(t(p.status), p.status === 'Accepted' ? 'ok' : p.status === 'Rejected' ? 'bad' : ['Submitted', 'Rebuttal', 'Advisor Review'].includes(p.status) ? 'info' : '')}<span class="bars">${bar(t('Research'), p.progress, { cls: 'teal' })}${bar(t('Draft'), p.draft)}</span><span class="dia" title="${esc(t('Absolute quality: {word}. It tilts the odds. It does not decide them.', { word: diamondWord(diamonds(p)) }))}">${diamondBar(diamonds(p))} <span class="muted tiny">${esc(diamondWord(diamonds(p)))}</span></span>${p.targetVenue ? `<span class="small muted">${t('Target')}: ${esc(p.targetVenue)} · ${dateLabel(p.targetMonth, s)}</span>` : ''}</button>`).join('');
 }
 
 export function advisorCard(s, compact = false) {
@@ -557,13 +557,18 @@ function taskShortcuts(s) {
   </nav>`;
 }
 
+export function continueButton(s) {
+  const tempo = s.tempo;
+  const nextLabel = tempo === 'day' ? (daysLeftInWeek(s) <= 1 && s.week >= 3 ? t('Finish the month →') : t('End the day →')) : tempo === 'week' ? (s.week >= 3 ? t('Finish the month →') : t('Continue → week {n}', { n: s.week + 2 })) : tempo === 'season' ? t('Continue → {month} (3 months)', { month: dateLabel(s.month + 3, s) }) : t('Continue → {month}', { month: dateLabel(s.month + 1, s) });
+  return btn(nextLabel, 'continue', { cls: 'continue primary', disabled: s.stage !== 'plan' || !s.focus, title: s.stage !== 'plan' ? t('Answer what is on screen first.') : !s.focus ? t('Pick a plan on the left first — that is what the turn spends.') : t('Enter') });
+}
+
 export function managerApp(s, ui) {
   const tempo = s.tempo, crunch = s.crunch;
   const p = activeProject(s);
-  const nextLabel = tempo === 'day' ? (daysLeftInWeek(s) <= 1 && s.week >= 3 ? t('Finish the month →') : t('End the day →')) : tempo === 'week' ? (s.week >= 3 ? t('Finish the month →') : t('Continue → week {n}', { n: s.week + 2 })) : tempo === 'season' ? t('Continue → {month} (3 months)', { month: dateLabel(s.month + 3) }) : t('Continue → {month}', { month: dateLabel(s.month + 1) });
   const objective = s.stage !== 'plan' ? t('Respond to what is on screen.') : s.focus === 'recovery' ? t('Continue to use your leave. Research and meetings wait.') : s.thesis && !s.thesis.deposited ? (canDeposit(s) ? t('Every revision is done. Deposit it, and then the margins will have opinions.') : t('You passed. Now finish the revisions — the degree is conferred on deposit, not on the defense.')) : !s.focus ? (tempo === 'day' ? t('Give today to something, then end the day. Coffee is optional. It is not.') : tempo === 'week' ? t('Decide what this week goes to, then Continue.') : t('Pick a plan for the month, then Continue. Everything else is optional.')) : !s.projects.length ? t('Start a project in the Projects box, or just Continue and see what the month brings.') : s.requests.some(r => r.status === 'open') ? t('Your advisor asked for something. Answer it (or don’t), then Continue.') : p?.status === 'Ready' && p.kind !== 'thesis' ? t(p.approvedWithout ? 'Ready to submit without the advisor’s final read. Open OpenRegret when a venue is open.' : 'A draft is approved. Submit it in Netscope → OpenRegret when a venue is open.') : p?.status === 'Rebuttal' ? t('Reviews are in. Write the rebuttal in OpenRegret this month.') : t('Plan set. Use the desktop if you want, then Continue.');
   const tempoNote = crunch?.type === 'zoom' ? tempo === 'day' ? t('You chose a closer view. This plan covers one working day.') : t('You chose a closer view. This plan covers one week.') : tempo === 'day' ? t('Days pass one at a time now. Everything counts and nothing is enough.') : tempo === 'week' ? t('Deadline weeks pass one at a time.') : tempo === 'season' ? t('Calm seasons pass three months at a time.') : remainingWeeks(s) < 4 ? t('Continue uses the remaining {n} working day(s) this month.', { n: Math.round(remainingWeeks(s) * DAYS_PER_WEEK) }) : t('Calm months pass in one step.');
-  return `<div class="topstrip raised"><div><h1>${dateLabel(s.month)} ${tempo === 'day' ? `<span class="tag info">${esc(dayName(s))} · ${t('week {n}', { n: Math.min(4, s.week + 1) })}</span>` : tempo === 'week' ? `<span class="tag info">${t('Week {n} of 4', { n: Math.min(4, s.week + 1) })}</span>` : ''} ${crunch ? tag(crunchLabel(crunch), crunch.type === 'zoom' ? 'info' : 'crunch') : ''}</h1><div class="sub">${esc(semester(s.month))} · ${t('Year {n}', { n: phdYear(s.month) })} · ${esc(seasonalFlavor(s.month, s.seed + s.month))}</div></div><div class="stack right">${btn(nextLabel, 'continue', { cls: 'continue primary', disabled: s.stage !== 'plan' || !s.focus, title: s.stage !== 'plan' ? t('Answer what is on screen first.') : !s.focus ? t('Pick a plan on the left first — that is what the turn spends.') : t('Enter') })}<span class="tiny muted">${tempoNote}</span>${paceControl(s)}</div></div>
+  return `<div class="topstrip raised"><div><h1>${dateLabel(s.month, s)} ${tempo === 'day' ? `<span class="tag info">${esc(dayName(s))} · ${t('week {n}', { n: Math.min(4, s.week + 1) })}</span>` : tempo === 'week' ? `<span class="tag info">${t('Week {n} of 4', { n: Math.min(4, s.week + 1) })}</span>` : ''} ${crunch ? tag(crunchLabel(crunch), crunch.type === 'zoom' ? 'info' : 'crunch') : ''}</h1><div class="sub">${esc(semester(s.month))} · ${t('Year {n}', { n: phdYear(s.month) })} · ${esc(seasonalFlavor(s.month, s.seed + s.month))}</div></div><div class="stack right">${continueButton(s)}<span class="tiny muted">${tempoNote}</span>${paceControl(s)}</div></div>
   ${journeyBar(s)}
   ${standingBanner(s)}
   ${recoveryStatus(s)}${relocationPanel(s)}${tenureNotice(s)}${supervisionStatus(s)}${ventureStatus(s)}
@@ -572,7 +577,7 @@ export function managerApp(s, ui) {
   <div class="grid-3 manager-layout">
     <div>${tempo === 'day' ? group(t('Today'), dayStrip(s)) : ''}${group(tempo === 'day' ? t('Today goes to') : tempo === 'week' ? t('This week goes to') : t('Plan for the month'), planList(s))}</div>
     <div>${s.thesis && !s.thesis.deposited ? group(t('Almost'), revisionPanel(s)) : timelinePanel(s) ? group(t('The timeline'), timelinePanel(s)) : ''}${internPanel(s) ? group(t('Summer'), internPanel(s)) : ''}${lettersPanel(s) ? group(t('Letters'), lettersPanel(s)) : ''}${group(t('Agenda'), readinessWidget(s) + agenda(s))}${group(`${t('Advisor requests')} ${s.requests.some(r => r.status === 'open') ? tag(String(s.requests.filter(r => r.status === 'open').length), 'warn') : ''}`, requestList(s))}</div>
-    <div>${group(t('Projects'), projectList(s) + `<div class="row" style="margin-top:6px">${btn(t('Start main project'), 'start-project', { cls: 'small', disabled: s.stage !== 'plan' || !canStartMain(s), title: canStartMain(s) ? t('A new main project') : t('The current main project is still alive') })}${btn(t('Start side project'), 'start-side', { cls: 'small', disabled: s.stage !== 'plan' || !canStartSide(s), title: t('Month 5+, main project past 40%, one at a time. −5 Energy.') })}${s.milestones?.proposal === 'pass' && !s.milestones.thesisStarted ? btn(t('Start the dissertation'), 'start-thesis', { cls: 'small accent', disabled: s.stage !== 'plan' || s.month < thesisFloor(s), title: t('From {month}, a decent interval after the proposal. Accepted papers become chapters, and the ones you aimed at it become better ones.', { month: dateLabel(thesisFloor(s)) }) }) : ''}${s.projects.some(x => x.kind === 'thesis' && x.status === 'Ready') && (s.milestones.defenseMonth === null || s.milestones.defenseMonth === undefined) ? btn(t('Schedule the defense'), 'schedule-defense', { cls: 'small accent', disabled: s.stage !== 'plan' || !!defenseScheduleUnavailable(s), title: defenseScheduleUnavailable(s) || '' }) : ''}${btn(t('Open Overgrief'), 'open', { app: 'browser', cls: 'small link', attrs: 'data-page="overgrief"' })}</div>${quietDecision(s)}`)}
+    <div>${group(t('Projects'), projectList(s) + `<div class="row" style="margin-top:6px">${btn(t('Start main project'), 'start-project', { cls: 'small', disabled: s.stage !== 'plan' || !canStartMain(s), title: canStartMain(s) ? t('A new main project') : t('The current main project is still alive') })}${btn(t('Start side project'), 'start-side', { cls: 'small', disabled: s.stage !== 'plan' || !canStartSide(s), title: t('Month 5+, main project past 40%, one at a time. −5 Energy.') })}${s.milestones?.proposal === 'pass' && !s.milestones.thesisStarted ? btn(t('Start the dissertation'), 'start-thesis', { cls: 'small accent', disabled: s.stage !== 'plan' || s.month < thesisFloor(s), title: t('From {month}, a decent interval after the proposal. Accepted papers become chapters, and the ones you aimed at it become better ones.', { month: dateLabel(thesisFloor(s), s) }) }) : ''}${s.projects.some(x => x.kind === 'thesis' && x.status === 'Ready') && (s.milestones.defenseMonth === null || s.milestones.defenseMonth === undefined) ? btn(t('Schedule the defense'), 'schedule-defense', { cls: 'small accent', disabled: s.stage !== 'plan' || !!defenseScheduleUnavailable(s), title: defenseScheduleUnavailable(s) || '' }) : ''}${btn(t('Open Overgrief'), 'open', { app: 'browser', cls: 'small link', attrs: 'data-page="overgrief"' })}</div>${quietDecision(s)}`)}
     ${optionalPanel('manager-support', t('Stuck?'), stuckPanel(s))}
     ${optionalPanel('manager-advisor', t('Advisor'), advisorCard(s) + `<div style="margin-top:8px">${quickAsks(s, 3)}</div>`)}
     ${optionalPanel('manager-notes', t('Field notes'), `<div class="notes-box">${voiced(noticeText(s))}</div>`)}</div>
@@ -616,13 +621,13 @@ export function reportDialog(s) {
   const projects = s.projects.map(p => { const before = b.projects?.[p.id]; return `<article class="report-project"><div class="report-project-heading"><strong>${esc(p.title)}</strong>${tag(t(p.status))}</div><dl><div><dt>${t('Research')}</dt><dd>${before ? `${Math.round(before.progress)} → ${Math.round(p.progress)}` : `${t('new')} · ${Math.round(p.progress)}`}</dd></div><div><dt>${t('Draft')}</dt><dd>${before ? `${Math.round(before.draft)} → ${Math.round(p.draft)}` : Math.round(p.draft)}</dd></div></dl></article>`; }).join('');
   const meetings = r.meetings ? `<p>${t('{held} of {expected} one-on-ones held', { held: r.meetings.held, expected: r.meetings.expected })}${r.meetings.cancelled ? `, ${t('{n} cancelled', { n: r.meetings.cancelled })}` : ''}. ${esc(r.meetings.groupLine)}.</p><ul class="small muted">${r.meetings.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : r.weeks.length ? `<ul class="small">${r.weeks.map(w => `<li>${t('Week {n}', { n: w.week })}: ${esc(w.focus)}${w.leave ? ` (${t('leave')})` : ''}${w.cancelled ? ` · ${t('meeting cancelled')}` : w.held ? ` · ${t('met with advisor')}` : ''}</li>`).join('')}</ul>` : `<p class="muted small">${t('No meetings this month.')}</p>`;
   const ledgerLine = l => [`${t('Stipend')} ${money(l.stipend)}`, `${t('rent')} −${money(l.rent)}`, `${t('food')} −${money(l.food ?? 0)}`, `${t('insurance')} −${money(l.premium ?? 0)}`, ...(l.fees ? [`${t('fees')} −${money(l.fees)}`] : []), ...(l.visa ? [`${t('visa')} −${money(l.visa)}`] : []), ...(l.interest ? [`${t('card interest')} −${money(l.interest)}`] : []), ...(l.repaid ? [`${t('card repayment')} −${money(l.repaid)}`] : [])].join(' · ');
-  const ledger = r.ledgers ? r.ledgers.filter(Boolean).map(l => `<p class="small">${dateLabel(l.month)}: ${ledgerLine(l)}${l.note ? ` <span class="muted">(${esc(l.note)})</span>` : ''}</p>`).join('') : r.ledger ? `<p class="small">${ledgerLine(r.ledger)}${r.ledger.note ? `<br><span class="muted">${esc(r.ledger.note)}</span>` : ''}</p>` : '';
+  const ledger = r.ledgers ? r.ledgers.filter(Boolean).map(l => `<p class="small">${dateLabel(l.month, s)}: ${ledgerLine(l)}${l.note ? ` <span class="muted">(${esc(l.note)})</span>` : ''}</p>`).join('') : r.ledger ? `<p class="small">${ledgerLine(r.ledger)}${r.ledger.note ? `<br><span class="muted">${esc(r.ledger.note)}</span>` : ''}</p>` : '';
   const events = r.events.length ? r.events.map(e => { const line = e.i18n ? say(s, '', e.i18n) : ''; const [head, ...rest] = line ? line.split(' — ') : []; return `<div class="event-line"><b>${esc(line ? head : e.title)}</b>${esc(line ? rest.join(' — ') : e.choice + (e.result ? ` — ${e.result}` : ''))}${e.rolled ? rollReadout(e.rolled) : ''}</div>`; }).join('') : `<p class="muted small">${t('A quiet month. Suspicious, but welcome.')}</p>`;
   const msNow = milestoneOf(s);
-  const next = msNow && msNow.month === s.month ? t('Next: {what}.', { what: { prelim: t('the preliminary examination'), proposal: t('the thesis proposal'), defense: t('the dissertation defense') }[msNow.kind] }) : s.month >= 71 ? t('Next: the end of the funding.') : t('Next: {month}', { month: dateLabel(s.month + 1) }) + (holidays(s.month + 1).length ? ` · ${holidays(s.month + 1).map(h => esc(h.name)).join(', ')}` : '');
-  return `<div class="modal"><section class="dialog wide report-statement" role="dialog" aria-modal="true" aria-labelledby="report-title"><div class="titlebar"><span class="tb-title">${icon('doc', 16)}<span>${r.monthsCovered > 1 ? t('Season statement — {from} to {to}', { from: dateLabel(r.fromMonth ?? s.month), to: dateLabel(r.throughMonth ?? (s.month + r.monthsCovered - 1)) }) : t('Monthly statement — {month}', { month: dateLabel(s.month) })}</span></span></div><div class="body">
+  const next = msNow && msNow.month === s.month ? t('Next: {what}.', { what: { prelim: t('the preliminary examination'), proposal: t('the thesis proposal'), defense: t('the dissertation defense') }[msNow.kind] }) : s.month >= 71 ? t('Next: the end of the funding.') : t('Next: {month}', { month: dateLabel(s.month + 1, s) }) + (holidays(s.month + 1, s).length ? ` · ${holidays(s.month + 1, s).map(h => esc(h.name)).join(', ')}` : '');
+  return `<div class="modal"><section class="dialog wide report-statement" role="dialog" aria-modal="true" aria-labelledby="report-title"><div class="titlebar"><span class="tb-title">${icon('doc', 16)}<span>${r.monthsCovered > 1 ? t('Season statement — {from} to {to}', { from: dateLabel(r.fromMonth ?? s.month, s), to: dateLabel(r.throughMonth ?? (s.month + r.monthsCovered - 1), s) }) : t('Monthly statement — {month}', { month: dateLabel(s.month, s) })}</span></span></div><div class="body">
     <h2 id="report-title">${esc(r.focus || t('A month, week by week'))}</h2>
-    ${r.interruptedSeason ? `<p class="small">${esc(t('Season paused after {n} month(s). The remaining planned work has not been applied.', { n: r.interruptedSeason.monthsCovered }))} ${esc(dateLabel(r.interruptedSeason.fromMonth))}–${esc(dateLabel(r.interruptedSeason.throughMonth))}</p>` : ''}
+    ${r.interruptedSeason ? `<p class="small">${esc(t('Season paused after {n} month(s). The remaining planned work has not been applied.', { n: r.interruptedSeason.monthsCovered }))} ${esc(dateLabel(r.interruptedSeason.fromMonth, s))}–${esc(dateLabel(r.interruptedSeason.throughMonth, s))}</p>` : ''}
     ${monthAtAGlance(s, r, b)}
     ${group(t('Projects'), projects || `<p class="muted small">${t('No project yet.')}</p>`)}
     ${optionalPanel('report-events', t('What happened'), events)}
@@ -630,5 +635,5 @@ export function reportDialog(s) {
     ${optionalPanel('report-money', t('Money'), ledger || `<p class="muted small">${t('First month: moving costs and a deposit you will never see again.')}</p>`)}
     ${optionalPanel('report-meetings', t('Meetings'), meetings)}
     <div class="dialog-footer"><span>${next}</span><span>${t('Autosaved.')}</span></div></div>
-    <div class="buttons">${btn(msNow && msNow.month === s.month ? t('Enter the room →') : t('Continue to {month} →', { month: dateLabel(s.month + (r.advanceMonths ?? r.monthsCovered ?? 1)) }), 'dismiss-report', { cls: 'primary', attrs: 'data-default="1"' })}</div></section></div>`;
+    <div class="buttons">${btn(msNow && msNow.month === s.month ? t('Enter the room →') : t('Continue to {month} →', { month: dateLabel(s.month + (r.advanceMonths ?? r.monthsCovered ?? 1), s) }), 'dismiss-report', { cls: 'primary', attrs: 'data-default="1"' })}</div></section></div>`;
 }

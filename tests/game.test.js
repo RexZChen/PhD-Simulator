@@ -2631,6 +2631,9 @@ test('a cycle that produces nothing costs a year, not the save file', async () =
   }
   s = act(s, { type: 'DECISIONS' });
   if (s.offers.length || s.applications.some(a => a.waitlisted)) return;   // got in; nothing to test
+  assert.equal(s.phase, 'admissions', 'even a rejection stays in the portal until opened');
+  for (const app of s.applications) s = act(s, { type: 'OPEN_DECISION', id: app.schoolId });
+  s = act(s, { type: 'CLOSE_CYCLE' });
   assert.equal(s.phase, 'prep', 'a first failed cycle ended the run instead of costing a year');
   assert.equal(s.flags.secondCycle, true);
   assert.equal(s.applications.length, 0, 'the second cycle starts from a clean list');
@@ -2656,6 +2659,9 @@ test('a cycle that produces nothing costs a year, not the save file', async () =
   }
   s = act(s, { type: 'DECISIONS' });
   if (s.offers.length || s.applications.some(a => a.waitlisted)) return;   // got in on the retry
+  assert.equal(s.phase, 'admissions', 'even a rejection stays in the portal until opened');
+  for (const app of s.applications) s = act(s, { type: 'OPEN_DECISION', id: app.schoolId });
+  s = act(s, { type: 'CLOSE_CYCLE' });
   assert.equal(s.phase, 'ending', 'a second failed cycle is the end of it');
   assert.equal(s.ending.id, 'no_offer');
 });

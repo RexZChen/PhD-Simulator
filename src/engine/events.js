@@ -495,7 +495,7 @@ export function resolveChoice(s, id) {
     const earned = clamp(Math.round((44 - s.month) * .7), 0, 10);
     s.milestones.proposalMonth = Math.max(32, s.milestones.proposalMonth - earned);
     for (const p of s.projects) if (!['Accepted', 'Abandoned'].includes(p.status)) p.aimed = p.topic === s.player.profile.topic;
-    log(s, t('The proposal is a sentence now rather than a folder. {month} instead of {was}.', { month: dateLabel(s.milestones.proposalMonth), was: dateLabel(s.milestones.proposalMonth + earned) }));
+    log(s, t('The proposal is a sentence now rather than a folder. {month} instead of {was}.', { month: dateLabel(s.milestones.proposalMonth, s), was: dateLabel(s.milestones.proposalMonth + earned, s) }));
   }
   if (c.hardTa && !s.raLost) {
     s.raLost = { since: s.month, until: s.month + HARD_TA.semesters * 5, years: 1 };

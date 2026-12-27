@@ -1,5 +1,6 @@
 // What you leave with, what it is worth on a market, and the twenty years after.
 import { t, provenanceOf } from '../i18n/index.js';
+import { calendarOf } from '../data/calendar.js';
 import { internTypes } from '../data/internships.js';
 import { fundingLines, fundingScore } from './funding.js';
 import { cvSections, epilogueBeats, advisorNews } from '../data/epilogue.js';
@@ -21,7 +22,7 @@ export function buildCV(s) {
   const tier1 = accepted.filter(p => venueById[p.venueId]?.tier === 1).length;
   const lines = [];
 
-  lines.push({ section: 'education', text: t('Ph.D., {school} — {year}', { school: s.program.name, year: 2028 + Math.floor(s.month / 12) }), points: 6 });
+  lines.push({ section: 'education', text: t('Ph.D., {school} — {year}', { school: s.program.name, year: calendarOf(s.month,s).year }), points: 6 });
   if (s.player.profile.background === 'masters') lines.push({ section: 'education', text: t('M.S., research thesis, before all this'), points: 1 });
 
   for (const p of accepted) {

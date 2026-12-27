@@ -5,11 +5,16 @@ const SKIN = ['#e8c4a2', '#d9a066', '#c68642', '#8d5524', '#f1d3b3', '#a9714b'];
 const HAIR = ['#2b2118', '#5a3b21', '#b98a4a', '#8c8c8c', '#1a1a1a', '#c14a2a', '#e6d7b8'];
 const SHIRT = ['#3a5f8f', '#7a4f6f', '#3f7a5b', '#8f6a3a', '#5a5a7a', '#a14d4d', '#2f6f6f', '#6b6b6b'];
 
-export function avatar(seed, size = 48, { bg = '#dfe6ee' } = {}) {
+export function appearance(seed) {
   const h = hash(seed);
-  const skin = SKIN[h % SKIN.length], hair = HAIR[(h >> 3) % HAIR.length], shirt = SHIRT[(h >> 6) % SHIRT.length];
-  const style = (h >> 9) % 6; // hair styles
-  const glasses = ((h >> 12) % 3) === 0, beard = ((h >> 14) % 4) === 0 && style !== 4, earrings = ((h >> 16) % 5) === 0;
+  const skin = SKIN[h % SKIN.length], hair = HAIR[(h >>> 3) % HAIR.length], shirt = SHIRT[(h >>> 6) % SHIRT.length];
+  return { h, skin, hair, shirt };
+}
+
+export function avatar(seed, size = 48, { bg = '#dfe6ee' } = {}) {
+  const { h, skin, hair, shirt } = appearance(seed);
+  const style = (h >>> 9) % 6; // hair styles
+  const glasses = ((h >>> 12) % 3) === 0, beard = ((h >>> 14) % 4) === 0 && style !== 4, earrings = ((h >>> 16) % 5) === 0;
   const hairShape = [
     `<path d="M14 22c0-9 6-14 18-14s18 5 18 14v6H14z" fill="${hair}"/>`, // short
     `<path d="M12 24c0-11 7-16 20-16s20 5 20 16v18h-6V30H18v12h-6z" fill="${hair}"/>`, // long

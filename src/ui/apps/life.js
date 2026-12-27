@@ -1,4 +1,5 @@
 import { recoveryStatus } from '../recovery.js';
+import { applicantBudget } from './applicant.js';
 import { esc, btn, bar, group, tag, money, note, gauge } from '../helpers.js';
 import { icon } from '../icons.js';
 import { conditions as conditionDefs, clinics, budgets, lifeActions, recharges, housingMoves, COFFEE } from '../../data/life.js';
@@ -31,7 +32,7 @@ function conditionList(s) {
   return `<div class="cond-list">${list.map(c => `<div class="cond">
     <div class="row between"><b>${esc(t(c.def.name))}</b>${tag(c.ignored > (c.def.months || 99) - 2 ? t('getting worse') : t('untreated'), c.ignored > (c.def.months || 99) - 2 ? 'bad' : 'warn')}</div>
     <p class="small muted">${esc(t(c.def.blurb))}</p>
-    <p class="tiny muted">${t('Since {month} · treated at: {where}', { month: dateLabel(c.since), where: t((clinics.find(x => x.id === c.def.clinic) || {}).name || '') })}</p>
+    <p class="tiny muted">${t('Since {month} · treated at: {where}', { month: dateLabel(c.since, s), where: t((clinics.find(x => x.id === c.def.clinic) || {}).name || '') })}</p>
   </div>`).join('')}</div>`;
 }
 
@@ -128,6 +129,7 @@ function deskActions(s) {
 }
 
 export function lifeApp(s, ui) {
+  if (!s.program) return applicantBudget(s,vitals(s));
   const intl = s.player.profile.international;
   const tab = ui.lifeTab || 'body';
   const tabs = [['body', t('Body'), 'heart'], ['money', t('Money'), 'money'], ['living', t('Living'), 'home'], ...(intl ? [['visa', t('Visa'), 'plane']] : [])];

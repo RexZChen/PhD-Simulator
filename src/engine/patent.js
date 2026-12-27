@@ -7,6 +7,7 @@
 import { PATENT, patentFiled, patentGranted, patentAbandoned, patentMeetings, officeAction } from '../data/patent.js';
 import { t } from '../i18n/index.js';
 import { random, roll, clamp, pick } from './probability.js';
+import { calendarOf } from '../data/calendar.js';
 import { effects, log, message, award, activeProject, lastName, firstName } from './state.js';
 
 export const ensurePatent = s => s.patent || null;
@@ -134,7 +135,7 @@ export function patentEntry(s) {
   const pt = s.patent;
   if (!pt || !pt.filedMonth || s.month < pt.filedMonth) return null;
   const inventor = recordedInventor(s);
-  const year = 2028 + Math.floor((pt.filedMonth + 8) / 12);
+  const year = calendarOf(pt.filedMonth,s).year;
   return {
     title: pt.title,
     venue: pt.stage === 'granted' ? t('US Patent — granted') : pt.stage === 'abandoned' ? t('US Patent Application — abandoned') : t('US Patent Application — pending'),

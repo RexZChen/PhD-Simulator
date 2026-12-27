@@ -1,5 +1,7 @@
 import './styles.css';
 import './ui/workspace.css';
+import './ui/pocket.css';
+import './ui/story.css';
 import './ui/scholar.css';
 import './ui/chatphd.css';
 import './ui/labchat.css';
@@ -11,19 +13,24 @@ import './ui/supervision.css';
 import { syncMeetingArrival, skipMeetingArrival, meetingArriving } from './ui/meeting.js';
 import { chatPrompts } from './ui/apps/chatphd.js';
 import { storage } from './platform/storage.js';
-import { createRun, chatBody, mailSubject, mailSender, requestText, noticeText, entryText } from './engine/state.js';
+import { createRun, drawApplicant, chatBody, mailSubject, mailSender, requestText, noticeText, entryText } from './engine/state.js';
+import { deliverDeskNote, leaveDeskNote } from './engine/nightline.js';
 import { dispatch, prepareRun } from './engine/game.js';
+import { enterStory, storyDispatch } from './engine/story.js';
+import { previousDraft, sealedPaper, paperLetters } from './data/story.js';
+import { buddy } from './engine/buddy.js';
 import { loadSave, saveRun, resetSave, emptyMeta, listSlots, readSlot, writeSlot, deleteSlot } from './engine/save.js';
-import { exportBackup, exportRecoveryOriginal, previewBackup, importBackup, BACKUP_MAX_BYTES } from './engine/backup.js';
+import { exportBackup, exportRunRescue, exportRecoveryOriginal, previewBackup, importBackup, BACKUP_MAX_BYTES } from './engine/backup.js';
 import { backupError } from './ui/backups.js';
-import { shell } from './ui/shell.js';
+import { shell, appAvailable } from './ui/shell.js';
+import { statementText } from './ui/statement.js';
 import { captureFocus, restoreFocus, containDialogTab } from './ui/focus.js';
 import { play, setSound } from './ui/sound.js';
 import { setAppLanguage } from './i18n/apply.js';
 import { streamText, stopStream, finishStream, isStreaming, composedText } from './ui/compose.js';
 import { startTalk, pickWord, advanceTalk, stopTalk, talkRunning, startQaTimer, stopQaTimer, repaintTalk, repaintQaTimer } from './ui/talkgame.js';
 import { startBench, strike, stopBench, benchRunning, benchChoose, benchNext, repaintBench } from './ui/research.js';
-import { startLecture, toggleWork, stopLecture, lectureRunning, lectureChoice, repaintLecture } from './ui/lecture.js';
+import { startLecture, toggleWork, stopLecture, lectureRunning, lectureChoice, repaintLecture, listenToEnd } from './ui/lecture.js';
 import { startViva, vivaMove, stopViva, vivaRunning, examTalk, examInterrupt, examCorridor, examAdvance, repaintViva } from './ui/viva.js';
 import { startCluster, clusterPick, stopCluster, clusterRunning, clusterAdvance, repaintCluster } from './ui/cluster.js';
 import { draftFor } from './ui/apps/mail.js';
@@ -35,7 +42,7 @@ import { rebuttalDraft, rebuttalComposeContext, rebuttalComposeMatches } from '.
 import { conditions as conditionDefs } from './data/life.js';
 import { achievements } from './data/catalog.js';
 import { esc, voiced, rollReadout } from './ui/helpers.js';
-import { t, pauseProvenance, resumeProvenance } from './i18n/index.js';
+import { t, pauseProvenance, resumeProvenance, loadLanguage } from './i18n/index.js';
 const conditionNames = Object.fromEntries(Object.entries(conditionDefs).map(([k, v]) => [k, v.name]));
 
 const root = document.querySelector('#app');
@@ -43,7 +50,7 @@ const loaded = loadSave(storage);
 let run = loaded.run;
 let meta = loaded.meta;
 let notices = [loaded.notice, loaded.error].filter(Boolean);
-let ui = { screen: 'boot', wizardStep: 0, wizardChoice: run && run.phase !== 'ending' ? 'continue' : 'new', eula: false, app: 'dashboard', browserTab: 'overgrief', mailFolder: 'inbox', selectedMail: null, chatChannel: 'advisor', startMenu: false, minimized: false, confirm: null, dialog: null, balloons: [], saveError: loaded.error, effort: 'generic', contact: false };
+let ui = { screen: 'boot', wizardStep: 0, wizardChoice: run && run.phase !== 'ending' ? 'continue' : 'random', eula: false, app: 'dashboard', browserTab: 'overgrief', mailFolder: 'inbox', selectedMail: null, chatChannel: 'advisor', startMenu: false, minimized: false, confirm: null, dialog: null, balloons: [], saveError: loaded.error, effort: 'generic', contact: false };
 let balloonId = 0;
 let backupText = null, backupRead = 0;
 
@@ -79,6 +86,8 @@ function applyTextSize() {
 }
 applyTextSize();
 const initialLanguage = meta.settings.lang || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+let languageMissing = false;
+try { await loadLanguage(initialLanguage); } catch { languageMissing = true; }
 setAppLanguage(initialLanguage);
 if (!meta.settings.lang) meta.settings.lang = initialLanguage;
 
@@ -88,7 +97,7 @@ function stopSceneTimer() { if (sceneTimer) clearInterval(sceneTimer); sceneTime
 function syncSceneTimer() {
   const el = document.querySelector('[data-scene-timer]');
   if (!el) { stopSceneTimer(); return; }
-  if (meta.settings.untimedChoices || meta.settings.selfPaced) {
+  if (ui.app === 'story' || meta.settings.untimedChoices || meta.settings.selfPaced) {
     stopSceneTimer();
     el.hidden = true;
     const note = el.nextElementSibling;
@@ -162,6 +171,7 @@ let seenAwards = null;
 let armTimer = null;          // the arming window on a destructive save action
 function flashAwards() {
   if (!run) { seenAwards = null; return; }
+  if (ui.app==='story' && sealedPaper(run)) return;
   const now = run.achievements || [];
   if (seenAwards === null) { seenAwards = new Set(now); return; }
   const fresh = now.filter(id => !seenAwards.has(id));
@@ -221,6 +231,13 @@ function copyText(text) {
   if (!text) return;
   try { navigator.clipboard?.writeText(text); } catch { /* no clipboard here */ }
 }
+function downloadText(text, filename, type) {
+  const url = URL.createObjectURL(new Blob([text],{type}));
+  const link = document.createElement('a');
+  link.href = url; link.download = filename;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60_000);
+}
 
 function deskNote(text) {
   note('[data-desk-host]', text);
@@ -250,13 +267,16 @@ function followThreads() {
   }
 }
 
-function render({ restoreTyping = false, preserveScroll = true } = {}) {
+function render({ restoreTyping = false, preserveScroll = true, fresh = false } = {}) {
   const previousFocus = captureFocus();
+  const previousDock = document.querySelector('.workspace-nav');
+  const dockOffset = previousDock?.scrollLeft || 0;
+  const previousApp = previousDock?.querySelector('.active')?.dataset.app;
   // Disclosures are interface state: preserve the player's choice across full renders.
   ui.disclosures ||= {};
-  for (const panel of document.querySelectorAll('details[data-disclosure]')) ui.disclosures[panel.dataset.disclosure] = panel.open;
+  if (!fresh) for (const panel of document.querySelectorAll('details[data-disclosure]')) ui.disclosures[panel.dataset.disclosure] = panel.open;
   const scroll = preserveScroll ? (document.querySelector('.client')?.scrollTop || 0) : 0;
-  const modalScroll = document.querySelector('.dialog .body')?.scrollTop || 0;
+  const modalScroll = preserveScroll ? (document.querySelector('.dialog .body')?.scrollTop || 0) : 0;
   // Rendering calls t() thousands of times; none of it is text the run stores, so keep it
   // out of the provenance buffer.
   pauseProvenance();
@@ -266,9 +286,15 @@ function render({ restoreTyping = false, preserveScroll = true } = {}) {
   }
   const client = document.querySelector('.client');
   if (client && preserveScroll) client.scrollTop = scroll;
+  const dock = document.querySelector('.workspace-nav');
+  if (dock && dock.scrollWidth > dock.clientWidth) {
+    dock.scrollLeft = dockOffset;
+    const active = dock.querySelector('.active');
+    if (active && active.dataset.app !== previousApp) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   const body = document.querySelector('.dialog .body'); if (body) body.scrollTop = modalScroll;
   followThreads();
-  syncMeetingArrival(run, meta.settings, () => !!(ui.dialog || ui.confirm || ui.saves));
+  syncMeetingArrival(run, ui.app === 'story' ? {...meta.settings, quiet:true} : meta.settings, () => !!(ui.dialog || ui.confirm || ui.saves));
   syncSceneTimer();
   syncLecture();
   syncViva();
@@ -302,6 +328,10 @@ function persist() {
   meta = result.meta; ui.saveError = result.error; loaded.run = run; loaded.meta = meta;
 }
 function saveMeta() { const result = saveRun(storage, run, meta); meta = result.meta; ui.saveError = result.error; loaded.meta = meta; }
+function savedRunsState() {
+  const saved = loadSave(storage);
+  return { slots: listSlots(storage), recoveryCount: saved.recoveryCount || 0, unreadable: !!saved.error };
+}
 function balloon(title, text, icon = 'bell', sound = 'notify') {
   ui.balloons = [{ id: ++balloonId, title, text: String(text).slice(0, 140), icon }];
   const id = balloonId;
@@ -311,6 +341,14 @@ function balloon(title, text, icon = 'bell', sound = 'notify') {
 function notify(text) { balloon('Academic OS', text, 'warn', 'error'); }
 // The composer types a canned line into the box, then Send becomes available.
 function closeCompose() { stopStream(); ui.compose = null; ui.chatMenu = false; ui.chatRequestFocus = false; }
+function choosePocketTab(id) {
+  ui.pocketTab = id;
+  if (id !== 'buddy' || meta.settings.buddy === false) return;
+  const peer = buddy(run);
+  if (!peer) return;
+  run = dispatch(run,{type:'READ_CHAT', channel:'dm:'+peer.id, buddyOnly:true});
+  persist();
+}
 function beginCompose(mailId, optionId) {
   ui.compose = { mailId, optionId, done: false };
   render();
@@ -318,18 +356,39 @@ function beginCompose(mailId, optionId) {
   play('click');
   streamText(text, () => { if (ui.compose) { ui.compose.done = true; render(); } });
 }
-function setLanguage(lang) { meta.settings.lang = lang; setAppLanguage(lang); saveMeta(); render(); }
+let languageRequest=0;
+const missingLanguage = '中文资源加载失败。请联网刷新。 Chinese files unavailable. Reconnect and reload.';
+async function setLanguage(lang) {
+  const request=++languageRequest;
+  const control = document.querySelector('[data-action="language"][data-id="zh"]');
+  if (lang==='zh' && control) { control.setAttribute('aria-busy','true'); control.textContent='加载中文…'; }
+  try { await loadLanguage(lang); } catch {
+    if (request===languageRequest) { notify(missingLanguage); render(); }
+    return;
+  }
+  if (request!==languageRequest) return;
+  meta.settings.lang = lang; setAppLanguage(lang); saveMeta(); render();
+}
 
 function afterDispatch(before, after) {
+  if (ui.app==='story' && sealedPaper(after)) { play('notify'); return; }
+  if (ui.app==='story' && sealedPaper(before)) {
+    play(paperLetters(after).some(({file})=>!file.outcome.endsWith('Reject')) ? 'accept' : 'reject');
+    return;
+  }
   // Quiet mode keeps these updates in their apps and badges instead of covering the task.
   // Direct action/error feedback still uses notify() independently.
-  if (!meta.settings.quiet) {
+  if (!meta.settings.quiet && ui.app !== 'story') {
   const newMail = after.inbox.filter(m => !before.inbox.some(x => x.id === m.id));
-  const newChat = after.chatMessages.filter(m => !m.mine && !before.chatMessages.some(x => x.id === m.id));
+  const newChat = after.chatMessages.filter(m => !m.mine && !m.read && !before.chatMessages.some(x => x.id === m.id));
   const newReq = after.requests.filter(r => r.status === 'open' && !before.requests.some(x => x.id === r.id));
   if (newReq.length) balloon(t('Request from Prof. {name}', { name: after.advisor.name.split(' ').at(-1) }), requestText(after, newReq[0]), 'chat', 'ring');
   else if (newChat.filter(m => m.channel === 'advisor').length) balloon(t('Prof. {name}', { name: after.advisor.name.split(' ').at(-1) }), chatBody(after, newChat.filter(m => m.channel === 'advisor')[0]), 'chat', 'notify');
-  else if (newChat.length) balloon(`#${newChat[0].channel}`, `${newChat[0].sender}: ${chatBody(after, newChat[0])}`, 'chat', 'notify');
+  else if (newChat.length) {
+    const first = newChat[0];
+    const label = first.channel.includes(':') ? 'LabChat' : '#'+first.channel;
+    balloon(label, `${first.sender}: ${chatBody(after, first)}`, 'chat', 'notify');
+  }
   if (newMail.length) balloon(t('New mail'), `${mailSender(after, newMail[0])}: ${mailSubject(after, newMail[0])}`, 'mail', newChat.length ? 'click' : 'notify');
   const newConds = (after.conditions || []).filter(c => !(before.conditions || []).some(x => x.id === c.id));
   if (newConds.length) balloon(t('Your body, calling'), t(conditionNames[newConds[0].id] || newConds[0].id), 'warn', 'error');
@@ -341,7 +400,17 @@ function afterDispatch(before, after) {
 function perform(action, options = {}) {
   try {
     const before = run;
-    run = dispatch(run, action);
+    const reading = ui.app === 'story';
+    run = reading ? storyDispatch(run, action) : dispatch(run, action);
+    if (reading || ui.revealSeed != null) options = { ...options, preserveScroll: false };
+    ui.revealSeed = null;
+    if (before.phase !== run.phase && (run.phase === 'ending' || (run.phase === 'playing' && !reading))) ui.app = 'dashboard';
+    // A new application/degree phase has a new heading and next action. The old
+    // pane's scroll position can otherwise hide both on a phone after proceeding.
+    if (before.phase !== run.phase) {
+      ui.gaTab = null;
+      options = { ...options, preserveScroll: false };
+    }
     if (before.phase === 'playing' || run.phase === 'playing') afterDispatch(before, run);
     if (action.type === 'SUBMIT') {
       const paper = run.projects.find(p => p.id === before.activeProjectId);
@@ -360,13 +429,19 @@ function perform(action, options = {}) {
     if (action.type === 'SUBMIT') document.querySelector('[data-submission-receipt]')?.focus();
   } catch (error) { notify(error.message || t('That action is unavailable.')); render(); }
 }
-function startRun(seed, answers) {
-  run = prepareRun(createRun(seed, answers));
+function startRun(seed, answers, story = false, echo = null) {
+  run = prepareRun(answers ? createRun(seed, answers) : drawApplicant(seed));
+  if (answers) run.originalForm = { ...answers };
+  if (story) enterStory(run);
+  if (echo) run.story.echo = echo;
+  deliverDeskNote(run, meta);
   run.seenBefore = { ...meta.eventCounts };
   meta.runs = (meta.runs || 0) + 1;
-  ui = { ...ui, screen: 'game', app: 'dashboard', dialog: null, confirm: null, startMenu: false, minimized: false, wizardStep: 0, selectedMail: null,
-    prepSection: null, prepTopic: null, prepSearch: '', gaSchool: null, gaTab: null };
-  persist(); play('submit'); render();
+  ui = { ...ui, screen: 'game', app: story ? 'story' : 'dashboard', dialog: null, confirm: null, startMenu: false, minimized: false, wizardStep: 0, selectedMail: null,
+    revealSeed: answers || story ? null : run.seed, pocketTab: 'today', storySpeed: false, guideOff: false, mailFolder: 'inbox',
+    chatChannel: 'advisor', browserTab: 'overgrief', campusId: null, gaFilter: 'all', poi: {}, contact: false, effort: 'generic',
+    disclosures: {}, balloons: [], prepSection: null, prepTopic: null, prepSearch: '', gaSchool: null, gaTab: null };
+  persist(); play('submit'); render({preserveScroll:false,fresh:true});
 }
 function submitProfile() {
   const form = document.querySelector('#profile-form'); if (!form) return;
@@ -378,12 +453,16 @@ function wizardNext() {
   const choice = ui.wizardChoice || 'new';
   if (ui.wizardStep === 0) {
     if (choice === 'collection') { ui.screen = 'collection'; render(); return; }
-    if (choice === 'continue' && run) { ui.screen = 'game'; ui.app = 'dashboard'; if (meta.settings.tips && run.phase !== 'ending') ui.dialog = 'tips'; render(); return; }
+    if (choice === 'continue' && run) {
+      ui.screen = 'game'; ui.app = run.story?.active && run.phase !== 'ending' ? 'story' : 'dashboard';
+      if (meta.settings.tips && run.phase !== 'ending' && ui.app !== 'story') ui.dialog = 'tips';
+      render({preserveScroll:false}); return;
+    }
     ui.wizardStep = 1; render(); return;
   }
   if (ui.wizardStep === 1) {
     if (!ui.eula) { notify(t('The license is short. Please tick the box.')); return; }
-    if (choice === 'random') { startRun(); if (meta.settings.tips) { ui.dialog = 'tips'; render(); } return; }
+    if (choice === 'random') { startRun(); return; }
     ui.wizardStep = 2; render(); return;
   }
   submitProfile();
@@ -402,7 +481,7 @@ root.addEventListener('change', e => {
   if (e.target.id === 'backup-file') { void readBackupFile(e.target.files?.[0]); return; }
   if (e.target.dataset.comfort) {
     const key = e.target.dataset.comfort;
-    if (!['quiet', 'sound', 'untimedChoices', 'selfPaced'].includes(key)) return;
+    if (!['quiet', 'sound', 'untimedChoices', 'selfPaced', 'buddy'].includes(key)) return;
     meta.settings[key] = e.target.checked;
     setSound(meta.settings.sound); saveMeta(); render(); return;
   }
@@ -462,6 +541,28 @@ root.addEventListener('click', event => {
     case 'collection': ui.screen = 'collection'; ui.minimized = false; render({ preserveScroll: false }); return;
     case 'back-to-game': ui.screen = 'game'; ui.minimized = false; render({ preserveScroll: false }); return;
     case 'guide-off': ui.guideOff = true; render(); return;
+    case 'keep-statement':
+      if (run?.story) downloadText(statementText(run),`academic-os-statement-${run.seed}.txt`,'text/plain;charset=utf-8');
+      return;
+    case 'story-replay': {
+      const echo = previousDraft(run);
+      if (echo) startRun(run.seed,run.originalForm,true,echo);
+      return;
+    }
+    case 'story-start':
+      if (!run || run.phase === 'ending') { startRun(undefined,undefined,true); return; }
+      enterStory(run); ui.screen = 'game'; ui.app = 'story'; ui.minimized = false;
+      ui.revealSeed = null; ui.dialog = null; persist(); render({preserveScroll:false}); return;
+    case 'story-speed':
+      ui.storySpeed = !ui.storySpeed; render({preserveScroll:false}); return;
+    case 'story':
+      ui.storySpeed = false;
+      if (id === 'conference') ui.talkStage = null;
+      if (ui.app === 'story') perform({type:'STORY',id,value:id === 'friday' ? Number(target.dataset.value) : target.dataset.value});
+      return;
+    case 'milestone':
+      perform(document.querySelector('#exam-quick')?.checked ? {type:'STORY',id:'exam',value:id} : {type:'MILESTONE',id});
+      return;
     case 'wiz-choice': ui.wizardChoice = id; render(); return;
     case 'wiz-next': wizardNext(); return;
     case 'wiz-back': ui.wizardStep = Math.max(0, ui.wizardStep - 1); render(); return;
@@ -508,14 +609,56 @@ root.addEventListener('click', event => {
       meta.settings.textSize = Math.max(0, Math.min(TEXT_SIZES.length - 1, (meta.settings.textSize ?? 1) + dir));
       applyTextSize(); saveMeta(); render(); return;
     }
+    case 'leave-note':
+      leaveDeskNote(run, meta, Number(id)); persist(); render(); return;
+    case 'keep-note':
+      perform({ type: 'KEEP_NOTE' }, { preserveScroll: false }); return;
+    case 'pin-moment':
+      perform({ type: 'PIN_MOMENT', index: Number(id) }); return;
+    case 'buddy':
+    case 'buddy-reply':
+      if (meta.settings.buddy === false) return;
+      perform(action === 'buddy' ? { type:'BUDDY', id, topic:target.dataset.topic }
+        : { type:'BUDDY_REPLY', id, answer:target.dataset.answer }, { preserveScroll:false });
+      if (action === 'buddy' && !meta.settings.quiet) play('notify');
+      return;
+    case 'pocket-tab':
+      choosePocketTab(id); render({ preserveScroll: false }); return;
+    case 'night-reply':
+      perform({ type: 'NIGHT_REPLY', index: Number(target.dataset.index), answer: Number(id) }, { preserveScroll: false });
+      document.querySelector('.night-last')?.focus({ preventScroll: true });
+      return;
     case 'open': {
-      // Mail, Netscope, Life.exe and Scholar are yours before anybody admits you — see the note on
-      // PRE_ENROL in shell.js. The others need a department and are disabled with a reason.
-      const PRE_ENROL = ['mail', 'browser', 'life', 'scholar'];
+      ui.revealSeed = null;
+      ui.storySpeed = false;
+      if (target.dataset.app === 'story' && appAvailable(run,'story')) {
+        enterStory(run);
+        persist();
+      } else if (run?.story?.active && ['dashboard','gradapply'].includes(target.dataset.app)) {
+        run.story.active = false;
+        persist();
+      }
+      if (target.dataset.app === 'pocket') {
+        choosePocketTab(target.dataset.page || 'today');
+        if (ui.pocketTab === 'night' && !meta.settings.quiet) play('notify');
+      }
+      if (target.dataset.app === 'gradapply-status' && !['interviews', 'admissions'].includes(run?.phase)) { ui.app = 'pocket'; ui.pocketTab = 'record'; render({ preserveScroll: false }); return; }
       if (target.dataset.app === 'gradapply-status') { ui.app = null; ui.gaTab = 'interviews'; render({ preserveScroll: false }); return; }
-      if (target.dataset.app === 'gradapply') { ui.app = null; render({ preserveScroll: false }); return; }
-      const early = run && ['prep', 'application', 'interviews', 'admissions'].includes(run.phase);
-      if (!run || !(['playing', 'ending'].includes(run.phase) || (early && PRE_ENROL.includes(target.dataset.app)))) return;
+      if (target.dataset.app === 'gradapply') {
+        ui.screen = 'game'; ui.minimized = false; ui.gaTab = null; ui.app = null;
+        const school = target.dataset.school;
+        if (school && run.phase === 'prep') { ui.prepSection = 'advisors'; ui.gaSchool = school; }
+        if (school && run.phase === 'application') ui.gaFilter = 'all';
+        if (target.dataset.section) ui.prepSection = target.dataset.section;
+        render({ preserveScroll: false });
+        if (target.dataset.section || (school && run.phase === 'prep')) document.querySelector('.prep-panel:not([hidden])')?.focus();
+        if (school && run.phase === 'application') {
+          const row = document.getElementById('program-' + school);
+          row?.focus({ preventScroll:true }); row?.scrollIntoView({ block:'start' });
+        }
+        return;
+      }
+      if (!appAvailable(run, target.dataset.app)) return;
       closeCompose();
       if (target.dataset.app !== 'browser') ui.submissionReceipt = null;
       ui.screen = 'game'; ui.app = target.dataset.app; ui.minimized = false;
@@ -527,13 +670,15 @@ root.addEventListener('click', event => {
         else if (ui.app === 'chat') ui.chatChannel = page;
         else if (ui.app === 'life') ui.lifeTab = page;
         else if (ui.app === 'portal') ui.portalTab = page;
-        else if (ui.app === 'mail') ui.selectedMail = page;
+        else if (ui.app === 'mail') { ui.selectedMail = page; ui.mailFolder = run.inbox.find(m => m.id === page)?.folder || 'inbox'; }
       }
       if (ui.app === 'mail' && !ui.selectedMail) ui.selectedMail = run.inbox[0]?.id;
-      if (ui.app === 'chat') perform({ type: 'READ_CHAT', channel: ui.chatChannel }, { preserveScroll: false });
+      if (ui.app === 'mail' && page) perform({ type: 'READ_MAIL', id: page }, { preserveScroll: false });
+      else if (ui.app === 'chat') perform({ type: 'READ_CHAT', channel: ui.chatChannel }, { preserveScroll: false });
       else render({ preserveScroll: false });
       return;
     }
+    case 'campus-post': ui.campusId = id; render({ preserveScroll:false }); return;
     case 'browser-tab': closeCompose(); if (id !== 'openregret') ui.submissionReceipt = null; ui.browserTab = id; render({ preserveScroll: false }); return;
     case 'receipt-plan':
       ui.submissionReceipt = null; ui.app = 'dashboard'; render({ preserveScroll: false });
@@ -572,6 +717,7 @@ root.addEventListener('click', event => {
     case 'bench-connect': benchChoose('connect'); return;
     case 'bench-next': benchNext(); return;
     case 'lecture-choice': lectureChoice(id); return;
+    case 'lecture-skip': listenToEnd(); return;
     case 'cluster-advance': clusterAdvance(); return;
     case 'exam-advance': examAdvance(); return;
     case 'bench-strike': strike(); return;
@@ -617,46 +763,54 @@ root.addEventListener('click', event => {
       return;
     }
     case 'read-all-mail': perform({ type: 'READ_MAIL_ALL' }, { preserveScroll: true }); return;
+    case 'decision-read':
+      ui.decision = target.dataset.source==='application' ? id : { mail: id }; render({ preserveScroll: false }); return;
+    case 'close-cycle':
+      ui.prepSection = null; ui.gaFilter = 'all'; ui.poi = {}; ui.contact = false;
+      perform({ type: 'CLOSE_CYCLE' }); return;
     case 'decision-open': {
+      ui.gaTab = null;
       // The letter opens in front of you, one at a time. Reading six of these in one screen is a
       // list; reading them one at a time is the week it actually was.
       perform({ type: 'OPEN_DECISION', id }, { preserveScroll: false });
       if (run?.applications?.find(a => a.schoolId === id)?.letter) { ui.decision = id; play('chime'); render({ preserveScroll: false }); }
       return;
     }
-    case 'offer-open': { ui.offer = { school: id, done: false }; render({ preserveScroll: false }); play('click'); return; }
+    case 'offer-open': { ui.offer = { school: id, advisor: target.dataset.advisor, done: false }; render({ preserveScroll: false }); play('click'); return; }
     case 'offer-close': { ui.offer = null; render({ preserveScroll: false }); return; }
     case 'offer-submit': {
       const yes = document.querySelector('input[name="reply"][value="yes"]')?.checked !== false;
       if (!yes) { perform({ type: 'ANSWER_OFFER', id, yes: false }, { preserveScroll: false }); ui.offer = null; render({ preserveScroll: false }); return; }
       // Ninety seconds, your legal name twice, and then the page that says thank you.
-      ui.offer = { school: id, done: true };
+      ui.offer = { ...ui.offer, done: true };
       play('chime');
       render({ preserveScroll: false });
       return;
     }
     case 'offer-begin': {
-      const adv = run?.advisors?.find(a => a.schoolId === id && a.id === run.applications.find(x => x.schoolId === id)?.poiId)
+      const adv = run?.advisors?.find(a => a.schoolId === id && a.id === (ui.offer?.advisor || run.applications.find(x => x.schoolId === id)?.poiId))
         || run?.advisors?.find(a => a.schoolId === id);
       ui.offer = null; ui.gaTab = null;
       if (adv) perform({ type: 'ENROLL', id: adv.id }, { preserveScroll: false });
       return;
     }
-    case 'saves': { ui.saves = { slots: listSlots(storage), recoveryCount: loadSave(storage).recoveryCount || 0 }; ui.saveNote = null; ui.startMenu = false; ui.menu = null; render({ preserveScroll: false }); return; }
+    case 'saves': { ui.saves = savedRunsState(); ui.saveNote = null; ui.startMenu = false; ui.menu = null; render({ preserveScroll: false }); return; }
     case 'saves-close': { clearTimeout(armTimer); backupRead++; backupText = null; ui.backupPreview = null; ui.saves = null; ui.saveNote = null; ui.saveArmed = null; render({ preserveScroll: false }); return; }
     case 'backup-choose': document.querySelector('#backup-file')?.click(); return;
     case 'backup-cancel': backupRead++; backupText = null; ui.backupPreview = null; ui.saveNote = null; render({ preserveScroll: false }); return;
     case 'recovery-export':
+    case 'rescue-export':
     case 'backup-export': {
       const original = action === 'recovery-export';
-      const result = original ? exportRecoveryOriginal(storage, Number(id)) : exportBackup(storage, run, meta);
-      if (result.error) { ui.saveNote = backupError(result.error); render(); return; }
-      const url = URL.createObjectURL(new Blob([result.text], { type: 'application/json' }));
-      const link = document.createElement('a');
-      link.href = url; link.download = original ? `academic-os-original-${Number(id) + 1}.json` : `academic-os-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.append(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      ui.saveNote = original ? t('Original download started. This build cannot resume this recovery data.') : t('Backup download started. Keep the file to restore your progress later.'); render(); return;
+      const rescue = action === 'rescue-export';
+      const result = original ? exportRecoveryOriginal(storage, Number(id)) : rescue ? exportRunRescue(run) : exportBackup(storage, run, meta);
+      if (result.error) {
+        if (ui.saves && !original && !rescue) ui.saves.rescueOffered = true;
+        ui.saveNote = backupError(result.error); render(); return;
+      }
+      const filename = original ? `academic-os-original-${Number(id) + 1}.json` : `academic-os-${rescue ? 'current-run-rescue' : 'backup'}-${new Date().toISOString().slice(0, 10)}.json`;
+      downloadText(result.text,filename,'application/json');
+      ui.saveNote = original ? t('Original download started. This build cannot resume this recovery data.') : rescue ? t('Current-run rescue download started. Keep the file; it does not contain your other saves.') : t('Backup download started. Keep the file to restore your progress later.'); render(); return;
     }
     case 'backup-restore': {
       if (!backupText || !ui.backupPreview) return;
@@ -671,7 +825,7 @@ root.addEventListener('click', event => {
       clearTimeout(armTimer); ui.saveArmed = null;
       const err = writeSlot(storage, Number(id), run);
       ui.saveNote = err || t('Saved to slot {n}.', { n: id });
-      ui.saves = { slots: listSlots(storage), recoveryCount: loadSave(storage).recoveryCount || 0 };
+      ui.saves = savedRunsState();
       render({ preserveScroll: false });
       return;
     }
@@ -689,7 +843,7 @@ root.addEventListener('click', event => {
       ui.saveArmed = null;
       const err = deleteSlot(storage, Number(id));
       ui.saveNote = err || t('Slot {n} deleted. Your achievements are untouched.', { n: id });
-      ui.saves = { slots: listSlots(storage), recoveryCount: loadSave(storage).recoveryCount || 0 };
+      ui.saves = savedRunsState();
       render({ preserveScroll: false });
       return;
     }
@@ -722,7 +876,7 @@ root.addEventListener('click', event => {
       stopSceneTimer(); ui.dialog = null;
       run = loadedRun;
       persist();
-      ui.saves = null; ui.saveNote = null; ui.screen = 'game'; ui.app = 'dashboard'; ui.minimized = false;
+      ui.saves = null; ui.saveNote = null; ui.screen = 'game'; ui.app = run.story?.active && run.phase !== 'ending' ? 'story' : 'dashboard'; ui.minimized = false;
       ui.gaTab = null; ui.decision = null; ui.offer = null; ui.board = false; ui.thread = null;
       seenAwards = null;
       render({ preserveScroll: false });
@@ -890,6 +1044,10 @@ root.addEventListener('click', event => {
       }
       return;
     }
+    case 'ga-top':
+      document.querySelector('.client').scrollTop = 0;
+      document.querySelector('.topstrip [data-action=admissions]:enabled')?.focus({ preventScroll: true });
+      return;
     case 'ga-filter': ui.gaFilter = id; render(); return;
     case 'ga-poi': ui.poi = { ...(ui.poi || {}), [id]: target.dataset.target }; render(); return;
     case 'ga-thread': ui.thread = id; render(); return;
@@ -920,5 +1078,27 @@ root.addEventListener('click', event => {
   if (actions[action]) { if (action === 'submit') play('submit'); if (action === 'admissions' || action === 'enroll') ui.gaTab = null; if (action === 'enroll') ui.thread = null; perform(actions[action]); }
 });
 
+if (languageMissing) notices.push(missingLanguage);
 render();
 setTimeout(() => { if (ui.screen === 'boot') { ui.screen = 'home'; play('startup'); render(); } }, 1800);
+
+// Keep development uncached. Private browsing and unavailable Cache Storage
+// should leave the normal online game usable.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register(import.meta.env.BASE_URL + 'offline.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(async registration => {
+      // An older worker can still own the tab during an update. Report ready
+      // only if the cache contains this build's entry module.
+      const keys = await caches.keys();
+      const installed=keys.filter(k=>k.startsWith('phdsim:'+registration.scope+':'));
+      for (const key of installed) {
+        const cache=await caches.open(key);
+        if (!(await cache.match(import.meta.url))) continue;
+        ui.cached = true;
+        const status=document.querySelector('[data-connection]');
+        if (status) status.textContent=t('Offline ready');
+        break;
+      }
+    }).catch(() => {});
+}

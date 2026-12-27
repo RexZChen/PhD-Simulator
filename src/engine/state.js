@@ -1,6 +1,6 @@
 import { backgrounds, skillNames, advisorArchetypes, traitNames, stageWeights, schools, mutators, personalityTitles, topics } from '../data/catalog.js';
 import { priorTitles, priorVenues } from '../data/priorwork.js';
-import { t, provenanceOf, rememberSource, readSlot } from '../i18n/index.js';
+import { t, getLanguage, provenanceOf, rememberSource, readSlot } from '../i18n/index.js';
 import { firstNames, surnames, labmateRoles, labmateTraits, companies } from '../data/names.js';
 import { dateLabel as calendarLabel, phdYear } from '../data/calendar.js';
 import { venueById } from '../data/venues.js';
@@ -11,24 +11,24 @@ export const VERSION = 3;
 export const WEEKS = 4;
 export const TOTAL_MONTHS = 72;
 
-// The application season predates the month counter, so its four stages have fixed labels.
-export function phaseLabel(phase) {
-  if (phase === 'prep') return t('October 2027');
-  if (phase === 'application') return t('December 2027');
-  if (phase === 'interviews') return t('February 2028');
-  if (phase === 'admissions') return t('April 2028');
-  return '';
+export function phaseLabel(phase,run) {
+  const index = {prep:-11,application:-9,interviews:-7,admissions:run?.april ? -5 : -6}[phase];
+  return index == null ? '' : calendarLabel(index,run);
 }
+export const entryCycle = s => ({
+  ...(s.flags?.secondCycle ? {secondCycle:true} : {}),
+  ...(s.phase === 'admissions' && s.april ? {april:true} : {}),
+});
 export function dateLabel(s) {
-  if (s.phase === 'admissions' || s.ending?.id === 'no_offer') return t('April 2028');
-  return phaseLabel(s.phase) || calendarLabel(s.month);
+  if (s.ending?.id === 'no_offer') return phaseLabel('admissions',s);
+  return phaseLabel(s.phase,s) || calendarLabel(s.month,s);
 }
 export const absWeek = s => s.month * WEEKS + s.week;
 // Date for a stored log/mail/chat entry, resolved in whatever language is active now.
 export function entryDate(e) {
   if (!e) return '';
-  if (e.phase && e.phase !== 'playing' && e.phase !== 'ending') return phaseLabel(e.phase);
-  return calendarLabel(e.month || 0);
+  if (e.phase && e.phase !== 'playing' && e.phase !== 'ending') return phaseLabel(e.phase,e);
+  return calendarLabel(e.month || 0,e);
 }
 export const yearOf = s => phdYear(s.month);
 
@@ -99,6 +99,22 @@ function makeAdvisors(s) {
     a.hints = advisorHints(s, a);
     return a;
   }));
+}
+
+// Only the blind draw supplies personal answers automatically. The questionnaire
+// must continue to respect every field a player explicitly chose to skip.
+export function drawApplicant(seed) {
+  const s = createRun(seed);
+  s.drawn = true;
+  const p = s.player.profile;
+  const reasons = ['question', 'prove', 'love', 'stuck'];
+  if (p.international) reasons.push('visa');
+  p.whyHere = pick(s, reasons);
+  p.household = pick(s, ['alone', 'partner', 'partnerFar', 'kids', 'parent']);
+  p.firstGen = pick(s, ['yes', 'no']);
+  p.fear = pick(s, ['fraud', 'money', 'waste', 'letdown']);
+  p.dealbreaker = pick(s, ['health', 'money', 'meaning', 'never']);
+  return s;
 }
 
 export function createRun(seed = Date.now() >>> 0, answers = {}) {
@@ -288,6 +304,7 @@ export const setTemplateLookup = fn => { templateLookup = fn; };
 // plus an optional `f` flag meaning the text was passed through fill().
 export function say(s, text, meta) {
   if (!meta) return text ?? '';
+  if (Array.isArray(meta.pair) && meta.pair.length === 2 && meta.pair.every(x=>typeof x==='string')) return meta.pair[getLanguage()==='zh' ? 1 : 0];
   let out = null;
   if (meta.ev && templateLookup) {
     const e = templateLookup(meta.ev);
@@ -323,19 +340,19 @@ export const noticeText = s => say(s, s?.notice, s?.noticeI18n);
 
 export function log(s, text, routine = false, ref = null) {
   const i18n = ref || src(text);
-  s.history.push({ month: s.month, week: s.week, phase: s.phase, text, routine, ...(i18n ? { i18n } : {}) });
+  s.history.push({ month: s.month, week: s.week, phase: s.phase, ...entryCycle(s), text, routine, ...(i18n ? { i18n } : {}) });
   s.notice = text;
   s.noticeI18n = i18n || null;
 }
 export function message(s, sender, subject, body, action = null, folder = 'inbox', kind = null) {
   const i18nSender = src(sender), i18nSubject = src(subject), i18nBody = src(body);
-  s.inbox.unshift({ id: `mail-${s.inbox.length}-${absWeek(s)}`, month: s.month, phase: s.phase, sender, subject, body, action, read: false, folder, kind, replied: null,
+  s.inbox.unshift({ id: `mail-${s.inbox.length}-${absWeek(s)}`, month: s.month, phase: s.phase, ...entryCycle(s), sender, subject, body, action, read: false, folder, kind, replied: null,
     ...(i18nSender ? { i18nSender } : {}), ...(i18nSubject ? { i18nSubject } : {}), ...(i18nBody ? { i18nBody } : {}) });
 }
 // A mail the player wrote. Lands in Sent and is never unread.
 export function sentMail(s, to, subject, body) {
   const i18nSender = src(to), i18nSubject = src(subject), i18nBody = src(body);
-  s.inbox.unshift({ id: `sent-${s.inbox.length}-${absWeek(s)}`, month: s.month, phase: s.phase, sender: to, subject, body, action: null, read: true, folder: 'sent', kind: null, replied: null, mine: true,
+  s.inbox.unshift({ id: `sent-${s.inbox.length}-${absWeek(s)}`, month: s.month, phase: s.phase, ...entryCycle(s), sender: to, subject, body, action: null, read: true, folder: 'sent', kind: null, replied: null, mine: true,
     ...(i18nSender ? { i18nSender } : {}), ...(i18nSubject ? { i18nSubject } : {}), ...(i18nBody ? { i18nBody } : {}) });
 }
 // A mail the player wrote and did not send.
@@ -345,16 +362,16 @@ export function sentMail(s, to, subject, body) {
 // never unread, because you have read it many times.
 export function draftMail(s, to, subject, body) {
   const i18nSender = src(to), i18nSubject = src(subject), i18nBody = src(body);
-  s.inbox.unshift({ id: `draft-${s.inbox.length}-${absWeek(s)}`, month: s.month, phase: s.phase, sender: to, subject, body, action: null, read: true, folder: 'drafts', kind: null, replied: null, mine: true, draft: true,
+  s.inbox.unshift({ id: `draft-${s.inbox.length}-${absWeek(s)}`, month: s.month, phase: s.phase, ...entryCycle(s), sender: to, subject, body, action: null, read: true, folder: 'drafts', kind: null, replied: null, mine: true, draft: true,
     ...(i18nSender ? { i18nSender } : {}), ...(i18nSubject ? { i18nSubject } : {}), ...(i18nBody ? { i18nBody } : {}) });
   s.counts.drafts = (s.counts.drafts || 0) + 1;
   if ((s.counts.drafts || 0) >= 4) award(s, 'draftsfolder');
 }
 
-export function chat(s, channel, sender, body, extra = {}) {
-  const hour = 8 + Math.floor(random(s) * 12), minute = Math.floor(random(s) * 60);
+export function chat(s, channel, sender, body, extra = {}, clockRng = s) {
+  const hour = 8 + Math.floor(random(clockRng) * 12), minute = Math.floor(random(clockRng) * 60);
   const i18n = src(body);
-  s.chatMessages.push({ id: `chat-${s.chatMessages.length}`, channel, month: s.month, week: s.week, dayIndex: s.dayIndex ?? 0, phase: s.phase, time: nextChatTime(s, hour, minute), sender, body, read: false, ...(sender === s.advisor?.name ? { senderId: s.advisor.id } : {}), ...(i18n ? { i18n } : {}), ...extra });
+  s.chatMessages.push({ id: `chat-${s.chatMessages.length}`, channel, month: s.month, week: s.week, dayIndex: s.dayIndex ?? 0, phase: s.phase, ...entryCycle(s), time: nextChatTime(s, hour, minute), sender, body, read: false, ...(sender === s.advisor?.name ? { senderId: s.advisor.id } : {}), ...(i18n ? { i18n } : {}), ...extra });
 }
 export function award(s, id) { if (!s.achievements.includes(id)) { s.achievements.push(id); log(s, t('Achievement unlocked: {id}.', { id }), true); } }
 

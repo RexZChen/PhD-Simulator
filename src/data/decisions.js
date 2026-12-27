@@ -94,7 +94,7 @@ export const replyForm = {
   fields: [
     ['Applicant', '{name}'],
     ['Program', 'Ph.D. Computer Science'],
-    ['Term of entry', 'Fall 2028'],
+    ['Term of entry', 'Fall {year}'],
     ['Advisor of record', '{poi}'],
     ['Support offered', '{funding} · ${stipend}/mo'],
   ],

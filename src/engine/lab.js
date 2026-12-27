@@ -52,12 +52,12 @@ export function monthlyMail(s) {
     message(s, t('Graduate Studies'), m === 9 ? t('Welcome back: 14 updated policies') : t('Spring registration is open (and required)'), pickFresh(s, 'mail:semester', mailTemplates.semesterStart), 'portal', 'inbox', 'policies');
     message(s, t('Department Payroll'), m === 9 ? t('Appointment for the fall term') : t('Appointment for the spring term'), pickFresh(s, 'mail:payroll', s.ta ? mailTemplates.taAssignment : mailTemplates.raAssignment), 'portal', 'inbox', 'payroll');
   }
-  for (const h of holidays(s.month)) if (['thanksgiving', 'winter_break', 'spring_break'].includes(h.id) && roll(s, .8)) message(s, t('Facilities'), t('{holiday}: building hours', { holiday: h.name }), pickFresh(s, 'mail:closure', mailTemplates.closure));
+  for (const h of holidays(s.month, s)) if (['thanksgiving', 'winter_break', 'spring_break'].includes(h.id) && roll(s, .8)) message(s, t('Facilities'), t('{holiday}: building hours', { holiday: h.name }), pickFresh(s, 'mail:closure', mailTemplates.closure));
   // CFP reminders two months before a relevant deadline.
   for (const v of venues) {
     if (v.rolling || !fitsTopic(v, s.player.profile.topic) || v.topics.includes('any')) continue;
     const next = nextDeadline(v, s.month, monthOf);
-    if (next - s.month === 2 && roll(s, .7)) message(s, t('{venue} Program Chairs', { venue: v.name }), t('Call for papers: {venue}', { venue: v.name }), vars(pickFresh(s, 'mail:cfp', mailTemplates.cfp), { venue: v.name, deadline: dateLabel(next) }), 'browser', 'inbox', 'cfp');
+    if (next - s.month === 2 && roll(s, .7)) message(s, t('{venue} Program Chairs', { venue: v.name }), t('Call for papers: {venue}', { venue: v.name }), vars(pickFresh(s, 'mail:cfp', mailTemplates.cfp), { venue: v.name, deadline: dateLabel(next, s) }), 'browser', 'inbox', 'cfp');
   }
   if (roll(s, .2)) message(s, t('Editorial Office'), pickFresh(s, 'mail:spamsubject', spamSubjects), pickFresh(s, 'mail:spam', mailTemplates.spam), null, 'junk', 'spam');
 }

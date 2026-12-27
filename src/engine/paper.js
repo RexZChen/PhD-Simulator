@@ -172,7 +172,7 @@ export function setTarget(s, p, mode = true) {
   const choice = (mode === true ? ranked.filter(x => x.v.tier <= 2 && x.at - s.month <= 5)[0] : ranked[0]) || ranked[0];
   if (!choice) return null;
   p.targetVenueId = choice.v.id; p.targetMonth = choice.at; p.targetVenue = choice.v.name;
-  log(s, t('Target: {venue}, {month}. {when}', { venue: choice.v.name, month: dateLabel(choice.at), when: choice.at === s.month ? t('That is this month.') : t('{n} month(s) away.', { n: choice.at - s.month }) }));
+  log(s, t('Target: {venue}, {month}. {when}', { venue: choice.v.name, month: dateLabel(choice.at, s), when: choice.at === s.month ? t('That is this month.') : t('{n} month(s) away.', { n: choice.at - s.month }) }));
   return choice;
 }
 export function clearTarget(s, p) { p.targetVenueId = null; p.targetMonth = null; p.targetVenue = null; }
@@ -233,20 +233,20 @@ export function submit(s) {
   s.lastOutputMonth = s.month;
   const p = activeProject(s), venue = venueById[p?.venueId];
   if (!p || p.status !== 'Ready' || p.wizardStep !== 4 || !venue) throw new Error(t('Complete all four submission checks first.'));
-  if (!canSubmitNow(s, venue)) throw new Error(t('{venue} is not accepting submissions this month. Next deadline: {month}.', { venue: venue.name, month: dateLabel(nextDeadline(venue, s.month, monthOf)) }));
+  if (!canSubmitNow(s, venue)) throw new Error(t('{venue} is not accepting submissions this month. Next deadline: {month}.', { venue: venue.name, month: dateLabel(nextDeadline(venue, s.month, monthOf), s) }));
   scopeLegacyReviewFlags(s);
   p.status = 'Submitted'; p.reviewers = []; p.wizardStep = 0; p.rebuttalDone = false; p.phaseOneDone = false;
   // A revision keeps its history, not the previous submission's response or penalty.
   p.afterRebuttal = false; p.pendingBonus = 0; p.rebuttalBonus = false; p.marginRisk = false;
   p.timeline = timelineFor(venue, s.month, monthOf);
-  p.submissionHistory.push({ venueId: venue.id, venue: venue.name, month: s.month, date: dateLabel(s.month), outcome: 'Under review', reviewers: [], quality: paperQuality(p), diamonds: diamonds(p) });
+  p.submissionHistory.push({ venueId: venue.id, venue: venue.name, month: s.month, date: dateLabel(s.month, s), outcome: 'Under review', reviewers: [], quality: paperQuality(p), diamonds: diamonds(p) });
   if (p.targetVenueId) { s.counts.deadlinesMade++; if (s.report?.before && p.draft >= 100 && (s.report.before.projects?.[p.id]?.draft ?? 100) < 100) award(s, 'deadlineGoblin'); }
   clearTarget(s, p);
   if (p.kind === 'side') award(s, 'sideQuest');
   effects(s, { energy: -4, stress: 6, pressure: -20, satisfaction: 6 });
   s.scheduled.push({ id: 'week_after', week: absWeek(s) + 1 });
-  log(s, t('Submitted “{title}” to {venue}. Decision expected {month}.', { title: p.title, venue: venue.name, month: dateLabel(p.timeline.decision) }));
-  message(s, 'OpenRegret', t('Submission received: {venue}', { venue: venue.name }), t('Your manuscript has entered the system. {rebuttal}Decisions are expected in {month}. The system makes no promises.', { rebuttal: p.timeline.rebuttal !== null ? t('Reviews and a rebuttal window are expected in {month}. ', { month: dateLabel(p.timeline.rebuttal) }) : '', month: dateLabel(p.timeline.decision) }), 'browser');
+  log(s, t('Submitted “{title}” to {venue}. Decision expected {month}.', { title: p.title, venue: venue.name, month: dateLabel(p.timeline.decision, s) }));
+  message(s, 'OpenRegret', t('Submission received: {venue}', { venue: venue.name }), t('Your manuscript has entered the system. {rebuttal}Decisions are expected in {month}. The system makes no promises.', { rebuttal: p.timeline.rebuttal !== null ? t('Reviews and a rebuttal window are expected in {month}. ', { month: dateLabel(p.timeline.rebuttal, s) }) : '', month: dateLabel(p.timeline.decision, s) }), 'browser');
   chat(s, 'advisor', s.advisor.name, pick(s, [t('Submitted. Good. Now: what is next?'), t('It’s in. Take a day. One.'), t('Nice. Let’s not talk about it until the reviews.')]));
 }
 export function preprint(s) {
@@ -396,7 +396,7 @@ export function decide(s, p, bonus) {
   s.scheduled.push({ id: 'next_project', week: absWeek(s) + Math.max(2, rest * 4), restMonths: rest });
   log(s, t(pick(s, restNote)));
   if (aq <= 2) log(s, t('Between you and the reviewers: this was a {bar} paper. Sometimes the lottery pays out. Take it.', { bar: diamondBar(aq) }));
-  message(s, 'OpenRegret', t('Decision: {result} — {venue}', { result: t(result), venue: v.name }), t('We are pleased to inform you. {conf}', { conf: p.timeline?.conference !== null && p.timeline?.conference !== undefined ? t('The conference is in {month}.', { month: dateLabel(p.timeline.conference) }) : t('Camera-ready instructions will follow, in a font of their choosing.') }), 'browser', 'inbox', 'decisionAccept');
+  message(s, 'OpenRegret', t('Decision: {result} — {venue}', { result: t(result), venue: v.name }), t('We are pleased to inform you. {conf}', { conf: p.timeline?.conference !== null && p.timeline?.conference !== undefined ? t('The conference is in {month}.', { month: dateLabel(p.timeline.conference, s) }) : t('Camera-ready instructions will follow, in a font of their choosing.') }), 'browser', 'inbox', 'decisionAccept');
   chat(s, 'advisor', s.advisor.name, pick(s, [t('Accepted! Congratulations. Camera-ready by Friday.'), t('Great news. Let’s aim for the next one before the conference.'), t('Well done. Now the hard part: the talk.')]));
 }
 export function rebut(s, id) {

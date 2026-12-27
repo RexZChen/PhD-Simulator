@@ -27,7 +27,7 @@ export default [
         { check: { skill: 'writing', difficulty: 48 },
           successEffects: { draft: 6, writingQuality: 4, confidence: 4 }, failureEffects: { stress: 7, hype: 5 },
           successText: 'Six sentences and a title with a colon in it, registered at 11:58. Two of the six survive to camera-ready unchanged, which is a better rate than anything else you write this year.',
-          failureText: 'You register a title you will spend six days regretting and an abstract that promises a general framework. The paper delivers a method. A reviewer notices the distance between those two words and opens with it.' }),
+          failureText: 'You register a title you already regret and an abstract that promises a general framework. Your current draft supports a method. There is still time to narrow the claim. There is also now one more thing to fix before the paper deadline.' }),
       c('midnight', 'Submit at local midnight anyway', 'A decision about sleep, dressed as a decision about the paper', { energy: 7, stress: -7, draft: -2 },
         { personality: 'boundarySetter',
           result: 'You submit at 11:52 your time and go home. Two of your five co-authors keep editing for another fifteen hours and you know that and you sleep anyway. It is the same paper. It is measurably the same paper, and you will still read the diff on Saturday morning.' }),

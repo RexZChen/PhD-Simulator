@@ -174,7 +174,9 @@ export function generateRequests(s, weeks, ctx) {
   // whatever language is current, not the one it was written in.
   const bodyRef = provenanceOf(body);
   const i18n = bodyRef ? { ...bodyRef, ...(suffix ? { x: provenanceOf(suffix) || undefined } : {}) } : null;
-  const req = { id: `req-${absWeek(s)}-${s.requests.length}`, advisorId: a.id, advisorName: a.name, templateId: tpl.id, kind: tpl.kind, text: body + suffix, createdWeek: absWeek(s), dueWeek: absWeek(s) + tpl.due, status: 'open', tone, ...(i18n ? { i18n } : {}) };
+  // The request list shrinks when old items expire. The LabChat transcript
+  // only grows, including on days with several requests in the same week.
+  const req = { id: `req-${absWeek(s)}-m${s.chatMessages.length}`, advisorId: a.id, advisorName: a.name, templateId: tpl.id, kind: tpl.kind, text: body + suffix, createdWeek: absWeek(s), dueWeek: absWeek(s) + tpl.due, status: 'open', tone, ...(i18n ? { i18n } : {}) };
   s.requests.push(req);
   chat(s, 'advisor', a.name, req.text, { request: req.id, ...(i18n ? { i18n } : {}) });
   log(s, vars(t(pickFresh(s, 'log:reqNew', logLines.requestArrived)), { name: lastName(a.name), kind: t(tpl.kind), n: tpl.due }));

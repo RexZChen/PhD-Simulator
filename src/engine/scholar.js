@@ -113,7 +113,7 @@ export function accrueCitations(s) {
 
 export const citationCounts = s => s.projects
   .filter(p => p.status === 'Accepted' || p.preprint)
-  .map(p => ({ id: p.id, title: p.title, n: s.citations?.[p.id] || 0, venue: venueById[p.venueId]?.name || t('preprint'), year: calendarOf(p.submissionHistory.at(-1)?.month ?? p.startedMonth).year, diamonds: diamonds(p), status: p.status }))
+  .map(p => ({ id: p.id, title: p.title, n: s.citations?.[p.id] || 0, venue: p.priorVenue || venueById[p.venueId]?.name || t('preprint'), year: calendarOf(p.submissionHistory.at(-1)?.month ?? p.startedMonth, p.prior ? undefined : s).year, diamonds: diamonds(p), status: p.status }))
   .sort((a, b) => b.n - a.n);
 
 export function hIndex(counts) {

@@ -1,9 +1,14 @@
 // Minimal i18n. UI and engine strings are looked up by their English source text; content
 // catalogs (events, meetings, requests, asks, chatter, memes, calendar, catalog) are translated
 // in place by id when the language changes, with the English originals kept for switching back.
-import { zh } from './zh/index.js';
-
-const dicts = { zh };
+const dicts = Object.create(null);
+// The production shell waits for the selected language only. The offline
+// worker also caches the other language, so switching works in flight.
+export async function loadLanguage(lang) {
+  if (lang==='zh' && !dicts.zh) dicts.zh=(await import('./zh/index.js')).zh;
+}
+// Node scripts and the development tools exercise the synchronous catalog API.
+if (!import.meta.env?.PROD) await loadLanguage('zh');
 let current = 'en';
 const originals = new WeakMap();
 

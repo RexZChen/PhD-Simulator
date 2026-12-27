@@ -4,6 +4,24 @@ Notable changes to Academic OS. Format follows [Keep a Changelog](https://keepac
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), where a MINOR bump means
 new systems or content and a PATCH means fixes and balance.
 
+## [1.13.0] — 2026-12-27
+
+### Added
+- **My story** starts with a random applicant and a choice between research fit and rent. Open the full desktop at any point in planning. Both views use the same save.
+- **Friday, 12:04** follows a lunch table through the degree. A note you kept can change a future revision, and a friend you made can help you use it.
+- **Pocket** brings together the next step, a volunteer text line, LabChat invitations, a personal history and three moments to pin to the transcript.
+- **Buddy** samples short bilingual messages in the browser with a 10 KB local model. It uses a separate random stream. The model and the game can both run offline after the first successful load.
+- An annotated statement, a gift for the next applicant, and a way to try the same starting file with different choices.
+
+### Changed
+- Take your time in ordinary story conversations or accelerate routine work with research, rest and highlights settings. Interviews, talks and exams have shortcuts. Automatic actions are recorded for review.
+- Admission, waitlist and publication decisions have sealed letters. A second application cycle moves the academic calendar forward. Friday messages and paper reviews follow the relevant people and manuscripts.
+- The phone layout keeps the next choice within reach. The view through the window changes with the work and the seasons.
+
+### Fixed
+- Recommendation and interview conversations retain their original context across language changes. A closed application cycle no longer gives away unopened rejections.
+- Corrected stale same-week advisor request links, backup recovery paths, and phone taskbar layout at larger text sizes.
+
 ## [1.12.2] — 2026-10-02
 
 A smaller preparation screen and more consistent story consequences.

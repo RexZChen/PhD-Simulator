@@ -1,9 +1,11 @@
+import { validNightItems, validDeskNote } from './nightline.js';
 import { VERSION } from './state.js';
 import { SAVE_KEY, SAVE_MAX_BYTES, SLOTS, emptyMeta, readSaveEnvelope, saveRun, slotSummary, validRun } from './save.js';
 import { skillNames } from '../data/catalog.js';
 
 export const BACKUP_MAX_BYTES = SAVE_MAX_BYTES;
 const FORMAT = 'phdsim.backup';
+const RESCUE_FORMAT = 'phdsim.current-run';
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const bytes = text => new TextEncoder().encode(text).byteLength;
 const failed = error => ({ error });
@@ -25,10 +27,10 @@ function safeTree(root) {
 }
 
 function validMeta(meta) {
-  if (!record(meta) || !record(meta.settings) || !record(meta.eventCounts)) return false;
+  if (!record(meta) || !validNightItems(meta.nightItems) || !validDeskNote(meta.nextNote) || !record(meta.settings) || !record(meta.eventCounts)) return false;
   if (!['achievements', 'archetypes', 'endings', 'seenEvents'].every(k => Array.isArray(meta[k]) && meta[k].every(id => typeof id === 'string'))) return false;
   if (!Number.isSafeInteger(meta.runs) || meta.runs < 0 || !Object.values(meta.eventCounts).every(n => Number.isSafeInteger(n) && n >= 0)) return false;
-  for (const k of ['quiet', 'sound', 'largeText', 'tips', 'untimedChoices', 'selfPaced']) {
+  for (const k of ['quiet', 'sound', 'largeText', 'tips', 'untimedChoices', 'selfPaced', 'buddy']) {
     if (meta.settings[k] !== undefined && typeof meta.settings[k] !== 'boolean') return false;
   }
   return (meta.settings.lang === undefined || ['en', 'zh'].includes(meta.settings.lang))
@@ -74,10 +76,12 @@ function parseBackup(text) {
   if (text.length > BACKUP_MAX_BYTES || bytes(text) > BACKUP_MAX_BYTES) return failed('too-large');
   try {
     const backup = JSON.parse(text);
-    if (!record(backup) || backup.format !== FORMAT || !record(backup.data)) return failed('invalid');
+    if (!record(backup) || ![FORMAT, RESCUE_FORMAT].includes(backup.format) || !record(backup.data)) return failed('invalid');
     if (backup.backupVersion !== 1 || backup.data.version !== VERSION) return failed('version');
-    if (typeof backup.createdAt !== 'string' || !Number.isFinite(Date.parse(backup.createdAt)) || !safeTree(backup) || !validData(backup.data)) return failed('invalid');
-    return { backup, error: null };
+    if (typeof backup.createdAt !== 'string' || !Number.isFinite(Date.parse(backup.createdAt)) || !safeTree(backup)) return failed('invalid');
+    const rescue = backup.format === RESCUE_FORMAT;
+    if (rescue ? !validPortableRun(backup.data.run) || Object.keys(backup.data).some(k => !['version', 'run'].includes(k)) : !validData(backup.data)) return failed('invalid');
+    return { backup, kind: rescue ? 'current-run' : 'backup', error: null };
   } catch { return failed('invalid'); }
 }
 
@@ -101,10 +105,25 @@ export function exportBackup(storage, run, meta) {
   } catch { return failed('read'); }
 }
 
+// A separate, explicitly limited file. No storage argument: unreadable slots, collection,
+// preferences and recovery originals cannot be mistaken for empty data or silently dropped.
+export function exportRunRescue(run) {
+  if (!run) return failed('no-run');
+  try {
+    if (!safeTree(run) || !validPortableRun(run)) return failed('invalid');
+    const text = JSON.stringify({ format: RESCUE_FORMAT, backupVersion: 1, createdAt: new Date().toISOString(), data: { version: VERSION, run } });
+    if (bytes(text) > BACKUP_MAX_BYTES) return failed('too-large');
+    return { text, error: null };
+  } catch { return failed('invalid'); }
+}
+
 export function previewBackup(text) {
   const parsed = parseBackup(text);
   if (parsed.error) return parsed;
   const { data, createdAt } = parsed.backup;
+  if (parsed.kind === 'current-run') return { error: null, summary: {
+    kind: 'current-run', autosave: slotSummary(data.run), createdAt,
+  } };
   return { error: null, summary: {
     autosave: slotSummary(data.run),
     slots: Array.from({ length: SLOTS }, (_, i) => ({ id: i + 1, summary: slotSummary(data.slots[i + 1]) })),
@@ -119,6 +138,20 @@ export function previewBackup(text) {
 export function importBackup(storage, text) {
   const parsed = parseBackup(text);
   if (parsed.error) return parsed;
+  if (parsed.kind === 'current-run') {
+    let data;
+    try {
+      const current = readSaveEnvelope(storage);
+      data = { ...current, version: VERSION, run: parsed.backup.data.run,
+        meta: current.meta ?? emptyMeta(), slots: current.slots ?? {} };
+      if (!safeTree(data) || !validData(data)) return failed('read');
+    } catch { return failed('read'); }
+    const raw = JSON.stringify(data);
+    // Leave room for a later full-backup wrapper, including preserved originals.
+    if (bytes(raw) > BACKUP_MAX_BYTES - 1024) return failed('rescue-large');
+    try { storage.setItem(SAVE_KEY, raw); return { error: null }; }
+    catch { return failed('write'); }
+  }
   try { storage.setItem(SAVE_KEY, JSON.stringify(parsed.backup.data)); return { error: null }; }
   catch { return failed('write'); }
 }

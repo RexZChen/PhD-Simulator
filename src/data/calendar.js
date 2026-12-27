@@ -8,16 +8,19 @@ export const setCalendarLocale = l => { locale = l; };
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-export function calendarOf(index) {
+// A reapplication changes the civil year, never the number of funded months.
+// Stored entries carry their own cycle so old messages stay in their own year.
+export const cohortYear = run => START.year + (run?.flags?.secondCycle || run?.secondCycle ? 1 : 0);
+export function calendarOf(index,run) {
   const absolute = START.month - 1 + index;
-  return { month: (absolute % 12) + 1, year: START.year + Math.floor(absolute / 12), index };
+  return { month: ((absolute % 12 + 12) % 12) + 1, year: cohortYear(run) + Math.floor(absolute / 12), index };
 }
 export const monthOf = index => calendarOf(index).month;
-export const dateLabel = index => { const c = calendarOf(index); return rememberSource(locale === 'zh' ? `${c.year}年${c.month}月` : `${MONTHS[c.month - 1]} ${c.year}`, { d: index }); };
-export const shortLabel = index => { const c = calendarOf(index); return locale === 'zh' ? `${c.year}年${c.month}月` : `${SHORT[c.month - 1]} ${c.year}`; };
+export const dateLabel = (index,run) => { const c = calendarOf(index,run); return rememberSource(locale === 'zh' ? `${c.year}年${c.month}月` : `${MONTHS[c.month - 1]} ${c.year}`, { d: index + 12*(cohortYear(run)-START.year) }); };
+export const shortLabel = (index,run) => { const c = calendarOf(index,run); return locale === 'zh' ? `${c.year}年${c.month}月` : `${SHORT[c.month - 1]} ${c.year}`; };
 export const phdYear = index => Math.floor(index / 12) + 1;
-export function daysIn(index) { const c = calendarOf(index); return new Date(Date.UTC(c.year, c.month, 0)).getUTCDate(); }
-export function firstWeekday(index) { const c = calendarOf(index); return new Date(Date.UTC(c.year, c.month - 1, 1)).getUTCDay(); }
+export function daysIn(index,run) { const c = calendarOf(index,run); return new Date(Date.UTC(c.year, c.month, 0)).getUTCDate(); }
+export function firstWeekday(index,run) { const c = calendarOf(index,run); return new Date(Date.UTC(c.year, c.month - 1, 1)).getUTCDay(); }
 // Index of the next month (>= from) whose calendar month equals `month` (1-12).
 export function nextIndexFor(month, from) { for (let i = from; i < from + 12; i++) if (monthOf(i) === month) return i; return from; }
 
@@ -51,15 +54,15 @@ export const HOLIDAYS = {
 // translated catalog replaces whole arrays; never identify a rule by a display name.
 // [entry index, weekday (Sunday=0), ordinal; -1 means last]. OPM source in docs/holiday-calendar-review.md.
 const MOVABLE = { 1: [1, 1, 3], 2: [1, 1, 3], 5: [1, 1, -1], 9: [0, 1, 1], 11: [0, 4, 4] };
-export function holidays(index) {
-  const { year, month } = calendarOf(index);
+export function holidays(index,run) {
+  const { year, month } = calendarOf(index,run);
   const rule = MOVABLE[month];
   return (HOLIDAYS[month] || []).map((holiday, position) => {
     if (!rule || position !== rule[0]) return { ...holiday };
     const [, weekday, ordinal] = rule;
     const day = ordinal === -1
-      ? daysIn(index) - (new Date(Date.UTC(year, month, 0)).getUTCDay() - weekday + 7) % 7
-      : 1 + (weekday - firstWeekday(index) + 7) % 7 + 7 * (ordinal - 1);
+      ? daysIn(index,run) - (new Date(Date.UTC(year, month, 0)).getUTCDay() - weekday + 7) % 7
+      : 1 + (weekday - firstWeekday(index,run) + 7) % 7 + 7 * (ordinal - 1);
     return { ...holiday, day };
   });
 }

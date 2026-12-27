@@ -28,7 +28,7 @@ export function commencementScreen(s, ui) {
         <div class="cer-read">${t('“{name}, Doctor of Philosophy, advised by Professor {advisor}.”', { name: s.player.name, advisor: lastName(s.advisor.name) })}</div>
       </div>
       <p class="muted small">${s.thesis?.deferred
-        ? t('Your degree is conferred. The ceremony is in {month}; for now, the library has your dissertation and you have an email.', { month: dateLabel(s.thesis.ceremonyMonth) })
+        ? t('Your degree is conferred. The ceremony is in {month}; for now, the library has your dissertation and you have an email.', { month: dateLabel(s.thesis.ceremonyMonth, s) })
         : t('The hood goes over your head backwards on the first try. Somebody in the third row shouts your name. Nine seconds, after all that.')}</p>
     </div>
 

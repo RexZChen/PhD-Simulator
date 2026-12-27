@@ -29,8 +29,8 @@ import { patentEntry } from '../../engine/patent.js';
 export function scholarApp(s, ui) {
   const me = myProfile(s);
   const others = otherProfiles(s).sort((a, b) => b.total - a.total);
-  const thisYear = calendarOf(s.month).year;
-  const startYear = calendarOf(0).year;
+  const thisYear = calendarOf(s.month, s).year;
+  const startYear = calendarOf(0, s).year;
   const tab = ui.scholarTab || 'me';
 
   const patent = patentEntry(s);
@@ -50,12 +50,12 @@ export function scholarApp(s, ui) {
       ${avatar(s.player.name, 72)}
       <div><h2>${esc(s.player.name)}</h2>
         <p>${esc(me.affiliation)}</p>
-        <p class="sch-secondary">${s.milestones?.proposal === 'pass' ? t('PhD candidate') : t('PhD student')}</p>
-        <p class="sch-verified">${esc(t('Verified email at {school}', { school: (me.affiliation || 'university').toLowerCase().replace(/\s+/g, '') + '.edu' }))}</p>
+        <p class="sch-secondary">${!s.program ? t('Applicant') : s.milestones?.proposal === 'pass' ? t('PhD candidate') : t('PhD student')}</p>
+        ${s.program ? `<p class="sch-verified">${esc(t('Verified email at {school}', { school: me.affiliation.toLowerCase().replace(/\s+/g, '') + '.edu' }))}</p>` : ''}
         <p class="sch-interest">${esc(t(topics[s.player.profile.topic] || ''))}</p>
       </div>
     </header>
-    <div class="sch-section-title"><h3>${t('Indexed publications')}</h3><button class="sch-text-link" data-action="open" data-app="browser" data-page="openregret">OpenRegret →</button></div>
+    <div class="sch-section-title"><h3>${t('Indexed publications')}</h3><button class="sch-text-link" data-action="open" data-app="browser" data-page="${s.program ? 'openregret' : ''}">${s.program ? 'OpenRegret' : 'Campus Wire'} →</button></div>
     ${me.papers.length || patent ? `<div class="sch-paper-list">
       <div class="sch-paper-heading"><span>${t('Title')}</span><span>${t('Cited by')}</span><span>${t('Year')}</span></div>
       ${patent ? `<article class="sch-paper sch-patent"><div><h4>${esc(patent.title)}</h4><p class="sch-metadata">${esc(patent.inventors)}</p><p class="sch-secondary">${esc(patent.venue)}</p></div><span class="sch-cite-count">${patent.n}</span><span class="sch-year">${patent.year}</span></article>` : ''}
@@ -67,7 +67,7 @@ export function scholarApp(s, ui) {
         </details><span class="sch-cite-count" aria-label="${esc(t('Cited by'))}">${p.n}</span><span class="sch-year">${p.year}</span>
         <p class="sch-metadata">${esc(authors)}</p><p class="sch-secondary sch-paper-venue">${esc(p.venue)}${p.status === 'Accepted' ? '' : ` · ${t('preprint')}`}</p></article>`;
       }).join('')}</div>` : `<div class="sch-empty"><p>${t('No indexed work yet. The page exists. That is all it does.')}</p></div>`}
-    <p class="sch-comparison">${esc(comparison(s))}</p>
+    ${s.program ? `<p class="sch-comparison">${esc(comparison(s))}</p>` : ''}
   </section>${metrics}</div>`;
 
   const people = [{ name: s.player.name, role: t('you'), total: me.total, h: me.h, kind: 'me' }, ...others].sort((a, b) => b.total - a.total);

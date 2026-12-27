@@ -10,7 +10,7 @@ import { esc, btn, hotkey, effectPills, sceneEffectPills, scenePaperEffectNote, 
 import { icon } from './icons.js';
 import { avatar, crest } from './avatars.js';
 import { memeFor, memeCard } from '../data/memes.js';
-import { dateLabel } from '../data/calendar.js';
+import { dateLabel, cohortYear } from '../data/calendar.js';
 import { schools } from '../data/catalog.js';
 import { templateById, eventText, choiceUnavailable } from '../engine/events.js';
 import { fill, lastName, labmateById, activeProject } from '../engine/state.js';
@@ -47,9 +47,9 @@ function timeOfDay(s) {
 }
 const seasonOf = m => { const mo = ((m + 8) % 12) + 1; return mo <= 2 || mo === 12 ? 'winter' : mo <= 5 ? 'spring' : mo <= 8 ? 'summer' : 'autumn'; };
 
-function strip(scene, s, e) {
+function strip(scene, s, e, reading) {
   const advisor = e.speaker === 'advisor' || e.category === 'meeting';
-  const caption = advisor ? `${t('PROF.')} ${esc(s.advisor?.name.toUpperCase() || t('ADVISOR'))}` : { lab: t('THE LAB · SOME TIME AFTER COFFEE'), home: t('HOME · SUCH AS IT IS'), life: t('HOME · SUCH AS IT IS'), campus: t('CAMPUS'), party: t('LAB SOCIAL · NOBODY IS WORKING'), portal: t('STUDENT PORTAL · NOTICE'), conference: t('CONFERENCE · HALLWAY TRACK'), winter: esc(dateLabel(s.month)), office: t('OFFICE') }[scene] || t('SOMEWHERE');
+  const caption = advisor ? `${t('PROF.')} ${esc(s.advisor?.name.toUpperCase() || t('ADVISOR'))}` : { lab: t('THE LAB · SOME TIME AFTER COFFEE'), home: t('HOME · SUCH AS IT IS'), life: t('HOME · SUCH AS IT IS'), campus: t('CAMPUS'), party: t('LAB SOCIAL · NOBODY IS WORKING'), portal: t('STUDENT PORTAL · NOTICE'), conference: t('CONFERENCE · HALLWAY TRACK'), winter: esc(dateLabel(s.month, s)), office: t('OFFICE') }[scene] || t('SOMEWHERE');
   const p = activeProject(s);
   const cups = Math.min(5, (s.caffeine?.month || 0) + (s.caffeine?.day || 0));
   const board = Math.round(Math.min(100, p?.progress || 0));
@@ -71,21 +71,22 @@ function strip(scene, s, e) {
     conference: `<div class="s-banner">${t('WELCOME ATTENDEES · REGISTRATION →')}</div><div class="s-poster"></div><div class="s-lanyard"></div><div class="portrait" style="--shirt:#637ab0;right:40%"><i></i></div><div class="portrait p2"><i></i></div>`,
     winter: `<div class="s-snow"></div><div class="s-window"></div><div class="s-desk" style="background:#8a8f99;border-top-color:#b9bfc9"></div><div class="portrait" style="--shirt:#2f4f6f;right:50%"><i></i></div>`,
   }[scene] || `<div class="s-window"></div>${desk(cups)}<div class="portrait"><i></i></div>`;
-  return `<div class="scene-strip ${scene} t-${time} sn-${season} ${mood}">${common}${inner}<span class="scene-caption">${caption}</span>${memeCard(memeFor(e))}</div>`;
+  return `<div class="scene-strip ${scene} t-${time} sn-${season} ${mood}">${common}${inner}<span class="scene-caption">${caption}</span>${reading ? '' : memeCard(memeFor(e))}</div>`;
 }
 
-function sceneContext(s) {
+function sceneContext(s, reading) {
   const n = s.eventQueue?.length || 0;
   const queued = n === 0 ? t('No other scenes queued') : n === 1 ? t('1 more scene queued') : t('{n} more scenes queued', { n });
-  return `<div class="scene-context"><span>${esc(queued)}</span>${btn(t('Pause'), 'pause-scene', { cls: 'small' })}</div>`;
+  return `<div class="scene-context">${reading?.speed || ''}<span>${reading ? (n ? esc(queued) : '') : esc(queued)}</span>${btn(t('Pause'), 'pause-scene', { cls: 'small' })}</div>`;
 }
 
 export function scenePauseDialog(s) {
   const e = templateById[s.event];
-  return `<div class="modal"><section class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="titlebar"><span id="pause-title">${t('Paused')}</span></div><div class="body"><h2>${t('Take a break')}</h2><p>${t('Your current choice is waiting. Conversation timers are stopped.')}</p>${e ? `<p class="small"><b>${esc(fill(s, e.title))}</b></p>` : ''}<p>${t('Resume when you are ready, or open Saved runs to save a slot or download a backup.')}</p></div><div class="buttons">${btn(t('Saved runs'), 'saves')}${btn(t('Resume conversation'), 'close-dialog', { cls: 'primary' })}</div></section></div>`;
+  return `<div class="modal"><section class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="pause-title"><div class="titlebar"><span id="pause-title">${t('Paused')}</span></div>
+    <div class="body"><h2>${t('Take a break')}</h2><p>${t('Your current choice is waiting. Conversation timers are stopped.')}</p>${e ? `<p class="small"><b>${esc(fill(s, e.title))}</b></p>` : ''}<p>${t('Resume when you are ready, or open Saved runs to save a slot or download a backup.')}</p></div><div class="buttons">${btn(t('Saved runs'), 'saves')}${btn(t('Resume conversation'), 'close-dialog', { cls: 'primary' })}</div></section></div>`;
 }
 
-export function sceneDialog(s) {
+export function sceneDialog(s, reading = null) {
   const e = templateById[s.event]; if (!e) return '';
   const scene = e.scene || (e.category === 'meeting' ? 'office' : 'life');
   const advisor = e.speaker === 'advisor' || e.category === 'meeting';
@@ -96,14 +97,22 @@ export function sceneDialog(s) {
   const mode = s.advisorMode?.id;
   const meeting = meetingContext(s, e);
   const cancelled = e.category === 'meeting' && e.conditions?.cancelled;
-  const timed = e.category === 'meeting' && meeting && meeting.tone !== 'supportive' && e.tone !== 'routine' && (mode === 'pressed' || (s.crunch && s.crunch.type !== 'zoom') || s.advisor.toxicity > 55 || s.relationship.conflict > 45);
+  const timed = !reading && e.category === 'meeting' && meeting && meeting.tone !== 'supportive' && e.tone !== 'routine' && (mode === 'pressed' || (s.crunch && s.crunch.type !== 'zoom') || s.advisor.toxicity > 55 || s.relationship.conflict > 45);
   const seconds = s.crunch && s.crunch.type !== 'zoom' ? 11 : 15;
   const waiting = meeting?.cameraOff ? t('The call is still open.') : t('They are waiting for an answer, visibly.');
   const transfer = e.choices.some(c => c.relocate) ? relocationTerms(s) : '';
   const recovery = e.choices.some(c => c.medicalRecovery) ? medicalRecoveryTerms(s) : '';
   const retirement = e.choices.some(c => c.retirement) ? retirementTerms(s) : '';
-  const room = transfer || recovery || retirement || TENURE_EVENTS.has(e.id) ? '' : cancelled ? `<div class="meeting-cancelled">${icon('calendar', 26)}<div><b>${t('Meeting not held')}</b><span>${t('No conversation took place.')}</span></div></div>` : meeting ? `<div class="meeting-controls"><b>${esc(t(meeting.group ? 'Lab meeting' : 'One-on-one'))}</b><button class="btn small" data-action="skip-meeting-arrival" hidden>${t('Skip entrance')}</button></div>${meetingRoom(s, e, meeting)}` : strip(scene, s, e);
-  return `<div class="modal"><section class="dialog ${timed ? 'timed-scene' : ''}" ${meeting ? 'data-meeting' : cancelled ? 'data-meeting-missed' : ''} role="dialog" aria-modal="true" aria-labelledby="scene-title"><div class="titlebar"><span class="tb-title">${icon(ic, 16)}<span>${title}</span></span><span class="tb-right">${esc(stamp(s))}${s.tempo === 'week' ? ` · ${t('week {n}', { n: Math.min(4, s.week + 1) })}` : ''}</span></div><div class="body">${sceneContext(s)}${room}<h2 id="scene-title" style="margin:0 0 6px">${esc(fill(s, e.title))}</h2><div class="scene-text"><span class="speaker">${esc(speaker)}</span>${voiced(eventText(s, e))}</div>${transfer}${recovery}${retirement}${tenureSceneNotice(s)}${ventureSceneTerms(s)}${timed ? '' : `<div class="row">${btn(t('Reading & comfort'), 'accessibility', { cls: 'small' })}</div>`}${scenePaperEffectNote(s, e.choices)}<div class="choices">${e.choices.map((c, i) => `<button class="btn choice" data-action="choice" data-id="${c.id}" data-hotkey="${i + 1}" ${choiceUnavailable(s, c) ? 'disabled' : ''}><span>${hotkey(i + 1)}</span><span><b>${esc(fill(s, c.text))}</b><small>${sceneEffectPills(s, c, 5)}<span class="muted">${esc(fill(s, c.hint))}${choiceUnavailable(s, c) ? ` · ${esc(choiceUnavailable(s, c))}` : ''}</span>${retirementChoiceTerms(s, c)}</small></span><span class="arrow">→</span></button>`).join('')}</div>${timed ? timedFooter(seconds) : ''}<div class="dialog-footer"><span>${timed ? waiting : cancelled ? t('Choose what to do with the time.') : e.category === 'meeting' ? t('A meeting. It will end with a list.') : t('Some consequences take time.')}</span><span>${e.choices.some(c => c.check) ? t('Some options roll against your skills or your advisor’s traits.') : ''}</span></div></div></section></div>`;
+  const room = transfer || recovery || retirement || TENURE_EVENTS.has(e.id) ? '' : cancelled ? `<div class="meeting-cancelled">${icon('calendar', 26)}<div><b>${t('Meeting not held')}</b><span>${t('No conversation took place.')}</span></div></div>` : meeting ? `<div class="meeting-controls"><b>${esc(t(meeting.group ? 'Lab meeting' : 'One-on-one'))}</b><button class="btn small" data-action="skip-meeting-arrival" hidden>${t('Skip entrance')}</button></div>${meetingRoom(s, e, meeting)}` : strip(scene, s, e, reading);
+  return `<div class="modal"><section class="dialog ${reading ? 'story-event' : ''} ${timed ? 'timed-scene' : ''}" ${meeting ? 'data-meeting' : cancelled ? 'data-meeting-missed' : ''} role="dialog" aria-modal="true" aria-labelledby="scene-title"><div class="titlebar"><span class="tb-title">${icon(ic, 16)}<span>${title}</span></span><span class="tb-right">${esc(stamp(s))}${s.tempo === 'week' ? ` · ${t('week {n}', { n: Math.min(4, s.week + 1) })}` : ''}</span></div>
+    <div class="body">${sceneContext(s,reading)}${reading?.recent || ''}${room}
+      <h2 id="scene-title" style="margin:0 0 6px">${esc(fill(s, e.title))}</h2>
+      <div class="scene-text"><span class="speaker">${esc(speaker)}</span>${voiced(eventText(s, e))}</div>
+      ${transfer}${recovery}${retirement}${tenureSceneNotice(s)}${ventureSceneTerms(s)}${timed || reading ? '' : `<div class="row">${btn(t('Reading & comfort'), 'accessibility', { cls: 'small' })}</div>`}
+      ${scenePaperEffectNote(s, e.choices)}${reading?.skip || ''}
+      <div class="choices">${e.choices.map((c, i) => `<button class="btn choice" data-action="choice" data-id="${c.id}" data-hotkey="${i + 1}" ${choiceUnavailable(s, c) ? 'disabled' : ''}><span>${hotkey(i + 1)}</span><span><b>${esc(fill(s, c.text))}</b><small>${sceneEffectPills(s, c, 5)}<span class="muted">${esc(fill(s, c.hint))}${choiceUnavailable(s, c) ? ` · ${esc(choiceUnavailable(s, c))}` : ''}</span>${retirementChoiceTerms(s, c)}</small></span><span class="arrow">→</span></button>`).join('')}</div>
+      ${timed ? timedFooter(seconds) : reading ? btn(t('Reading & comfort'),'accessibility',{cls:'small'}) : ''}
+      <div class="dialog-footer"><span>${timed ? waiting : cancelled ? t('Choose what to do with the time.') : e.category === 'meeting' ? t('A meeting. It will end with a list.') : t('Some consequences take time.')}</span><span>${e.choices.some(c => c.check) ? t('Some options roll against your skills or your advisor’s traits.') : ''}</span></div></div></section></div>`;
 }
 
 // A meeting under a clock. The bar is honest: when it runs out, the moment closes.
@@ -140,6 +149,7 @@ export function lectureDialog(s, settings = {}) {
       <button class="lec-toggle" data-action="lecture-toggle">${t('Work on the paper')}<small>${t('SPACE')}</small></button>
       <p class="tiny muted" data-lec-hint></p>
     </div>
+    ${btn(t('Listen to the rest · skip ahead'), 'lecture-skip',{ cls:'lecture-skip' })}
   </div></section></div>`;
 }
 
@@ -174,7 +184,7 @@ export function crisisDialog(s) {
 // Deterministic pick that does not consume the run's RNG — this renders on every frame.
 const pick2 = (s, arr) => arr[(s.seed + s.month) % arr.length];
 
-export function milestoneDialog(s) {
+export function milestoneDialog(s, pace='') {
   const kind = s.milestoneKind || 'prelim';
   const best = s.projects.filter(p => p.kind !== 'thesis').reduce((m, p) => (p.progress > (m?.progress || 0) ? p : m), null);
   const thesis = s.projects.find(p => p.kind === 'thesis');
@@ -197,7 +207,7 @@ export function milestoneDialog(s) {
   const subtitle = { prelim: t('PRELIMINARY EXAMINATION'), proposal: t('THESIS PROPOSAL'), defense: t('DISSERTATION DEFENSE'), graduation: t('COMMENCEMENT') }[kind];
   return `<div class="modal"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="milestone-title"><div class="titlebar"><span class="tb-title">${icon('portal', 16)}<span>${title}</span></span><span class="tb-right">${esc(stamp(s))}</span></div><div class="body"><div class="scene-strip committee"><div class="s-screen">${esc(kind === 'defense' && thesis ? thesis.title : best?.title || t('A Work in Progress'))}<small>${subtitle} · ${esc(s.player.name.toUpperCase())}</small></div><div class="portrait" style="right:6%;--shirt:#637ab0"><i></i></div><div class="portrait p2" style="right:20%"><i></i></div><div class="portrait p3" style="right:34%"><i></i></div><div class="s-table"></div><span class="scene-caption">${t('COMMITTEE')}: ${s.committee.map(c => esc(c.toUpperCase())).join(' · ')}</span></div>
   <h2 id="milestone-title">${heading}</h2><div class="scene-text"><span class="speaker">${kind === 'graduation' ? t('The dean, allegedly') : t('The committee')}</span>${body}</div>${s.relocationHistory?.some(move => move.status === 'completed') ? `<p class="small">${esc(t('Your continuing committee includes members from your previous program. Completed exams remain complete.'))}</p>` : ''}
-  <div class="row">${btn(t('Reading & comfort'), 'accessibility', { cls: 'small' })}</div><div class="choices">${choices.map(([id, label, h], i) => `<button class="btn choice" data-action="${kind === 'graduation' ? 'graduate' : 'milestone'}" data-id="${id}" data-hotkey="${i + 1}" ${id === 'master' && s.coursework < 55 ? 'disabled' : ''}><span><kbd>${i + 1}</kbd></span><span><b>${esc(label)}</b><small>${esc(h)}</small></span><span class="arrow">→</span></button>`).join('')}</div></div></section></div>`;
+  <div class="row">${btn(t('Reading & comfort'), 'accessibility', { cls: 'small' })}</div>${pace}<div class="choices">${choices.map(([id, label, h], i) => `<button class="btn choice" data-action="${kind === 'graduation' ? 'graduate' : 'milestone'}" data-id="${id}" data-hotkey="${i + 1}" ${id === 'master' && s.coursework < 55 ? 'disabled' : ''}><span><kbd>${i + 1}</kbd></span><span><b>${esc(label)}</b><small>${esc(h)}</small></span><span class="arrow">→</span></button>`).join('')}</div></div></section></div>`;
 }
 export const prelimDialog = milestoneDialog;
 
@@ -265,11 +275,16 @@ export function boardDialog(s) {
 // 2009 thought that made it official. The decision was made weeks ago; this is the moment you
 // learn it, and it is the only part of the whole phase the player will remember.
 export function decisionDialog(s, ui) {
-  const app = s.applications.find(a => a.schoolId === ui.decision);
+  const app = ui.decision?.mail ? s.inbox.find(m => m.id === ui.decision.mail)?.decision : s.applications.find(a => a.schoolId === ui.decision);
   if (!app || !app.letter) return '';
   const sc = schools.find(x => x.id === app.schoolId);
   const L = app.letter;
-  const sub = txt => Object.entries(L.vars).reduce((out, [k, v]) => out.split(`{${k}}`).join(v), t(txt));
+  if (!sc || !L.vars) return '';
+  const vars = { ...L.vars };
+  if (L.fundingId) vars.funding = L.fundingId === 'fellowship' ? t('first-year fellowship') : L.fundingId === 'RA' ? t('research assistantship') : t('teaching assistantship');
+  if (L.poiName) vars.poi = t('Prof. {name}', {name:L.poiName});
+  const term = L.term || Number(String(vars.year).slice(0,4)) || cohortYear(s);
+  const sub = txt => Object.entries(vars).reduce((out, [k, v]) => out.split(`{${k}}`).join(v), t(txt));
   const tone = L.kind === 'accept' || L.kind === 'waitlistYes' ? 'yes' : L.kind === 'waitlist' ? 'hold' : 'no';
   return `<div class="modal"><section class="dialog portal ${tone}" role="dialog" aria-modal="true" aria-labelledby="dc-title">
     <div class="titlebar"><span class="tb-title">${icon('portal', 16)}<span>${esc(t('{school} — Applicant Portal', { school: sc.name }))}</span></span>${btn('✕', 'decision-close', { cls: 'tb-x' })}</div>
@@ -277,9 +292,9 @@ export function decisionDialog(s, ui) {
       <div class="pt-head" style="--c1:${sc.palette?.c1 || '#3a4a6b'}">
         <span class="pt-crest">${crest(sc, 40)}</span>
         <div><b>${esc(sc.name)}</b><small>${esc(t('Graduate Admissions · Department of Computer Science'))}</small></div>
-        <span class="pt-ref">${esc(t('Ref'))} ${String(2028000 + (app.schoolId.length * 371 + sc.prestige * 13) % 9000)}</span>
+        <span class="pt-ref">${esc(t('Ref'))} ${String(term*10000 + (app.schoolId.length * 371 + sc.prestige * 13) % 9000)}</span>
       </div>
-      <div class="pt-meta"><span>${esc(t('Applicant'))}<b>${esc(s.player.name)}</b></span><span>${esc(t('Term'))}<b>${esc(t('Fall 2028'))}</b></span><span>${esc(t('Decision'))}<b class="pt-verdict">${esc(t(L.head))}</b></span></div>
+      <div class="pt-meta"><span>${esc(t('Applicant'))}<b>${esc(s.player.name)}</b></span><span>${esc(t('Term'))}<b>${esc(t('Fall {year}', {year:term}))}</b></span><span>${esc(t('Decision'))}<b class="pt-verdict">${esc(t(L.head))}</b></span></div>
       <div class="pt-letter"><p class="pt-h">${esc(sub(L.head))}</p>${sub(L.body).split('\n\n').map(par => `<p>${esc(par)}</p>`).join('')}<p class="pt-sign">${esc(sub(L.signed))}</p></div>
       <p class="pt-after">${voiced(t(L.after))}</p>
       <div class="choices">${btn(t('Close'), 'decision-close', { cls: 'primary' })}</div>
@@ -291,9 +306,9 @@ export function offerDialog(s, ui) {
   const sc = schools.find(x => x.id === ui.offer?.school);
   if (!sc) return '';
   const app = s.applications.find(a => a.schoolId === sc.id);
-  const poi = s.advisors.find(x => x.id === app?.poiId);
+  const poi = s.advisors.find(x => x.schoolId === sc.id && x.id === (ui.offer.advisor || app?.poiId));
   const vars = {
-    name: s.player.name, school: sc.name,
+    name: s.player.name, school: sc.name, year:cohortYear(s),
     poi: poi ? t('Prof. {name}', { name: lastName(poi.name) }) : t('to be assigned'),
     funding: app?.funding === 'fellowship' ? t('first-year fellowship') : app?.funding === 'RA' ? t('research assistantship') : t('teaching assistantship'),
     stipend: String(sc.stipend),          // already monthly

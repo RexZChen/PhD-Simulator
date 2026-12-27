@@ -56,8 +56,8 @@ function paint() {
   if (hint) hint.textContent = live.note || (live.selfPaced ? t('Part {n} of 8. Listening builds coursework; writing builds the paper. No timer.', { n: live.part + 1 }) : live.working ? t('Working. Watch the front of the room.') : t('Press SPACE, or click, to work on your own thing.'));
 }
 
-function tick() {
-  if (!live || activityPaused('[data-lec]')) return;
+function tick(quick=false) {
+  if (!live || (!quick && activityPaused('[data-lec]'))) return;
   live.elapsed += TICK;
   if (live.elapsed >= live.nextGlance) {
     live.looking = true;
@@ -81,7 +81,20 @@ function tick() {
     }
   } else if (!live.looking) live.attention += TICK;
   if (live.elapsed >= TOTAL) return finish();
-  paint();
+  if (!quick) paint();
+}
+
+// Keep work already done and any times caught. Play the rest listening,
+// including exactly the same lecturer turns as the real-time version.
+export function listenToEnd() {
+  if (!live || activityPaused('[data-lec]')) return;
+  live.working = false;
+  if (live.selfPaced) {
+    if (live.caught < 3) live.attention += TOTAL-live.elapsed;
+    return finish();
+  }
+  const session=live;
+  while (live===session) tick(true);
 }
 
 function finish() {

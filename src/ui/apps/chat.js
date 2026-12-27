@@ -16,6 +16,7 @@ import { replyOptionsFor, dmPeople, dmOptions, archivedMessage } from '../../eng
 import { activeContacts, contactById, collabOptions, contactLabel } from '../../engine/network.js';
 import { contactKinds, metWhere, netNote } from '../../data/network.js';
 import { t } from '../../i18n/index.js';
+import { buddy } from '../../engine/buddy.js';
 
 const MEET_RANK = { whenever: 0, monthly: 1, biweekly: 2, weekly: 3 };
 function askGroup(id) {
@@ -94,7 +95,7 @@ export function chatDraft(s, channel, optionId) {
 }
 
 function composer(s, ui, channel) {
-  if (channel.startsWith('dm:')) return dmComposer(s, channel);
+  if (channel.startsWith('dm:')) return dmComposer(s, channel, ui);
   const options = chatOptions(s, channel);
   const open = !!ui.chatMenu;
   const chosen = ui.compose && ui.compose.kind === 'chat' ? ui.compose.optionId : null;
@@ -159,13 +160,15 @@ function replyRow(s, m) {
 
 
 // A DM has no template menu: it has the two or three things you would actually ask this person.
-function dmComposer(s, channel) {
+function dmComposer(s, channel, ui) {
   const id = channel.slice(3);
+  const coffee = ui.buddyEnabled !== false && s.phase === 'playing' && buddy(s)?.id === id
+    ? btn(t('Coffee break')+' →', 'open', {app:'pocket', attrs:'data-page="buddy"'}) : '';
   const opts = dmOptions(s, id);
   if (!opts.length) return `<div class="slack-composer"><p class="muted small" style="padding:10px">${t('Nothing to say to them right now.')}</p></div>`;
   const available = opts.filter(o => !o.done), discussed = opts.filter(o => o.done);
   const history = discussed.length ? `<details class="dm-discussed" data-disclosure="dm-discussed-${esc(id)}"><summary>${t('Discussed ({n})', { n: discussed.length })}</summary>${discussed.map(o => `<p>${esc(t(o.label))} · ${t('asked')}</p>`).join('')}</details>` : '';
-  return `<div class="slack-composer"><div class="say-menu-body dm-openers">${available.map(o => {
+  return `<div class="slack-composer"><div class="say-menu-body dm-openers">${coffee}${available.map(o => {
     const why = s.stage !== 'plan' ? t('You can talk when you are planning a turn.') : s.player.stats.energy < o.energy ? t('Not enough Energy.') : '';
     return `<button class="say-item dm-topic" data-action="dm-send" data-id="${esc(id)}" data-opener="${o.id}" ${why ? 'disabled' : ''}><b>${esc(t(o.label))}</b><span class="say-cost">−${o.energy} ${t('Energy')}</span>${why ? `<em>${why}</em>` : ''}</button>`;
   }).join('')}${history}</div></div>`;

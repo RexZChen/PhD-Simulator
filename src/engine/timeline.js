@@ -26,10 +26,10 @@ function contextualMove(s, id) {
   const base = moves[id], target = feasibleGraduationTarget(s, id === 'accept' ? 6 : 5);
   if (!base || !target) return base;
   if (id === 'date') return { ...base,
-    line: t('“I propose {month} as a defense target, subject to the dissertation being approved. Can we work backwards from that?”', { month: dateLabel(target.month) }),
+    line: t('“I propose {month} as a defense target, subject to the dissertation being approved. Can we work backwards from that?”', { month: dateLabel(target.month, s) }),
     good: t('“Let us work backwards from that date.” It is a planning agreement. The room is not booked yet.') };
   if (id === 'offer') return { ...base, good: t('They open the calendar beside the offer. You agree on a feasible target; the offer does not waive the degree requirements.') };
-  if (id === 'accept') return { ...base, label: t('Accept the later feasible target'), hint: t('Target {month}; approval and a booked defense are still required.', { month: dateLabel(target.month) }),
+  if (id === 'accept') return { ...base, label: t('Accept the later feasible target'), hint: t('Target {month}; approval and a booked defense are still required.', { month: dateLabel(target.month, s) }),
     line: t('You accept the later feasible target, with the dissertation and committee approval still to complete.') };
   return base;
 }
@@ -164,10 +164,10 @@ function settle(s, year, how) {
   s.grad = { ...(s.grad || {}), settled: true, targetYear: target.year, targetMonth: target.month, how };
   s.milestones.targetGradYear = target.year;
   s.milestones.plannedDefense = target.month;
-  log(s, t('Agreed defense target: {month}, in year {year}. This is not a booking; the dissertation still needs approval. {how}', { month: dateLabel(target.month), year: target.year, how }));
+  log(s, t('Agreed defense target: {month}, in year {year}. This is not a booking; the dissertation still needs approval. {how}', { month: dateLabel(target.month, s), year: target.year, how }));
   message(s, t('Graduate Studies'), t('Expected completion updated'),
-    t('Your planning record now targets {month}. The defense must be booked separately after draft approval; revisions and deposit follow a pass.', { month: dateLabel(target.month) }), 'portal', 'inbox', 'policies');
-  chat(s, 'advisor', s.advisor.name, t('“{month}, as a target. Send me the draft and we will see what still needs doing.”', { month: dateLabel(target.month) }));
+    t('Your planning record now targets {month}. The defense must be booked separately after draft approval; revisions and deposit follow a pass.', { month: dateLabel(target.month, s) }), 'portal', 'inbox', 'policies');
+  chat(s, 'advisor', s.advisor.name, t('“{month}, as a target. Send me the draft and we will see what still needs doing.”', { month: dateLabel(target.month, s) }));
   // Preserve the negotiation trade-off: agreeing to the advisor's later target still costs
   // hope, even when both feasible dates fall inside the final year.
   effects(s, year === 5 ? { hope: 14, confidence: 8, stress: -6 } : { hope: -8, stress: 4, satisfaction: 4 });

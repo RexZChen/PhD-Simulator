@@ -22,7 +22,7 @@ function ribbon(s, m, ui) {
     <button class="rib" disabled title="${esc(t('Not in this build.'))}">${icon('arrow', 20)}<span>${t('Forward')}</span></button>
     <span class="rib-sep"></span>
     <button class="rib" data-action="mail-archive" data-id="${m ? m.id : ''}" ${m && !m.mine ? '' : 'disabled'} title="${esc(t('Mark as read and move on.'))}">${icon('check', 20)}<span>${t('Archive')}</span></button>
-    <span class="rib-right">${m && m.action ? btn(`${icon('browser', 14)} ${t('Open related app')}`, 'open', { app: m.action, cls: 'small' }) : ''}</span>
+    <span class="rib-right">${m?.decision ? btn(t('Read letter'), 'decision-read', { id: m.id, cls: 'small' }) : m && m.action ? btn(`${icon('browser', 14)} ${t('Open related app')}`, 'open', { app: m.action, cls: 'small' }) : ''}</span>
   </div>`;
 }
 

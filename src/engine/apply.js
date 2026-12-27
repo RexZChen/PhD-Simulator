@@ -1,12 +1,13 @@
+import { cohortYear } from '../data/calendar.js';
 import { schools, topics } from '../data/catalog.js';
 import { UPDATE_SUBJECT, UPDATE_BODY, letters, volumeFor, seatsFor, acceptedNote, declinedNote, declinedMail } from '../data/decisions.js';
-import { t, t as tr } from '../i18n/index.js';
+import { t, t as tr, provenanceOf } from '../i18n/index.js';
 import { emailOpeners, emailFollowUps, studentOpeners, studentFlavor, interviewQuestions, visitQuestions, INTERVIEW_QUESTIONS } from '../data/threads.js';
 import { recommenderPools, LETTERS_EXPECTED } from '../data/recommenders.js';
 import { insiderNotes, poolsFor, NOTE_SOURCES } from '../data/insider.js';
 import { firstNames, surnames } from '../data/names.js';
 import { random, roll, clamp, pick, pickWeighted, jitter } from './probability.js';
-import { effects, log, message, finish, lastName, firstName, fill, newName, cadenceFor, joined } from './state.js';
+import { effects, log, message, finish, lastName, firstName, fill, vars, newName, cadenceFor, joined } from './state.js';
 import { openNext } from './events.js';
 
 // ---- Preparation (fall 2027) ----
@@ -29,6 +30,8 @@ export function initPrep(s) {
   s.threads = {};
   for (const a of s.advisors) { a.openings = random(s) < .2 ? 0 : random(s) < .6 ? 1 : 2; a.fitBonus = 0; }
 }
+// A first letter is mandatory. An exhausted applicant can still send one awkward request.
+export const emergencyLetter = s => s.player.stats.energy < 2 && !s.prep.letters.some(l => l.asked);
 export const prepEnergy = s => s.player.stats.energy;
 export function prepAction(s, id, target) {
   const p = s.prep, st = s.player.stats;
@@ -71,7 +74,7 @@ export function prepAction(s, id, target) {
     }
     case 'gre': if (p.gre !== null) throw new Error(t('Already decided.')); if (target === 'skip') { p.gre = 'skipped'; log(s, t('Skipped the GRE. “Optional” is a word with a range of meanings.')); break; } spend(8, 220); { const score = clamp(Math.round(145 + s.player.skills.math / 5 + (random(s) - .5) * 8), 130, 170); p.gre = score; log(s, t('GRE done. Quant {score}. The test center chair was designed by a rival.', { score })); } break;
     case 'waiver': if (p.waiverRolled) throw new Error(t('Already requested.')); spend(3); p.waiverRolled = true; p.waivers = roll(s, .45 + (s.player.skills.communication - 50) / 150 + (st.money < 2500 ? .2 : 0)); log(s, p.waivers ? t('Fee waivers approved for most programs. A rare kindness from a portal.') : t('Fee waiver denied: your “demonstrated need” was not demonstrated on the right form.')); break;
-    case 'letter_ask': { const l = p.letters.find(x => x.id === target); if (!l || l.asked) throw new Error(t('Already asked.')); spend(2); l.asked = true; log(s, t('Asked {name} ({relation}) for a letter. They said “of course,” which is a promise in a tone.', { name: l.name, relation: t(l.relation) })); } break;
+    case 'letter_ask': { const l = p.letters.find(x => x.id === target); if (!l || l.asked) throw new Error(t('Already asked.')); if (emergencyLetter(s)) effects(s, { hope: -4 }); else spend(2); l.asked = true; log(s, t('Asked {name} ({relation}) for a letter. They said “of course,” which is a promise in a tone.', { name: l.name, relation: t(l.relation) })); } break;
     case 'letter_remind': { const l = p.letters.find(x => x.id === target); if (!l || !l.asked || l.reminded) throw new Error(t('Ask first; remind once.')); spend(2); l.reminded = true; l.reliability = clamp(l.reliability + 25); log(s, t('Reminded {name}. Politely. Twice, in one email.', { name: l.name })); } break;
     case 'research': {
       const school = schools.find(x => x.id === target);
@@ -94,7 +97,7 @@ export function prepAction(s, id, target) {
       log(s, t('Read up on {school}: the website, a forum thread, and someone who actually goes there.', { school: school.name }));
       break;
     }
-    case 'proceed': if (!p.letters.some(l => l.asked)) throw new Error(t('Ask at least one recommender first. Letters do not write themselves; recommenders barely do.')); p.proceeded = true; s.phase = 'application'; effects(s, { energy: 15 }); log(s, t('December. The portals open. The portals are slow.')); message(s, 'GradApply', t('Application season is open'), t('Deadlines are December 15 for most programs. Fees are $75 unless waived. Name a professor of interest in each application; it routes your file.'), null); break;
+    case 'proceed': if (!p.letters.some(l => l.asked)) throw new Error(t('Ask at least one recommender first. Letters do not write themselves; recommenders barely do.')); p.proceeded = true; s.phase = 'application'; effects(s, { energy: 15 }); log(s, t('December. The portals open. The portals are slow.')); message(s, 'GradApply', t('Application season is open'), t('Most deadlines are December 15. Your fee per application is ${fee}. Naming a professor routes your file.', { fee: applicationCost(s, 'generic', false).money }), null); break;
     default: throw new Error(t('Unknown preparation step.'));
   }
 }
@@ -111,7 +114,9 @@ export function nextStep(s) {
   }
   const p = s.prep;
   if (s.phase === 'prep') {
-    if (!p.sopSteps.includes('draft'))
+    if (s.player.stats.energy < 6 && p.letters.some(l => l.asked))
+      return { title: t('You are nearly out of Energy. Go to the programs.'), detail: t('December restores up to 15 Energy.'), action: 'prep', id: 'proceed', label: t('Proceed to applications →') };
+    if (!p.sopSteps.includes('draft') && s.player.stats.energy >= 6)
       return { title: t('Start by drafting your statement of purpose'), detail: t('It is the one document every program reads. Everything else on this screen improves it or supports it.'), action: 'prep', id: 'sop_draft', label: t('Draft the statement (−6 Energy)') };
     if (!p.letters.some(l => l.asked))
       return { title: t('Ask someone for a recommendation letter'), detail: t('Programs want three. Pick people who actually remember your work — the note under each name is a real hint.'), action: 'prep-section', id: 'letters', label: t('Recommendation letters') };
@@ -141,6 +146,7 @@ export function nextStep(s) {
     return { title: t('Nothing to do but wait'), detail: t('Decisions arrive in March. Waitlists move in April. The portal has one button and it is Refresh.'), action: 'decisions', id: null, label: t('Refresh the portal →') };
   }
   if (s.phase === 'admissions') {
+    if (cycleComplete(s)) return { title: t('This cycle is over'), detail: s.flags.secondCycle ? t('Two cycles. The portals are finally out of questions.') : t('Keep your statement, letters and research. Try next year with a new list.'), action: 'close-cycle', label: s.flags.secondCycle ? t('Read the ending') : t('Try next year →') };
     if (!s.offers.length)
       return { title: t('No offers yet'), detail: t('If anything is waitlisted, April can still move. If not, this is a year that did not work, and that is a far more common story than the internet suggests.'), action: null, label: '' };
     return { title: t('Visit, ask questions, then choose'), detail: t('An advisor matters more than a ranking, and you cannot tell which is which from a website. Ask the professor, and ask their students — the students are the ones who will tell you the truth, tiredly.'), action: null, label: t('Use “Talk to the professor” and “Ask a current student”') };
@@ -149,6 +155,9 @@ export function nextStep(s) {
 }
 
 // ---- Email threads with prospective advisors ----
+const threadLine = (from, text) => ({ from, text, i18n: provenanceOf(text) });
+const silence = '(no reply. Eleven days pass. Then twelve.)';
+export const threadHasReply = thread => thread?.replied ?? !!thread?.messages?.some(m => m.from === 'them' && m.text !== silence);
 const openingsLine = a => a.openings === 0 ? t('I am not taking students this year, though the committee may still route your file to me.') : a.openings === 1 ? t('I am taking one student this year.') : t('I am taking one or two students this year.');
 const fundingWord = a => a.funding > 70 ? t('not a concern') : a.funding > 45 ? t('fine for the first two years') : t('tight; first-years usually TA');
 function hintFor(s, a, trait) {
@@ -166,25 +175,26 @@ export function email(s, advisorId, templateId) {
   const key = `${advisorId}:email`;
   const t = s.threads[key] || (s.threads[key] = { kind: 'email', advisorId, schoolId: a.schoolId, messages: [], stage: 0, followUp: null, done: false });
   if (t.done) throw new Error(tr('This thread has run its course. Faculty inboxes are finite; yours is not.'));
-  const fill = txt => txt.replace('{last}', lastName(a.name)).replace('{topic}', topics[a.topic]).replace('{student}', t.student || 'a student').replace('{openingsLine}', openingsLine(a)).replace('{fundingWord}', fundingWord(a)).replace('{hint}', () => hintFor(s, a));
+  const fill = txt => vars(txt, { last: lastName(a.name), topic: topics[a.topic], student: t.student || 'a student', openingsLine: openingsLine(a), fundingWord: fundingWord(a), ...(txt.includes('{hint}') ? { hint: hintFor(s, a) } : {}) });
   if (t.stage === 0) {
     const tpl = emailOpeners.find(x => x.id === templateId); if (!tpl) throw new Error(tr('Choose a template.'));
     if (s.player.stats.energy < tpl.cost) throw new Error(tr('Not enough Energy ({n}).', { n: tpl.cost }));
     effects(s, { energy: -tpl.cost });
-    t.messages.push({ from: 'you', text: fill(tpl.text) });
+    t.messages.push(threadLine('you', fill(tpl.text)));
     let pool = tpl.outcomes;
     if (tpl.check) { const val = s.player.skills[tpl.check.skill]; const ok = roll(s, clamp(.5 + (val - tpl.check.difficulty) / 110, .1, .9)); pool = ok ? tpl.success : tpl.failure; }
     const o = pickWeighted(s, pool, x => x.w);
-    if (o.effect?.student) { t.student = newName(s); s.threads[`${advisorId}:student`] = { kind: 'student', advisorId, schoolId: a.schoolId, student: t.student, messages: [{ from: 'them', text: tr('Hi! {name} said you had questions. Ask away — I have twelve minutes and a strong opinion.', { name: lastName(a.name) }) }], asked: [], done: false }; }
-    if (o.reply === null) { t.messages.push({ from: 'them', text: tr('(no reply. Eleven days pass. Then twelve.)') }); t.done = true; log(s, tr('Emailed {name}. Silence, professionally delivered.', { name: lastName(a.name) })); }
-    else { t.messages.push({ from: 'them', text: fill(tr(o.reply)) }); a.fitBonus = (a.fitBonus || 0) + (o.effect?.fit || 0); if (o.effect?.openings) a.openingsKnown = true; if (o.effect?.hint) hintFor(s, a); if (o.effect?.followUp) { t.followUp = o.effect.followUp; t.stage = 1; } else t.done = true; log(s, tr('Emailed {name}: {how}', { name: lastName(a.name), how: o.effect?.fit > 0 ? tr('a real reply.') : tr('a reply, technically.') })); }
+    t.replied = o.reply !== null;
+    if (o.effect?.student) { t.student = newName(s); s.threads[`${advisorId}:student`] = { kind: 'student', advisorId, schoolId: a.schoolId, student: t.student, messages: [threadLine('them', tr('Hi! {name} said you had questions. Ask away — I have twelve minutes and a strong opinion.', { name: lastName(a.name) }))], asked: [], done: false }; }
+    if (o.reply === null) { t.messages.push(threadLine('them', tr(silence))); t.done = true; log(s, tr('Emailed {name}. Silence, professionally delivered.', { name: lastName(a.name) })); }
+    else { t.messages.push(threadLine('them', fill(tr(o.reply)))); a.fitBonus = (a.fitBonus || 0) + (o.effect?.fit || 0); if (o.effect?.openings) a.openingsKnown = true; if (o.effect?.hint) hintFor(s, a); if (o.effect?.followUp) { t.followUp = o.effect.followUp; t.stage = 1; } else t.done = true; log(s, tr('Emailed {name}: {how}', { name: lastName(a.name), how: o.effect?.fit > 0 ? tr('a real reply.') : tr('a reply, technically.') })); }
     return t;
   }
   const fu = (emailFollowUps[t.followUp] || []).find(x => x.id === templateId); if (!fu) throw new Error(tr('Choose a follow-up.'));
   if (s.player.stats.energy < fu.cost) throw new Error(tr('Not enough Energy ({n}).', { n: fu.cost }));
   effects(s, { energy: -fu.cost });
-  t.messages.push({ from: 'you', text: fu.label });
-  t.messages.push({ from: 'them', text: fill(fu.reply) });
+  t.messages.push(threadLine('you', fu.label));
+  t.messages.push(threadLine('them', fill(fu.reply)));
   a.fitBonus = (a.fitBonus || 0) + (fu.effect?.fit || 0);
   t.done = true;
   log(s, tr('Followed up with {name}.', { name: lastName(a.name) }));
@@ -201,8 +211,8 @@ export function askStudentThread(s, advisorId, questionId) {
   t.asked.push(q.id);
   const truthful = random(s) < .8;
   const line = truthful ? hintFor(s, a, q.reveal) : pick(s, [tr('it depends on the year, honestly'), tr('the lab moves extremely fast'), tr('you need to be very independent')]);
-  t.messages.push({ from: 'you', text: q.label });
-  t.messages.push({ from: 'them', text: joined(pick(s, studentFlavor), line, '.') });
+  t.messages.push(threadLine('you', q.label));
+  t.messages.push(threadLine('them', joined(pick(s, studentFlavor), line, tr('.'))));
   if (t.asked.length >= 3) t.done = true;
   log(s, tr('A student in {name}’s lab said: {line}.', { name: lastName(a.name), line }));
   return t;
@@ -240,10 +250,11 @@ export function apply(s, a) {
   const school = schools.find(x => x.id === a.schoolId);
   if (!school || !['generic', 'tailored'].includes(a.effort) || s.applications.some(x => x.schoolId === school.id)) throw new Error(t('Choose a school you have not applied to.'));
   const poi = s.advisors.find(x => x.id === a.poiId && x.schoolId === school.id) || s.advisors.find(x => x.schoolId === school.id);
-  const cost = applicationCost(s, a.effort, a.contact);
+  const contact = !!a.contact && !!s.threads?.[`${poi.id}:email`]?.messages?.length;
+  const cost = applicationCost(s, a.effort, contact);
   if (s.player.stats.money < cost.money || s.player.stats.energy < cost.energy) throw new Error(t('Not enough Money or Energy for that application.'));
   effects(s, { money: -cost.money, energy: -cost.energy });
-  s.applications.push({ schoolId: school.id, effort: a.effort, contact: !!a.contact, poiId: poi.id, status: 'submitted' });
+  s.applications.push({ schoolId: school.id, effort: a.effort, contact, poiId: poi.id, status: 'submitted' });
   log(s, t('Applied to {school} (POI: {poi}).', { school: school.name, poi: lastName(poi.name) }));
   let next = { 1: 'fee', 3: 'letter' }[s.applications.length];
   if (next === 'letter') {
@@ -322,8 +333,8 @@ export function interviewAnswer(s, schoolId, optionId) {
   const delta = good ? o.good : o.bad;
   app.interview.delta += delta;
   let reply = good ? o.goodReply : o.badReply;
-  if (o.reveal && good) reply = reply.replace('{hint}', hintFor(s, poi, o.reveal));
-  app.interview.questions.push({ them: q.them, you: o.label, reply });
+  if (o.reveal && good) reply = vars(reply, { hint: hintFor(s, poi, o.reveal) });
+  app.interview.questions.push({ them: q.them, you: o.label, reply, i18nThem: provenanceOf(q.them), i18nYou: provenanceOf(o.label), i18nReply: provenanceOf(reply) });
   app.interview.step++;
   if (app.interview.step >= (app.interview.qs?.length ?? interviewQuestions.length)) { app.interview.done = true; app.status = 'under review'; app.chance = clamp(app.chance * (1 + app.interview.delta * 2.6), .02, .94); log(s, t('Interview with {name} finished. {how}', { name: lastName(poi.name), how: app.interview.delta > .05 ? t('It went well.') : app.interview.delta < 0 ? t('It went.') : t('It was fine, in the way of dentists.') })); }
   return app;
@@ -341,15 +352,18 @@ function anotherCycle(s) {
   s.applications = [];
   s.offers = [];
   s.flags.secondCycle = true;
-  if (s.prep) { s.prep.proceeded = false; s.prep.gre = s.prep.gre; }
+  s.april = false;
+  if (s.prep) s.prep.proceeded = false;
   effects(s, { energy: 30, hope: -12, confidence: -6, money: 1200 });
   log(s, t('A year passes. You have the statement, the letters, and now you know what a long shot looks like.'));
-  message(s, t('You, a year ago'), t('Notes for next time'), t('Things that were true and that you could not see in December:\n\n— The list was the problem, not the file. Nine long shots is not a list, it is a wish.\n— The professor you emailed in October replied. That was not luck; that was October.\n— One programme where the odds were on your side would have changed the entire year.\n\nYou are a year older and a great deal more accurate.'), null, 'inbox');
+  message(s, t('You, a year ago'), t('Notes for next time'), t('I saved the statement and the letters. My advice for December is to read the lab pages before falling in love with a school. A building has never answered my email.'), null, 'inbox');
   return s;
 }
 
 export function decisions(s) {
   if (s.applications.some(a => a.interview && !a.interview.done)) throw new Error(t('Finish your interviews first. They are on the calendar; the calendar is on your wall.'));
+  s.phase = 'admissions';
+  s.april = false;
   for (const app of s.applications) {
     const school = schools.find(x => x.id === app.schoolId);
     const r = random(s) * (.7 + random(s) * .6);
@@ -363,15 +377,22 @@ export function decisions(s) {
     app.opened = false;
     message(s, t('{school} Admissions', { school: school.name }), t(UPDATE_SUBJECT),
       fill(s, t(UPDATE_BODY, { school: school.name })), 'gradapply-status', 'inbox', 'decision');
+    app.updateId = s.inbox[0].id;
   }
-  s.phase = 'admissions';
   effects(s, { energy: 18 });
-  log(s, t('March. {offers} offer(s), {waitlists} waitlist(s), from {n} applications.', { offers: s.offers.length, waitlists: s.applications.filter(a => a.waitlisted).length, n: s.applications.length }));
-  if (!s.offers.length && !s.applications.some(a => a.waitlisted)) {
-    if (!s.flags.secondCycle) return anotherCycle(s);
-    finish(s, 'no_offer', t('Not This Cycle'), t('Two cycles. There were more qualified applicants than places, twice, and that is a fact about the arithmetic and not about you. Your story can take another route.'));
-  }
+  log(s, t('March. {n} portal updates. The subject lines are identical.', { n: s.applications.length }));
 }
+
+// Even an all-rejection cycle gets its letters. A declined last offer reaches
+// the same exit as a closed waitlist. Never clear a decision behind its dialog.
+export const cycleComplete = s => s.phase === 'admissions' && s.applications.length > 0 &&
+  !s.offers.length && s.applications.every(a => a.opened && ['declined', 'rejected'].includes(a.status));
+export function closeCycle(s) {
+  if (!cycleComplete(s)) throw new Error(t('Read your updates first.'));
+  if (!s.flags.secondCycle) return anotherCycle(s);
+  finish(s, 'no_offer', t('Not This Cycle'), t('Two cycles. No place you are taking this fall. Your story can take another route.'));
+}
+
 // Opening the portal on one application. The decision was made in decisions(); this is the moment
 // the player learns it, which is a different moment and the one that matters.
 export function openDecision(s, schoolId) {
@@ -384,13 +405,20 @@ export function openDecision(s, schoolId) {
   const kind = app.status === 'admitted' ? (app.fromWaitlist ? 'waitlistYes' : 'accept')
     : app.status === 'waitlisted' ? 'waitlist' : (app.wasWaitlisted ? 'waitlistNo' : 'reject');
   const L = letters[kind];
+  const term = cohortYear(s);
   const vars = {
-    school: school.name, year: '2028–29', poi: poi ? t('Prof. {name}', { name: lastName(poi.name) }) : t('Graduate Admissions'),
+    school: school.name, year: `${term}–${String(term+1).slice(-2)}`, poi: poi ? t('Prof. {name}', { name: lastName(poi.name) }) : t('Graduate Admissions'),
     funding: app.funding === 'fellowship' ? t('first-year fellowship') : app.funding === 'RA' ? t('research assistantship') : t('teaching assistantship'),
     stipend: (school.stipend * 12).toLocaleString('en-US'), volume: String(volumeFor(school)), seats: String(seatsFor(school)),
   };
   const after = pick(s, L.after);
-  app.letter = { kind, head: L.head, body: L.body, signed: L.signed, after, vars };
+  app.letter = { kind, head: L.head, body: L.body, signed: L.signed, after, vars, term, fundingId: app.funding, poiName: poi ? lastName(poi.name) : null };
+  const update = s.inbox.find(m => m.id === app.updateId);
+  if (update) {
+    update.read = true;
+    update.action = null;
+    update.decision = { schoolId, letter: app.letter };
+  }
   // The first one you open is the one you remember opening.
   if (!s.flags.firstDecision) { s.flags.firstDecision = true; effects(s, { stress: 6 }); }
   effects(s, app.status === 'admitted' ? { hope: 9, confidence: 5, stress: -6 } : app.status === 'waitlisted' ? { hope: -1, stress: 3 } : { hope: -4, confidence: -3, stress: 4 });
@@ -425,6 +453,7 @@ export function answerOffer(s, schoolId, yes) {
 export function waitForApril(s) {
   const wl = s.applications.filter(a => a.waitlisted && !a.resolved);
   if (!wl.length) throw new Error(t('Nothing is pending on a waitlist.'));
+  s.april = true;
   for (const app of wl) {
     app.resolved = true;
     const school = schools.find(x => x.id === app.schoolId);
@@ -438,24 +467,21 @@ export function waitForApril(s) {
       app.status = 'rejected'; app.wasWaitlisted = true; app.opened = false;
       message(s, t('{school} Admissions', { school: school.name }), t(UPDATE_SUBJECT), fill(s, t(UPDATE_BODY, { school: school.name })), 'gradapply-status', 'inbox', 'decision');
     }
-  }
-  if (!s.offers.length) {
-    if (!s.flags.secondCycle) return anotherCycle(s);
-    finish(s, 'no_offer', t('Not This Cycle'), t('The waitlists did not move, in either year. Your story can take another route.'));
+    app.updateId = s.inbox[0].id;
   }
 }
 export function visit(s, advisorId, questionId) {
   const a = s.advisors.find(x => x.id === advisorId);
   if (!a || !s.offers.includes(a.schoolId)) throw new Error(t('Visit days are for schools that admitted you.'));
   const key = `${advisorId}:visit`;
-  const t = s.threads[key] || (s.threads[key] = { kind: 'visit', advisorId, schoolId: a.schoolId, messages: [{ from: 'them', text: tr('“Thanks for coming out. The weather is not usually like this.” The weather is exactly like this.') }], asked: [], done: false });
+  const t = s.threads[key] || (s.threads[key] = { kind: 'visit', advisorId, schoolId: a.schoolId, messages: [threadLine('them', tr('“Thanks for coming out. The weather is not usually like this.” The weather is exactly like this.'))], asked: [], done: false });
   const q = visitQuestions.find(x => x.id === questionId); if (!q) throw new Error(tr('Choose a question.'));
   if (t.asked.includes(q.id)) throw new Error(tr('Already asked.'));
   if (s.player.stats.energy < 3) throw new Error(tr('Not enough Energy. Visit days are long; the coffee is short.'));
   effects(s, { energy: -3 });
   t.asked.push(q.id);
-  t.messages.push({ from: 'you', text: q.label });
-  t.messages.push({ from: 'them', text: q.replies[q.select(a)] });
+  t.messages.push(threadLine('you', q.label));
+  t.messages.push(threadLine('them', q.replies[q.select(a)]));
   if (q.reveal) { a.revealedTraits = [...(a.revealedTraits || []), q.reveal]; }
   if (t.asked.length >= 3) t.done = true;
   log(s, tr('Visit day at {school}: asked {name} about {topic}.', { school: schools.find(x => x.id === a.schoolId).name, name: lastName(a.name), topic: tr(q.id) }));

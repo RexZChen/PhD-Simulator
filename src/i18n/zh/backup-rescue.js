@@ -1,0 +1,15 @@
+export const backupRescueZh = {
+  'There is no current run to rescue.': '没有可救援的当前进度。',
+  'This run and the saves already here are too large to keep together. Your saves are unchanged. Try restoring the rescue file in a different browser.': '这份进度和此处已有的存档合在一起过大。你的存档未变。可以尝试在另一个浏览器中恢复救援文件。',
+  'Rescue the run in this tab': '救援此标签页中的当前进度',
+  'Download only the current run, including progress that could not be saved. Existing browser data is untouched.': '仅下载当前这一轮，包括未能保存的进度。浏览器中已有的数据不会改变。',
+  'Saved slots, collection, settings and preserved originals are not included.': '不包含存档槽、收藏、设置或保留的原始存档。',
+  'Download current-run rescue': '下载当前进度救援文件',
+  'Restore this current run?': '恢复这份当前进度？',
+  'This rescue file contains only one run. Restoring replaces the current run; saved slots, collection, settings and preserved originals on this browser are kept.': '这份救援文件仅包含一轮进度。恢复会替换当前进度；此浏览器中的存档槽、收藏、设置及保留的原始存档都会保留。',
+  'Download a copy of the current run first if you want to keep it. Storage must be readable before a rescue can be restored.': '如果想保留当前进度，请先下载一份。只有能够读取浏览器存储时，才能恢复救援文件。',
+  'Restore current run and reload': '恢复当前进度并重新加载',
+  'Current-run rescue download started. Keep the file; it does not contain your other saves.': '当前进度救援文件已开始下载。请妥善保存；其中不包含你的其他存档。',
+  'Current run in this tab': '此标签页中的当前进度',
+  'Saved slots could not be read. They have not been changed.': '无法读取存档槽。它们未被更改。',
+};

@@ -16,11 +16,11 @@ function terms(s, quote, paid = false) {
   const split = t('{cash} from cash · {debt} added to debt', { cash: money(cash), debt: money(borrowed) });
   return `<div class="relocation-route">${schoolCard(from, 'From campus')}<span class="relocation-arrow" aria-hidden="true">→</span>${schoolCard(to, 'To campus', quote.schoolName)}</div>
     <dl class="relocation-facts">
-      ${field('Arrival', dateLabel(quote.moveMonth))}
+      ${field('Arrival', dateLabel(quote.moveMonth, s))}
       ${field(paid ? 'Moving deposit · paid' : 'Moving deposit · due now', money(quote.cost), split)}
       ${field('New gross stipend / month', money(quote.stipend))}
       ${field('New base rent / month', money(quote.rent))}
-      ${field('Departmental RA funding', t('{n} months · through {date}', { n: quote.supportMonths, date: dateLabel(quote.moveMonth + quote.supportMonths - 1) }))}
+      ${field('Departmental RA funding', t('{n} months · through {date}', { n: quote.supportMonths, date: dateLabel(quote.moveMonth + quote.supportMonths - 1, s) }))}
     </dl>
     <ul class="relocation-notes"><li>${esc(t('Completed coursework, exams, and your continuing committee carry over.'))}</li><li>${esc(t('Your housing arrangement resets; the new stipend and rent start on arrival.'))}</li></ul>`;
 }
@@ -35,11 +35,11 @@ export function relocationTerms(s) {
 export function relocationPanel(s) {
   if (s.pendingRelocation) {
     const quote = s.pendingRelocation;
-    return `<section class="relocation-panel" aria-label="${esc(t('Your campus transfer'))}"><div class="relocation-summary"><b>${esc(t('Transfer arranged'))}</b><span>${esc(t('{school} · arriving {date}', { school: quote.schoolName, date: dateLabel(quote.moveMonth) }))}</span></div><details><summary>${esc(t('View terms and paid deposit'))}</summary>${terms(s, quote, true)}</details></section>`;
+    return `<section class="relocation-panel" aria-label="${esc(t('Your campus transfer'))}"><div class="relocation-summary"><b>${esc(t('Transfer arranged'))}</b><span>${esc(t('{school} · arriving {date}', { school: quote.schoolName, date: dateLabel(quote.moveMonth, s) }))}</span></div><details><summary>${esc(t('View terms and paid deposit'))}</summary>${terms(s, quote, true)}</details></section>`;
   }
   if (!s.transferSupport || s.transferSupport.schoolId !== s.program?.id) return '';
   const active = transferSupportActive(s);
   return `<section class="relocation-panel" aria-label="${esc(t('Your campus transfer'))}"><div class="relocation-summary"><b>${esc(s.program.name)}</b><span>${esc(active
-    ? t('Transfer RA support through {date}', { date: dateLabel(s.transferSupport.until - 1) })
+    ? t('Transfer RA support through {date}', { date: dateLabel(s.transferSupport.until - 1, s) })
     : t('Transfer RA support is no longer active.'))}</span></div></section>`;
 }

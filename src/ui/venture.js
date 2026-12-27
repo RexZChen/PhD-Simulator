@@ -14,7 +14,7 @@ function status(s) {
   if (v.commitment === 'joined') return t('Full-time founder · no salary committed');
   if (v.commitment === 'board') return t('Board role · separate from your main career');
   if (v.commitment === 'thesis-first') return t('Company tasks paused. Deposit the thesis, then decide whether to join.');
-  if (s.month < v.workloadPausedUntil) return t('Company tasks paused until {date}.', { date: dateLabel(v.workloadPausedUntil) });
+  if (s.month < v.workloadPausedUntil) return t('Company tasks paused until {date}.', { date: dateLabel(v.workloadPausedUntil, s) });
   return t(v.status === 'disclosed' ? 'Disclosure recorded · awaiting a proposal' : v.status === 'considering' ? 'Terms under discussion · nothing signed' : 'Agreement signed · exploring alongside the PhD');
 }
 

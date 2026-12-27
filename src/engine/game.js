@@ -1,6 +1,8 @@
+import { answerNightLine, keepDeskNote, toggleMoment } from './nightline.js';
+import { sendBuddy, answerBuddy } from './buddy.js';
 import { schools, focuses } from '../data/catalog.js';
 import { t } from '../i18n/index.js';
-import { monthOf, isSummer, nextIndexFor, dateLabel as calLabel } from '../data/calendar.js';
+import { cohortYear, monthOf, isSummer, nextIndexFor, dateLabel as calLabel } from '../data/calendar.js';
 import { chatphdLines, chatphdReplies, advisorPings, logLines } from '../data/chatter.js';
 import { repliesFor } from '../data/replies.js';
 import { socialAction } from './social.js';
@@ -103,7 +105,7 @@ hooks.acceptInternship = s => {
   if (start >= TOTAL_MONTHS || s.internship) return;
   s.internship = { start, end: Math.min(TOTAL_MONTHS - 1, start + 2), company: s.company, typeId: pick(s, ['sde', 'mle', 'research']), mentor: null, salary: 9000 };
   if (s.player.profile.international) s.scheduled.push({ id: 'cpt', week: absWeek(s) + 4 });
-  log(s, t('Internship at {company} confirmed for {from}–{to}. Summer has a salary now.', { company: s.company, from: calLabel(start), to: calLabel(s.internship.end) }));
+  log(s, t('Internship at {company} confirmed for {from}–{to}. Summer has a salary now.', { company: s.company, from: calLabel(start, s), to: calLabel(s.internship.end, s) }));
 };
 
 export const prepareRun = s => { if (s.phase === 'prep' && !s.prep) applyEngine.initPrep(s); return s; };
@@ -113,6 +115,7 @@ function enroll(s, id) {
   const advisor = s.advisors.find(x => x.id === id);
   if (!advisor || !s.offers.includes(advisor.schoolId)) throw new Error(t('Select an advisor at a school that admitted you.'));
   s.advisor = structuredClone(advisor); s.program = structuredClone(schools.find(x => x.id === advisor.schoolId));
+  if (s.story) s.story.joined = {schoolId:s.program.id,advisorId:advisor.id};
   s.phase = 'playing'; s.stage = 'plan'; s.eventReturn = null; s.month = 0; s.week = 0;
   s.player.stats.energy = Math.max(65, s.player.stats.energy);
   populateLab(s);
@@ -214,7 +217,7 @@ function monthStart(s, first = false, intermediate = false) {
   if (s.month === 12 && s.player.stats.hope > 60) award(s, 'survivor');
   // Conditional prelim: needs an accepted paper within a year.
   if (s.milestones.prelim === 'conditional' && s.month >= 36) { if (s.counts.accepted >= 1) { s.milestones.prelim = 'pass'; log(s, t('The conditional pass is now a pass. The condition was a paper; the paper exists.')); } else { finish(s, 'master', t('Mastered Out'), t('The conditional pass expired without a paper. You leave with an MS and a body of work that will haunt someone’s related-work section.')); return; } }
-  if (s.milestones.prelim === 'conditional' && s.month === 30) message(s, t('Graduate Studies'), t('Reminder: conditional pass'), t('Your preliminary examination result was a conditional pass. The condition (an accepted publication) must be met by the end of August 2031.'), 'portal', 'inbox', 'policies');
+  if (s.milestones.prelim === 'conditional' && s.month === 30) message(s, t('Graduate Studies'), t('Reminder: conditional pass'), t('Your preliminary examination result was a conditional pass. The condition (an accepted publication) must be met by the end of August {year}.', {year:cohortYear(s)+3}), 'portal', 'inbox', 'policies');
   // Year six funding: stipend shrinks unless someone covers it.
   if (!transferCovered && s.month >= 60 && s.advisor.funding < 60 && !s.ta && !s.flags.fellow && !s.flags.loan && !s.flags.finishFast) s.flags.fundingGap = true;
   if (intermediate) return;
@@ -322,7 +325,7 @@ function applyTurn(s, { seasonChunk = false, deferEvents = false } = {}) {
     const mm = { expected: parts.reduce((a, x) => a + x.expected, 0), held: parts.reduce((a, x) => a + x.held, 0), cancelled: parts.reduce((a, x) => a + x.cancelled, 0), lines: parts.flatMap(x => x.lines).slice(0, 6), groupLine: parts[0].groupLine + ' (×3)', present: parts.some(x => x.present), meetingTemplate: parts.map(x => x.meetingTemplate).find(Boolean) || null };
     s.report.meetings = mm; s.report.focus = f.name; s.report.monthsCovered = 3; meetingTemplate = mm.meetingTemplate; present = mm.present;
     for (let i = 0; i < 2; i++) monthlyDrift(s);
-    log(s, t('{focus} season ({from}–{to}). {held} of {expected} one-on-ones happened.', { focus: f.name, from: calLabel(s.month), to: calLabel(s.month + 2), held: mm.held, expected: mm.expected }), true);
+    log(s, t('{focus} season ({from}–{to}). {held} of {expected} one-on-ones happened.', { focus: f.name, from: calLabel(s.month, s), to: calLabel(s.month + 2, s), held: mm.held, expected: mm.expected }), true);
   } else if (tempo === 'month') {
     const mm = ctx.fullLeave ? { expected: 0, held: 0, cancelled: 0, lines: [], groupLine: '', present: false, meetingTemplate: null } : monthlyMeetings(s, ctx);
     s.report.meetings = mm; s.report.focus = f.name; meetingTemplate = mm.meetingTemplate; present = mm.present;
@@ -621,8 +624,8 @@ function milestone(s, kind, strategy) {
     m.prelimAttempts++;
     const chance = clamp(prelimChance(s, strategy) + room, .04, .96), r = random(s);
     if (r < chance) { m.prelim = 'pass'; award(s, 'prelim'); effects(s, { hope: 12, confidence: 10, stress: -12, academicCapital: 5 }); log(s, t(verdicts.pass.prelim)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Prelim passed. The committee agrees you can keep doing this. Years three to five are now your problem.')); message(s, t('Graduate Studies'), t('Preliminary examination: PASS'), t('Congratulations. You are advanced to candidacy pending the thesis proposal, expected by May 2032. Forms are attached in a format from 2009.'), 'portal', 'inbox', 'prelimPass'); continueAt(); return; }
-    if (r < chance + (1 - chance) * .4) { m.prelim = 'conditional'; effects(s, { hope: -4, stress: 6 }); log(s, t('Conditional pass. The committee would like “a little more research maturity,” operationalized as one accepted paper by August 2031.')); message(s, t('Graduate Studies'), t('Preliminary examination: CONDITIONAL PASS'), t('You may continue. Condition: at least one accepted publication by the end of August 2031. Nobody can define research maturity; the committee has decided it looks like a paper.'), 'portal', 'inbox', 'policies'); continueAt(); return; }
-    if (m.prelimAttempts < 2 && (s.coursework >= 45 || s.readiness >= 40)) { m.prelim = 'retake'; m.prelimMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('Retake. The committee will see you again in {month}. They say this kindly, which is worse.', { month: calLabel(s.month + 6) })); continueAt(); return; }
+    if (r < chance + (1 - chance) * .4) { m.prelim = 'conditional'; effects(s, { hope: -4, stress: 6 }); log(s, t('Conditional pass. The committee would like “a little more research maturity,” operationalized as one accepted paper by August {year}.', {year:cohortYear(s)+3})); message(s, t('Graduate Studies'), t('Preliminary examination: CONDITIONAL PASS'), t('You may continue. Condition: at least one accepted publication by the end of August {year}. Nobody can define research maturity; the committee has decided it looks like a paper.', {year:cohortYear(s)+3}), 'portal', 'inbox', 'policies'); continueAt(); return; }
+    if (m.prelimAttempts < 2 && (s.coursework >= 45 || s.readiness >= 40)) { m.prelim = 'retake'; m.prelimMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('Retake. The committee will see you again in {month}. They say this kindly, which is worse.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
     finish(s, 'fail', t('Prelim Not Passed'), t('The committee did not pass you. You leave with what you learned and a story you will tell better in ten years.')); return;
   }
   if (kind === 'proposal') {
@@ -631,8 +634,8 @@ function milestone(s, kind, strategy) {
     m.proposalAttempts++;
     const chance = clamp(proposalChance(s) + room + (strategy === 'honest' ? .03 : strategy === 'bold' ? (s.player.stats.confidence - 55) * .002 : 0), .04, .96), r = random(s);
     if (r < chance) { m.proposal = 'pass'; award(s, 'candidate'); effects(s, { hope: 10, confidence: 8, stress: -10, academicCapital: 6, dependency: -5 }); log(s, t(verdicts.pass.proposal)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Proposal accepted. You are a candidate. The word means “someone who has not finished,” but with a title.')); continueAt(); return; }
-    if (r < chance + (1 - chance) * .45 && m.proposalAttempts < 3) { m.proposal = 'conditional'; m.proposalMonth = s.month + 4; effects(s, { hope: -5, stress: 8 }); log(s, t('Revise and re-present in {month}. The committee wants “a clearer arc.” Arcs are for stories; this is a thesis.', { month: calLabel(s.month + 4) })); continueAt(); return; }
-    if (m.proposalAttempts < 2) { m.proposal = 'retake'; m.proposalMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('The proposal was not accepted. Again in {month}.', { month: calLabel(s.month + 6) })); continueAt(); return; }
+    if (r < chance + (1 - chance) * .45 && m.proposalAttempts < 3) { m.proposal = 'conditional'; m.proposalMonth = s.month + 4; effects(s, { hope: -5, stress: 8 }); log(s, t('Revise and re-present in {month}. The committee wants “a clearer arc.” Arcs are for stories; this is a thesis.', { month: calLabel(s.month + 4, s) })); continueAt(); return; }
+    if (m.proposalAttempts < 2) { m.proposal = 'retake'; m.proposalMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('The proposal was not accepted. Again in {month}.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
     finish(s, s.coursework >= 55 ? 'master' : 'fail', s.coursework >= 55 ? t('Mastered Out') : t('Proposal Not Accepted'), t('The committee could not see the thesis. You leave with a master’s degree and, eventually, perspective.')); return;
   }
   if (kind === 'defense') {
@@ -655,7 +658,7 @@ function milestone(s, kind, strategy) {
       continueAt();
       return;
     }
-    m.defense = 'revisions'; m.defenseMonth = Math.min(TOTAL_MONTHS - 1, s.month + 3); effects(s, { hope: -8, stress: 10 }); log(s, t('Major revisions. The committee wants Chapter 4 rewritten and one more experiment. Defense again in {month}.', { month: calLabel(m.defenseMonth) })); continueAt(); return;
+    m.defense = 'revisions'; m.defenseMonth = Math.min(TOTAL_MONTHS - 1, s.month + 3); effects(s, { hope: -8, stress: 10 }); log(s, t('Major revisions. The committee wants Chapter 4 rewritten and one more experiment. Defense again in {month}.', { month: calLabel(m.defenseMonth, s) })); continueAt(); return;
   }
   if (kind === 'graduation') {
     const offer = offerFor(s, strategy);
@@ -684,8 +687,19 @@ function applyAction(state, action) {
   const always = ['READ_MAIL', 'READ_MAIL_ALL', 'READ_CHAT'];
   if (a.type === 'READ_MAIL') { const m = s.inbox.find(x => x.id === a.id); if (m) m.read = true; return s; }
   if (a.type === 'READ_MAIL_ALL') { s.inbox.forEach(m => { if (!a.folder || (m.folder || 'inbox') === a.folder) m.read = true; }); return s; }
-  if (a.type === 'READ_CHAT') { s.chatMessages.forEach(m => { if (!a.channel || m.channel === a.channel) m.read = true; }); return s; }
+  if (a.type === 'READ_CHAT') {
+    for (const m of s.chatMessages) {
+      if (a.buddyOnly && (!m.buddyLine || m.month !== s.month)) continue;
+      if (!a.channel || m.channel === a.channel) m.read = true;
+    }
+    return s;
+  }
   if (s.event && !['CHOICE', 'PUSHBACK', 'HESITATE', 'LECTURE'].includes(a.type) && !always.includes(a.type)) throw new Error(t('Respond to what is on screen first.'));
+  if (a.type === 'KEEP_NOTE') { keepDeskNote(s); return s; }
+  if (a.type === 'PIN_MOMENT') { toggleMoment(s, a.index); return s; }
+  if (a.type === 'NIGHT_REPLY') { answerNightLine(s, a.index, a.answer); return s; }
+  if (a.type === 'BUDDY') { sendBuddy(s,a.id,a.topic); return s; }
+  if (a.type === 'BUDDY_REPLY') { answerBuddy(s,a.id,a.answer); return s; }
   if (a.type === 'CHOICE') { resolveChoice(s, a.id); if (s.phase === 'playing' && s.stage === 'plan' && s.needsBegin) beginTurn(s); return s; }
   if (a.type === 'PUSHBACK') { resolvePushback(s, a.id); if (s.phase === 'playing' && s.stage === 'plan' && s.needsBegin) beginTurn(s); return s; }
   if (a.type === 'HESITATE') { hesitate(s); if (s.phase === 'playing' && s.stage === 'plan' && s.needsBegin) beginTurn(s); return s; }
@@ -737,7 +751,8 @@ function applyAction(state, action) {
     return s;
   }
   if (s.phase === 'admissions') {
-    if (a.type === 'ENROLL') enroll(s, a.id);
+    if (a.type === 'CLOSE_CYCLE') applyEngine.closeCycle(s);
+    else if (a.type === 'ENROLL') enroll(s, a.id);
     else if (a.type === 'ASK_STUDENT') applyEngine.askStudentVisit(s, a.id);
     else if (a.type === 'VISIT') applyEngine.visit(s, a.advisorId, a.id);
     else if (a.type === 'WAIT_APRIL') applyEngine.waitForApril(s);
@@ -908,8 +923,8 @@ function applyAction(state, action) {
       // A cramped defense still beats no defense: refusing to schedule one past month 66 turned
       // a run that sometimes made it into a run that never could.
       s.milestones.defenseMonth = Math.max(s.month + 1, Math.min(latest, Math.max(s.month + 2, earliest)));
-      log(s, t('Defense scheduled for {month}. The room has a projector. The projector has opinions.', { month: calLabel(s.milestones.defenseMonth) }));
-      message(s, t('Graduate Studies'), t('Dissertation defense scheduled'), t('Your defense is scheduled for {month}. Please submit the formatted dissertation two weeks prior. Margins will be checked by a machine that does not love you.', { month: calLabel(s.milestones.defenseMonth) }), 'portal', 'inbox', 'defenseScheduled');
+      log(s, t('Defense scheduled for {month}. The room has a projector. The projector has opinions.', { month: calLabel(s.milestones.defenseMonth, s) }));
+      message(s, t('Graduate Studies'), t('Dissertation defense scheduled'), t('Your defense is scheduled for {month}. Please submit the formatted dissertation two weeks prior. Margins will be checked by a machine that does not love you.', { month: calLabel(s.milestones.defenseMonth, s) }), 'portal', 'inbox', 'defenseScheduled');
       break;
     }
     case 'WIZARD': {

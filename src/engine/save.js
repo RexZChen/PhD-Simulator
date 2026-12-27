@@ -1,3 +1,7 @@
+import { validNightLine, nightIndex, validNightItems, validDeskNote, validMoments } from './nightline.js';
+import { validBuddy } from './buddy.js';
+import { validStory } from '../data/story.js';
+import { backgrounds, topics, skillNames } from '../data/catalog.js';
 import { VERSION, TOTAL_MONTHS, WEEKS } from './state.js';
 import { maintainTenure, TENURE_EVENT_IDS, openTenureEvent } from './tenure.js';
 import { reviewLegacySupervision } from './supervision.js';
@@ -14,6 +18,13 @@ const KEY = SAVE_KEY;
 const LEGACY = ['phdsim.academic-os.v1'];
 export const emptyMeta = () => ({ achievements: [], archetypes: [], endings: [], seenEvents: [], eventCounts: {}, runs: 0, settings: { quiet: false, sound: true, largeText: false, tips: true } });
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+// The replay form is the original questionnaire, before a career or a move
+// could change the file. Legacy saves don't contain it.
+const validForm = f => record(f) && typeof f.name === 'string' && f.name.length <= 40 &&
+  typeof f.international === 'boolean' && Object.hasOwn(backgrounds,f.background) &&
+  Object.hasOwn(topics,f.topic) && skillNames.includes(f.strength) &&
+  Object.entries(f).every(([k,v])=> k==='international' || (typeof v==='string' && v.length<=60 &&
+    (k==='name' || /^[a-zA-Z0-9_-]+$/.test(v))));
 const READ_ERROR = 'The save could not be read. You can start a fresh run or reset this game’s save. Other browser data is untouched.';
 const WRITE_ERROR = 'Save storage is unavailable or full. This run is playable, but progress will not survive closing or reloading the game.';
 export const RECOVERY_NOTICE = 'A save this build cannot load is preserved in recovery storage. Saved runs can download its original file; this build cannot resume that archived run.';
@@ -27,9 +38,33 @@ const validAgreement = a => a == null || (record(a) && ['coadvised', 'handover']
 const validTenure = a => a == null || (record(a) && typeof a.advisorId === 'string' && typeof a.schoolId === 'string'
   && ['granted', 'denied'].includes(a.outcome) && Number.isInteger(a.announcedMonth)
   && ['decided', 'notice', 'resolved'].includes(a.status) && (a.departureMonth == null || Number.isInteger(a.departureMonth)));
+// Reconnect requests from builds that used the length of a sliding window in
+// their IDs. Both arrays are in creation order, even after a language switch.
+function repairRequestIds(s) {
+  const ids = new Set(s.requests.map(r=>r.id));
+  if (ids.size === s.requests.length) return;
+  const messages = new Map(), seen = new Map();
+  for (const m of s.chatMessages) {
+    if (!m.request) continue;
+    if (!messages.has(m.request)) messages.set(m.request,[]);
+    messages.get(m.request).push(m);
+  }
+  for (const r of s.requests) {
+    const old = r.id, n = seen.get(old) || 0;
+    seen.set(old,n+1);
+    if (!old || !n) continue;
+    let id = `${old}-copy${n}`;
+    while (ids.has(id)) id += '-';
+    ids.add(id);
+    const message = messages.get(old)?.[n];
+    if (message) message.request = id;
+    r.id = id;
+  }
+}
 function normalizeRun(s) {
   if (!s) return s;
   normalizeChatHistory(s);
+  repairRequestIds(s);
   normalizePayrollDelay(s);
   normalizeFamilyVisit(s);
   normalizePatent(s);
@@ -62,6 +97,8 @@ export function validRun(s) {
     && ['applications', 'advisors', 'history', 'inbox', 'chatMessages', 'scheduled', 'projects', 'requests', 'labmates', 'peers'].every(k => s[k].every(record))
     && ['offers', 'achievements', 'eventQueue'].every(k => s[k].every(id => typeof id === 'string'))
     && ['flags', 'actions', 'cooldowns', 'relationship', 'housing', 'counts', 'cadence', 'milestones', 'jobs'].every(k => record(s[k]))
+    && (s.drawn === undefined || s.drawn === true) && (s.originalForm === undefined || (!s.drawn && validForm(s.originalForm)))
+    && validNightLine(s.nightLine) && validDeskNote(s.deskNote) && validMoments(s) && s.chatMessages.every(validBuddy) && validStory(s)
     && validAgreement(s.supervision) && validTenure(s.advisorTenure) && validVenture(s.venture)
     && validPayrollDelay(s.payrollDelay) && validFamilyVisit(s.familyVisit) && validPatentProvenance(s.patent)
     && ['supervisionHistory', 'advisorTenureHistory'].every(k => s[k] === undefined || (Array.isArray(s[k]) && s[k].every(record)))
@@ -81,7 +118,7 @@ export const readSaveEnvelope = storage => {
   if (!record(data) || (data.slots !== undefined && !record(data.slots))) throw new Error('invalid save');
   if (data.recovery !== undefined && (!Array.isArray(data.recovery) || !data.recovery.every(raw => typeof raw === 'string'))) throw new Error('invalid recovery');
   if (data.meta !== undefined) {
-    if (!record(data.meta) || (data.meta.settings !== undefined && !record(data.meta.settings))) throw new Error('invalid meta');
+    if (!record(data.meta) || !validNightItems(data.meta.nightItems) || !validDeskNote(data.meta.nextNote) || (data.meta.settings !== undefined && !record(data.meta.settings))) throw new Error('invalid meta');
     for (const key of ['achievements', 'archetypes', 'endings', 'seenEvents']) {
       if (data.meta[key] !== undefined && (!Array.isArray(data.meta[key]) || !data.meta[key].every(id => typeof id === 'string'))) throw new Error('invalid meta');
     }
@@ -136,6 +173,7 @@ export function saveRun(storage, run, meta) {
   if (run && !validRun(run)) return { meta, error: READ_ERROR };
   try {
     const next = structuredClone(meta);
+    if (run?.nightLine?.length && !next.nightItems?.includes(nightIndex(run))) (next.nightItems ||= []).push(nightIndex(run));
     for (const id of run?.achievements || []) if (!next.achievements.includes(id)) next.achievements.push(id);
     if (run?.advisor && !next.archetypes.includes(run.advisor.archetype)) next.archetypes.push(run.advisor.archetype);
     if (run?.ending && !next.endings.includes(run.ending.id)) next.endings.push(run.ending.id);
@@ -184,6 +222,7 @@ export function slotSummary(run) {
     advisor: run.advisor?.name || null,
     month: run.month ?? 0,
     phase: run.phase,
+    ...(run.flags?.secondCycle ? {secondCycle:true} : {}),
     ending: run.ending?.title || null,
     seed: run.seed,
     savedAt: run.savedAt || null,

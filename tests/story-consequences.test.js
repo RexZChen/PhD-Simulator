@@ -61,6 +61,35 @@ function familyBeat(s) {
   while (currentBeat(s)?.id !== 'family_celebration') answerBeat(s, currentBeat(s).choices[0].id);
 }
 
+test('a failed abstract registration adds overclaim pressure without submitting or reviewing the draft', () => {
+  try {
+    for (const language of ['en', 'zh']) {
+      setAppLanguage(language);
+      let s = student(6);
+      const p = s.projects[0];
+      Object.assign(p, { progress: 51, draft: 28, status: 'Drafting', targetVenueId: 'uisted', targetMonth: 6 });
+      Object.assign(s, { week: 1, tempo: 'week', event: 'cs_aoe', stage: 'event', eventReturn: 'plan' });
+      assert.equal(eligible(s, templateById.cs_aoe, { tempo: 'week', crunch: { type: 'deadline' } }), true);
+      draw(s, false);
+      const before = structuredClone(s);
+      s = dispatch(s, { type: 'CHOICE', id: 'abstract' });
+      const draft = s.projects[0];
+      assert.equal(s.lastRoll.success, false);
+      assert.equal(draft.hype, before.projects[0].hype + 5);
+      assert.equal(s.player.stats.energy, before.player.stats.energy - 4);
+      assert.equal(s.player.hidden.stress, before.player.hidden.stress + 4);
+      assert.equal(draft.status, 'Drafting');
+      for (const key of ['draft', 'progress', 'submissionHistory', 'reviewers', 'timeline', 'venueId']) {
+        assert.deepEqual(draft[key], before.projects[0][key], key);
+      }
+      assert.equal(s.month, before.month); assert.equal(s.week, before.week);
+      const outcome = entryText(s, s.history.at(-1));
+      assert.match(outcome, language === 'en' ? /current draft supports a method/ : /目前的草稿撑得起的是一个方法/);
+      assert.doesNotMatch(outcome, /reviewer|camera-ready|审稿|评审/iu);
+    }
+  } finally { setAppLanguage('en'); }
+});
+
 test('an emergency payroll advance prevents a later duplicate payment', () => {
   let s = student(); show(s, 'stipend_late'); draw(s, true);
   s = dispatch(s, { type: 'CHOICE', id: 'emergency' });
