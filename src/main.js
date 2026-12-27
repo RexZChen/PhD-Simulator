@@ -1085,20 +1085,20 @@ setTimeout(() => { if (ui.screen === 'boot') { ui.screen = 'home'; play('startup
 // Keep development uncached. Private browsing and unavailable Cache Storage
 // should leave the normal online game usable.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const checkOffline = async () => {
+    const registration = await navigator.serviceWorker.ready;
+    // An older worker can own the tab during an update. Check again when
+    // the new worker takes over without reloading the player's open scene.
+    for (const key of await caches.keys()) {
+      if (!key.startsWith('phdsim:'+registration.scope+':')) continue;
+      if (!(await caches.match(import.meta.url,{cacheName:key}))) continue;
+      ui.cached = true;
+      const status=document.querySelector('[data-connection]');
+      if (status) status.textContent=t('Offline ready');
+      break;
+    }
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => checkOffline().catch(() => {}));
   navigator.serviceWorker.register(import.meta.env.BASE_URL + 'offline.js')
-    .then(() => navigator.serviceWorker.ready)
-    .then(async registration => {
-      // An older worker can still own the tab during an update. Report ready
-      // only if the cache contains this build's entry module.
-      const keys = await caches.keys();
-      const installed=keys.filter(k=>k.startsWith('phdsim:'+registration.scope+':'));
-      for (const key of installed) {
-        const cache=await caches.open(key);
-        if (!(await cache.match(import.meta.url))) continue;
-        ui.cached = true;
-        const status=document.querySelector('[data-connection]');
-        if (status) status.textContent=t('Offline ready');
-        break;
-      }
-    }).catch(() => {});
+    .then(checkOffline).catch(() => {});
 }

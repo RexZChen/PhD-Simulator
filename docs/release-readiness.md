@@ -2,23 +2,25 @@
 
 Goal: a polished, replayable browser game hosted on GitHub Pages. “Steam-releasable grade” describes gameplay and presentation quality, not a Steam launch or a native desktop target. This is a working quality checklist, not a claim that the game is finished.
 
-## v1.13.0 · December 27
+## v1.13.1 · December 27
 
 The short route and the full desktop share an autosave. For an ordinary first run, start
 with **Draw a life & play**, file a shortlist, read a decision and meet the Friday table.
 Try changing speed during a meeting and returning to the desktop after a rejection.
 Replay the same applicant with a different first column and compare the notes in the file.
 
-- `npm run test:stories -- 40 all` finished 160 runs. The same 40 starting files played
-  at each speed averaged 557 manual engine actions at regular speed, 208 with research
-  first, 221 with time off first and 158 in highlights. These counts describe the scripted
-  choices in `scripts/play-stories.mjs`. They do not measure taps or reading time.
+- `npm run test:stories -- 40 all --bilingual` finished 320 runs. For each of 40 starting
+  files at four speeds, the English and Chinese playthroughs matched turn by turn.
+  The runs averaged 561 actions at regular speed, 210 with research first, 219 with
+  time off first and 156 in highlights. These counts describe the scripted choices in
+  `scripts/play-stories.mjs`. They do not measure taps or reading time.
 - Test coverage includes sealed decisions, waitlists and a second application year,
   the Friday note in a rebuttal, a conversation carried across apps, transcript downloads,
   replay and recovery of older saves. The phone tests use simulated touch input.
 - On the production build, Chrome disconnects from the network and WebKit loses its local
   preview server. Both have to reopen the same saved file, switch languages and load a
   Buddy conversation while disconnected. A Chinese cold start checks 320px and large text.
+  An upgrade test leaves an older tab open and checks both tabs after disconnection.
   Run `npm run test:offline` and `PHD_WEBKIT=1 npm run test:offline` separately.
 - For a release, check the deployed subpath with `PHD_PAGES=1 npx playwright test
   --config playwright.production.config.js`. Confirm a fresh browser can load the game,

@@ -167,6 +167,7 @@ npm run dev
 | `npm run test:offline` | build the Pages version, install the offline cache in Chrome and replay while disconnected |
 | `PHD_WEBKIT=1 npm run test:offline` | run the same checks in WebKit by shutting down the local preview server after installation |
 | `npm run test:stories -- 6 all` | play each of six applicants at all four reading speeds |
+| `npm run test:stories -- 6 all --bilingual` | replay in both languages and check the decisions, stats, random state and ending at each speed |
 | `npm run train:buddy` | rebuild the local model from the bilingual game dialogue |
 | `npm run i18n` | plays real runs in Chinese; must print zero |
 | `npm run balance` | 40 seeds × 3 playstyles |

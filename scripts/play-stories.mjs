@@ -1,6 +1,6 @@
 // Smoke-test the story path using the same rules as the browser. Counts are
 // engine actions, not a forecast of taps or time for a human player.
-// node scripts/play-stories.mjs [number of applicants] [off|work|protect|highlights|all]
+// node scripts/play-stories.mjs [number of applicants] [off|work|protect|highlights|all] [--bilingual]
 import assert from 'node:assert/strict';
 import { fridays, sealedPaper } from '../src/data/story.js';
 import { pushbacks } from '../src/data/minigames.js';
@@ -19,6 +19,7 @@ import { setAppLanguage } from '../src/i18n/apply.js';
 
 const count=Number(process.argv[2] || 2);
 const pace=process.argv[3] || 'all';
+const bilingual=process.argv.includes('--bilingual');
 const modes=['off','work','protect','highlights'];
 assert.ok(Number.isInteger(count) && count>0 && [...modes,'all'].includes(pace));
 const story=(id,value)=>({type:'STORY',id,value});
@@ -78,8 +79,8 @@ function next(s) {
   }
 }
 
-function play(seed,mode) {
-  setAppLanguage(seed%2?'zh':'en');
+function play(seed,mode,lang,reference) {
+  setAppLanguage(lang);
   let s=enterStory(prepareRun(drawApplicant(seed)));
   s=storyDispatch(s,story('speed',mode));
   const trace=[];
@@ -96,19 +97,32 @@ function play(seed,mode) {
       trace.push([s.month,s.phase,s.event || s.stage,activeProject(s)?.status,action]);
       if (trace.length>8) trace.shift();
       s=storyDispatch(s,action);
+      if (reference) {
+        const turn=[action,s.month,s.week,s.event,s.stage,s.rng,s.player.stats,s.counts.accepted,s.counts.rejected];
+        if (lang==='en') reference.push(turn);
+        else assert.deepEqual(turn,reference[steps-1],`Language changed turn ${steps} of seed ${seed} (${mode})`);
+      }
     }
     assert.ok(validRun(s));
     assert.doesNotMatch(statementText(s),/undefined|NaN/);
     return {steps,id:s.ending.id,fullTable:s.story.choices.length===fridays.length};
   } catch(error) {
-    console.error({seed,mode,steps,trace});
+    console.error({seed,mode,lang,steps,trace});
     throw error;
   }
 }
 for (const mode of pace==='all'?modes:[pace]) {
-  const games=Array.from({length:count},(_,i)=>play(i+1,mode));
+  const games=Array.from({length:count},(_,i)=>{
+    const seed=i+1;
+    if (!bilingual) return play(seed,mode,seed%2?'zh':'en');
+    const reference=[];
+    const en=play(seed,mode,'en',reference);
+    const zh=play(seed,mode,'zh',reference);
+    assert.deepEqual(zh,en,`Language changed the ending of seed ${seed} (${mode})`);
+    return en;
+  });
   const steps=games.reduce((sum,g)=>sum+g.steps,0);
   const endings=new Set(games.map(g=>g.id));
   const table=games.filter(g=>g.fullTable).length;
-  console.log(`${mode} · ${count} runs · ${endings.size} endings · ${table} complete Friday stories · ${(steps/count).toFixed(1)} actions per run`);
+  console.log(`${mode} · ${count} ${bilingual?'matching EN/ZH pairs':'runs'} · ${endings.size} endings · ${table} complete Friday stories · ${(steps/count).toFixed(1)} actions per run`);
 }

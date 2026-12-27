@@ -4,6 +4,12 @@ Notable changes to Academic OS. Format follows [Keep a Changelog](https://keepac
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), where a MINOR bump means
 new systems or content and a PATCH means fixes and balance.
 
+## [1.13.1] — 2026-12-27
+
+### Fixed
+- Restored the second Chinese thesis scene. A missing whiteboard scene changed which random numbers the game used after year two. Reading in Chinese now gives the same choices and odds for the same applicant. Existing saves keep their past results.
+- A complete offline update now takes effect while the previous tab is still open. The old tab can still load its own Chinese translation.
+
 ## [1.13.0] — 2026-12-27
 
 ### Added

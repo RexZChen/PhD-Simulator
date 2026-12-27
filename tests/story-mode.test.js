@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { drawApplicant, entryDate, entryText, dateLabel } from '../src/engine/state.js';
 import { dispatch, prepareRun } from '../src/engine/game.js';
 import { enterStory, storyDispatch, storyBeat, storyPlans, remainingFiles, shortlist, routineAction, careerBeat, collectDecisions, fridayNote } from '../src/engine/story.js';
-import { choiceUnavailable, templateById } from '../src/engine/events.js';
+import { choiceUnavailable, templateById, openNext, eventText } from '../src/engine/events.js';
 import { unopenedDecisions } from '../src/engine/apply.js';
 import { validRun, emptyMeta, loadSave } from '../src/engine/save.js';
 import { startTrip } from '../src/engine/trip.js';
@@ -39,6 +39,32 @@ function enrolled() {
   const s = doStory(decide(7),'read-rest');
   return act(s,'ENROLL',s.applications.find(a=>a.schoolId === s.offers[0]).poiId);
 }
+
+test('reading a scene in Chinese preserves the selected variant and all subsequent rolls',()=>{
+  // openNext takes one draw for variant arrays and none for plain strings.
+  const variants = () => Object.fromEntries(Object.entries(templateById).map(([id,e]) =>
+    [id,Array.isArray(e.text) ? e.text.length : null]));
+  const openThesis = original => {
+    const s = structuredClone(original);
+    s.eventQueue = ['thesis_decide'];
+    openNext(s);
+    return [s.event,s.eventVariant,s.rng];
+  };
+  setAppLanguage('en');
+  try {
+    const s = enrolled();
+    const catalog = variants();
+    const expected = openThesis(s);
+    setAppLanguage('zh');
+    assert.deepEqual(openThesis(s),expected);
+    assert.deepEqual(variants(),catalog);
+    s.eventVariant = 1;
+    assert.match(eventText(s,templateById.thesis_decide),/白板/);
+    setAppLanguage('en');
+    assert.match(eventText(s,templateById.thesis_decide),/whiteboard/);
+  } finally { setAppLanguage('en'); }
+});
+
 test('a paper notice survives reload, keeps the verdict secret, and never repeats the decision roll',()=>{
   const before = enrolled();
   const venue=venuesForTopic(before.player.profile.topic)[0];
