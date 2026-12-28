@@ -4,6 +4,8 @@ import './ui/phone.css';
 import './ui/passage.css';
 import './ui/agenda.css';
 import './ui/student-store.css';
+import './ui/oral.css';
+import { mountOral } from './ui/oral.js';
 import { selectDay } from './ui/agenda.js';
 import { setPlan, repeatPlan } from './engine/agenda.js';
 import { purchase } from './engine/pocket.js';
@@ -43,6 +45,7 @@ const loaded = loadSave(storage);
 let run = loaded.run;
 let meta = loaded.meta;
 let desktop;
+let oral;
 let notices = [loaded.notice, loaded.error].filter(Boolean);
 let ui = { screen: 'boot', wizardStep: 0, wizardChoice: run && run.phase !== 'ending' ? 'continue' : 'random', eula: false, app: 'dashboard', browserTab: 'overgrief', mailFolder: 'inbox', selectedMail: null, chatChannel: 'advisor', startMenu: false, minimized: false, confirm: null, dialog: null, balloons: [], saveError: loaded.error, effort: 'generic', contact: false };
 ui.reader=new URLSearchParams(location.search).get('classic')!=='1';
@@ -264,6 +267,8 @@ function followThreads() {
 }
 
 function render({ restoreTyping = false, preserveScroll = true, fresh = false } = {}) {
+  oral?.close();
+  oral=null;
   const readerScroll=preserveScroll?document.querySelector('.reader')?.scrollTop:0;
   const sheetScroll=preserveScroll?document.querySelector('.j-sheet-body')?.scrollTop:0;
   if (!ui.reader && run?.journey?.active && ui.screen==='game') {
@@ -315,7 +320,18 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     desktop.paintBoard();
   }
   restoreFocus(previousFocus);
+  if(ui.reader) oral=mountOral(root,run,meta.settings,{
+    onSubmit:(stage,id,answers)=>void advanceReader(stage,{id,answers}),
+    onExit:(turn,arrived)=>switchOral(turn,false,arrived),
+    onPace:untimed=>{meta.settings.oralUntimed=untimed;saveMeta();},
+  });
   if (restoreTyping) document.querySelector('#typing-zone')?.focus();
+}
+function switchOral(turn,full,arrived=false) {
+  ui.readerError=null;
+  ui.oralMode={turn,full,arrived};
+  render({preserveScroll:false,fresh:true});
+  root.querySelector('#j-title')?.focus({preventScroll:true});
 }
 function closeDialog() {
   ui.dialog = ui.dialog === 'accessibility' ? ui.comfortReturn || null : null;
@@ -463,7 +479,7 @@ function startRun(seed, answers, story = false, echo = null) {
     revealSeed: answers || story ? null : run.seed, pocketTab: 'today', storySpeed: false, guideOff: false, mailFolder: 'inbox',
     chatChannel: 'advisor', browserTab: 'overgrief', campusId: null, gaFilter: 'all', poi: {}, contact: false, effort: 'generic',
     disclosures: {}, balloons: [], prepSection: null, prepTopic: null, prepSearch: '', gaSchool: null, gaTab: null };
-  if (ui.reader) { ui.app='journey'; ui.readerPanel=null; ui.pace=null; ui.readerError=null; ui.yearPage=0; }
+  if (ui.reader) { ui.app='journey'; ui.readerPanel=null; ui.pace=null; ui.readerError=null; ui.yearPage=0; ui.oralMode=null; }
   persist(); play('submit'); render({preserveScroll:false,fresh:true});
 }
 function submitProfile() {
@@ -520,7 +536,7 @@ function setPresentation(reader,game) {
     persist();
   }
   Object.assign(ui,{reader,screen:playing?'game':'home',app:reader?'journey':sealed?'story':'dashboard',
-    readerPanel:null,readerError:null,yearPage:0,dialog:null,pace:null,menu:null,thread:null,confirm:null,
+    readerPanel:null,readerError:null,yearPage:0,dialog:null,pace:null,oralMode:null,menu:null,thread:null,confirm:null,
     startMenu:false,minimized:false,revealSeed:null,balloons:[],disclosures:{},wizardStep:0,
     wizardChoice:run && run.phase!=='ending'?'continue':'random',gaTab:null,decision:null,offer:null,
     board:false,talkStage:null,submissionReceipt:null});
@@ -570,17 +586,18 @@ async function changeOneChoice() {
 
 // Commit a whole span of time or none of it. A tap remains bound to its
 // original page even if it arrives after the next decision has been painted.
-async function advanceReader(target) {
+async function advanceReader(target,{id=target.dataset.id,answers}={}) {
   if (!ui.reader || ui.readerBusy || !target.isConnected) return;
   const before=run,stage=root.querySelector('.j-stage');
   ui.readerBusy=true;
   ui.readerError=null;
   stage.setAttribute('aria-busy','true');
   try {
-    const turn=playPage(before,target.dataset.turn,target.dataset.id,{pace:ui.pace,buddyEnabled:meta.settings.buddy!==false});
+    const turn=playPage(before,target.dataset.turn,id,{pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,answers});
     run=await finishSpan(turn);
     ui.yearPage=0;
     ui.pace=null;
+    ui.oralMode=null;
     persist();
     if (!meta.settings.quiet) {
       if (run.phase==='ending') play('chime');
@@ -627,7 +644,7 @@ root.addEventListener('change', e => {
   if (e.target.id === 'backup-file') { void readBackupFile(e.target.files?.[0]); return; }
   if (e.target.dataset.comfort) {
     const key = e.target.dataset.comfort;
-    if (!['quiet', 'sound', 'untimedChoices', 'selfPaced', 'buddy'].includes(key)) return;
+    if (!['quiet', 'sound', 'untimedChoices', 'selfPaced', 'oralUntimed', 'buddy'].includes(key)) return;
     meta.settings[key] = e.target.checked;
     setSound(meta.settings.sound); saveMeta(); render(); return;
   }
@@ -644,6 +661,7 @@ root.addEventListener('keydown', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+  if(oral && e.repeat && ['Enter',' '].includes(e.key)) {e.preventDefault();return;}
   if (ui.readerBusy || (ui.reader && e.repeat && /^[1-9 ]$|^Enter$/.test(e.key))) return;
   containDialogTab(e);
   if (e.defaultPrevented) return;
@@ -654,6 +672,7 @@ document.addEventListener('keydown', e => {
   const activeModal = [...document.querySelectorAll('.modal, .say-menu[role="dialog"]')].at(-1);
   if (ui.reader && !ui.saves && !ui.confirm) {
     if (e.key==='Escape') {
+      if(oral) {e.preventDefault();if(!e.repeat)oral.escape();return;}
       ui.readerPanel=ui.readerPanel?null:'menu'; render();
     } else if(!activeModal && root.querySelector('.b-stage') && ['ArrowLeft','ArrowRight'].includes(e.key)) {
       e.preventDefault();
@@ -754,6 +773,12 @@ root.addEventListener('click', event => {
   }
   if (target.disabled) return;
   const action = target.dataset.action, id = target.dataset.id;
+  if(action==='oral-open') {switchOral(target.dataset.turn,true);return;}
+  if(action.startsWith('oral-')) {
+    if(!meta.settings.quiet) play(action==='oral-answer'?'pen':'click');
+    oral?.act(target);
+    return;
+  }
   if (action !== 'start-menu') ui.startMenu = false;
   if (action !== 'menu' && !String(action).startsWith('text-size') && action !== 'sound' && action !== 'quiet') ui.menu = null;
   if (!['choice', 'continue', 'dismiss-report', 'boot-skip', 'wb-mark'].includes(action)) play('click');

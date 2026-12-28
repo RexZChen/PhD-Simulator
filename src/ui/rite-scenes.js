@@ -41,12 +41,12 @@ function prelim(s,again) {
 function qualify(s,again) {
   const n=s.counts.accepted;
   const prior=s.journey.pages.findLast(p=>p.key==='thesis_decide')?.choice;
-  const line=again?tr('Your advisor underlines one sentence. “If they ask you this twice, there won’t be a third time.”',
-    '导师画了一条下划线。“这句话他们要是再问第二遍，就没第三次了。”'):
-    tr('The chair waves you past '+(n===1?'your paper':n+' publications')+'. “We’ve read that.” At Future Work, three pens come out.',
-      '“这部分我们都看过了。”主席示意你跳过那 '+n+' 篇论文。翻到「下一步」，三个人同时拔了笔帽。');
-  const ask=again?tr('“Last time you promised a control. Suppose it contradicts your first paper. Which one goes in the thesis?”',
-    '“上回说要补对照。假如和你的第一篇论文打架，毕业论文里放哪个？”'):
+  const line=again?tr('Your advisor taps a sentence. “They’ve heard the first version.”',
+    '导师点了点那句话。“上一版，他们听过了。”'):
+    tr('The chair waves you past '+(n===1?'your paper':n+' papers')+'. “We’ve read those slides.” Three hands go up at Future Work.',
+      '“这几页都看过了。”主席示意你跳过那 '+n+' 篇论文。翻到「未来工作」，底下齐刷刷举起三只手。');
+  const ask=again?tr('“Suppose the next result contradicts your first paper. Which one goes in the thesis?”',
+    '“假如下组结果跟第一篇论文打架，毕业论文里放哪个？”'):
     hardQuestion(s,'proposal')?tr('“You call this a contribution? What would anyone learn if your next experiment failed?”',
     '“这也算贡献？下一组实验要是失败了，别人能学到什么？”'):
     prior==='artefact'?tr('“If nobody installs your system, what will you have proved?”','“要是没人装这套系统，你到底证明了什么？”'):
@@ -67,6 +67,10 @@ function defend(s,again) {
     '每台电脑都打开了你改过的那一章。也都开着邮箱。'):
     !past(s,'eve')?tr('“I’ve seen people fail on the day,” your advisor said. Your friends are coding. The chair is answering email.',
       '导师说“我见过最后一天没过的”。台下同学在写代码，主席在回邮件。'):
+    took(s,'eve','slides')?tr('At 4:18 a.m. you moved that legend two pixels. At 3 p.m. you’re the only person looking at it.',
+      '凌晨四点十八分，你把那个图例挪了两像素。下午三点，整间屋子只有你在看它。'):
+    took(s,'eve','sleep')?tr('You beat all three alarms. Your friends are coding. The first hand goes up before you finish the title.',
+      '三个闹钟都没响你就醒了。台下同学在写代码。题目还没念完，已经有人举手。'):
     tr('Your friends are coding. The chair types a long email, looks up and frowns. You stop talking.',
       '同学们在写代码。主席回了一封很长的邮件，忽然抬头，皱眉。你停了下来。');
   const question=hardQuestion(s,'defense')?tr('“Back to slide twelve. Could this be a measurement artifact?” Someone quietly keeps pouring coffee.',
@@ -121,18 +125,18 @@ export function riteView(s,{kind,info:b}) {
     },tr('Outside 214 · 3:12 p.m.','214 室门外 · 15:12'));
   if(kind==='photoExit') return chapter('photoExit',tr('“Congratulations, Dr. '+lastName(s.player.name)+'.”',
     '“恭喜，'+lastName(s.player.name)+' 博士。”'),tr(
-    'The chair says it first. Everyone repeats it. “Shake hands again. I missed the shot.”\nYou feel nothing yet. Your hand reaches for the laptop. What’s next?',
-    '主席先说。导师和委员跟着说了一遍。“握手再来一次，刚才没拍到。”\n你还没反应过来，手先去摸电脑了。接下来干嘛？'),{
+    'The chair says it first. The others try it out. “Shake hands again. I missed the shot.”\nYou feel nothing yet. Your hand reaches for the laptop. What’s next?',
+    '主席先叫了一声，其他人也跟着叫。“握手再来一次，刚才没拍到。”\n你还没反应过来，手先去摸电脑了。接下来干嘛？'),{
       eat:tr('Share the last piece of cake','和同门分掉最后一块蛋糕'),
       list:tr('Start a new to-do list','新建一张待办清单'),
-      rest:tr('Leave the laptop shut. Go home.','合上电脑，回家'),
+      rest:tr('Leave the laptop in the bag. Go home.','电脑就留在包里，回家'),
     },tr('Back in 214 · 3:19 p.m.','回到 214 室 · 15:19'));
   const last=past(s,'photoExit')?.choice;
   const before=last==='list'?tr('The list you started after your defense is still open. Item one is still blank.',
     '答辩那天建的待办清单还开着。第一条仍然是空的。'):
     last==='eat'?tr('Someone sends the blurry photo of you eating cake on defense day. You look very young.',
       '有人发来答辩那天你吃蛋糕的糊照。照片里的人好年轻。'):
-      tr('You thought closing the laptop that afternoon would be the hard part.','你以为最难的是那天下午把电脑合上。');
+      tr('You thought the hard part would be going home that afternoon.','你以为最难的是那天下午直接回家。');
   const after=b.overtime>=2?tr('You pushed the boulder to the top. At 7:04 a.m. you are already halfway down the hill looking for it.',
     '石头明明已经推到山顶了。早上七点零四分，你又下山去找它。'):
     tr('You wake up guilty for sleeping in. Your hands have opened a blank weekly report.',

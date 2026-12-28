@@ -3,10 +3,10 @@
 import { took } from '../data/degree.js';
 import { appearance } from './avatars.js';
 import { activePeers } from '../engine/state.js';
+import { sideOfTable, photograph } from '../data/oral.js';
 
 const ink='#101327',night='#1f2139',plum='#4a3144',gold='#ffc879',vellum='#ffe7bc',white='#fff7da';
 const water='#5ee2dc';
-const member=(s,i)=>s.committee?.[i]?.name||s.committee?.[i]||('committee-'+s.seed+'-'+i);
 
 function clock(p,x,y,t) {
   const {oval,r,line}=p;
@@ -97,7 +97,7 @@ function room(p,s,portrait) {
   for(const x of [112,248]){r(x,-94,1,103,ink);slope(x,8,56,28,9,night);r(x-25,16,50,2,vellum);light(x,25,48,'#ffe9b530');}
   // A lectern, a table, the exact people who signed up to examine this file.
   const positions=last?[85,186,280]:[82,180,278];
-  const people=[member(s,0),s.advisor.name,member(s,1)];
+  const people=sideOfTable(s);
   for(let i=0;i<3;i++) {
     const x=positions[i];
     box(x-33,103,67,86,ink,9);box(x-30,105,61,83,pre?'#3e2e4a':'#743b4c',8);
@@ -194,7 +194,7 @@ function photo(p,s,portrait) {
   oval(180,79,58,56,'#874348');oval(180,79,55,53,'#ed9965');oval(180,79,49,47,'#86424b');
   oval(180,79,47,45,'#ffc079');type(164,51,'PHD',plum,3);
   light(180,96,114,'#ffd77657');
-  const cohort=[member(s,0),s.advisor.name,s.player.name,member(s,1),member(s,2)];
+  const cohort=photograph(s);
   for(const i of [0,4,1,3,2]){
     const x=180+(i-2)*66;
     portrait(p,cohort[i],x,[125,121,118,123,129][i],i===2?2.45:2.1,i>2);
@@ -202,7 +202,7 @@ function photo(p,s,portrait) {
   }
   // Everyone is asked to hold still while the same handshake is restaged.
   line(102,177,135,192,ink,12);line(170,174,138,192,ink,12);
-  const pi=appearance(s.advisor.name),graduate=appearance(s.player.name);
+  const pi=appearance(cohort[1]),graduate=appearance(s.player.name);
   line(103,178,132,192,pi.shirt,9);line(170,177,143,190,graduate.shirt,9);
   box(130,187,19,10,ink,3);box(131,188,11,8,pi.skin,2);box(137,189,11,7,graduate.skin,2);
   r(137,192,8,3,'#301f4452');r(134,189,8,2,pi.skin);
@@ -313,7 +313,7 @@ function retake(p,s,f,tap) {
   r(left+2,top+3,68,49,ink);r(left,top,68,49,white);
   r(left+4,top+4,60,35,a<2?'#bd955f':'#a95455');
   if(a<2) return;
-  for(const [i,name] of [member(s,0),s.advisor.name,s.player.name,member(s,1),member(s,2)].entries()) {
+  for(const [i,name] of photograph(s).entries()) {
     const look=appearance(name),u=left+5+i*12,v=top+19+(i===2?-3:0);
     r(u,v+9,11,top+30-v,look.shirt);r(u+1,v,9,10,look.skin);r(u,v,11,4,look.hair);
     r(u+3,v+5,1,2,ink);r(u+7,v+5,1,2,ink);

@@ -27,6 +27,7 @@ import { unlockedPhones } from '../data/phone.js';
 import { dateButton, notifications, feedTitle, phoneTour } from './phone.js';
 import { shortcuts, agenda, agendaSwitch, panelName, planSummary } from './agenda.js';
 import { pocket } from './student-store.js';
+import { noClock, oralInvite, oralMinutes, oralOpening } from './oral-view.js';
 
 const glyph=path=>`<svg role="presentation" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const chevron=glyph('<path d="M9 5l7 7-7 7"/>');
@@ -148,6 +149,11 @@ function receipt(s) {
 
 
 function reading(s,ui,scene,view) {
+  const photo=scene.kind==='photoExit' && ui.oralMode?.turn===scene.token && ui.oralMode.arrived;
+  if(photo) view={...view,
+    title:tr('“Once more, please.”','“麻烦再来一次。”'),
+    body:tr('“The handshake. I missed it.” You put your hand back where it was.\nSomebody says you’re free to go. You reach for the laptop. What’s next?',
+      '“握手。刚才没拍到。”你把手放回刚才的位置。\n有人说，你可以走了。手却先去摸电脑。接下来干嘛？')};
   const echo=lastTime(s,scene);
   const pending=s.phase==='prep' && preparationSteps(s);
   const filing=pending && pending.length<=1 && scene.kind===(pending[0]?.kind || 'resume');
@@ -156,7 +162,7 @@ function reading(s,ui,scene,view) {
   const advance=filing ? tr('We’ll send the applications · Up to ','自动递交申请 · 费用最多 ')+money(fee?fee*6-processing:0):'';
   return `<article class="j-copy" data-scene="${scene.kind}" data-key="${esc(scene.key)}">
     ${warning(ui,[])}
-    ${receipt(s)}
+    ${photo?'':receipt(s)}
     ${view.kicker?`<div class="j-kicker">${esc(view.kicker)}</div>`:''}
     <h1 id="j-title" tabindex="-1">${esc(view.title)}</h1>
     <div class="j-prose">${lines(view.body)}</div>
@@ -164,6 +170,7 @@ function reading(s,ui,scene,view) {
     ${echo?`<small class="j-note">${tr('Last time','上一次')} · ${esc(echo)}</small>`:''}
     ${view.letter?fold(tr('Read the forwarded email','展开转发的原邮件'),lines(view.letter)):''}
     ${extraDetails(s,scene)}
+    ${oralInvite(scene)}
     ${choices(s,scene,view)}
   </article>`;
 }
@@ -189,6 +196,7 @@ function journal(s,meta) {
     const gap=desktop(p.end,pages[i+1]?.start,tr('From the desktop','完整桌面的记录'));
     return `${gap?`<li>${gap}</li>`:''}<li><small>${esc(chapterDate(s,p))}</small><h3>${esc(historyTitle(s,p))}</h3>
       ${text?lines(text):''}${mail?`<p>${mail}</p>`:''}
+      ${oralMinutes(s,p)}
       ${span?`<small class="j-elapsed">${esc(span)}</small>`:''}
       ${note?`<blockquote>${esc(note.sender)} · ${esc(chatBody(s,note))}</blockquote>`:''}
       ${phone(i+1)}
@@ -234,6 +242,7 @@ function menu(s,ui,meta) {
       </div>
       ${option('sound',t('Sound'),settings.sound)}
       ${option('quiet',t('Reduce visual effects'),settings.quiet)}
+      ${option('oralUntimed',tr('Untimed oral exams','口试不限时'),noClock(settings))}
       ${option('buddy',tr('On-device LabChat replies','本机生成同学私信'),settings.buddy!==false)}
     </details>
     <div class="j-bottom">${language()}<small>v${metadata.version} · <span data-connection>${ui.cached?t('Offline ready'):tr('On this device','本机存档')}</span></small></div>
@@ -275,6 +284,9 @@ export function journeyScreen(s,ui,meta,notices) {
   const label=tr('Menu','菜单');
   const current=stage==='photoExit'?{phase:'playing',month:scene.info.month,again:!!s.flags.secondCycle}:
     s?.phase==='epilogue'?{phase:'epilogue',value:scene?.info?.when}:null;
+  if((stage==='exam' || stage==='photoExit') && !ui.readerPanel && !ui.saves && !ui.confirm && !ui.readerError &&
+    (ui.oralMode?.turn===scene.token?ui.oralMode.full:!quick))
+    return oralOpening(s,scene,view,meta.settings,chapterDate(s,current,true),warning(ui,notices));
   const head=home?language():dateButton(s,scene,ui,chapterDate(s,current,true),history)+
     (s.phase==='ending'?'':action('journey-pace',speed+tr(quick?'Fast':'Speed up',quick?'快进中':'快进'),'j-speed',
       `aria-pressed="${quick}" title="${tr('Skip routine work. Stop for decisions.','略过日常，遇到选择停下。')}"`));

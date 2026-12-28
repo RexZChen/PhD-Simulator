@@ -12,6 +12,7 @@ import { deskObjects } from '../data/desk-objects.js';
 import { drawCalendar } from './deadline-calendar.js';
 import { drawWindow, drawWeather, snowyCampus, clipCampusSky } from './window-details.js';
 import { paintRite, hallwayTick, animateRite } from './room214.js';
+import { paintExamFilm } from './exam-film.js';
 import { paintAfterDesk, animateAfterDesk } from './after-desks.js';
 import { animatePapers } from './paper-motion.js';
 import { animateRoom } from './room-motion.js';
@@ -831,6 +832,39 @@ function picturePoint(canvas,top,event) {
 
 // Wide artwork on a phone, with extra sky above the same framing on desktop.
 // The base is static. A second 360 px canvas owns one shared 8 fps clock.
+// A new private brush per frame keeps the wood grain still and leaves the
+// committee's actual roll untouched, even if the player replays a reel.
+export function paintOralFrame(canvas,s,kind,t) {
+  const p=paint(canvas,(s.seed+s.month*17)>>>0);
+  paintExamFilm(p,s,kind,t,portrait);
+}
+
+export function paintExaminer(canvas,s,seat,frame=0) {
+  const p=paint(canvas,(s.seed+s.month*17)>>>0);
+  const defense=s.milestoneKind==='defense';
+  const x=(defense?[85,186,280]:[82,180,278])[seat];
+  const y=defense?136+seat*2:seat===1?122:132;
+  paintRite(p,s,'exam',(brush,who,u,v,scale,flip)=>{
+    portrait(brush,who,u,v,scale,flip);
+    if(x!==u) return;
+    const gap=[0,2,1,0,1,2,0,0,1,0,2,1,2,0,1,0][frame];
+    if(!gap) return;
+    p.ctx.save();
+    p.ctx.translate(u,v);
+    p.ctx.scale(flip?-scale:scale,scale);
+    p.r(2,5,4,gap+1,'#481c37');
+    p.r(3,5+gap,2,1,'#ef9380');
+    p.ctx.restore();
+  });
+  const shade=p.ctx.createRadialGradient(x,y,38,x,y,126);
+  shade.addColorStop(0,'#0b0c1d00');
+  shade.addColorStop(1,'#0b0c1d9e');
+  p.r(0,0,360,240,shade);
+  const color=s.milestoneKind==='prelim'?'#ff8b79':defense?'#ffce83':'#7fe4cf';
+  p.light(x,y-48,20,color+'43');
+  for(let i=0;i<5;i++) p.r(x-8+i*2,y-52+i*2,18-i*4,2,color);
+}
+
 export function paintPlate(canvas,s,kind,frame=0,stats=recordOf(s)) {
   const p=paint(canvas,s.seed);
   p.ctx.clearRect(0,0,canvas.width,canvas.height);

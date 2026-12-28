@@ -55,7 +55,7 @@ export function* rewind(s,edition=0) {
     }
     if(draft.history.length!==p.start) return mismatch();
     if(i===at) break;
-    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4)});
+    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers});
     yield i;
   }
   draft.persistedSeen={...draft.seen};

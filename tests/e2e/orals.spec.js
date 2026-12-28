@@ -1,0 +1,332 @@
+import { test,expect } from '@playwright/test';
+
+const action=(p,id)=>p.locator(`[data-action="${id}"]`).first();
+const tap=(p,id)=>action(p,id).tap();
+const step=(p,mode)=>expect(p.locator('.o-stage')).toHaveAttribute('data-step',mode);
+const run=p=>p.evaluate(async()=>(await import('/src/engine/save.js')).loadSave(localStorage).run);
+const frame=p=>p.locator('.o-projection canvas').evaluate(c=>c.toDataURL());
+const readout=p=>p.locator('[role="timer"] b');
+const answer=(p,id)=>p.locator(`.o-answer[data-id="${id}"]`).tap();
+
+async function open(page,key,{seed=1,lang='en',pace='story',settings={},policy={}}={}) {
+  await page.goto('/');
+  await page.evaluate(async({key,seed,lang,pace,settings,policy})=>{
+    const {drawApplicant}=await import('/src/engine/state.js');
+    const {prepareRun}=await import('/src/engine/game.js');
+    const {emptyMeta,saveRun}=await import('/src/engine/save.js');
+    const {enterJourney,journeyMoment,choosePage}=await import('/src/engine/journey.js');
+    const meta=emptyMeta();
+    Object.assign(meta.settings,{lang,sound:false,...settings});
+    let s=enterJourney(prepareRun(drawApplicant(seed)),pace);
+    for(let i=0;i<148;i++) {
+      const m=journeyMoment(s);
+      if(m.kind==='exam' && m.key===key || m.kind===key) break;
+      const choice=m.options.find(o=>o.id===policy[m.key]) ||
+        m.options.find(o=>!o.detail?.ending && !o.detail?.endingOnFail) || m.options[0];
+      if(!choice) throw Error('Could not reach '+key);
+      s=choosePage(s,choice.id);
+    }
+    const result=saveRun(localStorage,s,meta);
+    if(result.error) throw Error(result.error);
+  },{key,seed,lang,pace,settings,policy});
+  await page.reload();
+  await tap(page,'journey-start');
+  await expect(page.locator('[data-key]')).toHaveAttribute('data-key',key);
+}
+
+async function fits(page) {
+  const size=await page.locator('.reader').evaluate(e=>{
+    const buttons=[...e.querySelectorAll('button')].map(b=>b.getBoundingClientRect());
+    return {
+      overflow:e.scrollWidth-e.clientWidth,
+      small:buttons.some(b=>b.height<43),
+      clipped:buttons.some(b=>b.bottom>innerHeight+1 || b.top<0),
+    };
+  });
+  expect(size).toEqual({overflow:0,small:false,clipped:false});
+}
+
+test.use({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+test('the film never starts the exam clock, each follow-up hears the last answer, and the stamp stays in the journal',async({page})=>{
+  await page.clock.install();
+  await open(page,'prelim',{lang:'zh'});
+  const before=await run(page);
+  await step(page,'intro');
+  const door=await frame(page);
+  await page.clock.fastForward(1700);
+  expect(door!==await frame(page)).toBe(true);
+  await page.clock.fastForward(60000);
+  await step(page,'intro');
+  await expect(readout(page)).toHaveCount(0);
+  await fits(page);
+  await tap(page,'oral-start');
+  await step(page,'ask');
+  await expect(readout(page)).toHaveText('12');
+  await expect(page.locator('#j-title')).toContainText('四个点');
+  await fits(page);
+  await answer(page,'h');
+  await expect(page.locator('#j-title')).toContainText('那你知道什么');
+  await expect(page.locator('#j-title')).toBeFocused();
+  await answer(page,'b');
+  await expect(page.locator('#j-title')).toContainText('下一次');
+  expect(await run(page)).toEqual(before);
+  await answer(page,'b');
+  await expect(page.locator('.o-room')).toHaveCount(0);
+  await expect(page.locator('.o-ink')).toContainText('通过');
+  const after=await run(page);
+  expect(after.journey.pages).toHaveLength(before.journey.pages.length+1);
+  expect(after.journey.pages.at(-1)).toMatchObject({kind:'exam',choice:'balanced',answers:'hbb',ref:'pass'});
+  await page.clock.fastForward(40000);
+  expect(await run(page)).toEqual(after);
+  await tap(page,'journey-journal');
+  const minutes=page.locator('.o-minutes');
+  await minutes.locator('summary').tap();
+  await expect(minutes).toContainText('漏画了一条');
+  await expect(minutes.locator('.o-seal')).toContainText('通过');
+  await expect(minutes.locator('blockquote')).toHaveCount(3);
+});
+
+test('pause, blur and choosing an untimed room mid-question cannot spend time or create an attempt',async({page})=>{
+  await page.clock.install();
+  await open(page,'proposal');
+  const before=await run(page);
+  await tap(page,'oral-start');
+  await expect(readout(page)).toHaveText('18');
+  await page.clock.runFor(350);
+  await page.clock.fastForward(3550);
+  const old=Number(await readout(page).textContent());
+  expect(old).toBeLessThan(18);
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await step(page,'pause');
+  await page.clock.fastForward(61000);
+  await step(page,'pause');
+  await expect(readout(page)).toHaveText(String(old));
+  await page.keyboard.press('Escape');
+  await step(page,'ask');
+  await page.clock.runFor(300);
+  await page.clock.fastForward(2000);
+  expect(Number(await readout(page).textContent())).toBeLessThan(old);
+  await page.keyboard.press('Escape');
+  await tap(page,'oral-pace');
+  await tap(page,'oral-resume');
+  await expect(readout(page)).toHaveCount(0);
+  await page.clock.fastForward(61000);
+  await step(page,'ask');
+  await page.keyboard.press('3');
+  await expect(page.locator('#j-title')).toContainText('one machine');
+  await tap(page,'oral-pause');
+  await tap(page,'oral-brief');
+  expect(await run(page)).toEqual(before);
+  await tap(page,'oral-open');
+  await expect(page.locator('.o-rules')).toContainText('No clock');
+  await tap(page,'oral-start');
+  await expect(readout(page)).toHaveCount(0);
+  await page.reload();
+  await tap(page,'journey-start');
+  await step(page,'intro');
+  await expect(page.locator('.o-rules')).toContainText('No clock');
+  expect(await run(page)).toEqual(before);
+});
+
+test('a timeout is one silence, never an MS or a chain of unanswered questions',async({page})=>{
+  await page.clock.install();
+  await open(page,'prelim');
+  const before=await run(page);
+  await tap(page,'oral-start');
+  await page.clock.runFor(300);
+  await page.clock.fastForward(13000);
+  await step(page,'silence');
+  await expect(page.locator('.o-waiting')).toContainText('next voice');
+  await expect(page.locator('.o-answer')).toHaveCount(0);
+  await page.clock.fastForward(99000);
+  expect(await run(page)).toEqual(before);
+  await tap(page,'oral-next');
+  await expect(page.locator('#j-title')).toContainText('Which part');
+  await answer(page,'h');
+  await page.clock.runFor(300);
+  await page.clock.fastForward(18000);
+  await step(page,'silence');
+  await expect(action(page,'oral-next')).toContainText('vote');
+  expect(await run(page)).toEqual(before);
+  await tap(page,'oral-next');
+  await expect(page.locator('.o-room')).toHaveCount(0);
+  const after=await run(page);
+  expect(after.journey.pages.at(-1)).toMatchObject({kind:'exam',choice:'balanced',answers:'_h_'});
+  expect(after.milestones.prelimAttempts).toBe(1);
+});
+
+test('a vote survives reload, opens the door only for a pass and still leads to the interactive photo',async({page})=>{
+  await page.clock.install();
+  await open(page,'defense');
+  const before=await run(page);
+  await tap(page,'oral-start');
+  await expect(readout(page)).toHaveText('15');
+  await expect(page.locator('#j-title')).toContainText('diet one');
+  await answer(page,'b');
+  await expect(page.locator('#j-title')).toContainText('can hisses');
+  await answer(page,'b');
+  await expect(page.locator('[data-scene=corridor]')).toBeVisible();
+  const waiting=await run(page);
+  expect(waiting.rng).toEqual(before.rng);
+  expect(waiting.milestones).toEqual(before.milestones);
+  expect(waiting.journey.pages.at(-1)).toMatchObject({ref:'waiting',answers:'bb'});
+  await tap(page,'journey-journal');
+  await page.locator('.o-minutes summary').tap();
+  await expect(page.locator('.o-minutes .o-seal')).toHaveCount(0);
+  await page.reload();
+  await tap(page,'journey-start');
+  await expect(page.locator('[data-scene=corridor]')).toBeVisible();
+  await tap(page,'journey-choose');
+  await expect(page.locator('[data-oral=welcome]')).toBeVisible();
+  await expect(page.locator('.o-until')).toBeVisible();
+  await expect(page.locator('#j-title')).toBeHidden();
+  await page.clock.fastForward(5100);
+  await expect(page.locator('#j-title')).toHaveText('“Congratulations, Dr. Dunmore.”');
+  const vote=await run(page);
+  expect(vote.milestones.defense).toBe('pass');
+  await tap(page,'oral-brief');
+  await expect(page.locator('[data-paint=photoExit]')).toBeVisible();
+  await expect(page.locator('#j-title')).toContainText('Once more');
+  await page.locator('[data-paint=photoExit]').tap();
+  expect(await run(page)).toEqual(vote);
+  await tap(page,'journey-choose');
+  await expect(page.locator('[data-scene=photoExit]')).toHaveCount(0);
+});
+
+test('speed reading offers the original strategies, the oral can be reopened and the MS stays a deliberate choice',async({page})=>{
+  await open(page,'prelim',{pace:'quick'});
+  const before=await run(page);
+  await expect(page.locator('.o-room')).toHaveCount(0);
+  await expect(page.locator('[data-action="journey-choose"][data-id="balanced"]')).toBeVisible();
+  await tap(page,'oral-open');
+  await step(page,'intro');
+  await tap(page,'oral-start');
+  await expect(page.locator('.o-answer')).toHaveCount(3);
+  await expect(page.locator('[data-id="master"]')).toHaveCount(0);
+  await answer(page,'h');
+  await tap(page,'oral-pause');
+  await tap(page,'oral-brief');
+  expect(await run(page)).toEqual(before);
+  await tap(page,'journey-choose');
+  await expect(page.locator('[data-key="prelim"]')).toHaveCount(0);
+  const after=await run(page);
+  expect(after.journey.pages.at(-1)).toMatchObject({kind:'exam',choice:'balanced'});
+  expect(after.journey.pages.at(-1).answers).toBeUndefined();
+  expect(after.journey.pace).toBe('quick');
+});
+
+test('reduced motion is a complete still and the keyboard can play at the reader’s own pace',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.clock.install();
+  await open(page,'prelim',{settings:{selfPaced:true}});
+  const picture=await frame(page);
+  await page.clock.fastForward(7500);
+  expect(await frame(page)===picture).toBe(true);
+  await page.keyboard.press('Enter');
+  await step(page,'ask');
+  await expect(page.locator('.o-free')).toBeVisible();
+  await page.clock.fastForward(80000);
+  await expect(page.locator('#j-title')).toContainText('Four vertices');
+  await page.keyboard.press('2');
+  await expect(page.locator('#j-title')).toBeFocused();
+  await expect(page.locator('#j-title')).toContainText('A short answer');
+  await page.keyboard.press('Escape');
+  await step(page,'pause');
+  await page.keyboard.press('Enter');
+  await step(page,'ask');
+  await expect(action(page,'oral-answer')).toBeEnabled();
+  await page.keyboard.press('3');
+  await expect(page.locator('#j-title')).toContainText('abstract');
+  await expect(action(page,'oral-answer')).toBeEnabled();
+  await page.keyboard.press('1');
+  await expect(page.locator('.o-room')).toHaveCount(0);
+  expect((await run(page)).journey.pages.at(-1).answers).toBe('hrb');
+});
+
+for(const [width,height,lang,key] of [[320,568,'en','proposal'],[375,667,'zh','prelim'],[568,320,'en','defense'],[1440,900,'en','prelim']]) {
+  test(`${width}×${height} · ${lang} · the timer and every answer fit during the ${key}`,async({page})=>{
+    await page.setViewportSize({width,height});
+    await open(page,key,{lang});
+    await fits(page);
+    await tap(page,'oral-start');
+    await expect(readout(page)).toBeVisible();
+    await fits(page);
+    await answer(page,'h');
+    await expect(readout(page)).toBeVisible();
+    await fits(page);
+    await tap(page,'oral-pause');
+    await fits(page);
+    await tap(page,'oral-resume');
+    await fits(page);
+  });
+}
+
+test('oversize type never puts an unseen option on a clock and still permits all three replies',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await open(page,'proposal',{settings:{textSize:4,quiet:true}});
+  await expect(page.locator('html')).toHaveCSS('font-size','22px');
+  await tap(page,'oral-start');
+  await expect(page.locator('.o-free')).toBeVisible();
+  await expect(page.locator('.o-answer')).toHaveCount(3);
+  expect(await page.locator('.reader').evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+  await answer(page,'r');
+  await expect(page.locator('#j-title')).toContainText('one machine');
+  await answer(page,'b');
+  await expect(page.locator('.o-room')).toHaveCount(0);
+  expect((await run(page)).journey.pages.at(-1).answers).toBe('rb');
+});
+
+test('major revisions can cut straight to another sitting without an early congratulations',async({page})=>{
+  await open(page,'defense',{seed:167,settings:{quiet:true}});
+  await tap(page,'oral-start');
+  await answer(page,'b');
+  await answer(page,'r');
+  await tap(page,'journey-choose');
+  await expect(page.locator('[data-oral=defense]')).toBeVisible();
+  await expect(page.locator('.o-retry')).toHaveText('Major revisions · 3 months later');
+  await expect(page.locator('.o-kicker')).toContainText('Attempt 2');
+  await expect(page.locator('.o-room')).not.toContainText('Congratulations');
+  await tap(page,'oral-start');
+  await expect(page.locator('#j-title')).toContainText('paragraph');
+  await answer(page,'h');
+  await answer(page,'b');
+  await tap(page,'journey-choose');
+  await expect(page.locator('[data-oral=welcome]')).toBeVisible();
+  const after=await run(page);
+  expect(after.journey.pages.filter(p=>p.kind==='exam' && p.key==='defense').map(p=>p.answers)).toEqual(['br','hb']);
+  expect(after.journey.pages.filter(p=>p.kind==='corridor').map(p=>p.ref)).toEqual(['revisions','pass']);
+  expect(after.milestones.defenseAttempts).toBe(2);
+});
+
+test('immediately skipping the door still delivers the name and the verdict exactly once',async({page})=>{
+  await open(page,'photoExit');
+  await expect(page.locator('.o-until')).toBeVisible();
+  await expect(action(page,'oral-brief')).toHaveAccessibleName('Open the door');
+  await tap(page,'oral-brief');
+  await expect(page.locator('#j-title')).toHaveText('“Congratulations, Dr. Dunmore.”');
+  await expect(page.locator('.j-choice')).toHaveCount(3);
+});
+
+test('a pointer double tap cannot answer a second question or commit the room twice',async({page})=>{
+  await open(page,'prelim');
+  const before=await run(page);
+  await tap(page,'oral-start');
+  await expect(action(page,'oral-answer')).toBeEnabled();
+  await page.evaluate(()=>{
+    document.querySelector('.o-answer').click();
+    document.querySelector('.o-answer').click();
+  });
+  await expect(action(page,'oral-answer')).toHaveAttribute('data-index','2');
+  expect(await run(page)).toEqual(before);
+  await answer(page,'h');
+  await expect(action(page,'oral-answer')).toBeEnabled();
+  await page.evaluate(()=>{
+    const button=document.querySelector('.o-answer');
+    button.click();
+    button.click();
+  });
+  await expect(page.locator('.o-room')).toHaveCount(0);
+  const after=await run(page);
+  expect(after.journey.pages).toHaveLength(before.journey.pages.length+1);
+  expect(after.journey.pages.at(-1).answers).toBe('bhb');
+});

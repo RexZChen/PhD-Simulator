@@ -54,6 +54,37 @@ The dot on the first slide has a longer career than some of your labmates. Each 
 
 The person who clears the passenger seat so you can get groceries may need a practice audience the night before a talk. Someone who remembers your work may sign a letter years later. Someone else may remember that you were in the office at 11:47 p.m.
 
+## Room 214 · 口试
+
+The room is booked for an hour. At the prelim, you have twelve seconds to explain the dot.
+
+<p align="center">
+<img src="docs/screens/journey-prelim.png" width="31%" alt="Prelim. Someone has brought a red pen.">
+<img src="docs/screens/journey-qual.png" width="31%" alt="At Future Work, the committee has three questions at once.">
+<img src="docs/screens/journey-defense.png" width="31%" alt="The defense, as seen over a committee member’s sandwich.">
+</p>
+
+[Watch one phone run through the three exams · 竖屏实玩，停在答辩门外](https://rexzchen.github.io/PhD-Simulator/room-214.mp4)
+
+Tap **Take the floor** when you’re ready. At the prelim you get three questions, twelve seconds each. At the qual you get two, eighteen seconds each. Keep an eye on what you promise. The defense has two questions, fifteen seconds each. One of them might be about the drinks.
+
+点 **开始答题** 才计时。预考三问，每问 12 秒。资格考两问，每问 18 秒。你当初在白板上写的停止条件，几年后可能还得当众验收。答辩两问，每问 15 秒。有人举手了。你带无糖的吗？
+
+| In the room | 在考场里 |
+| --- | --- |
+| Tap an answer or press **1–3**. Each reply can move a close vote. The last sets your approach. A timeout records a silence and waits for you. | 点选或按 **1–3** 回答。每次回答都可能影响临界判定，最后一答定策略。超时记一次沉默，下一问等你点头。 |
+| **Pause** or **Esc** stops the clock. Switch on **No timer** before starting or during a pause. Leaving the tab pauses a timed question. If the answers need scrolling, the timer switches off for this sitting. | 点 **暂停** 或按 **Esc** 停表。进场前和暂停时都能 **取消限时**。切走页面会暂停。如果得滚动才能看全回答，本场自动不限时。 |
+| **Skip Q&A** takes you to the short version. **Speed up** opens there, with an invitation to play the oral. | **跳过问答** 可以直接选策略。快进时默认选策略，想进场也来得及。 |
+| Reload mid-exam to return to the door. Completed answers stay in **Story so far**. Reload in the corridor and you’re still in the corridor. | 答到一半刷新会回到门口。答完以后，**回顾故事** 里能翻到这场的问答。走廊里读档，人还在走廊里。 |
+
+<details>
+<summary>Inside the room and after the vote · 口试中和表决后，含剧透</summary>
+<p align="center">
+<img src="docs/screens/journey-question.png" width="37%" alt="A member of the committee asks about the counterexample.">
+<img src="docs/screens/journey-welcome.png" width="37%" alt="After a successful defense, the door opens.">
+</p>
+</details>
+
 ## One more application
 
 A faculty search can end before a video call. If you get one, it might lead to a campus visit. A student at lunch is taking notes. So is your advisor.
@@ -108,7 +139,7 @@ Swipe across the cards or use the arrow keys. **Save print** downloads the curre
 
 <div align="center">
 
-### Room 214
+### Room 214 on the classic desktop
 
 <img src="docs/screens/room214.png" width="760" alt="The preliminary examination in self-paced mode, a slide deck, composure and talk-budget meters, and choices to move on or explain a slide.">
 
@@ -183,7 +214,7 @@ npm run dev
 | `npm run test:e2e` | browser gameplay and usability checks |
 | `npm run test:offline` | build the Pages version, install the offline cache in Chrome and replay while disconnected |
 | `PHD_WEBKIT=1 npm run test:offline` | run the same checks in WebKit by shutting down the local preview server after installation |
-| `npm run test:journey -- 12 all --bilingual --extras --phone --agenda` | play both reading speeds, compare languages, check the phone, calendar, receipts, yearbook and one-choice replays |
+| `npm run test:journey -- 12 all --bilingual --extras --phone --agenda --oral` | play both reading speeds, compare languages, check the phone, calendar, short orals, receipts, yearbook and one-choice replays |
 | `npm run test:journey -- 12 all --varied` | try other answers, including early exits |
 | `node scripts/compare-faculty.mjs 24` | try all three faculty searches from the same point in each applicant’s life |
 | `npm run test:stories -- 6 all` | play each of six applicants at all four reading speeds |
@@ -198,6 +229,8 @@ Vanilla ES modules and Vite. No framework or backend. Data in `src/data/`, rules
 Browser tests use installed Chrome by default. To run locally with WebKit, first run `npx playwright install webkit` and prefix the test command with `PHD_WEBKIT=1`. For a deployed release, run `PHD_PAGES=1 npx playwright test --config playwright.production.config.js` in Chrome.
 
 For the story screenshots and social preview, use `npm run build` followed by `node scripts/capture-journey.mjs`. The two applicants in the photos use draws 83 and 1. Only the time of the draw is fixed. Each choice is made through the live interface.
+
+To record the silent phone preview, run `node scripts/capture-orals.mjs` after building, with Chrome and ffmpeg installed. Only the preview link loads the MP4. The game draws each frame locally.
 
 To refresh the classic desktop screenshots, run `npm run build` and `npm run preview -- --port 4174`. In another terminal, run `node scripts/capture-readme.mjs http://127.0.0.1:4174/PhD-Simulator/`. The script opens prepared checkpoints in Chrome and captures the actual interface. Stop the preview server before capturing the phone screens with `STORY_SCREENS=1 npm run test:offline`.
 

@@ -386,21 +386,25 @@ function eventReceipt(s,p,records) {
 function examReceipt(p) {
   const title={prelim:tr('Prelim','预考'),proposal:tr('Proposal','开题'),defense:tr('Defense','答辩')}[p.key];
   if(p.ref==='waiting') return tr('The chair switches off the projector. The committee needs a few minutes.','主席关掉投影仪。委员们需要几分钟。');
-  if(p.key==='prelim' && p.ref!=='pass' && p.result?.split(',').some(x=>['payroll','fit'].includes(x)))
-    return tr('“We have concerns about your fit.” The word “funding” does not appear in the letter.',
-      '“我们对你是否适合读博存在疑虑。”信里没有出现“经费”两个字。');
+  if(p.choice==='master') return tr('You chose to leave with an MS.','你选择了拿硕士学位离开。');
   if(p.ref==='pass') return p.key==='defense'?
     tr('You passed. “Congratulations, Doctor. A few revisions.”','答辩通过了。“恭喜，博士。还有几处小修。”'):
     p.key==='proposal'?tr('Proposal approved. The committee wants a copy of the slides.','开题过了。委员们想要一份刚才的幻灯片。'):
     tr('Prelim passed. You keep your key.','预考过了。办公室钥匙暂时不用还。');
   if(p.ref==='conditional' && p.key==='prelim') return tr('Conditional pass. One paper must be accepted by the end of year three.','有条件通过。博三结束前必须有一篇论文被录用。');
+  const when=p.nextExam!=null?shortLabel(p.nextExam,{secondCycle:p.again}):'';
+  if(p.key==='prelim' && p.result?.split(',').some(x=>['payroll','fit'].includes(x))) {
+    const outcome=p.ref==='retake'?(when?tr('Prelim retake in '+when+'. ','预考没过，'+when+' 再来。'):tr('Prelim retake. ','预考要重考。')):
+      tr('Prelim not passed. ','预考未通过。');
+    return outcome+tr('“We have concerns about your fit.” The word “funding” does not appear in the letter.',
+      '“我们对你是否适合读博存在疑虑。”信里没有出现“经费”两个字。');
+  }
   if(['revisions','retake','conditional'].includes(p.ref)) {
-    const when=p.nextExam!=null?shortLabel(p.nextExam,{secondCycle:p.again}):'';
     const result=p.ref==='retake'?tr(' didn’t pass.','没过。'):tr(' needs revisions.','要大改。');
     return title+result+(when?tr(' Back in the same room in '+when+'.',when+'，还是这间会议室，再来一次。'):
       tr(' The calendar invitation is already here.','新的日历邀请已经到了。'));
   }
-  return p.choice==='master'?tr('You chose to leave with an MS.','你选择了拿硕士学位离开。'):tr(title+' didn’t go through.',title+'未通过。');
+  return tr(title+' didn’t go through.',title+'未通过。');
 }
 
 export function consequence(s,p) {

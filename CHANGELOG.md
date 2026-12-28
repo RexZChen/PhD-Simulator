@@ -4,6 +4,18 @@ Notable changes to Academic OS. Format follows [Keep a Changelog](https://keepac
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), where a MINOR bump means
 new systems or content and a PATCH means fixes and balance.
 
+## [2.2.0] — 2026-12-28
+
+### Added
+- **Room 214.** Four pixel animations follow the manuscript, the proposal, a committee member’s lunch and the door after a successful defense. The students and faculty come from the current run.
+- Three timed questions at the prelim, two at the qual and two at the defense. Follow-ups depend on what you just said, your research topic and the promises you made years earlier. The committee can ask for revisions.
+- An oral transcript for each sitting in **Story so far**. A separate vote in the corridor stays pending across reloads. Replaying a turning point preserves earlier answers.
+
+### Changed
+- The clock starts on request. Pause, take the exam without a timer or go straight to the original strategy choices. A timeout records a single silence. Switching tabs pauses the timer.
+- A new committee chair now takes the same seat throughout the questions, handshake and photograph. A return to the same room shows how much time passed.
+- The full desktop keeps its longer presentation and Q&A. Prior saves and skipped exams keep their original scoring.
+
 ## [2.1.0] — 2026-12-28
 
 ### Added

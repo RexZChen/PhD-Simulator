@@ -11,7 +11,22 @@ function tone(freq, start, length, type = 'square', gain = .04) {
   o.connect(g); g.connect(ctx.destination);
   o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + length + .05);
 }
+// Very short, non-pitched room noises. Nothing is scheduled past the cut.
+function knock(hz,length=.11,gain=.085) {
+  const o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime;
+  o.type='triangle';
+  o.frequency.setValueAtTime(hz,now);
+  o.frequency.exponentialRampToValueAtTime(hz*.56,now+length);
+  g.gain.setValueAtTime(gain,now);
+  g.gain.exponentialRampToValueAtTime(.0001,now+length);
+  o.connect(g);g.connect(ctx.destination);
+  o.start();o.stop(now+length);
+}
 const patterns = {
+  door:()=>knock(172),
+  latch:()=>{knock(453,.06,.04);knock(107,.15,.06);},
+  pen:()=>knock(862,.035,.027),
+  stamp:()=>{knock(106,.23,.09);knock(310,.09,.04);},
   click: () => tone(1200, 0, .03, 'square', .02),
   notify: () => { tone(880, 0, .08); tone(1320, .09, .12); },
   error: () => { tone(220, 0, .18, 'sawtooth', .03); tone(180, .12, .2, 'sawtooth', .03); },

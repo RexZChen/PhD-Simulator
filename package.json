@@ -1,6 +1,6 @@
 {
   "name": "phdsim",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "A one-screen, choice-driven life in a fictional US computer science PhD. Includes the original playable desktop.",
   "license": "MIT",
   "private": false,

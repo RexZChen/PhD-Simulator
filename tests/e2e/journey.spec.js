@@ -280,6 +280,11 @@ test.describe('One screen on a phone',()=>{
       const current=await type(page);
       await expectNoDesktop(page);
       await fits(page);
+      if(await page.locator('.o-room').count()) {
+        await action(page,'oral-brief').tap();
+        await expect(page.locator('.o-room')).toHaveCount(0);
+        expect(await type(page)).toBe(current);
+      }
       await expect(page.locator('.j-copy')).not.toContainText(/undefined|NaN|\{\w+\}/);
       if(current==='end') break;
       keys.push(await page.locator('[data-key]').getAttribute('data-key'));

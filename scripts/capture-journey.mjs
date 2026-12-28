@@ -46,6 +46,21 @@ async function play(seed,locale,stops,spreads) {
     const key=await page.locator('[data-scene]').getAttribute('data-key');
     if(key==='end') break;
     if(stops[key]) await shot(page,stops[key]);
+    const film=page.locator('.o-room');
+    if(await film.count()) {
+      const kind=await film.getAttribute('data-oral');
+      if(kind==='welcome') {
+        await film.locator('[data-action=oral-brief]').tap();
+      } else {
+        const token=await film.locator('[data-turn]').getAttribute('data-turn');
+        await film.locator('[data-action=oral-start]').tap();
+        if(kind==='prelim' && locale==='zh-CN') await shot(page,'question');
+        for(let q=0;q<(kind==='prelim'?3:2);q++)
+          await film.locator(`.o-answer[data-index="${q+1}"]`).first().tap();
+        await expect(page.locator(`[data-turn="${token}"]`)).toHaveCount(0);
+        continue;
+      }
+    }
     if(key==='lab1' && locale==='zh-CN') {
       await control('agenda').tap();
       await page.locator('.j-day[data-day="6"]').tap();
@@ -99,9 +114,9 @@ try {
     .j-home .j-kicker {font-size:16px}
   `});
   await title.close();
-  await play(83,'en-US',{letters:'letters',friday0:'friday',lab1:'lab',zoom:'interview'},{work:'papers',time:'time'});
-  await play(1,'zh-CN',{loop:'bus',shop:'rice'},{market:'market',life:'life'});
-  for(const name of ['phone','references','calendar','wallet']) expect(captured.has(name),name).toBe(true);
+  await play(83,'en-US',{letters:'letters',friday0:'friday',lab1:'lab',zoom:'interview',proposal:'qual',photoExit:'welcome'},{work:'papers',time:'time'});
+  await play(1,'zh-CN',{loop:'bus',shop:'rice',prelim:'prelim',defense:'defense'},{market:'market',life:'life'});
+  for(const name of ['phone','references','calendar','wallet','question']) expect(captured.has(name),name).toBe(true);
   expect(errors).toEqual([]);
   console.log(`Captured ${captured.size} screens and the link preview.`);
 } finally {

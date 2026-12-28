@@ -2,6 +2,7 @@ import { answerNightLine, keepDeskNote, toggleMoment } from './nightline.js';
 import { sendBuddy, answerBuddy } from './buddy.js';
 import { schools, focuses } from '../data/catalog.js';
 import { examOdds, workRate, rhythm, funded, past } from '../data/degree.js';
+import { oralModifier, validAnswers } from '../data/oral.js';
 import { isReading } from '../data/journey.js';
 import { useTime, closeTime } from './agenda.js';
 import { blockBudget } from '../data/transport.js';
@@ -636,7 +637,7 @@ export function vivaModifier(viva) {
   return Math.max(-.24, Math.min(.24, score * .17 + (composure - 60) * .0011 + room));
 }
 
-function milestone(s, kind, strategy) {
+function milestone(s, kind, strategy, answers) {
   const m = s.milestones;
   const continueAt = () => { s.stage = 'plan'; advanceMonths(s, 1); };
   const petition = kind === 'defense' && defensePetition(s);
@@ -658,7 +659,7 @@ function milestone(s, kind, strategy) {
     return;
   }
   const viva = s.viva && s.viva.kind === kind ? s.viva : null;
-  const room = vivaModifier(viva);
+  const room = answers===undefined ? vivaModifier(viva) : oralModifier(kind,answers);
   if (viva?.tally) {
     const { land = 0, concede = 0, caught = 0, silent = 0, talk, badCop, stillness } = viva.tally;
     if (concede >= 3 && caught + silent === 0) award(s, 'saidido');
@@ -913,9 +914,11 @@ function applyAction(s, a) {
   // the "stage must be plan" guard, because the whole point is that you are not on the plan screen.
   if (a.type === 'VIVA') {
     if (s.stage !== 'minigame' || s.minigame !== 'viva' || !s.viva) throw new Error(t('You are not in the room.'));
+    if (a.answers!==undefined && (a.tally || !isReading(s) || !validAnswers(s.viva.kind,s.viva.strategy,a.answers)))
+      throw new Error(t('That action is unavailable.'));
     s.viva.tally = a.tally || null;
     s.stage = 'milestone'; s.minigame = null;
-    milestone(s, s.viva.kind, s.viva.strategy);
+    milestone(s, s.viva.kind, s.viva.strategy, a.answers);
     if (s.phase === 'playing' && s.stage === 'plan' && s.needsBegin) beginTurn(s);
     return s;
   }

@@ -4,6 +4,8 @@ import { sealedPaper } from '../data/story.js';
 import { lastPage } from '../data/journey.js';
 import { readings } from '../data/degree.js';
 import { SHORT, calendarOf } from '../data/calendar.js';
+import { oralVerdict } from './oral-view.js';
+import { play } from './sound.js';
 
 // A "month" is four simulation weeks. A short deadline turn may end partway
 // through the month, before the next page changes the month on the calendar.
@@ -41,6 +43,20 @@ export function showPassage(root,from,s,settings) {
   const stage=root.querySelector('.j-stage');
   if(!stage || !from || !s || from===s || reduced(settings)) return;
   const page=lastPage(s), fast=s.journey.pace==='quick';
+  const picture=stage.querySelector('.j-picture');
+  if(picture && !fast && (page?.kind==='exam' || page?.kind==='corridor') &&
+    !(page.ref==='pass' && s.milestones.defense==='pass')) {
+    const mark=oralVerdict(s,page);
+    if(mark) {
+      const sheet=document.createElement('span');
+      sheet.setAttribute('aria-hidden','true');
+      sheet.className='o-ink';
+      sheet.innerHTML=mark;
+      sheet.addEventListener('animationend',()=>sheet.remove(),{once:true});
+      picture.append(sheet);
+      play('stamp');
+    }
+  }
   if(fast) stage.classList.add('j-quick');
   if(s.phase==='playing' && from.phase==='playing' && !sealedPaper(s)) {
     const before=marks(from),after=marks(s);

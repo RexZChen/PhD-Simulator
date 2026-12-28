@@ -1,6 +1,7 @@
 // The same applicant, simulation, inbox and transcript as the desktop. This
 // controller advances between decisions. Nothing runs on a timer or on render.
 import { isReading, quickRead, hasPlayed } from '../data/journey.js';
+import { validAnswers } from '../data/oral.js';
 import { introducePhone } from '../data/phone.js';
 import { petKinds } from '../data/pets.js';
 import { petScene, careForPet } from './pets.js';
@@ -17,7 +18,7 @@ import { readings, requirement, transcript, examConcerns, newCohort } from '../d
 import { labLoop, startManuscript } from './lab-loop.js';
 import { submissions, draftsSent } from '../data/manuscripts.js';
 import { interruptedTask, invitationTime } from '../data/agenda.js';
-import { fileCheck, prepareRoom, returnToRoom, firstSunday, playRite, riteKinds } from './rites.js';
+import { fileCheck, prepareRoom, returnToRoom, firstSunday, playRite, riteKinds, hardQuestion } from './rites.js';
 import { promiseScene, signatureScene, playPromise, promiseKinds } from './promises.js';
 import { successionScene, successionKinds, playSuccession } from './succession.js';
 import { admissionScene, playAdmission, recordLetters } from './admissions.js';
@@ -431,9 +432,14 @@ function bookmark(s,scene,choice) {
   return page;
 }
 
+// At the defense only opening the door commits the vote, including after
+// a reload. The same exam page carries the approach and the optional Q&A.
+const sitExam=(s,page)=>applyStoryDraft(s,{...story('exam',page.choice),answers:page.answers});
+
 // The caller owns the old state until the entire jump succeeds. Each yield is
 // an opportunity for the browser to paint, never a partial save or a timer.
 function advance(s,action,page) {
+  if(page?.kind==='exam') return sitExam(s,page);
   if (action.type==='PAGE') {
     if(page.kind==='labLoop') {
       const {info}=labLoop(s,true);
@@ -444,7 +450,7 @@ function advance(s,action,page) {
     if (['deadline','submit'].includes(page.kind)) return playDeadline(s,page);
     if(riteKinds.includes(page.kind)) {
       playRite(s,page);
-      if(page.kind==='corridor') return applyStoryDraft(s,story('exam',s.journey.pages.at(-1).choice));
+      if(page.kind==='corridor') return sitExam(s,s.journey.pages.at(-1));
     }
     else if(petKinds.includes(page.kind)) careForPet(s,page);
     else if(personalKinds.includes(page.kind)) playPersonal(s,page);
@@ -484,11 +490,17 @@ function advance(s,action,page) {
   return applyStoryDraft(s,action);
 }
 
-export function* playPage(state,token,id,{pace,buddyEnabled=true}={}) {
+export function* playPage(state,token,id,{pace,buddyEnabled=true,answers}={}) {
   const scene=journeyMoment(state);
   const choice=scene.options.find(o=>o.id===id);
   if (token!==scene.token || !choice) return blocked();
   const page=bookmark(state,scene,choice);
+  if(answers!==undefined) {
+    if(scene.kind!=='exam' || !validAnswers(scene.key,id,answers)) return blocked();
+    page.answers=answers;
+    // The advisor who asks the question may later leave the program.
+    if(scene.key!=='prelim') page.hard=hardQuestion(state,scene.key);
+  }
   let s=structuredClone(state);
   s.story.fast=false;
   if (pace) {

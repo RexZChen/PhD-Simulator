@@ -13,6 +13,7 @@ import { requestById } from '../data/requests.js';
 import { choiceUnavailable, templateById } from './events.js';
 import { applyToDraft as dispatch } from './game.js';
 import { isReading } from '../data/journey.js';
+import { validAnswers } from '../data/oral.js';
 import { tableChat } from './buddy.js';
 import { applicationCost, emergencyLetter, interviewStep, unopenedDecisions } from './apply.js';
 import { canDecideThesis, canStartThesis, focusOptions } from './time.js';
@@ -353,8 +354,9 @@ function shortConference(s, route) {
   return s;
 }
 
-function shortcut(s, {id, value}) {
+function shortcut(s, {id, value, answers}) {
   if (s.phase === 'ending') return unavailable();
+  if (answers!==undefined && (id!=='exam' || !isReading(s) || !validAnswers(s.milestoneKind,value,answers))) return unavailable();
   if (id === 'speed' && ['work','protect','off','highlights'].includes(value)) {
     s.story.fast = value !== 'off';
     s.story.policy = value;
@@ -369,7 +371,7 @@ function shortcut(s, {id, value}) {
   if (s.stage === 'milestone' && id === 'exam') {
     s = dispatch(s,{type:'MILESTONE',id:value});
     // A skipped room supplies no bonus and unlocks no performance awards.
-    return s.stage === 'minigame' && s.minigame === 'viva' ? dispatch(s,{type:'VIVA',tally:null}) : s;
+    return s.stage === 'minigame' && s.minigame === 'viva' ? dispatch(s,{type:'VIVA',tally:null,answers}) : s;
   }
   if (s.phase === 'prep' && id === 'prepare' && ['rent','topic'].includes(value)) return prepare(s,value);
   if (s.phase === 'application' && id === 'file') {

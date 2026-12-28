@@ -263,3 +263,37 @@ test('a calendar, one meal and a weekly repeat survive a cold offline launch',as
   await expect(next.locator('.j-archive[data-result="done"]')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
+
+test('Room 214 works offline, including an unfinished sitting and a translated transcript',async({page,baseURL,disconnect})=>{
+  const errors=await install(page,baseURL);
+  await apply(page);
+  await disconnect();
+  for(let turn=0;turn<60 && !(await page.locator('[data-oral=prelim]').count());turn++)
+    await choose(page);
+  await expect(page.locator('[data-oral=prelim]')).toBeVisible();
+  const before=await bookmark(page);
+  await tap(page,'oral-pace');
+  await tap(page,'oral-start');
+  await tap(page,'oral-answer','h');
+  await expect(page.locator('#j-title')).toContainText('A short answer');
+  expect(await bookmark(page)).toEqual(before);
+  const next=await relaunch(page,'./');
+  await tap(next,'journey-start');
+  await expect(next.locator('[data-oral=prelim]')).toBeVisible();
+  await tap(next,'oral-start');
+  await expect(next.locator('.o-free')).toBeVisible();
+  for(const id of ['h','b','b']) await tap(next,'oral-answer',id);
+  await expect(next.locator('[data-oral]')).toHaveCount(0);
+  const after=await bookmark(next);
+  expect(after.pages).toHaveLength(before.pages.length+1);
+  expect(after.pages.at(-1)).toMatchObject({kind:'exam',key:'prelim',answers:'hbb',ref:'pass'});
+  await tap(next,'journey-menu');
+  await tap(next,'language','zh');
+  await expect(next.locator('html')).toHaveAttribute('lang','zh-CN');
+  await next.locator('.j-sheet-body [data-action="journey-journal"]').tap();
+  await next.locator('.o-minutes summary').tap();
+  await expect(next.locator('.o-minutes blockquote')).toHaveCount(3);
+  await expect(next.locator('.o-seal')).toContainText('通过');
+  expect(await bookmark(next)).toEqual(after);
+  expect(errors).toEqual([]);
+});

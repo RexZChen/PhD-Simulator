@@ -2,6 +2,7 @@
 // language switch without keeping a second, translated copy of the simulation.
 import { validPhone } from './phone.js';
 import { petKinds } from './pets.js';
+import { validAnswers } from './oral.js';
 export const isReading = s => !!s?.journey?.active;
 export const quickRead = s => s.journey?.pace === 'quick';
 export const hasPlayed = (s,kind) => !!s.journey?.pages.some(p => p.kind === kind);
@@ -31,6 +32,8 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && (p.april===undefined || typeof p.april==='boolean')
   && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
+  && (p.answers===undefined || p.kind==='exam' && p.phase==='playing' && validAnswers(p.key,p.choice,p.answers))
+  && (p.hard===undefined || p.answers!==undefined && p.key!=='prelim' && typeof p.hard==='boolean')
   && typeof p.again === 'boolean' && index(p.start,s) && index(p.direct,s) && index(p.end,s)
   && p.start <= p.direct && p.direct <= p.end && natural(p.auto)
   && [p.accepted,p.rejected,p.papers,p.target,p.meet,p.cancelled,p.sent,p.drafts,p.week,p.elapsed].every(v=>v===undefined || natural(v))
