@@ -1,12 +1,14 @@
 import { daysIn, firstWeekday } from './calendar.js';
 import { sealedPaper } from './story.js';
 import { past } from './degree.js';
+import { extraActivities } from './agenda-activities.js';
+export { extraActivities,activityGroups } from './agenda-activities.js';
 
 // The engine has four work periods in each civil month. Give the last period
 // the remaining dates (including leap day) and subdivide each into the same
 // five turns that a deadline week uses. Never consult the device's timezone.
 export const slots=['10:00','14:00','19:00'];
-export const activities=['paper','study','jobs','friend','break','practice'];
+export const activities=['paper','study','jobs','friend','break','practice','shift','crunch'];
 export const dayOfWeek=(s,m,d)=>(firstWeekday(m,s)+d-1)%7;
 export const weekFor=(month,day)=>4*month+Math.min(3,Math.floor((day-1)/7));
 export const periodOf=s=>4*s.month+s.week;
@@ -38,7 +40,8 @@ export function blockValue(s,w,id,amount=4) {
   let prior=0;
   for(let i=w-w%4;i<w;i++) {
     const a=planAt(s,i);
-    if(a?.id===id && (!a.result || a.result==='done' || a.result==='short')) prior++;
+    if((a?.id===id && (!a.result || a.result==='done' || a.result==='short')) ||
+        (id==='break' && a?.result==='rest' && a.reason!=='expired')) prior++;
   }
   return Math.max(1,Math.round(amount/[1,2,4,4][prior]));
 }
@@ -94,7 +97,8 @@ export function weeklyCopies(s,a) {
   if(!a || a.result || lockedAt(s,a.week,a.day,a.slot)) return copies;
   for(let week=a.week+1;monthFor(week)===monthFor(a.week);week++) {
     const day=a.day+7*(week-a.week);
-    if(!planAt(s,week) && !lockedAt(s,week,day,a.slot)) copies.push({week,day,slot:a.slot,id:a.id});
+    if(!planAt(s,week) && !lockedAt(s,week,day,a.slot)) copies.push({week,day,slot:a.slot,id:a.id,
+      ...(a.ref?{ref:a.ref}:{}),...(a.project?{project:a.project}:{})});
   }
   return copies;
 }
@@ -130,17 +134,42 @@ export function validAgenda(s) {
   const intact=all.every((a,i)=>{
     if(!a || !integer(a.page,0,s.journey.pages.length) || !integer(a.week,0,287) ||
        !integer(a.day,firstDay(a.week),lastDay(s,a.week)) || !integer(a.slot,0,2) ||
-       (!activities.includes(a.id) && a.id!=='clear') || (i && a.page<all[i-1].page) ||
+       (typeof a.id!=='string' || (!activities.includes(a.id) && !Object.hasOwn(extraActivities,a.id) && a.id!=='clear')) ||
+       (i && a.page<all[i-1].page) ||
        seen.has(a.page+'.'+a.week) || done.has(a.week)) return false;
+    // Older bookings (no rules marker) retain their original effects. A
+    // sprint always belongs to a particular manuscript, even on a reload.
+    const extra=extraActivities[a.id];
+    if((a.rules!==undefined || extra) && a.rules!==1) return false;
+    if(a.id==='exchange' || a.id==='coffee') {
+      // Old appointments can refer to an inactive contact or a former
+      // classmate, both of whom remain in the file after a transfer.
+      const roster=a.id==='coffee'?s.peers:s.contacts;
+      if(typeof a.ref!=='string' || !a.ref.length || a.ref.length>160 ||
+         !Array.isArray(roster) || !roster.some(person=>person?.id===a.ref)) return false;
+    } else if(a.ref!==undefined) return false;
+    const paper=a.id==='crunch' || a.id==='reproduce';
+    if(paper) {
+      if(a.rules!==1 || typeof a.project!=='string' || !s.projects.some(p=>p.id===a.project && !p.prior &&
+          (['main','side'].includes(p.kind) || (p.kind==='thesis' && a.id==='crunch')))) return false;
+    } else if(a.project!==undefined) return false;
+    if(a.result==='rest') {
+      const why=a.reason;
+      if(a.rules!==1 || ['break','friend','clear'].includes(a.id) ||
+        !(why==='expired' || (['health','energy'].includes(why) && (!extra || extra.energy)) ||
+         (why==='paper' && paper) || (why==='streak' && a.id==='crunch') ||
+         (why==='context' && extra) || (why==='money' && extra?.price))) return false;
+    } else if(a.reason!==undefined) return false;
     seen.add(a.page+'.'+a.week);
     if(a.result===undefined) return a.note===undefined;
     if(notes.has(a.note)) return false;
     notes.add(a.note);
     done.add(a.week);
     const pair=s.history[a.note]?.i18n?.pair;
-    return a.id!=='clear' && ['done','lost','leave','moved','short','trip','hearing','closed'].includes(a.result) &&
+    return a.id!=='clear' && ['done','lost','leave','moved','short','trip','hearing','closed','rest'].includes(a.result) &&
       integer(a.note,s.journey.pages[a.page-1]?.end??0,s.history.length-1) &&
-      (a.result==='closed' || s.history[a.note]?.month===monthFor(a.week)) &&
+      (a.result==='closed' || s.history[a.note]?.month===monthFor(a.week) ||
+        (a.reason==='expired' && s.history[a.note]?.month>monthFor(a.week))) &&
       Array.isArray(pair) && pair.length===2 && pair.every(line=>typeof line==='string') && pair.includes(s.history[a.note].text);
   });
   return intact && (s.phase!=='playing' ||

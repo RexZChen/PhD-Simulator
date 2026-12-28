@@ -8,6 +8,7 @@ import { circumstance } from './callbacks.js';
 // Family means are fixed by the applicant, separately from current liquidity.
 // A well-paid internship can buy the ticket but cannot create an inheritance.
 export function familyMeans(s) {
+  if(['business','ordinary','tight'].includes(s.player?.profile?.means)) return s.player.profile.means;
   const x=circumstance(s,0xace21);
   return x<.14?'business':x<.49?'tight':'ordinary';
 }

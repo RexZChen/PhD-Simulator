@@ -1,5 +1,6 @@
-import { tr,local,chapter } from './reader-text.js';
+import { tr,local,chapter,prof } from './reader-text.js';
 import { lastName } from '../engine/state.js';
+import { localAlly,slidesReader } from '../engine/network-echo.js';
 
 const rounds={
   target:['One more application','最后一份申请'],
@@ -33,7 +34,10 @@ export function facultyView(s,scene) {
       '还来得及为一所学校单独改教职申请。三个标签页，其中一封求职信的抬头还是“尊敬的［姓名］教授”。'),
       labels,tr('Assistant professor','长聘轨助理教授'));
   }
-  if(scene.kind==='zoom') return chapter('vroom',title,tr(
+  const reader=slidesReader(s,f);
+  if(scene.kind==='zoom') return chapter('vroom',title,reader?tr(
+    `Prof. ${lastName(reader.name)} replies on the slide thread. “Letter uploaded.” On Vroom they ask, “What would you do without your advisor?”`,
+    `${prof(reader)}在改试讲稿的邮件下面回了句“信已上传”。初面第一问，“离开导师，你想做什么？”`):tr(
     'Twenty minutes on Vroom. Six little squares. “What would you do here that you couldn’t do in your advisor’s lab?”',
     '视频初面，二十分钟，六个小方框。“有什么研究，你在你导师组里做不了，非得来我们这儿做？”'),{
       next:tr('Outline my first grant','讲第一份基金想怎么写'),
@@ -50,12 +54,16 @@ export function facultyView(s,scene) {
     },f.org);
   const missing=f.packet.ids.length;
   const withheld=s.flags.withheldBy===f.packet.advisorId;
+  const ally=localAlly(s,f);
   const body={
     letters:withheld?tr('The other letters are in. The file still asks for one from your advisor. You recognize the empty line.',
       '系统还缺导师那封信。看到空着的那一行，你就知道是怎么回事了。'):
       tr(`${missing} letters on file. The portal needs four, including a supervisor. Your application never reaches the search committee.`,
       `收到 ${missing} 封信。系统要求四封，含导师那一封。材料没到招聘委员会手上。`),
-    file:tr(`${f.size} applications. ${f.interviews} video calls. You find out interviews have started when a friend asks if you can lend them a webcam.`,
+    file:reader?tr(
+      `The portal says “Received” beside Prof. ${lastName(reader.name)}’s letter. ${f.interviews} of ${f.size} get a call. Your phone stays quiet.`,
+      `${prof(reader)}的信，系统标了“已收”。${f.size} 份申请，${f.interviews} 人进初面。电话没响。`):
+      tr(`${f.size} applications. ${f.interviews} video calls. You find out interviews have started when a friend asks if you can lend them a webcam.`,
       `${f.size} 份申请，${f.interviews} 个初面名额。朋友来借摄像头，你才知道他们已经开始面试了。`),
     video:tr(`They’re flying out ${f.visitors} finalists. You find out when the department posts the talks on its calendar.`,
       `系里请了 ${f.visitors} 位候选人到校。你在他们系的公开日历上看到了报告名单。`),
@@ -64,7 +72,8 @@ export function facultyView(s,scene) {
   }[scene.key];
   const another=scene.options.length>1;
   return chapter('letter',title,body,{
-    lab:tr('Ask about a funded postdoc','打听有没有带经费的博士后'),
+    lab:ally?tr(`Ask Prof. ${lastName(ally.name)} about funded postdocs`,`托 ${prof(ally)}打听带经费的博士后`):
+      tr('Ask about a funded postdoc','打听有没有带经费的博士后'),
     teach:tr('Try the teaching search','把教学材料转投教学岗'),
     leave:another?tr('Let this round go','这轮就到这里'):tr('Close the tab','关掉这个标签页'),
   },f.org);

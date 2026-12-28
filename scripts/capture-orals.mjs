@@ -52,7 +52,8 @@ try {
   await action('journey-start').tap();
   for(const [key,replies] of [['prelim','hbb'],['proposal','bh'],['defense','bh']]) {
     for(let i=0;i<80 && !await page.locator('.o-room').count();i++) {
-      const next=action('journey-choose');
+      const next=await page.locator('[data-scene=trip]').count()?
+        page.locator('[data-action=journey-choose][data-id=learn]'):action('journey-choose');
       const token=await next.getAttribute('data-turn');
       await next.tap();
       await expect(page.locator(`[data-turn="${token}"]`)).toHaveCount(0);

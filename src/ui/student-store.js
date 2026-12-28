@@ -5,6 +5,8 @@ import { spendable,shelf } from '../engine/pocket.js';
 import { entryText } from '../engine/state.js';
 import { esc,money } from './helpers.js';
 import { local,tr } from './reader-text.js';
+import { monthlyStatement } from './monthly-statement.js';
+import { householdReceipt } from './support-scenes.js';
 
 // A tiny counter display. Each row is one pixel high, including the steam.
 const dyes={k:'#101329',a:'#b07861',r:'#ed6666',p:'#f197ad',w:'#ffebc5',l:'#ffe190',
@@ -48,6 +50,31 @@ const icons={
     ' mmwkkkkwwwwmd',' mmwwwwwwwwwmd',' mmwdddwdddwmd',' mmwdddwdddwmd',' mmwwwwwwwwwmd',
     ' mmwdddwdddwmd',' mmwwwwwwwwwmd',' mmwwwwrrwwwm',' mmmmmmmmmmmm','  ssssssssss',
   ],
+  parcel:[
+    '     lllwwlll','    lllwwllyy','   lllwwllyyy','  lllwwllyyya',' lllwwllyyyaa',
+    'yyyywwyyyyyya','yyyywwyyyyyaa','yyyywwyyyyyaa','yyyyyyyyyyyaa','ywwwwwyyyryaa',
+    'ywdwdwyyrrraa','ywwwwwyyyrya','yyyyyyyyyya','aaaaaaaaaa',
+  ],
+  sofa:[
+    '   ppppppppp','  pwwwwwwwwwp','  prrprprrrra','  prrrrprggra',
+    '  prrrrptttga',' ppprrrptttgpp','pwwpaaaaaggpwwp','prrpwwwwwwwprra',
+    'prrprrrprrrprra','prraaaaaaaaarra',' prrrrrrrrrrra',' aaaaaaaaaaaaa','  aa       aa',
+  ],
+  till:[
+    '   wwwwswww','   wwwwwwws','   wsrrwrrs','   wrrrrrrs','   wwrrrrws',
+    '  bbwwrrwwsbb',' bbbwwwwwwsbbb','ddkkkkkkkkkkkdd','dsssssssssssssd',
+    'dbbbbbbblbbggbd','dbbbbbbbbbbbbbd','ddddddddddddddd','dbbbbbbbbbbbbbd',' ddddddddddddd',
+  ],
+  dinner:[
+    '   w      w','  s      s    l','   s      s  l','       a    l a','  lll a    l a',
+    ' wlyllw   ylyll','wwwwwwww wyyywl',' rrlrrrawwwwwww',' rrrrrratttlltg',
+    '  rrrra ttttttg','   aaa   gtttg','   www    ggg','  ddddd   www','         ddddd',
+  ],
+  chair:[
+    '   sssss','  stttttg','  sgggggg','  stttttg','  stttttg','  sgggggg',
+    '  gtg    ssss','  gtg     d','   gtttttttttg','   dgggggggggg',
+    '      ssd  y','      ssd','   ssssssssd','  dd   d   dd','  ss   s   ss',
+  ],
 };
 function icon(id) {
   const paths={};
@@ -61,7 +88,7 @@ function icon(id) {
 }
 
 const amounts=parts=>parts.map(value=>`<span>${esc(value)}</span>`).join(' · ');
-function offerRow(s,{item,reason,hint,restock},turn) {
+function offerRow(s,{item,reason,hint,restock,occasion},turn) {
   const messages={
     busy:tr('After this decision','先答完眼前这题'),
     later:reason==='later'?tr('Back in ','下次可买 · ')+shortLabel(restock,s):'',
@@ -70,10 +97,12 @@ function offerRow(s,{item,reason,hint,restock},turn) {
     full:tr('Already at full strength','已经恢复满了'),
   };
   const detail=messages[reason]||local(hint)||tr('Keepsake','留作纪念');
-  const label=tr('Buy ','购买')+local(item.name)+' · '+money(item.price)+' · '+detail;
-  return `<li class="j-pocket-row">
+  const context=local(occasion);
+  const label=[tr('Buy ','购买')+local(item.name),context,money(item.price),detail].filter(Boolean).join(' · ');
+  const tag=context?`<span class="j-pocket-occasion">${esc(context)}</span>`:'';
+  return `<li class="j-pocket-row${context?' j-pocket-special':''}">
     ${icon(item.id)}
-    <div><strong>${esc(local(item.name))}</strong><small>${amounts(detail.split(' · '))}</small></div>
+    <div>${tag}<strong>${esc(local(item.name))}</strong><small>${amounts(detail.split(' · '))}</small></div>
     <button type="button" class="j-pocket-tag" data-action="journey-buy" data-turn="${esc(turn)}" data-id="${item.id}"
       aria-label="${esc(label)}"${reason?' disabled':''}>${money(item.price)}</button>
   </li>`;
@@ -107,6 +136,7 @@ export function pocket(s) {
       `<p>${tr('Nothing left on the shelf today.','今天货架空了。')}</p>`;
   return `<div class="j-pocket">
     <div class="j-pocket-balance"><div>${tr('Available','可花余额')}${debt}</div><b>${esc(money(balance))}</b></div>
+    ${monthlyStatement(s)}${householdReceipt(s)}
     <p class="j-pocket-limit">${esc(title)}</p>
     ${display}
     ${kept.length?`<div class="j-pocket-kept"><small>${tr('Kept','留下的纪念')}</small>

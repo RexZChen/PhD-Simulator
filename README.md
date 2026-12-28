@@ -26,14 +26,20 @@ Tap **Draw a life**. Pick a column for the spreadsheet, decide what to cut from 
 
 开学以后，屏幕还是那一扇窗。书桌上逐渐多了只杯子，窗外的树换了颜色。周五中午，同门帮你拉开一把椅子。楼上发来一句“有空吗？”
 
+Changed your mind? **Draw again** before the first decision. On your third redraw, admissions gives you edit access.
+
+第一题之前可以 **跳水重抽**。第三次以后，招生办会让你自己填。家里能不能搭把手，要给谁留个晚上，开学以后就知道了。
+
 | While you read | 随时可以做的事 |
 | --- | --- |
 | **Speed up** skips more routine work. A new interview question still waits for you. | **快进** 会略过更多日常。面试遇到老题可以沿用上次的回答，新题会停下来。 |
-| **Plan** a free afternoon. The calendar shows today and next month, lab meetings and deadlines. Repeat on the free dates it suggests. The story checks things off as time passes. | **日程** 里可以给自己留个下午。看看本月和下个月的组会、考核，选个空档，每周还能重复。故事往前走，待办就有了下文。 |
-| **Spend** some of your stipend. One purchase per month. Your rent has its own plans. | **花钱** 买顿热饭，或者把衣服送洗。每月可以消费一次，别忘了银行卡还得付房租。 |
+| **Plan** an afternoon. Check the arrows, then **Apply to all free weeks**. Your lab has already booked some of them. Tap **Game deadlines** for venues and estimated replies. | 点 **日程** 选个下午，看预计变化，再 **套用到全部空周**。展开 **模拟截稿** 看会议和预计回信月份。 |
+| **Spend** some of your stipend. One purchase a month. Check the estimate for next month before you order dinner. | 点 **花钱**，先看看下个月扣完房租还能剩多少。每月可以买一次。 |
 | **Tap the picture** to bother the cat. Pull down on it or tap the **bell** when a classmate introduces an app. | **点插画** 看看猫理不理你。有人介绍过应用以后，下拉画面或点 **铃铛** 就能看通知。 |
+| **People** remembers who you met. Pick a name to set up coffee or write to a collaborator. | 在通知下方展开 **联系簿**，点名字约杯咖啡，或给合作者写封信。 |
 | **Tap the numbers** to see deadlines, expenses, your committee and the things you’ve brought home. | **点状态栏** 看学院要求、导师的期待、每月开销、委员名单和纪念品。 |
 | **Tap the previous reply** to see what happened between decisions. | **点上一句回音**，翻看这几个月发生的事。 |
+| **Speaker** mutes instantly, even mid-exam. **… → Reading & sound** has separate music and effects switches. | 点 **喇叭** 一键静音，考到一半也能按。**… → 阅读与声音** 里可以分别开关配乐和音效。 |
 | **… → Saved runs & backups** has three spare slots and a downloadable backup. | **… → 存档与备份** 有三个手动存档位，可以把这一局带到另一台设备。 |
 
 <p align="center">
@@ -53,6 +59,20 @@ The dot on the first slide has a longer career than some of your labmates. Each 
 </div>
 
 The person who clears the passenger seat so you can get groceries may need a practice audience the night before a talk. Someone who remembers your work may sign a letter years later. Someone else may remember that you were in the office at 11:47 p.m.
+
+## Poster Tube, Carry-on · 海报筒算一件随身行李
+
+<p align="center">
+<img src="docs/screens/journey-taipei.png" width="31%" alt="Taipei at dusk. Your badge is good for four days.">
+<img src="docs/screens/journey-guest.png" width="31%" alt="The keynote speaker is waiting for the same elevator.">
+<img src="docs/screens/journey-podium.png" width="31%" alt="Room 3B. The last speaker ran over. Pick one slide.">
+</p>
+
+[Watch a coffee break turn into a paper · 竖屏实录，有声，40 秒](https://rexzchen.github.io/PhD-Simulator/poster-tube.mp4)
+
+The keynote speaker is three floors away from getting into an elevator. The postdoc next door has been trying to run your code since Tuesday. You have a pen and the back of a conference map.
+
+点 **挂上胸牌，进会场**。茶歇，给隔壁博后在地图背面改了一行代码。两个月后，校样来了。那一行进了正文，你排第六。下次也可以选 **托管**，同一个会再来，胸牌都不用摘。
 
 ## Room 214 · 口试
 
@@ -85,6 +105,10 @@ Tap **Take the floor** when you’re ready. At the prelim you get three question
 </p>
 </details>
 
+If you’re running out of time, look for a warning before the vote. What you can still do depends on your papers, funding and the people willing to put their names on a form. Sometimes there’s time for a review to come back. Sometimes there’s only time to decide what you’ll take with you.
+
+收到预警，先看还差什么。有人能替你签字吗？审稿结果来得及吗？如果桌上已经摆了学籍变更单，你还可以先读完再签。
+
 ## One more application
 
 A faculty search can end before a video call. If you get one, it might lead to a campus visit. A student at lunch is taking notes. So is your advisor.
@@ -108,7 +132,9 @@ Letters are sealed while you play. Afterward you can read what a recommender act
 
 Swipe across the cards or use the arrow keys. **Save print** downloads the current page as a PNG. **My story** includes the statement you wrote along the way.
 
-年鉴最后一页有时会带你 **回到那一刻**，用同一份背景和此前的选择，再答一道题。想保留原结局，先另存到存档位。旧版存档、切去桌面操作过的存档，或重放时已经对不上的剧情，可能只能从头再来。游戏不会为了凑出一条分支改写你的经历。
+When a run can be replayed, pick a turning point in the yearbook. Go back as far as the first warning, the start of a year or another decision you remember. Save a copy first to keep both endings.
+
+翻到年鉴末页，找 **回到那一刻**。可以回到第一次预警，或从列表里挑某一天。想保留原结局，先另存到存档位。部分旧档、切去桌面操作过的存档，或重放时已经对不上的剧情，可能只能从头再来。
 
 </details>
 
@@ -197,6 +223,8 @@ The work can be worth doing. It can also teach you to feel guilty for taking a S
 
 Open the game once online. Wait for **Offline ready** in **…**. Where the browser supports service workers and storage, you can reopen the game offline, switch languages and even open the desktop for the first time. The save belongs to the current browser profile. Download a backup before moving phones or clearing site data.
 
+The first tap starts the score if sound is on. The browser plays nine original chip tunes locally, from *Under Ordinary Circumstances* to *Monday, Unscheduled*. Open the envelope when you’re ready. The music won’t tell you what’s inside.
+
 The optional Buddy model runs locally. A 13,120-byte file holds 9,792 quantized parameters trained on 84 original bilingual exchanges. It samples short phrases for in-game prompts and can repeat itself. Reply generation uses no API key or remote service. Messages stay on the device. Turn it off under **… → Reading & sound → On-device LabChat replies**. Existing messages and the authored story remain available.
 
 ## Run it locally
@@ -216,6 +244,7 @@ npm run dev
 | `PHD_WEBKIT=1 npm run test:offline` | run the same checks in WebKit by shutting down the local preview server after installation |
 | `npm run test:journey -- 12 all --bilingual --extras --phone --agenda --oral` | play both reading speeds, compare languages, check the phone, calendar, short orals, receipts, yearbook and one-choice replays |
 | `npm run test:journey -- 12 all --varied` | try other answers, including early exits |
+| `npm run test:journey -- 6 story --bilingual --hands-on --agenda --oral` | stop at the free blocks and play the longer route in both languages |
 | `node scripts/compare-faculty.mjs 24` | try all three faculty searches from the same point in each applicant’s life |
 | `npm run test:stories -- 6 all` | play each of six applicants at all four reading speeds |
 | `npm run test:stories -- 6 all --bilingual` | replay in both languages and check the decisions, stats, random state and ending at each speed |
@@ -230,7 +259,7 @@ Browser tests use installed Chrome by default. To run locally with WebKit, first
 
 For the story screenshots and social preview, use `npm run build` followed by `node scripts/capture-journey.mjs`. The two applicants in the photos use draws 83 and 1. Only the time of the draw is fixed. Each choice is made through the live interface.
 
-To record the silent phone preview, run `node scripts/capture-orals.mjs` after building, with Chrome and ffmpeg installed. Only the preview link loads the MP4. The game draws each frame locally.
+To record a phone preview after building, run `node scripts/capture-orals.mjs` for the silent exam film or `node scripts/capture-fieldwork.mjs` for the conference with game audio. Both require Chrome and ffmpeg. Only the preview links load the MP4s. The game draws each frame locally.
 
 To refresh the classic desktop screenshots, run `npm run build` and `npm run preview -- --port 4174`. In another terminal, run `node scripts/capture-readme.mjs http://127.0.0.1:4174/PhD-Simulator/`. The script opens prepared checkpoints in Chrome and captures the actual interface. Stop the preview server before capturing the phone screens with `STORY_SCREENS=1 npm run test:offline`.
 

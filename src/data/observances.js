@@ -177,6 +177,11 @@ function campus(s,month,venue,by) {
 // A month is the largest playable turn. Never interrupt an extension, a
 // rolling journal, a holiday that follows the deadline or one already past
 // when the player returned from a weekly plan.
+export function personalDate(s,tradition,by=31) {
+  const {month,year}=calendarOf(s.month,s);
+  return home(s,tradition,month,year,by);
+}
+
 export function overlap(s,venue,tradition) {
   const {month,year}=calendarOf(s.month,s);
   const by=deadlineDay(venue,month);

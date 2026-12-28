@@ -1,21 +1,20 @@
-import { overlap, traditions, observances } from '../data/observances.js';
+import { tradition } from '../data/tradition.js';
+export { tradition };
+import { overlap, observances } from '../data/observances.js';
 import { t } from '../i18n/index.js';
 import { rhythm } from '../data/degree.js';
 import { lastPage, quickRead } from '../data/journey.js';
+import { agency } from '../data/intervention.js';
+import { replyMonth, replyReceipt, submissionWindow } from '../data/submission-window.js';
+import { venueById } from '../data/venues.js';
 import { activePeers, activeProject, effects, firstName } from './state.js';
-import { circumstance } from './callbacks.js';
 import { decision, narrate } from './terms.js';
 import { applyStoryDraft, openVenues } from './story.js';
 import { clearTarget } from './paper.js';
+import { submissionPromise } from './deadline-meeting.js';
 
 const file = id => ({type:'STORY',id:'submit-now',value:id});
 const unavailable = () => { throw new Error(t('That action is unavailable.')); };
-
-// A hidden family tradition is part of the blind draw. Don't assign a
-// religious practice to a player who filled in the original questionnaire.
-export function tradition(s) {
-  return s.drawn ? traditions[Math.floor(circumstance(s,0x53555050)*traditions.length)] : 'solo';
-}
 
 function helper(s) {
   const who=activePeers(s).find(x=>x.id===s.story.tablePeer);
@@ -36,19 +35,61 @@ function conflict(s,p,venue,venues,waiting=false) {
       previous && (s.month-previous.month<8 || previous.result===occasion.id))) return;
   const ready=rhythm(s)==='sprint' || p.draft>=95 || p.reproducibility>=75;
   const friend=helper(s);
-  const alt=venues.find(v=>v.rolling);
+  const race=agency(s) && submissionWindow(s,venues);
+  const alt=(race?.split?race.venues:venues).find(v=>v.rolling);
+  const rescue=alt && race?.split && replyMonth(venue,s.month)>race.gate.date &&
+    replyMonth(alt,s.month)<=race.gate.date;
   // Some advisors make the final check a condition of sending to that
   // venue. Never trap a player partway through the desktop's wizard.
   const required=!ready && !p.wizardStep && !!alt && s.advisor.management>=70;
-  const options=required?['work','switch']:[ready?'early':'freeze','work'];
+  const options=required?['work']:[ready?'early':'freeze','work'];
+  if(rescue) options.unshift('switch');
+  else if(required || alt && !friend) options.push('switch');
   if(friend) options.push('cover');
-  else if(alt && !required) options.push('switch');
   return decision('deadline',options,{venue,occasion,previous,friend,alt,required},venue.id);
+}
+
+// A venue promised in a meeting belongs to exactly one attempt of exactly
+// one project. A later successful change of plan replaces that promise.
+function workshopRequest(s,p) {
+  const choice=submissionPromise(s,p);
+  if(choice && ['workshop','short'].includes(choice.choice)) return choice;
+}
+
+export function submitWorkshop(s,action) {
+  const p=activeProject(s);
+  if(p?.status!=='Ready' || p.kind==='thesis' || p.id!==action.ref ||
+      p.submissionHistory.length+1!==action.value) return unavailable();
+  const request=workshopRequest(s,p);
+  const v=openVenues(s,p).find(v=>v.id==='workshop');
+  if(!v || !request) return unavailable();
+  const [en,zh]=replyReceipt(s,v);
+  const old=venueById[p.targetVenueId];
+  if(p.targetVenueId && p.targetVenueId!==v.id) clearTarget(s,p);
+  const result=applyStoryDraft(s,file(v.id));
+  const receipt={};
+  const changed=old && old.id!==v.id;
+  // The phone keeps only the first sentence when a receipt overflows.
+  narrate(result,receipt,
+    (changed?'Switched from '+old.name+' to ':'As agreed, submitted to ')+v.name+' · '+en,
+    (changed?'从 '+old.name+' 改投了 Workshop':'按约投给 '+v.name)+'，'+zh);
+  const page=lastPage(result);
+  if(page && page.end==null) page.aside??=receipt.note;
+  return result;
 }
 
 export function submissionScene(s,p,venues,automatic) {
   const last=lastPage(s);
   const pending=last?.kind==='submit' && last.result==='waiting' && last.ref===p.id && last.month===s.month;
+  if(!pending && workshopRequest(s,p) && venues.some(v=>v.id==='workshop'))
+    return {action:{type:'WORKSHOP',ref:p.id,value:p.submissionHistory.length+1}};
+  if(!pending && agency(s)) {
+    const race=submissionWindow(s,venues);
+    if(race.split) {
+      venues=race.venues;
+      automatic=false;
+    }
+  }
   if(automatic || pending) {
     const v=pending && venues.find(v=>v.id===last.choice) ||
       venues.find(v=>v.id===p.targetVenueId) || venues[0];
@@ -87,7 +128,8 @@ export function playDeadline(s,page) {
   const {occasion,friend,alt}=scene.info;
   page.result=occasion.id;
   page.value=p.submissionHistory.length+1;
-  let target=venue;
+  const target=page.choice==='switch'?alt:venue;
+  const [dateEn,dateZh]=replyReceipt(s,target);
   let receipt;
   if(page.choice==='work') {
     s.player.personality.grinder++;
@@ -115,15 +157,15 @@ export function playDeadline(s,page) {
       receipt=[`${name} watched the queue. You got the paper in and spent the next morning checking their logs.`,
         `${name} 替你盯了队列，论文准时投出。第二天上午，轮到你帮忙查日志。`];
     } else {
-      target=alt;
       effects(s,{trust:-5,satisfaction:-8,pressure:5});
-      receipt=[`Sent to ${alt.name}. Your advisor adds “venue strategy” to the next meeting.`,
-        `改投了 ${alt.name}。导师把“投稿策略”加进了下次组会议程。`];
+      receipt=[`Sent to ${alt.name} · ${dateEn} Your advisor adds “venue strategy” to the next meeting.`,
+        `改投了 ${alt.name}，${dateZh}导师把“投稿策略”加进了下次组会议程。`];
     }
   }
   // A change of venue is neither meeting the old target nor missing it.
   if(p.targetVenueId && p.targetVenueId!==target.id) clearTarget(s,p);
   const result=applyStoryDraft(s,file(target.id));
+  if(page.choice!=='switch') receipt=[receipt[0]+' '+dateEn,receipt[1]+dateZh];
   narrate(result,page,...receipt);
   return result;
 }

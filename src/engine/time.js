@@ -1,3 +1,4 @@
+import { agency } from '../data/intervention.js';
 import { focuses, internshipFocus } from '../data/catalog.js';
 import { dayBlocks } from './../data/life.js';
 import { focusAvailability } from '../data/calendar.js';
@@ -57,6 +58,8 @@ export function seasonEligible(s) {
   if (s.phase !== 'playing' || s.leaveWeeks > 0 || s.month < 24 || s.week !== 0 || s.dayIndex > 0 || s.pace === 'month' || crunchOf(s)) return false;
   if (s.month + 3 > TOTAL_MONTHS - 1) return false;
   const horizon = s.month + 3;
+  if (agency(s) && s.milestones?.prelim==='conditional' && !s.counts.accepted &&
+      (s.milestones.conditionMonth??35)<horizon) return false;
   if (s.advisorTenure?.status === 'notice' && s.advisorTenure.advisorId === s.advisor?.id && s.advisorTenure.departureMonth < horizon) return false;
   const ms = milestoneOf(s);
   if (ms && ms.month < horizon) return false;

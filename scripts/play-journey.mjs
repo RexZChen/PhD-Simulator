@@ -1,6 +1,6 @@
 // Play the reader with real decisions only. No injected progress or recovered
 // energy. Usage: npm run test:journey -- 12 [story|quick|all] [--bilingual]
-// [--varied] [--extras] [--phone] [--agenda] [--oral] [--start=300]
+// [--varied] [--extras] [--phone] [--agenda] [--oral] [--hands-on] [--start=300]
 import assert from 'node:assert/strict';
 import { drawApplicant } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
@@ -25,7 +25,8 @@ import { oralStyle, questionCount } from '../src/data/oral.js';
 
 const agenda=process.argv.includes('--agenda');
 const oral=process.argv.includes('--oral');
-const args=process.argv.slice(2).filter(arg=>!(agenda || oral) || !arg.startsWith('--'));
+const handsOn=process.argv.includes('--hands-on');
+const args=process.argv.slice(2).filter(arg=>!arg.startsWith('--'));
 const count=Number(args[0]||4);
 const mode=args[1]||'all';
 const bilingual=process.argv.includes('--bilingual');
@@ -42,6 +43,7 @@ function decide(s,scene) {
     const n=(Math.imul(s.seed+113,s.journey.pages.length+7)^s.rng)>>>0;
     return options[n%options.length].id;
   }
+  if (handsOn && kind==='trip' && options.some(x=>x.id==='enter')) return 'enter';
   if (kind==='route') return (s.seed+Number(!!s.flags.secondCycle))%2?'topic':'rent';
   if (kind==='friday') return String((s.seed>>s.story.choices.length)&1);
   if (kind==='event') {
@@ -166,14 +168,14 @@ function replay(s,draft,at,states) {
     if(i>at) {
       const {token:turn}=journeyMoment(draft);
       for(const item of s.journey.agenda||[]) if(item.page===i)
-        draft=setPlan(draft,{...item,turn:planToken(draft)});
+        draft=setPlan(draft,{...item,turn:planToken(draft),replay:true});
       for(const a of orders) if(a.page===i) {
         assert.equal(a.note,draft.history.length,'Receipt order changed during replay');
         draft=a.service?respond(draft,{...a,turn}):purchase(draft,{...a,turn});
       }
       assert.deepEqual(snapshot(draft),states[i],`Replay diverged on page ${i} (${p.kind})`);
     }
-    draft=choosePage(draft,p.choice,{answers:p.answers});
+    draft=choosePage(draft,p.choice,{answers:p.answers,handsOn:p.handsOn});
     assert.ok(validRun(draft),'Invalid replay bookmark');
   }
   assert.deepEqual(snapshot(draft),snapshot(s));
@@ -227,6 +229,7 @@ function play(seed,pace,lang,trace) {
   setAppLanguage(lang);
   let s=enterJourney(prepareRun(drawApplicant(seed)),pace);
   const pages=[],states=[];
+  const ticks=new Map();
   const stats={booked:0,moved:0,canceled:0};
   let scene;
   try {
@@ -240,7 +243,13 @@ function play(seed,pace,lang,trace) {
       assert.ok(view.title && scene.options.every(o=>view.labels[o.id]),'Missing text');
       assert.doesNotMatch(text.join(' '),/undefined|NaN|\{\w+\}/);
       if (s.phase==='ending') break;
-      assert.ok(pages.length<140,'Did not finish');
+      // A second application season, individual talks and hands-on planning
+      // can add many pages to a long life. Catch a genuine loop much sooner
+      // by bounding stops within each actual month, too.
+      const clock=[s.phase,s.month,!!s.flags.secondCycle].join('.');
+      const n=(ticks.get(clock)||0)+1;
+      ticks.set(clock,n);
+      assert.ok(n<=32 && pages.length<240,'Did not finish at '+clock);
       assert.ok(scene.kind!=='resume' && scene.options.length,'Empty scene');
       const buyFirst=(s.seed+s.journey.pages.length)%2;
       if(agenda && buyFirst) s=shop(s,scene);
@@ -251,7 +260,7 @@ function play(seed,pace,lang,trace) {
       const id=decide(s,scene);
       const answers=oralAnswers(s,scene,id);
       pages.push([s.month,scene.key,id]);
-      s=choosePage(s,id,{answers});
+      s=choosePage(s,id,{answers,handsOn});
       if(oral) assert.equal(s.journey.pages.at(-1).answers,answers);
       if(agenda) verifyProgress(s);
       if (trace) {

@@ -140,12 +140,12 @@ export function termView(s,{kind,info:b}) {
         offline:tr('Head down the stairs without replying','没回消息，走楼梯离开'),
       },a+' · 23:47');
     case 'petition': return chapter('office',title,
-      examName(b.kind)+' · '+(b.metric==='course'?tr('Coursework ','课程进度 '):tr('Lead papers ','主导论文 '))+b.have+'/'+b.need+'\n'+
-      (b.months?tr(`The department will accept one extension of ${b.months} months. The funding clock keeps running.`,
-        `学院肯批一次延期，给你 ${b.months} 个月。经费照常到期。`):tr('No further extension is available. The committee won’t hear the case.',
+      (b.months?tr('“We can hold this for '+b.months+' more months.” The registrar keeps a finger on the signature line. “Once.”',
+        '“可以再给你 '+b.months+' 个月。”教务员的手指还按在签字栏上。“就一次。”'):tr('No further extension is available. The committee won’t hear the case.',
         '学院没有批准延期，委员会不予受理。')),{
-        extend:tr('Take the extension','接受延期'),master:tr('Leave with a master’s','以硕士学位离开'),
+        extend:[tr('Take the extension','接受延期'),tr('Keep working · no extra funding','争取补齐材料，经费照常到期')],
+        master:[tr('Leave with a master’s','以硕士学位离开'),tr('End this PhD','结束博士生涯')],
         fail:tr('Return the key','交还钥匙，结束学业'),
-      },s.program.name);
+      },examName(b.kind)+' · '+tr('Graduate Studies','研究生院'));
   }
 }

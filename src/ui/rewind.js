@@ -14,6 +14,8 @@ const mismatch=()=>{throw new Error(tr(
   'This file no longer plays out the same way. Your ending is safe. You can still start over with this applicant.',
   '这份旧档案已经无法原样重演。原结局还在，仍可用同一个人从头开始。'));};
 
+const revisitable=p=>p && (p.mode&8) && p.kind!=='gift' && !(p.kind==='hearing' && p.result==='closed');
+
 export function forkIndex(s) {
   const j=s?.journey;
   if(s?.phase!=='ending' || !j?.replayable || !j.phone || (!s.drawn && !s.originalForm) ||
@@ -21,15 +23,31 @@ export function forkIndex(s) {
   const {index}=turningPoint(s);
   // A memorable piece of news can itself have only one button. Go back
   // to the preceding choice. Page zero already has a dedicated replay.
-  for(let i=index;i>0;i--) if(j.pages[i].mode&8) return i;
-  return -1;
+  for(let i=index;i>0;i--) if(revisitable(j.pages[i])) return i;
+  // Some application endings point at the very first page. There can
+  // still be a statement, a writer and a whole second cycle to revisit.
+  return j.pages.findIndex((p,i)=>i>0 && revisitable(p));
+}
+
+// The highlighted choice is a recommendation, not the only way back.
+// Signing the final release after all extensions have been exhausted is
+// deliberately excluded. There is no remaining route to the degree there.
+export function forks(s) {
+  const preferred=forkIndex(s);
+  if(preferred<0) return [];
+  const all=s.journey.pages;
+  const choices=[];
+  for(let i=all.length-1;i>0;i--) {
+    const p=all[i];
+    if(i!==preferred && revisitable(p)) choices.push(i);
+  }
+  return [preferred,...choices];
 }
 
 // Replay only the prefix into a local draft. Stop rather than silently giving
 // a different person the old applicant's future after a simulation update.
-export function* rewind(s,edition=0) {
-  const at=forkIndex(s);
-  if(at<0) return mismatch();
+export function* rewind(s,edition=0,at=forkIndex(s)) {
+  if(!Number.isInteger(at) || !forks(s).includes(at)) return mismatch();
   const {pages,phone}=s.journey;
   const extras=[...phone.actions,...(s.journey.purchases||[])].sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
@@ -40,12 +58,16 @@ export function* rewind(s,edition=0) {
   if(s.deskNote) draft.deskNote={...s.deskNote,kept:false};
   for(let i=0;i<=at;i++) {
     const p=pages[i];
+    // Until the first post-upgrade choice, restore the original automation
+    // including its exact stopping point and random stream.
+    if(i<(s.journey.interactiveFrom??pages.length)) draft.journey.reconstructing=true;
+    else delete draft.journey.reconstructing;
     draft.journey.pace=p.mode&1?'quick':'story';
     const scene=journeyMoment(draft);
     if(draft.rng!==p.rng || scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase ||
         !scene.options.some(o=>o.id===p.choice)) return mismatch();
     for(const item of s.journey.agenda||[]) {
-      if(item.page===i) draft=setPlan(draft,{...item,turn:planToken(draft)});
+      if(item.page===i) draft=setPlan(draft,{...item,turn:planToken(draft),replay:true});
     }
     for(const action of extras) {
       if(action.page!==i) continue;
@@ -55,9 +77,10 @@ export function* rewind(s,edition=0) {
     }
     if(draft.history.length!==p.start) return mismatch();
     if(i===at) break;
-    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers});
+    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,handsOn:p.handsOn});
     yield i;
   }
+  delete draft.journey.reconstructing;
   draft.persistedSeen={...draft.seen};
   draft.journey.phone.edition=edition>>>0;
   draft.journey.phone.threads=structuredClone(phone.threads.filter(m=>m.page<=at));

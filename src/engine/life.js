@@ -1,5 +1,6 @@
 import { companion } from '../data/pets.js';
 import { blockBudget } from '../data/transport.js';
+import { householdPlan } from '../data/household.js';
 // Health, money, and the parts of a PhD that are not the PhD.
 // Everything here is deterministic given the seed; nothing here calls the UI.
 import { t } from '../i18n/index.js';
@@ -280,12 +281,13 @@ export function monthlyBudget(s) {
   const tax = Math.round(stipend * rate);
   const net = stipend - tax;
   const rent = s.program.rent + s.housing.rentDelta;
-  const food = budgetOf(s).food + (companion(s)?.monthly || 0);
+  const home=householdPlan(s);
+  const food = Math.max(0,budgetOf(s).food-home.saved) + (companion(s)?.monthly || 0);
   const premium = s.insurance?.premium || 0;
   const fees = (m === PLAN_YEAR_MONTH || m === 1) ? (s.player.profile.international ? 980 : 720) : 0;
   const visa = s.player.profile.international && m === 4 ? 510 : 0;
   const interest = s.flags.hardship ? 0 : Math.round(Math.min(s.debt || 0, 20000) * .012);
-  const remit = s.flags.remitting ? 250 : 0;
+  const remit = (s.flags.remitting ? 250 : 0) + home.remit;
   const support = s.flags.hardship ? 400 : 0;
   const other = Math.round(145 + (s.housing.commute || 0) * 22) + blockBudget(s).monthly; // phone, transit, laundry
 

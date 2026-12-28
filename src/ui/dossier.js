@@ -1,3 +1,6 @@
+import { contactsBook } from './circle.js';
+import { souvenirs } from './field-scenes.js';
+import { distinctionShelf } from './distinctions.js';
 import { shortLabel } from '../data/calendar.js';
 import { personalFile } from '../data/nightline.js';
 import { deskObjects } from '../data/desk-objects.js';
@@ -7,6 +10,8 @@ import { sealedPaper } from '../data/story.js';
 import { lastPage } from '../data/journey.js';
 import { calendarMemory } from './deadline-scenes.js';
 import { familyMeans } from '../engine/elsewhere.js';
+import { monthlyStatement } from './monthly-statement.js';
+import { householdReceipt } from './support-scenes.js';
 import { currentHousehold,hasPartner } from '../engine/state.js';
 import { cold } from '../engine/callbacks.js';
 import { companion } from '../data/pets.js';
@@ -166,7 +171,7 @@ function personal(s) {
   }
   if(s.counts.rejected || past(s,'illness') || past(s,'petition')) add(tr('What I fear','最怕什么'),'fear');
   if(s.debt || past(s,'gap') || past(s,'crisis') || s.month>=42) add(tr('My limit','我的底线'),'dealbreaker');
-  if(past(s,'holiday') || past(s,'gap') || past(s,'otherLife')) rows.push(field(tr('Family finances','家境'),{
+  if(past(s,'payday') || past(s,'holiday') || past(s,'gap') || past(s,'otherLife')) rows.push(field(tr('Family finances','家境'),{
     business:tr('Family business','家里有自己的企业'),ordinary:tr('Getting by','普通家庭'),tight:tr('Not much to spare','家里也不宽裕'),
   }[familyMeans(s)]));
   const memory=calendarMemory(s);
@@ -220,9 +225,11 @@ export function dossier(s) {
     <h3>${esc(s.player.name)}</h3>
     ${strip(s,true)}
     ${s.debt?field(tr('Of which debt','其中负债'),money(s.debt)):''}
+    ${contactsBook(s)}${monthlyStatement(s)}${householdReceipt(s)}
     ${field(tr('Lead papers / collaborations / citations','主导论文 / 合作论文 / 被引'),[s.counts.accepted,s.counts.collabPapers||0,totalCites(s)].join(' / '))}
     <h3>${tr('What I’ve learned','慢慢发现的事')}</h3>
     ${personal(s)}
-    ${drawer(s)}
+    ${drawer(s)}${souvenirs(s)}
+    ${distinctionShelf(s)}
   </section>`;
 }

@@ -87,7 +87,8 @@ test('a close prelim can turn on a candid answer and rewind repeats that exact v
   const back=step.value;
   assert.ok(validRun(back));
   assert.equal(back.rng,end.journey.pages[at].rng);
-  assert.deepEqual(attempts(back),attempts(heard));
+  assert.deepEqual(attempts(back),end.journey.pages.slice(0,at).filter(p=>p.kind==='exam'));
+  assert.deepEqual(attempts(back)[0],attempts(heard)[0]);
 });
 
 test('a second hearing owns its answers, while a publication petition has no oral',()=>{
@@ -108,7 +109,7 @@ test('a second hearing owns its answers, while a publication petition has no ora
 });
 
 test('a very close defense uses the saved answers only after the door opens',()=>{
-  const defense=readUntil(438,exam('defense'));
+  const defense=readUntil(140,exam('defense'));
   const skipped=pick(defense,'balanced'),silent=pick(defense,'balanced',{answers:'__'});
   assert.equal(lastPage(skipped).ref,'waiting');
   assert.equal(lastPage(silent).ref,'waiting');

@@ -49,6 +49,27 @@
   color:var(--warm);
 }
 .j-pocket-row small { margin-top:.12rem; }
+.j-pocket-special {
+  border-top-color:#638d8e;
+  background:linear-gradient(90deg,transparent,#21464c66 22%,#21464c55 80%,transparent);
+}
+.j-pocket-occasion {
+  display:block;
+  font-size:.83rem;
+  font-weight:550;
+  color:#90efcc;
+  overflow-wrap:anywhere;
+}
+.j-pocket-occasion::before {
+  content:"";
+  display:inline-block;
+  margin:0 .45rem .07rem .1rem;
+  width:.41em;
+  height:.41em;
+  background:currentColor;
+  transform:rotate(45deg);
+}
+.reader .j-pocket-special .j-pocket-tag:enabled { background:#90efcc; box-shadow:inset 0 -3px #4ba88f; }
 .j-pocket small span { display:inline-block; max-width:100%; }
 .reader .j-pocket-tag {
   min-height:44px;

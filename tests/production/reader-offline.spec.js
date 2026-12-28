@@ -297,3 +297,39 @@ test('Room 214 works offline, including an unfinished sitting and a translated t
   expect(await bookmark(next)).toEqual(after);
   expect(errors).toEqual([]);
 });
+
+test('the offline score needs no network and the speaker remembers a silent launch',async({page,baseURL,disconnect})=>{
+  const errors=await install(page,baseURL);
+  await tap(page,'journey-mute');
+  await tap(page,'journey-start');
+  await scene(page,'route');
+  const before=await bookmark(page);
+  await disconnect();
+  await page.context().addInitScript(()=>{
+    const create=AudioContext.prototype.createBufferSource;
+    window.bars=0;
+    AudioContext.prototype.createBufferSource=function(...args) {
+      const node=create.apply(this,args);
+      const start=node.start;
+      node.start=function(...args) {
+        if(node.buffer?.duration>1 && node.buffer.getChannelData(0).some(x=>Math.abs(x)>.01)) window.bars++;
+        return start.apply(node,args);
+      };
+      return node;
+    };
+  });
+  const next=await relaunch(page,'./');
+  await expect(action(next,'journey-mute')).toHaveAttribute('aria-pressed','false');
+  await tap(next,'journey-start');
+  await scene(next,'route');
+  expect(await next.evaluate(()=>window.bars)).toBe(0);
+  await tap(next,'journey-mute');
+  await expect.poll(()=>next.evaluate(()=>window.bars)).toBeGreaterThan(1);
+  await tap(next,'journey-menu');
+  await next.locator('.j-options summary').tap();
+  await next.locator('[data-comfort=effects]').uncheck();
+  await expect(next.locator('[data-comfort=music]')).toBeChecked();
+  await tap(next,'journey-close');
+  expect(await bookmark(next)).toEqual(before);
+  expect(errors).toEqual([]);
+});

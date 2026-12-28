@@ -32,6 +32,30 @@ const signed=(key,n)=>{
   const value=key==='money'?(Math.abs(n)>=10000?'$'+(Math.abs(n)/1000).toFixed(1)+'k':money(Math.abs(n))):Math.abs(n);
   return (n>0?'+':'−')+value;
 };
+// The HUD covers all the time that passed. These small amounts describe
+// the decision itself and can be found again on its original journal page.
+export function impactLine(s,p,full=false) {
+  if(!p?.impact || (sealedPaper(s) && p===lastPage(s))) return '';
+  const task=['negotiate','pushback','request'].includes(p.kind);
+  const measures={
+    coursework:tr('Course','课程'),readiness:tr('Exam','备考'),career:tr('Job prep','求职'),
+    draft:tr('Draft','写稿'),progress:tr('Research','研究'),evidence:tr('Evidence','证据'),
+    health:tr('Health','健康'),money:tr('Cash','结余'),hope:tr('Hope','希望'),
+    advisor:tr('Advisor','导师'),visibility:tr('Visibility','曝光'),energy:tr('Energy','精力'),
+  };
+  const keys=Object.keys(measures).filter(k=>p.impact[k] && !(task && ['advisor','energy'].includes(k)));
+  if(!keys.length) return '';
+  const max=full?keys.length:2;
+  const shown=keys.slice(0,max);
+  // Where a gain cost something, show both halves of the exchange.
+  if(!full && shown.length===2 && !shown.some(k=>p.impact[k]<0)) {
+    const cost=keys.find(k=>p.impact[k]<0);
+    if(cost) shown[1]=cost;
+  }
+  const items=shown.map(k=>'<b class="'+(p.impact[k]>0?'rise':'fall')+'">'+
+    measures[k]+' '+signed(k,p.impact[k])+'</b>');
+  return '<small class="j-impact">'+tr('This choice','这次选择')+items.join('')+'</small>';
+}
 function pulse(node,name) {
   node.classList.add(name);
   node.addEventListener('animationend',e=>{if(e.target===node)node.classList.remove(name);},{once:true});

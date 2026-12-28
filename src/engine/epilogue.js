@@ -31,7 +31,7 @@ export function buildCV(s) {
   for (const p of accepted) {
     const v = venueById[p.venueId];
     const outcome = p.submissionHistory.at(-1)?.outcome || 'Accept';
-    lines.push({ section: 'publications', text: t('“{title}.” {venue}{extra}', { title: p.title, venue: v?.name || '', extra: outcome !== 'Accept' ? ` (${t(outcome)})` : '' }), points: (v?.tier === 1 ? 11 : v?.tier === 2 ? 7 : 3) + (outcome !== 'Accept' ? 4 : 0) });
+    lines.push({ section: 'publications', text: t('“{title}.” {venue}{extra}', { title: p.title, venue: v?.name || p.priorVenue || '', extra: outcome !== 'Accept' ? ` (${t(outcome)})` : '' }), points: (v?.tier === 1 ? 11 : v?.tier === 2 ? 7 : 3) + (outcome !== 'Accept' ? 4 : 0) });
   }
   const preprints = s.projects.filter(p => p.preprint && p.status !== 'Accepted').length;
   if (preprints) lines.push({ section: 'publications', text: t('{n} preprint(s), under review or under a rock', { n: preprints }), points: preprints * 2 });

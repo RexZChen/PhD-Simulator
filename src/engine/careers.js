@@ -1,7 +1,9 @@
 import { past,took,connection } from '../data/degree.js';
 import { pathways,careerPath,canRefer,hasReferral,regionsFor,placement,placementGoals,timelyOffers,
   contactWith,boardSearch,disputedOffer } from '../data/placements.js';
-import { effects,award } from './state.js';
+import { effects,award,firstName,lastName } from './state.js';
+import { agency } from '../data/intervention.js';
+import { introduction } from './network-echo.js';
 import { decision,narrate } from './terms.js';
 import { meetContact,askNetLetter } from './network.js';
 import { canApplyIntern,applyInternships,openInternTalk,playInternMove } from './internship.js';
@@ -54,7 +56,8 @@ export function careerScene(s) {
   const packet=past(s,'package');
   if(past(s,'direction') && path!=='open' && s.month>=39 &&
     (!packet || (packet.ref && packet.ref!==path && packet.choice!=='delay')))
-    return decision('package',academic?['polish','external','delay']:['polish','alumni','delay'],{academic,contact:connected(s)});
+    return decision('package',academic?['polish','external','delay']:['polish','alumni','delay'],
+      {academic,contact:connected(s),intro:academic?undefined:introduction(s)});
   if(!pathways.includes(s.jobs?.track)) return;
   if(!boardSearch(s)) {
     if(!past(s,'region')) return decision('region',regionsFor(s),s.jobs.track);
@@ -133,6 +136,15 @@ function prepare(s,p) {
     if (id==='peer') {
       const who=c||meetContact(s,{kind:'prof',where:'seminar',regard:68});
       if(who) { who.regard=clamp(who.regard+18);who.lastContact=s.month;who.talks+=2;p.ref=who.id; }
+      if(who && agency(s)) {
+        const name=lastName(who.name);
+        const joint=past(s,'joint');
+        return narrate(s,p,...(joint?.choice==='paper' && joint.ref===who.id?
+          [`Prof. ${name} leaves one “we” in your slides. “That one’s our paper. It can stay.”`,
+            `${name} 老师删了十六个“我们”。“剩下这个是咱俩合写的，留着。”`]:
+          [`Prof. ${name} circles all seventeen. “Try reading that slide with ‘I’.”`,
+            `${name} 老师把十七个“我们”全圈了起来。“换成‘我’，再念一遍。”`]));
+      }
     }
     const line={
       research:['Your statement has a question you could still work on in a different lab. You keep that sentence.',
@@ -159,8 +171,37 @@ function prepare(s,p) {
         c.regard=clamp(c.regard+12);c.talks++;c.lastContact=s.month;
         p.result=askNetLetter(s,c.id);
       } else if(c) p.result=c.letter;
+      if(c && agency(s)) {
+        const name=lastName(c.name);
+        const reader=past(s,'portfolio');
+        const reply={
+          yes:reader?.choice==='peer' && reader.ref===c.id?
+            [`Prof. ${name} replies on the old thread. “Of course. Send me the revised slides?”`,
+              `${name} 老师回在了上次改稿的邮件下面。“信我来写。改完那版也发我看看？”`]:
+            [`Prof. ${name} agrees to write. A whole paragraph about your work, no mention of your advisor.`,
+              `${name} 老师答应写信。整段回信都在说你的研究，一次都没提导师。`],
+          lukewarm:[`“I can confirm that we met,” writes Prof. ${name}. You reread “confirm.”`,
+            `${name} 老师回道：“我可以证明我们见过面。”你又读了一遍“证明”两个字。`],
+          no:[`“Ask someone who knows your work better.” It takes a minute to realize Prof. ${name} did you a favor.`,
+            `${name} 老师回道：“还是找更了解你研究的人吧。”过了一会儿，你才意识到对方帮了你。`],
+        }[p.result];
+        if(reply) return narrate(s,p,...reply);
+      }
     }
-    if(id==='alumni') meetContact(s,{kind:'researcher',where:'intro',regard:75});
+    if(id==='alumni') {
+      const thread=introduction(s);
+      const alum=meetContact(s,{kind:'researcher',where:'intro',regard:75});
+      if(thread) {
+        const {via,to}=thread;
+        const by=via.kind==='prof'?'Prof. '+lastName(via.name):firstName(via.name);
+        const byZh=via.kind==='prof'?lastName(via.name)+' 老师':firstName(via.name);
+        return narrate(s,p,...(alum?
+          [`${firstName(to.name)} forwards your résumé on ${by}’s old thread. “Looping in ${firstName(alum.name)}. You two went to the same school.”`,
+            `${firstName(to.name)} 在 ${byZh} 当初牵线的邮件里转了你的简历。“抄送 ${firstName(alum.name)}，你俩是校友。”`]:
+          [`${firstName(to.name)} replies on ${by}’s old thread. “Sent it to a teammate. Same school as you.”`,
+            `${firstName(to.name)} 在 ${byZh} 当初牵线的邮件下回了句：“简历转给同事了。你俩是校友。”`]));
+      }
+    }
     if(academic) narrate(s,p,...(id==='external' && p.result==='yes'?
       ['A professor outside the lab agrees to write. The reply names your work without mentioning your advisor.',
         '组外的教授答应写信。整封回信都在说你的研究，一次都没提到你的导师。']:

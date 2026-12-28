@@ -39,7 +39,7 @@ test('the yearbook counts choices and attempts using the actual submission and d
 
 test('mastering out while a faculty file is pending keeps the signatures without inventing a ranking',async()=>{
   await loadLanguage('zh');
-  const filed=pick(readUntil(62,'target'),'research');
+  const filed=pick(readUntil(262,'target'),'research');
   const resit=readUntil(filed,'proposal');
   assert.equal(resit.jobs.faculty.stage,'sent');
   const s=pick(resit,'master');
@@ -155,4 +155,15 @@ test('opening the envelopes recalls only work this writer witnessed before signi
     assert.match(referenceReview(warm),/第十二页的负号/);
     assert.match(referenceReview(cool),/辅助工作/);
   } finally { setAppLanguage('en'); }
+});
+
+test('a pair of empty mailboxes can still lead back to a writer or the second application',()=>{
+  const s=readUntil(2,'end',{route:'rent',statement:'reread',writer:'rec-5'});
+  assert.equal(s.ending.id,'no_offer');
+  const draft=resume(s);
+  assert.equal(scene(draft).key,'route1');
+  assert.equal(draft.journey.prior.choice,'rent');
+  const changed=pick(draft,'topic');
+  assert.equal(changed.journey.pages.at(-1).choice,'topic');
+  assert.equal(s.journey.pages.at(-1).kind,'again');
 });

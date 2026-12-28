@@ -2,7 +2,8 @@
 // the ordinary project, calendar, contact list and funding record.
 import { semesters, extras, weekends, past, took, requirement, extension, connection, funded } from '../data/degree.js';
 import { quickRead } from '../data/journey.js';
-import { effects, log, say, finish, currentHousehold } from './state.js';
+import { agency } from '../data/intervention.js';
+import { effects, log, say, finish, currentHousehold, lastName } from './state.js';
 import { roll, clamp } from './probability.js';
 import { addFunding, grantOdds, resolveHelp, recordRejection } from './funding.js';
 import { transferSupportActive } from './relocation.js';
@@ -207,6 +208,7 @@ function collaborate(s,p) {
   const c=partner(s);
   p.ref=c.id;
   const name=contactLabel(c);
+  const zh=agency(s) && c.kind==='prof'?lastName(c.name)+' 老师':name;
   if(p.choice==='paper') {
     // They offered the project. Build the relationship before using the same
     // cost, manuscript status and deferred citations as an accepted invitation.
@@ -217,15 +219,17 @@ function collaborate(s,p) {
     s.flags.collabOffer=true;
     s.collabFrom=name;
     narrate(s,p,`A paper with ${name}. Your name is in the middle. Your own draft stands still for a month.`,
-      `和 ${name} 的合作论文有了着落，你排在中间。自己的稿子停了一个月。`);
+      `和 ${zh} 的合作论文有了着落，你排在中间。自己的稿子停了一个月。`);
   } else if(p.choice==='intro') {
     c.talks++;
     c.lastContact=s.month;
     c.regard=clamp(c.regard+10);
     const person=contact(s,p,'researcher',75,'intro');
+    // contact() keeps the introduced person in ref for the letter system.
+    if(person && agency(s)) p.result=c.id;
     effects(s,{energy:-4,career:8,skill:{networking:4}});
     narrate(s,p,`${name} introduces you to ${person||'a recruiter'}. The next email contains a calendar link.`,
-      `${name} 给你牵了线。${person||'招聘方'} 的下一封邮件里附了预约通话的链接。`);
+      `${zh} 给你牵了线。${person||'招聘方'} 的下一封邮件里附了预约通话的链接。`);
   } else {
     effects(s,{progress:6,draft:6,stress:-4});
     narrate(s,p,'Your own figures finally have axis labels.','自己的图终于有了坐标轴标签。');

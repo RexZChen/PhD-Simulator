@@ -1,7 +1,9 @@
+import { speaker } from './soundtrack.js';
 import { tr } from './reader-text.js';
 import { esc } from './helpers.js';
 import { previousDraft } from '../data/story.js';
 import { forkIndex } from './rewind.js';
+import { distinctionShelf } from './distinctions.js';
 import { bookPages } from './yearbook-copy.js';
 import { fileTitle } from './references.js';
 
@@ -75,17 +77,24 @@ export function yearbook(s,ui,meta,alert,sheet) {
   const replay=same?button('journey-replay','reload',tr('Same life','同一人重开')):'';
   const save=button('keep-yearbook','save',tr('Save print','存海报'));
   const file=card.kind==='market'?button('journey-letters','mail',fileTitle(),true,'b-letter'):'';
-  const action=!last?file+turn(at+1,'right',at?tr('Next','继续'):tr('Open my yearbook','翻开我的年鉴'),true,'b-next','data-default="1"'):
-    (forkIndex(s)>=0?button('journey-rewind','rewind',tr('Back to that choice','回到那一刻'),true,'b-next','data-default="1"'):'')+
+  const fork=s.journey?.pages[forkIndex(s)];
+  const again=({'submit':tr('Revisit submission','重选投稿'),exam:tr('Revisit the exam','回到考场'),
+    audit:tr('Change the plan','重排计划'),term:tr('Revisit that term','回到那学期'),
+    route:tr('Change my list','重选学校'),statement:tr('Revise my statement','重写陈述'),writer:tr('Ask someone else','换个推荐人')})[fork?.kind]||tr('Go back','回到选择');
+  const retry=at===0 && fork && ['master','abd','fail','no_offer'].includes(s.ending.id)?
+    button('journey-rewind','rewind',again,true,'b-letter'):'';
+  const action=!last?file+retry+turn(at+1,'right',at?tr('Next','继续'):tr('Open my yearbook','翻开我的年鉴'),true,'b-next','data-default="1"'):
+    (fork?button('journey-rewind','rewind',tr('Back to that choice','回到那一刻'),true,'b-next','data-default="1"'):'')+
       button('journey-new','right',tr('New life','再抽一份人生'),true,'b-new');
   return `<main class="reader j-yearbook ${meta.settings.quiet?'j-still':''}" data-sheet="${card.kind}" aria-labelledby="j-title">
     <div class="b-stage" data-year-page="${at}" data-pages="${pages.length}">
       <div class="b-track" aria-hidden="true">${pages.map((_,n)=>`<i class="${n===at?'here':n<at?'read':''}"></i>`).join('')}</div>
       <header class="b-head">
-        ${back}<b>${label}</b><small>${count(at+1)} / ${count(pages.length)}</small>${last?'':skip}${menu}
+        ${back}<b>${label}</b><small>${count(at+1)} / ${count(pages.length)}</small>${last?'':skip}${speaker(meta.settings.sound)}${menu}
       </header>
       <article class="j-copy b-card" data-scene="end" data-key="end" aria-live="polite" aria-atomic="true">
         ${contents(card)}
+        ${card.kind==='life'?distinctionShelf(s,{yearbook:true}):''}
       </article>
       <footer class="j-choices b-actions">
         ${alert}

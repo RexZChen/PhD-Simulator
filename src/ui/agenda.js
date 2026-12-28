@@ -1,13 +1,19 @@
 import {
-  slots, activities, blockValue, breakHealth, dayOfWeek, weekFor, firstDay, lastDay, lockedAt, periodOf, plans, planAt,
-  monthFor, today, planToken, lastMonth, canPlan, interruptedTask, frozenPlan, weeklyCopies,
+  slots, activityGroups, extraActivities, blockValue, breakHealth, dayOfWeek, weekFor, firstDay, lastDay, lockedAt, periodOf, plans, planAt,
+  monthFor, today, planToken, lastMonth, canPlan, interruptedTask, frozenPlan,
 } from '../data/agenda.js';
+import { seasonalActivities } from '../data/agenda-activities.js';
+import { activityWho, blockReason, visibleActivities } from '../engine/agenda.js';
+import { repeatPreview } from '../engine/plan-series.js';
+import { tasks as kinds, taskName, activityIcon, prediction, blockExplanation, allWeeks, seriesCost } from './weekly.js';
+import { contactPicker,correspondents } from './circle.js';
+import { venueCalendar } from './venue-calendar.js';
 import { sealedPaper } from '../data/story.js';
 import { manuscripts, folio, waiting, underway } from '../data/manuscripts.js';
 import { requirement } from '../data/degree.js';
 import { daysIn, firstWeekday, calendarOf, MONTHS, SHORT, holidays, shortLabel } from '../data/calendar.js';
 import { canShop, spendable } from '../engine/pocket.js';
-import { entryText } from '../engine/state.js';
+import { entryText,activePeers,firstName } from '../engine/state.js';
 import { tr, local, prof } from './reader-text.js';
 import { esc } from './helpers.js';
 import { t } from '../i18n/index.js';
@@ -28,7 +34,7 @@ export function shortcuts(s) {
   if(s.phase!=='playing' || !s.program || s.milestones.graduated) return '';
   const pending=sealedPaper(s);
   const recent=pending?[]:focusDates(s);
-  const badge=recent.some(a=>a.result==='lost')?'!':recent.length?'✓':'';
+  const badge=recent.some(a=>a.result==='lost' || a.result==='rest')?'!':recent.length?'✓':'';
   const button=(id,icon,label,enabled,why='',dot='')=>{
     const title=panelName(id)+(why?' · '+why:'');
     return `<button type="button" class="j-shortcut" data-action="journey-${id}" aria-label="${esc(title)}" title="${esc(title)}"
@@ -44,16 +50,13 @@ export function shortcuts(s) {
   </div></div>`;
 }
 
-const kinds={
-  paper:['Research','推进论文'],study:['Study','复习功课'],jobs:['Interview prep','练面试'],
-  practice:['PI update','写进度邮件'],break:['Time off','留给自己'],friend:['Catch up','约人散步'],
-};
 const locks={
   past:['Past','已过去'],lab:['Lab meeting','组会'],advisor:['One-on-one','导师例会'],summons:['“Five minutes?”','“就五分钟”'],
   prelim:['Prelim','预考'],proposal:['Qualifying exam','资格考'],defense:['Defense','答辩'],
   leave:['Leave','休假中'],trip:['Conference','参加会议'],
 };
 const results={
+  rest:['Rest instead','临时改为休息'],
   lost:['Your advisor took this slot','导师临时叫去开会，没做成'],short:['Kept the meeting short · done','把会开短了，照常完成'],
   trip:['Away at conference','出差，未完成'],leave:['On leave','休假暂停'],hearing:['Committee booking','考核占用'],
   moved:['Postponed','待重新安排'],done:['Done','已完成'],closed:['Retired','已归档'],
@@ -69,8 +72,9 @@ export function planSummary(s) {
   const recent=sealedPaper(s)?[]:focusDates(s);
   if(!recent.length) return '';
   const hit=recent.find(a=>a.result==='lost');
-  if(hit) return tr('Meeting took ','临时会议挤掉了')+local(kinds[hit.id]);
-  if(recent.length===1) return local(kinds[recent[0].id])+' · '+local(results[recent[0].result]);
+  if(hit) return tr('Meeting took ','临时会议挤掉了')+taskName(s,hit);
+  if(recent.some(a=>a.result==='rest')) return tr('Your plan gave way to rest','身体替你把安排改成了休息');
+  if(recent.length===1) return taskName(s,recent[0])+' · '+local(results[recent[0].result]);
   const done=recent.filter(a=>['done','short'].includes(a.result)).length;
   return tr(`Calendar · ${done}/${recent.length} done`,`日程 · 完成 ${done}/${recent.length} 项`);
 }
@@ -138,6 +142,7 @@ function monthGrid(s,m,selected) {
   const home=ahead?tr('Start','月初'):tr('Today','今天');
   const from=ahead && m===first?`<small>${tr('Planning starts in','下月起可安排')}</small>`:'';
   const breaks=holidays(m,s);
+  const venues=venueCalendar(s,m,selected);
   const days=Array.from({length:daysIn(m,s)},(_,i)=>{
     const day=i+1,w=weekFor(m,day),a=planAt(s,w);
     const past=m===first && day<today(s);
@@ -147,9 +152,9 @@ function monthGrid(s,m,selected) {
     const holiday=breaks.find(x=>x.day===day);
     const same=w===weekFor(m,selected) && !past;
     const dots=(event?' busy':'')+(own?' own':'')+(here?' today':'')+(holiday?' holiday':'')+
-      (same?' j-week':'')+(same && (day===firstDay(w) || here)?' j-start':'')+(same && day===lastDay(s,w)?' j-end':'');
-    const label=calendarName(s,m,day)+(event?tr(' · reserved',' · 有固定安排'):'')+(own?' · '+local(kinds[a.id]):'')+
-      (holiday?' · '+t(holiday.name):'');
+      (same?' j-week':'')+(same && (day===firstDay(w) || here)?' j-start':'')+(same && day===lastDay(s,w)?' j-end':'')+venues.classFor(day);
+    const label=calendarName(s,m,day)+(event?tr(' · reserved',' · 有固定安排'):'')+(own?' · '+taskName(s,a):'')+
+      (holiday?' · '+t(holiday.name):'')+venues.labelFor(day);
     return nav('day',label,`<span>${day}</span><i></i>`,dateAttrs(m,day),
       `class="j-day${dots}" aria-pressed="${selected===day}" ${here?'aria-current="date"':''} ${past?'disabled':''}`);
   });
@@ -158,23 +163,41 @@ function monthGrid(s,m,selected) {
     ${nav('today',home,home,'','class="j-today"')}
     ${button(-1,tr('Previous month','上个月'),'‹')}${button(1,tr('Next month','下个月'),'›')}</div>
     <div class="j-days">${weekdays().map(d=>`<small>${d}</small>`).join('')}
-    ${'<span></span>'.repeat(firstWeekday(m,s))}${days.join('')}</div>${reminders(s,m)}`;
+    ${'<span></span>'.repeat(firstWeekday(m,s))}${days.join('')}</div>${venues.html}${reminders(s,m)}`;
 }
 
 const buttonData=(s,w,d,slot,id)=>`data-turn="${planToken(s)}" data-week="${w}" data-day="${d}" data-slot="${slot}" data-id="${id}"`;
 function repeatButton(s,item,added) {
-  const copies=added||weeklyCopies(s,item);
+  if(item.id==='crunch') return '';
+  const copies=added||repeatPreview(s,item);
   if(!copies.length) return '';
   const {week,day,slot,id}=item;
   const dates=copies.map(c=>c.day).join(tr(', ','、'));
   const month=calendarOf(monthFor(week),s).month;
-  const days=tr(SHORT[month-1]+' '+dates,month+' 月 '+dates+' 日');
+  const days=tr(SHORT[month-1]+' '+dates,month+' 月 '+dates+' 日')+seriesCost(id,copies.length);
   const label=added?tr('✓ Also on '+days,'✓ 已重复到 '+days):tr('↻ Repeat on '+days,'↻ 重复到 '+days);
   const undo=added?tr('Undo','撤销'):'';
   return nav('repeat',label+' '+undo,`<span>${label}</span><b>${undo||'+'}</b>`,
     buttonData(s,week,day,slot,id),'class="j-repeat"');
 }
-function selectedDay(s,{month:m,day:d,slot},added) {
+// Looking up somebody never writes to the calendar. Show the first
+// available block, and let the player choose whether to commit to it.
+export function contactDay(s,ref,turn) {
+  if(!canPlan(s) || turn!==planToken(s) || !correspondents(s).some(c=>c.id===ref)) return;
+  const options={category:'people',invite:ref};
+  for(let week=periodOf(s);week<(lastMonth(s)+1)*4;week++) {
+    if(planAt(s,week)) continue;
+    const month=monthFor(week);
+    const start=week===periodOf(s)?today(s):firstDay(week);
+    for(let day=start;day<=lastDay(s,week);day++) {
+      const hour=slots.findIndex((_,slot)=>!lockedAt(s,week,day,slot));
+      if(hour!==-1) return {week,month,day,slot:hour,...options};
+    }
+  }
+  return {...selectDay(s),...options};
+}
+
+function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite}={}) {
   const w=weekFor(m,d),booked=planAt(s,w);
   const item=booked?.result?null:booked;
   const holiday=holidays(m,s).find(x=>x.day===d);
@@ -198,44 +221,91 @@ function selectedDay(s,{month:m,day:d,slot},added) {
     const when=calendarName(s,monthFor(w),item.day)+' · '+range(item.slot);
     const text=lockOld?tr('Locked by the organizer','已被组织者锁定'):
       lockedAt(s,w,item.day,item.slot)?tr('Conflict · pick another time','有冲突，另选空档'):tr('Scheduled','已安排');
-    notice=`<div class="j-set${lockOld?' j-held':''}" role="status"><div><b>${text} · ${esc(local(kinds[item.id]))}</b><small>${when}</small></div>
+    notice=`<div class="j-set${lockOld?' j-held':''}" role="status"><div><b>${text} · ${esc(taskName(s,item))}</b><small>${when}</small></div>
       ${lockOld?lock:nav('schedule',tr('Remove this block','取消这项安排'),tr('Remove','取消'),buttonData(s,w,item.day,item.slot,'clear'))}
-      ${item.day===d && item.slot===slot?repeatButton(s,item,added):''}</div>`;
+      ${prediction(s,item)}
+      ${item.day===d && item.slot===slot && !applied?repeatButton(s,item,added):''}</div>`;
+    if(!lockOld && !added && !lockedAt(s,w,item.day,item.slot)) notice+=allWeeks(s,item,applied);
   }
+  if(!item && slot>=0 && !booked?.result) notice=allWeeks(s,null,applied);
   const reserved=slots.map((_,i)=>lockedAt(s,w,d,i));
   const pi=reserved.includes('summons')?'summons':reserved.find(kind=>['lab','advisor'].includes(kind));
   const owner=pi?`<p class="j-organizer">${lock} ${esc(prof(s.advisor))} · ${tr('Organizer','组织者')}${pi==='summons'?tr(' · New invitation',' · 临时邀请'):''}</p>`:'';
   if(slot<0 || lockOld || booked?.result) return top+owner+notice+`<p class="j-plan-note">${lockOld?
     tr('Return to the story to answer this invitation. Other weeks are still yours.','回到故事里答复这份邀请。其他周还可以安排。'):
     tr('This block is reserved. Pick another date.','这段时间已被占用，换个日期看看。')}</p>`;
+  const note=holiday?.note?`<p class="j-holiday">${esc(t(holiday.note))}</p>`:'';
+  return top+owner+notice+taskPicker(s,{m,d,w,slot},item,category,invite)+note;
+}
+
+function taskPicker(s,{m,d,w,slot},item,category,invite) {
   const during=range(slot);
   const heading=item?tr(`Replace plan · ${during}`,`替换安排 · ${during}`):
     tr(`Add to calendar · ${during}`,`添加日程 · ${during}`);
   const g=requirement(s);
   const value=(id,n)=>' +'+blockValue(s,w,id,n);
   const rest=breakHealth(s,w);
+  const peers=activePeers(s);
+  const friend=peers.find(w=>w.id===s.story?.tablePeer)||peers[0];
   const hints={
+    crunch:tr('Health −7 · energy −16','健康 −7 · 精力 −16'),
+    shift:tr('+$44 · energy −6','+$44 · 精力 −6'),
     paper:tr(slot===2?'Extra work · health −2':'Extra work · health −1',slot===2?'加班赶稿 · 健康 −2':'多做一点 · 健康 −1'),
     study:(g.kind==='prelim' && g.have<g.need?tr('Coursework','课程进度'):tr('Exam prep','考核准备'))+value('study'),
     jobs:tr('Job prep','求职准备')+value('jobs',3),practice:tr('Advisor support','维护导师关系'),
-    friend:tr('Ease stress','降低压力'),
+    friend:friend?tr('Walk with '+firstName(friend.name),'和 '+firstName(friend.name)+' 散步'):tr('Call home','给家里打电话'),
     break:rest===blockValue(s,w,'break')?tr('Health','健康')+' +'+rest:rest?
       tr('Crunch · health +','加班中 · 健康 +')+rest:tr('Stress −','压力 −')+blockValue(s,w,'break',6),
   };
-  const jobs=activities.map(id=>{
-    const active=item?.id===id && item.slot===slot && item.day===d;
-    return nav('schedule',local(kinds[id])+' · '+hints[id],
-      `<b>${local(kinds[id])}</b><small>${hints[id]}</small>`,buttonData(s,w,d,slot,id),
-      `${active?'disabled':''} class="j-task"`);
+  const visible=visibleActivities(s,w);
+  const seasonal=visible.find(id=>seasonalActivities.includes(id));
+  const choices=seasonal?[seasonal,...visible.filter(id=>id!==seasonal)]:visible;
+  const groups=Object.keys(activityGroups).map(key=>({
+    key,ids:choices.filter(id=>(extraActivities[id]?.group||'common')===key),
+  })).filter(group=>group.ids.length);
+  const preferred=category || (item?.day===d && extraActivities[item.id]?.group);
+  const group=groups.find(g=>g.key===preferred) || groups[0];
+  const buttons=groups.map(({key,ids})=>{
+    const title=local(activityGroups[key]);
+    const special=seasonal && ids.includes(seasonal);
+    const label=special?title+tr(' · This week · ',' · 本周 · ')+local(kinds[seasonal]):title;
+    return nav('category',label,activityIcon(key)+title,
+      `${dateAttrs(m,d)} data-slot="${slot}" data-id="${key}"`,
+      `aria-pressed="${group.key===key}" aria-controls="j-agenda-tasks"${special?' class="j-occasion"':''}`);
   }).join('');
-  const note=holiday?.note?`<p class="j-holiday">${esc(t(holiday.note))}</p>`:'';
-  return top+owner+notice+`<h4>${heading}</h4><div class="j-tasks">${jobs}</div>`+note;
+  const categories=`<div class="j-categories" role="group" aria-label="${tr('Activity categories','日程分类')}">${buttons}</div>`;
+  const who=invite ?? item?.ref;
+  const people=group.key==='people';
+  const picker=people?contactPicker(s,who):'';
+  const matches=id=>!!activityWho(s,{id,ref:who});
+  const order=people && who?group.ids.filter(id=>!['exchange','coffee'].includes(id) || matches(id))
+    .sort((a,b)=>Number(matches(b))-Number(matches(a))):group.ids;
+  const jobs=order.map(id=>{
+    const block={week:w,day:d,slot,id};
+    if(who && activityWho(s,{id,ref:who})) block.ref=who;
+    const active=item?.id===id && item.slot===slot && item.day===d &&
+      (!item.ref || activityWho(s,block)?.id===item.ref);
+    const reason=blockReason(s,active?item:block);
+    const why=reason?blockExplanation(block,reason):'';
+    const extra=extraActivities[id];
+    const hint=why || hints[id] || (id===seasonal?tr('This week · ','本周 · '):'')+local(extra?.hint);
+    const title=taskName(s,active?item:block);
+    const costs=[extra?.price && '−$'+extra.price,
+      extra?.energy && tr('Energy −','精力 −')+extra.energy].filter(Boolean);
+    const price=costs.length?`<span class="j-cost">${costs.map(c=>`<span>${esc(c)}</span>`).join('')}</span>`:'';
+    const content=`<b>${why?lock:''}${esc(title)}</b><small>${esc(hint)}</small>`;
+    return nav('schedule',[title,hint,...costs].join(' · '),
+      extra?`<span>${content}</span>${price}`:content,buttonData(s,w,d,slot,id)+(block.ref?' data-ref="'+esc(block.ref)+'"':''),
+      `${active||why?'disabled':''} aria-pressed="${active}" class="j-task${id==='crunch'?' j-hard-week':''}${why?' j-no-time':''}"`);
+  }).join('');
+  return `<div class="j-picker"><h4>${heading}</h4>${categories}${picker}
+    <div id="j-agenda-tasks" class="j-tasks${group.key==='common'?'':' j-outings'}">${jobs}</div></div>`;
 }
 
 export function clashCopy(s) {
   const a=s.summons?.from==='advisor' && interruptedTask(s);
   if(!a) return '';
-  const name=local(kinds[a.id]);
+  const name=taskName(s,a);
   const date=calendarName(s,monthFor(a.week),a.day);
   return tr(`${date} at ${slots[a.slot]}. You’d booked two hours for “${name}.” The new invitation has no end time.`,
     `${date}，${slots[a.slot]}。你的日历写着「${name}」。新邀请没填结束时间。`);
@@ -246,8 +316,8 @@ function list(s,items,done,preview=false) {
   const rows=items.map(a=>{
     const m=monthFor(a.week);
     const day=calendarName(s,m,a.day);
-    const title=local(kinds[a.id]);
-    const content=`<span><b>${day} · ${title}</b><small>${slots[a.slot]}${done?' · '+local(results[a.result]):''}</small></span>`;
+    const title=taskName(s,a);
+    const content=`<span><b>${day} · ${esc(title)}</b><small>${slots[a.slot]}${done?' · '+local(results[a.result]):''}</small></span>`;
     if(!done) {
       const taken=lockedAt(s,a.week,a.day,a.slot);
       return nav('day',day+' · '+title,content+`<b>${taken?lock:'›'}</b>`,dateAttrs(m,a.day),
@@ -284,7 +354,7 @@ function invitations(s) {
   return dates.length?`<h4>${tr('Reserved','固定安排')} · ${dates.length}</h4>${dates.map(d=>d.row).join('')}`:'';
 }
 
-export function agenda(s,ui) {
+export function agenda(s,ui,settings={}) {
   if(sealedPaper(s)) return '';
   const clash=!ui.calendar && interruptedTask(s);
   const {month,day,slot}=ui.calendar||(clash?{month:monthFor(clash.week),day:clash.day}:{});
@@ -305,9 +375,13 @@ export function agenda(s,ui) {
   }
   return `<section class="j-planner">
     ${latest?list(s,[latest],true,true):''}
-    ${monthGrid(s,selected.month,selected.day)}${selectedDay(s,selected,ui.calendar?.added)}
-    <p class="j-plan-note">${tr('Regular work is automatic. Pick one extra block per shaded week. Repeats help less in the same month.',
-      '课业照常推进。高亮日期里可加一件事，同月重复做，收益会递减。')}</p>
+    ${monthGrid(s,selected.month,selected.day)}${selectedDay(s,selected,ui.calendar||{})}
+    <label class="j-item j-personal"><span>${tr('Ask me about each free block','每段空档都问我')}
+      <small>${tr('Choose my main task at normal speed. Fast-forward handles routine work.',
+        '平时由我选这段时间的重心。快进时自动安排。')}</small></span>
+      <input type="checkbox" data-comfort="handsOn" ${settings.handsOn?'checked':''}></label>
+    <p class="j-plan-note">${tr('Pick one extra block per shaded week. Repeats help less in the same month.',
+      '高亮日期里可加一件事，同月重复做，收益会递减。')}</p>
     <div class="j-legend"><span>${tr('Reserved','固定安排')}</span><span>${tr('Mine','我的安排')}</span><span>${tr('Campus dates','校历')}</span></div>
   </section>`;
 }

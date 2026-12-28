@@ -288,7 +288,9 @@ test.describe('One screen on a phone',()=>{
       await expect(page.locator('.j-copy')).not.toContainText(/undefined|NaN|\{\w+\}/);
       if(current==='end') break;
       keys.push(await page.locator('[data-key]').getAttribute('data-key'));
-      const next=button(page,'choose').first();
+      // Keep the conference strategy on this particular faculty route.
+      // Leading the tour now opens an independent, playable conference.
+      const next=current==='trip'?button(page,'choose','learn'):button(page,'choose').first();
       await expect(next).toBeVisible();
       await expect(next).toBeInViewport({ratio:.95});
       const token=await next.getAttribute('data-turn');
@@ -304,7 +306,7 @@ test.describe('One screen on a phone',()=>{
     expect(ending.journey.pages.length).toBe(keys.length);
     await button(page,'journal').last().tap();
     await expect(page.locator('.j-last')).toContainText(ending.ending.title);
-    await page.locator('.j-last summary').first().tap();
+    await page.locator('.j-last summary').filter({hasText:'My statement of purpose'}).tap();
     const download=page.waitForEvent('download');
     await action(page,'keep-statement').tap();
     expect((await download).suggestedFilename()).toContain(String(ending.seed));

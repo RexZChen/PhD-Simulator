@@ -1,3 +1,4 @@
+import { speaker } from './soundtrack.js';
 import { tr, examName } from './reader-text.js';
 import { esc } from './helpers.js';
 import { questionCount } from '../data/oral.js';
@@ -50,8 +51,8 @@ function returnNotice(s,key) {
   const prior=pages.findLast(p=>p.kind==='exam' && p.key===key);
   if(!prior) return '';
   const vote=prior.ref==='waiting'?pages[pages.indexOf(prior)+1]:prior;
-  if(!['revisions','retake','conditional'].includes(vote?.ref)) return '';
-  const reason=vote.ref==='retake'?tr('Retake','重考'):tr('Major revisions','大改后复审');
+  if(!['revisions','retake','conditional','denied'].includes(vote?.ref)) return '';
+  const reason=vote.ref==='denied'?tr('Final appeal','复议后的最后一次'):vote.ref==='retake'?tr('Retake','重考'):tr('Major revisions','大改后复审');
   const n=s.month-prior.month;
   return `<strong class="o-retry">${reason}${n>0?tr(` · ${n} month${n===1?'':'s'} later`,` · ${n} 个月后`):''}</strong>`;
 }
@@ -88,7 +89,7 @@ export function oralOpening(s,scene,view,settings,date,alert) {
   return `<main class="reader o-room ${settings.quiet?'j-still':''}" data-oral="${kind}" aria-label="${welcome?tr('Room 214','214 室'):esc(view.title)}">
     <section class="j-stage o-stage" data-scene="${scene.kind}" data-key="${scene.key}" data-turn="${esc(scene.token)}" data-step="intro">
       <header class="o-top">
-        <span>${esc(date)}</span>
+        <span>${esc(date)}</span>${speaker(settings.sound)}
         ${welcome?'':button('brief',skipLabel+skip,'o-brief')}
       </header>
       <div class="o-cinema">
@@ -108,7 +109,7 @@ function clockFace(left,untimed) {
       <b>${Math.ceil(left/1000)}</b></span>`;
 }
 
-export function oralRound(s,key,answers,left,mode,untimed) {
+export function oralRound(s,key,answers,left,mode,untimed,sound=true) {
   const at=answers.length+1,of=questionCount[key];
   const {line,seat,replies}=oralQuestion(s,key,answers);
   const title=examName(key);
@@ -123,7 +124,7 @@ export function oralRound(s,key,answers,left,mode,untimed) {
     Object.entries(replies).map(([id,label],i)=>button('answer',
       `<span aria-hidden="true">${i+1}</span><b>${esc(label)}</b>`,'o-answer',`data-id="${id}" data-hotkey="${i+1}" data-index="${at}"`)).join('');
   return `<header class="o-top">
-      <span>${roman(key)}${title}</span>
+      <span>${roman(key)}${title}</span>${speaker(sound)}
       ${expired?'':paused?`<strong>${tr('Paused','已暂停')}</strong>`:button('pause',pause+tr('Pause','暂停'),'o-brief')}
     </header>
     <div class="o-cinema">
@@ -156,6 +157,7 @@ export function oralVerdict(s,page) {
     pass:tr('Passed','通过'),
     retake:tr('Retake','重考'),
     fail:tr('Not passed','未通过'),
+    denied:tr('Not passed','未通过'),
     master:tr('MS exit','硕士离校'),
     revisions:tr('Revise','大改'),
     conditional:exam.key==='prelim'?tr('Conditional','有条件通过'):tr('Revise','修改再审'),

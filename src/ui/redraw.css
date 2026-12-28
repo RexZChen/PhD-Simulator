@@ -1,0 +1,18 @@
+.j-dives { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; margin:.48rem 0 0; }
+.j-dives small { font-size:.84rem; color:#adb9d6; }
+.reader .j-draw-link { color:#91e6d1; font-size:.97rem; min-height:44px; padding:0 .32rem; font-weight:650; }
+.reader .j-draw-link[data-action=journey-custom] { color:#ffcd83; }
+.reader .j-draw-link:hover { text-decoration:underline; text-underline-offset:4px; }
+#j-create { display:grid; gap:.9rem; }
+#j-create .j-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+#j-create label { color:#c3cae4; display:grid; gap:.2rem; min-width:0; font-size:.91rem; }
+#j-create label:nth-child(odd):last-child { grid-column:1/-1; }
+#j-create :is(select,input) {
+  width:100%; min-width:0; min-height:46px; border:1px solid #464d74; border-radius:8px;
+  color:#fff1d2; background:#272d4c; padding:.46rem .58rem; font:500 max(16px,.96rem)/1.3 var(--sans);
+}
+/* WebKit otherwise shrinks the native picker to its intrinsic height. */
+#j-create select { height:max(46px,2.9rem); }
+#j-create :is(select,input):focus-visible { outline:2px solid #8ce2d2; }
+#j-create button { width:100%; }
+@media (max-width:385px) { #j-create .j-fields { grid-template-columns:minmax(0,1fr); } }

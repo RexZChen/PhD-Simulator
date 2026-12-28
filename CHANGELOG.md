@@ -4,6 +4,25 @@ Notable changes to Academic OS. Format follows [Keep a Changelog](https://keepac
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), where a MINOR bump means
 new systems or content and a PATCH means fixes and balance.
 
+## [2.3.0] — 2026-12-28
+
+### Added
+- **Poster Tube, Carry-on.** Four days in a conference city, with 46 pixel skylines. Pick a slide, take a question and decide who gets your coffee break. Keep the photo, check the author proof or try to get a very busy professor interested in Figure 3.
+- **Nine original chip tunes** and short cues for meetings, mail, photographs and more. The score follows the room and your state of mind. Tap the speaker to mute everything or switch off the music and effects separately. All audio plays offline.
+- Three redraws unlock a custom applicant. Family means, obligations and traditions can change the calendar, the bills and who calls on payday.
+- **People** in the notification shade. See how you met, invite a particular friend for coffee or write to a particular collaborator. Some of these people will be reading your job applications years from now.
+- A monthly statement, festival and deadline conflicts, advisor counteroffers, a few purchases with long memories and a shelf of hidden distinctions. Look for them in the file and the yearbook.
+
+### Changed
+- The calendar shows simulated submission dates, estimated replies, weekly forecasts and the cost of a crunch week. Apply a plan to all available weeks or undo it together. Turn on extra stops for individual decisions, or keep reading without opening the planner.
+- A warning can arrive before a degree review. A pending paper, someone willing to co-sign, a teaching appointment or a smaller project may buy you another chance. The change-of-degree form asks for your signature.
+- Return to a warning, an earlier term or a decision of your choice from a replayable yearbook. Earlier answers, including oral transcripts, come along. The original degree rules still apply to older cohorts.
+
+### Fixed
+- A paper from before enrollment could make the exam calculation invalid and force an early exit. Prior work stays on your record without counting as a dissertation project.
+- Deadline meetings now follow the manuscript and submission round you discussed, including when a second project is in progress.
+- Kept choices, the calendar and audio controls reachable in narrow and landscape phone layouts.
+
 ## [2.2.0] — 2026-12-28
 
 ### Added

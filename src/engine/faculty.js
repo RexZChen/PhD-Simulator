@@ -3,7 +3,8 @@ import { LETTERS_REQUIRED,supervisorSigned } from '../data/letters.js';
 import { placement,hasReferral,placementGoals } from '../data/placements.js';
 import { past,took } from '../data/degree.js';
 import { packetStrength,closeLetters } from './letters.js';
-import { effects,award } from './state.js';
+import { effects,award,lastName } from './state.js';
+import { localAlly } from './network-echo.js';
 import { decision,narrate } from './terms.js';
 import { circumstance } from './callbacks.js';
 
@@ -109,9 +110,14 @@ function consolation(s,p,f) {
     return;
   }
   const lab=id==='lab';
+  const ally=lab && localAlly(s,f);
+  if(ally) p.ref=ally.id;
   const odds=(lab?.44:.37)+(f.packet.score-50)/160+(f.referred?.13:0)+
     (lab?(took(s,'joint','paper')?.09:0):(took(s,'portfolio','teach')?.20:0));
   if(circumstance(s,lab?0xeb26d:0x9d569)>=Math.min(.91,odds)) {
+    if(ally) return narrate(s,p,
+      `Prof. ${lastName(ally.name)} checks. The grant’s still pending. “Try this one. They’ve got the money.”`,
+      `${lastName(ally.name)} 老师帮你问了，经费还没批。又发来一条链接。“试试这家，钱到了。”`);
     narrate(s,p,...(lab?
       ['“If the grant comes through.” The next email is a link to a different opening.',
         '“等经费批下来。”下一封邮件是另一个岗位的链接。']:
@@ -123,6 +129,9 @@ function consolation(s,p,f) {
   s.jobs.regional=offer;
   award(s,'anoffer');
   effects(s,{hope:6,confidence:4});
+  if(ally) return narrate(s,p,
+    `The lead from Prof. ${lastName(ally.name)} turns into a postdoc offer. You read the end date first.`,
+    `顺着 ${lastName(ally.name)} 老师给的线索，拿到了博士后录用信。你先翻到合同到期那一行。`);
   narrate(s,p,...(lab?
     ['A postdoc offer arrives. Two years of funding. A new office key. A familiar end date.',
       '收到博士后录用。两年经费，一把新钥匙，和一个眼熟的截止日。']:

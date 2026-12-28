@@ -1,5 +1,7 @@
 import { events, eventById } from '../data/events.js';
 import { isReading, quickRead } from '../data/journey.js';
+import { agency } from '../data/intervention.js';
+import { canPlanPaper, meetingPaper, nextMeetingTarget } from './deadline-meeting.js';
 import { funded } from '../data/degree.js';
 import { routines, highlights } from '../data/story-routines.js';
 import { exitEndings } from '../data/endings.js';
@@ -61,6 +63,7 @@ export function eligible(s, e, ctx = {}) {
   if (ctx.fullLeave && excusedDuringLeave(e)) return false;
   const c = e.conditions || {};
   const p = activeProject(s);
+  if (agency(s) && (e.id==='meet_deadline' && !meetingPaper(p) || e.id==='meet_plan_paper' && !canPlanPaper(s,p))) return false;
   const a = s.advisor;
   if (e.remoteOnly && !s.flags.remoteAdvisor) return false;
   if (s.flags.remoteAdvisor && e.category === 'meeting' && !e.remoteOnly && !e.remoteCompatible) return false;
@@ -414,7 +417,7 @@ export function openNext(s) {
     const meetingDuringLeave = s.leaveWeeks > 0 && excusedDuringLeave(e);
     const resolvedHealthScene = ['ambulance', 'flatline', 'special_care'].includes(id) && !eligible(s, e);
     const staleAttempt = e?.conditions?.projectAttempt && !matchesProjectAttempt(s, e.conditions.projectAttempt);
-    const staleStory = e?.recheckContext && !eligible(s, e);
+    const staleStory = (e?.recheckContext || id==='meet_deadline' && agency(s)) && !eligible(s, e);
     return transferConflict(s, e) || !tenureEventEligible(s, id) || !ventureEventEligible(s, id) || absentPeer || meetingDuringLeave || resolvedHealthScene || staleAttempt || staleStory;
   };
   while (s.eventQueue.length && invalid(s.eventQueue[0])) {
@@ -461,6 +464,7 @@ export const hooks = {};
 
 // One reason shared by the visible choice and the engine, before any costs or RNG.
 export function choiceUnavailable(s, c) {
+  if(s.event==='meet_deadline' && c.id==='next' && agency(s) && !nextMeetingTarget(s)) return t('That action is unavailable.');
   if(c.id==='roommate' && (s.flags.roommate || s.lifeCooldowns?.roommate)) return t('You already have a roommate.');
   const ventureReason = ventureChoiceUnavailable(s, s.event, c);
   if (ventureReason) return ventureReason;
@@ -604,6 +608,7 @@ export function resolveChoice(s, id) {
   if (c.draft) draftMail(s, fill(s, t(c.draft.to)), fill(s, t(c.draft.subject)), fill(s, t(c.draft.body)));
   const conditional = v => v === 'onSuccess' ? success === true : v === 'onFail' ? success === false : !!v;
   for (const [flag, value] of Object.entries({ ...c.flags, ...c.projectFlags })) {
+    if(flag==='workshopFirst' && agency(s)) continue; // Bound to one manuscript in the reader.
     // Review decisions concern this manuscript, including older meeting/crunch templates.
     const paperFlag = flag === 'rebuttalBonus' || flag === 'marginRisk';
     const target = paperFlag ? activeProject(s) : s.flags;
@@ -640,7 +645,10 @@ export function resolveChoice(s, id) {
   if (c.internship && (c.internship === 'accept' || conditional(c.internship)) && hooks.acceptInternship) hooks.acceptInternship(s);
   if (c.advisorInternship) acceptAdvisorInternship(s, { advisorId: s.advisor.id, advisorName: s.advisor.name, company: s.company });
   if (c.funding && hooks.funding) hooks.funding(s, c.funding);
-  if (c.target && hooks.setTarget && activeProject(s)) hooks.setTarget(s, activeProject(s), c.target);
+  // A sprint keeps the deadline on screen, even during the last week.
+  if (c.target && hooks.setTarget && activeProject(s) &&
+      (!agency(s) || e.id!=='meet_deadline' && canPlanPaper(s,activeProject(s))))
+    hooks.setTarget(s, activeProject(s), c.target);
   if (c.startMain && hooks.startMain) hooks.startMain(s);
   if (c.startSide && hooks.startSide) hooks.startSide(s, c.startSide.with === 'actor' && s.eventActor ? labmateById(s, s.eventActor.id)?.name : null);
   if (c.cadence && hooks.shiftCadence) hooks.shiftCadence(s, c.cadence);

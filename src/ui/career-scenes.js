@@ -4,7 +4,7 @@ import { past } from '../data/degree.js';
 import { letterMemory } from '../engine/careers.js';
 import { tr, local, prof, chapter } from './reader-text.js';
 import { money } from './helpers.js';
-import { contactLabel } from '../engine/network.js';
+import { firstName } from '../engine/state.js';
 
 export function careerName(kind) {
   return local({
@@ -31,7 +31,7 @@ export function careerView(s,{kind,info:b}) {
       '研究陈述要写清哪些想法属于你。第一页里，“我们”出现了十七次。'),{
         research:tr('Build the case for my own research','写自己的独立研究计划'),
         teach:tr('Build a teaching portfolio around one course','围绕一门课准备教学作品集'),
-        peer:b?tr('Send my talk to ','把试讲稿发给 ')+contactLabel(b):tr('Ask the invited speaker to read it','请特邀报告人帮忙看稿'),
+        peer:b?tr('Send my talk to ','把试讲稿发给 ')+prof(b):tr('Ask the invited speaker to read it','请特邀报告人帮忙看稿'),
       },tr('Faculty search','教职申请'));
     case 'internSearch': return chapter('lab',title,tr('The recruiter wants to chat. Your advisor has already put a paper deadline in June. The interview fits between two meetings.',
       '招聘方想和你聊聊。导师已经在六月写上了论文截止日。两次组会中间刚好够面一轮。'),{
@@ -70,8 +70,9 @@ export function careerView(s,{kind,info:b}) {
       '三份陈述，四封推荐信。组外的一封强推，也许比履历上再多一行管用。'):tr('The first batch closes Friday. One person has offered to pass your résumé along. You still freeze when anyone says “binary tree.”',
       '第一批岗位周五截止。有人愿意递简历。你现在听到“二叉树”还是会僵住。'),{
         polish:b.academic?tr('Finish the statements and practice the talk','完善材料，排练试讲'):tr('Finish the résumé and drill algorithms','补齐简历，集中刷题'),
-        external:b.contact?tr('Send the packet to ','带着材料去找 ')+contactLabel(b.contact):tr('Ask the seminar speaker to write','拿材料去请报告人写推荐信'),
-        alumni:tr('Ask an alum to forward my résumé','请校友递简历'),
+        external:b.contact?tr('Send the packet to ','带着材料去找 ')+prof(b.contact):tr('Ask the seminar speaker to write','拿材料去请报告人写推荐信'),
+        alumni:b.intro?tr(`Ask ${firstName(b.intro.to.name)} to pass my résumé along`,
+          `请 ${firstName(b.intro.to.name)} 转发简历`):tr('Ask an alum to forward my résumé','请校友递简历'),
         delay:tr('Give the week to my paper','把这周留给论文'),
       },tr('Applications open soon','求职季前夕'));
     case 'region': return chapter('lab',title,b==='tenure_track'?

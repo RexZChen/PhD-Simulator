@@ -3,6 +3,7 @@ import { sendBuddy, answerBuddy } from './buddy.js';
 import { schools, focuses } from '../data/catalog.js';
 import { examOdds, workRate, rhythm, funded, past } from '../data/degree.js';
 import { oralModifier, validAnswers } from '../data/oral.js';
+import { manuscripts } from '../data/manuscripts.js';
 import { isReading } from '../data/journey.js';
 import { useTime, closeTime } from './agenda.js';
 import { blockBudget } from '../data/transport.js';
@@ -39,6 +40,7 @@ import { trackById, ACADEMIC } from '../data/tracks.js';
 import { drawWeather, weatherLine, openBoard } from './market.js';
 import { beginRevisions, revise, deposit, canDeposit, revisionMonth, revisionsLeft, defenseScheduleUnavailable, defensePetition } from './thesis.js';
 import { playTerm } from './terms.js';
+import { agency } from '../data/intervention.js';
 import { openTimeline, playTimelineMove, canAskTimeline, timelineDrift, reviewTimelineCondition, checkCondition, documentTimelineHandover } from './timeline.js';
 import { crunchOf, tempoOf, focusOptions, focusById, focusScale, crunchSnapshot, milestoneOf, seasonEligible, dayEligible, paceOptions, setPace, DAYS_PER_WEEK, turnWeeks, canDecideThesis, thesisFloor } from './time.js';
 import { applyInternships, canApplyIntern, openInternTalk, playInternMove, endInternship, ensureIntern, internWindow } from './internship.js';
@@ -239,7 +241,22 @@ function monthStart(s, first = false, intermediate = false) {
   }
   if (s.month === 12 && s.player.stats.hope > 60) award(s, 'survivor');
   // Conditional prelim: needs an accepted paper within a year.
-  if (s.milestones.prelim === 'conditional' && s.month >= 36) { if (s.counts.accepted >= 1) { s.milestones.prelim = 'pass'; log(s, t('The conditional pass is now a pass. The condition was a paper; the paper exists.')); } else { finish(s, 'master', t('Mastered Out'), t('The conditional pass expired without a paper. You leave with an MS and a body of work that will haunt someone’s related-work section.')); return; } }
+  if (s.milestones.prelim === 'conditional' && s.month > (s.milestones.conditionMonth ?? 35)) {
+    if (s.counts.accepted >= 1) {
+      s.milestones.prelim = 'pass';
+      log(s, t('The conditional pass is now a pass. The condition was a paper; the paper exists.'));
+    } else if (agency(s)) {
+      // A trip or a time jump can cross August without showing a report.
+      // Stop before opening a paper from the following month.
+      s.stage='milestone';
+      s.milestoneKind='condition';
+      s.needsBegin=true;
+      return;
+    } else {
+      finish(s, 'master', t('Mastered Out'), t('The conditional pass expired without a paper. You leave with an MS and a body of work that will haunt someone’s related-work section.'));
+      return;
+    }
+  }
   if (s.milestones.prelim === 'conditional' && s.month === 30) message(s, t('Graduate Studies'), t('Reminder: conditional pass'), t('Your preliminary examination result was a conditional pass. The condition (an accepted publication) must be met by the end of August {year}.', {year:cohortYear(s)+3}), 'portal', 'inbox', 'policies');
   // Year six funding: stipend shrinks unless someone covers it.
   if (!transferCovered && s.month >= 60 && s.advisor.funding < 60 && !s.ta && !s.flags.fellow && !s.flags.loan && !s.flags.finishFast) s.flags.fundingGap = true;
@@ -584,6 +601,7 @@ function advanceMonths(s, n) {
     const last = i === n - 1 || (ms && ms.month <= s.month + 1);
     monthStart(s, false, !last);
     ledgers.push(s.ledger);
+    if (s.stage==='milestone' && s.milestoneKind==='condition') break;
     if (s.phase !== 'playing' || (s.crisis && !s.crisis.resolved)) {
       if (s.phase === 'playing') { s.stage = 'crisis'; s.needsBegin = true; }
       break;
@@ -594,15 +612,19 @@ function advanceMonths(s, n) {
   if (n > 1) s.report.ledgers = ledgers;
 }
 
+// Prior publications travel on the CV. They are not work submitted to
+// this committee and have no doctoral research progress to evaluate.
+const bestSample = s => manuscripts(s).reduce((m,p)=>Math.max(m,p.progress*.4+paperQuality(p)*.6),0);
+
 export function prelimChance(s, strategy = 'balanced') {
-  const best = s.projects.reduce((m, p) => Math.max(m, p.progress * .4 + paperQuality(p) * .6), 0);
+  const best = bestSample(s);
   const prep = s.program.structure === 'exam' ? s.coursework * .45 + s.readiness * .55 : s.coursework * .25 + s.readiness * .3 + best * .45;
   const support = (s.relationship.trust + s.relationship.satisfaction) / 2;
   const papers = Math.min(.12, s.counts.accepted * .04);
   return clamp(.1 + best * .003 + prep * .004 + support * .0025 + papers + (s.player.stats.confidence - 50) * .002 - (s.program.difficulty - 60) * .003 + (strategy === 'honest' ? .03 : strategy === 'bold' ? (s.player.stats.confidence - 55) * .002 : 0), .06, .94);
 }
 export function proposalChance(s) {
-  const best = s.projects.reduce((m, p) => Math.max(m, p.progress * .4 + paperQuality(p) * .6), 0);
+  const best = bestSample(s);
   const support = (s.relationship.trust + s.relationship.satisfaction) / 2;
   return clamp(.12 + Math.min(.36, s.counts.accepted * .12) + best * .003 + s.readiness * .003 + support * .002 + (s.player.stats.confidence - 50) * .0015 - (s.program.difficulty - 60) * .002, .06, .93);
 }
@@ -678,6 +700,7 @@ function milestone(s, kind, strategy, answers) {
     if (r < chance) { m.prelim = 'pass'; award(s, 'prelim'); effects(s, { hope: 12, confidence: 10, stress: -12, academicCapital: 5 }); log(s, t(verdicts.pass.prelim)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Prelim passed. The committee agrees you can keep doing this. Years three to five are now your problem.')); message(s, t('Graduate Studies'), t('Preliminary examination: PASS'), t('Congratulations. You are advanced to candidacy pending the thesis proposal, expected by May 2032. Forms are attached in a format from 2009.'), 'portal', 'inbox', 'prelimPass'); continueAt(); return; }
     if (r < chance + (1 - chance) * .4) { m.prelim = 'conditional'; effects(s, { hope: -4, stress: 6 }); log(s, t('Conditional pass. The committee would like “a little more research maturity,” operationalized as one accepted paper by August {year}.', {year:cohortYear(s)+3})); message(s, t('Graduate Studies'), t('Preliminary examination: CONDITIONAL PASS'), t('You may continue. Condition: at least one accepted publication by the end of August {year}. Nobody can define research maturity; the committee has decided it looks like a paper.', {year:cohortYear(s)+3}), 'portal', 'inbox', 'policies'); continueAt(); return; }
     if (m.prelimAttempts < 2 && (s.coursework >= 45 || s.readiness >= 40)) { m.prelim = 'retake'; m.prelimMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('Retake. The committee will see you again in {month}. They say this kindly, which is worse.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
+    if (agency(s)) { s.journey.vote=kind; s.stage='milestone'; return; }
     finish(s, 'fail', t('Prelim Not Passed'), t('The committee did not pass you. You leave with what you learned and a story you will tell better in ten years.')); return;
   }
   if (kind === 'proposal') {
@@ -689,6 +712,7 @@ function milestone(s, kind, strategy, answers) {
     if (r < chance) { m.proposal = 'pass'; award(s, 'candidate'); effects(s, { hope: 10, confidence: 8, stress: -10, academicCapital: 6, dependency: -5 }); log(s, t(verdicts.pass.proposal)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Proposal accepted. You are a candidate. The word means “someone who has not finished,” but with a title.')); continueAt(); return; }
     if (r < chance + (1 - chance) * .45 && m.proposalAttempts < 3) { m.proposal = 'conditional'; m.proposalMonth = s.month + 4; effects(s, { hope: -5, stress: 8 }); log(s, t('Revise and re-present in {month}. The committee wants “a clearer arc.” Arcs are for stories; this is a thesis.', { month: calLabel(s.month + 4, s) })); continueAt(); return; }
     if (m.proposalAttempts < 2) { m.proposal = 'retake'; m.proposalMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('The proposal was not accepted. Again in {month}.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
+    if (agency(s)) { s.journey.vote=kind; s.stage='milestone'; return; }
     finish(s, s.coursework >= 55 ? 'master' : 'fail', s.coursework >= 55 ? t('Mastered Out') : t('Proposal Not Accepted'), t('The committee could not see the thesis. You leave with a master’s degree and, eventually, perspective.')); return;
   }
   if (kind === 'defense') {

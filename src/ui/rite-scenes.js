@@ -88,7 +88,12 @@ function defend(s,again) {
 
 export function examView(s,key) {
   const again=s.milestones[key+'Attempts']>0;
-  return key==='prelim'?prelim(s,again):key==='proposal'?qualify(s,again):defend(s,again);
+  const view=key==='prelim'?prelim(s,again):key==='proposal'?qualify(s,again):defend(s,again);
+  if(again && key!=='defense') {
+    const final=s.journey.pages.some(p=>p.kind==='hearing' && p.key===key);
+    view.kicker+=final?tr(' · Final sitting',' · 最后一次机会'):tr(' · Retake',' · 重考');
+  }
+  return view;
 }
 
 export function riteView(s,{kind,info:b}) {

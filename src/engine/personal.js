@@ -1,4 +1,5 @@
 import { past,took } from '../data/degree.js';
+import { sharedHistory } from '../data/household.js';
 import { isReading,lastPage } from '../data/journey.js';
 import { sealedPaper } from '../data/story.js';
 import { activePeers,activeLabmates,effects,firstName,hasPartner } from './state.js';
@@ -13,7 +14,7 @@ export const personalKinds=['together','confide','reachOut'];
 function listeners(s) {
   const people=[...activePeers(s),...activeLabmates(s).filter(w=>w.role!=='phantom' &&
     (!w.schoolId || w.schoolId===s.program.id))];
-  const known=w=>w.id===s.story?.tablePeer && s.story.choices[0]===0 ||
+  const known=w=>sharedHistory(s,w.id) || w.id===s.story?.tablePeer && s.story.choices[0]===0 ||
     s.chatMessages.some(m=>m.senderId===w.id && m.buddy?.answer==='yes') ||
     s.journey.pages.some(p=>p.kind==='petCare' && p.ref===w.id);
   const close=w=>known(w) || w.bond>=56;

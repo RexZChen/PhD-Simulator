@@ -1,3 +1,4 @@
+import { contactsBook } from './circle.js';
 import { appMark } from './app-marks.js';
 import { avatar } from './avatars.js';
 import { unlockedPhones } from '../data/phone.js';
@@ -193,7 +194,7 @@ export function notifications(s,enabled=true) {
   const first=introduction(s,scene,ids);
   const list=first?[first,...ids.filter(k=>k!==first)]:ids.slice().reverse();
   const content=list.map(k=>card(s,scene,k,first,enabled)).join('');
-  return `<div class="j-feed">${content || `<p>${tr('No new messages.','暂时没有消息。')}</p>`}</div>`;
+  return `<div class="j-feed">${content || `<p>${tr('No new messages.','暂时没有消息。')}</p>`}${contactsBook(s)}</div>`;
 }
 
 export function respond(s,data,enabled=true) {

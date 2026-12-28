@@ -3,12 +3,15 @@
 import { validPhone } from './phone.js';
 import { petKinds } from './pets.js';
 import { validAnswers } from './oral.js';
+import { validImpact } from './intervention.js';
 export const isReading = s => !!s?.journey?.active;
 export const quickRead = s => s.journey?.pace === 'quick';
 export const hasPlayed = (s,kind) => !!s.journey?.pages.some(p => p.kind === kind);
 export const lastPage = s => s.journey?.pages.at(-1);
 export const kinds = [
   ...petKinds,
+  'audit','hearing','negotiate','pushback','interval',
+  'circle','payday','sighting','mixer','podium','floor','byline','figure',
   'together','confide','reachOut','setback','paperwork','lease','flatmate',
   'committee','retention','ride','groceries','neighbor',
   'target','zoom','visit','shortlist',
@@ -32,6 +35,8 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && (p.april===undefined || typeof p.april==='boolean')
   && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
+  && (p.handsOn===undefined || typeof p.handsOn==='boolean')
+  && (p.impact===undefined || p.phase==='playing' && validImpact(p.impact))
   && (p.answers===undefined || p.kind==='exam' && p.phase==='playing' && validAnswers(p.key,p.choice,p.answers))
   && (p.hard===undefined || p.answers!==undefined && p.key!=='prelim' && typeof p.hard==='boolean')
   && typeof p.again === 'boolean' && index(p.start,s) && index(p.direct,s) && index(p.end,s)
@@ -54,9 +59,16 @@ export function validJourney(s) {
     && ['balanced','people','work'].includes(j.rhythm) && ['learn','meet'].includes(j.conference)
     && Number.isInteger(j.lastExtra) && j.lastExtra>=-12 && j.lastExtra<=s.month
     && (j.trips===undefined || (Array.isArray(j.trips) && j.trips.length<=128 &&
-      j.trips.every(v=>v && natural(v.month) && v.month<=s.month && code(v.cityId) && code(v.venue))))
+      j.trips.every(v=>v && natural(v.month) && v.month<=s.month && code(v.cityId) && code(v.venue)
+        && [v.conn,v.cites,v.paid].every(n=>n===undefined || natural(n))
+        && (v.grade===undefined || ['great','good','ok','rough','none'].includes(v.grade)))))
     && (j.returning==null || (natural(j.returning.month) && j.returning.month<=s.month &&
       ['home','conference'].includes(j.returning.from) && natural(j.returning.weeks)))
+    && (j.vote===undefined || ['prelim','proposal'].includes(j.vote) && s.stage==='milestone' && s.milestoneKind===j.vote)
+    && (j.interactiveFrom===undefined || (natural(j.interactiveFrom) && j.interactiveFrom<=j.pages?.length))
+    && j.reconstructing===undefined
+    && (j.dives===undefined || natural(j.dives) && j.dives<=3 && s.phase==='prep' &&
+      Array.isArray(j.pages) && j.pages.every(p=>p?.kind==='gift'))
     && (j.replayable===undefined || typeof j.replayable==='boolean')
     && (s.flags.withheldBy===undefined || code(s.flags.withheldBy))
     && (s.flags.independentChair===undefined || code(s.flags.independentChair))

@@ -2,7 +2,11 @@
 // eligibility rules and dates still come from the simulation.
 import { t } from '../i18n/index.js';
 import { tr, local, prof, chapter, examName } from './reader-text.js';
-import { labView, fileName, envelopeView, venueHint, openedMail } from './lab-scenes.js';
+import { nextMeetingTarget } from '../engine/deadline-meeting.js';
+import { negotiationView, negotiationName, negotiationReceipt } from './negotiation-scenes.js';
+import { interventionView, interventionName, intervalReceipt } from './intervention-scenes.js';
+import { supportName,supportView } from './support-scenes.js';
+import { labView, submissionBody, fileName, envelopeView, venueHint, openedMail, reviewScene } from './lab-scenes.js';
 import { clashCopy } from './agenda.js';
 import { admissionView, admissionName, letterReceipt, preparationView, preparationReceipt } from './admission-scenes.js';
 import { deadlineView, deadlineName } from './deadline-scenes.js';
@@ -41,6 +45,7 @@ import { venueById } from '../data/venues.js';
 import { chatBody, entryText, fill, lastName, requestText, say, yearOf } from '../engine/state.js';
 import { offerView, beatText, offerFor } from '../engine/epilogue.js';
 import { eventText, templateById, proposedQualMonth } from '../engine/events.js';
+import { fieldName,fieldView,fieldReceipt } from './field-scenes.js';
 import { tripCity, visaFee } from '../engine/trip.js';
 import { money } from './helpers.js';
 
@@ -117,6 +122,11 @@ function event(s,e) {
     const risk=c.ending?tr('Ends your PhD here','在此结束读博'):c.endingOnFail?tr('Your place is at risk','可能失去学籍'):cost;
     return [c.id,[labels?.[c.id]||edit?.labels?.[c.id]||fill(s,c.text),risk]];
   }));
+  if(e.id==='meet_deadline') {
+    const next=nextMeetingTarget(s);
+    if(next) choices.next=[choices.next[0],tr('If agreed · ','谈妥后 · ')+next.v.name+' · '+shortLabel(next.at,s)];
+    choices.workshop=[choices.workshop[0],tr('Send the next version to the workshop','下一次投稿直接投 workshop')];
+  }
   if(e.id==='job_market') choices.blank=tr('Leave the career field blank','先不找工作，毕业去向留空');
   const border=['ice_stop','federal_visit','port_of_entry','removal_hearing','federal_followup','sevis_glitch'].includes(e.id);
   const title=e.id==='fired_tell'?tr('The jacket on the chair','椅背上的外套'):edit?.title||fill(s,e.title);
@@ -139,6 +149,10 @@ function career(s,options) {
 
 export function chapterView(s,scene) {
   const {kind,key,info:b,options}=scene;
+  if(fieldName(kind)) return fieldView(s,scene);
+  if(['negotiate','pushback'].includes(kind)) return negotiationView(s,scene);
+  if(['audit','hearing','interval'].includes(kind)) return interventionView(s,scene);
+  if(kind==='circle' || kind==='payday') return supportView(s,scene);
   if(admissionName(kind)) return admissionView(s,scene);
   if(successionName(kind,key)) return successionView(s,scene);
   if(kind==='deadline') return deadlineView(s,scene);
@@ -222,27 +236,13 @@ export function chapterView(s,scene) {
     case 'crisis': return chapter('rain',t(b.title),t(b.text[(s.seed+s.month)%b.text.length]),labels(o=>[t(o.label),t(o.hint)]));
     case 'labLoop': return labView(s,b);
     case 'paper': return envelopeView(s,b);
-    case 'submit': return chapter('report',tr('Where to submit?','投到哪里？'),paperName(b),
+    case 'submit': return chapter('report',tr('Where to submit?','投到哪里？'),submissionBody(s,paperName(b),options.map(o=>o.detail)),
       labels(v=>[v.name,venueHint(s,v)]),fileName(s,b));
     case 'review':
-    case 'revise': {
-      const review=kind==='review',note=options.find(o=>o.id==='note')?.detail;
-      const tries=b.submissionHistory.length;
-      const title=review?tr('Reviewer 2 has a question','二号审稿人有个问题'):
-        tries>1?tr('Same file. New title?','要不换个标题？'):tr('What about this paper?','这篇论文怎么办？');
-      return chapter('report',title,
-        note?local(note.line):paperName(b),{
-          note:note?.met?tr('Check the lunch note together','和饭搭子一起核对那条笔记'):tr('Use the note from Friday','用上周五的笔记'),
-          revise:tr('Run more checks and resubmit','补足证据，再投一次'),reframe:tr('Rewrite the argument · save energy','换个角度重写，省点体力'),
-          abandon:tr('Shelve the project · lower stress','暂时封存，压力降低'),careful:tr('Respond point by point','逐条认真回复'),experiments:tr('Run the missing checks','赶做补充实验'),
-        },note?tr('A note in the margin','页边的笔记'):'OpenRegret · '+fileName(s,b));
-    }
+    case 'revise': return reviewScene(s,scene);
     case 'deposit': return chapter('grad',tr('Final_final.pdf','终稿_最终版.pdf'),
       tr('Your committee approved the science. Graduate Studies will now examine your margins.','委员会已经认可了你的研究。接下来研究生院要审查你的页边距。'),
       {deposit:tr('File my dissertation','提交毕业论文')});
-    case 'trip': return chapter('travel',t(tripCity(s).name),
-      tr('Four days, one talk. Where will the rest of the conference happen?','四天会议，一次报告。剩下的时间花在哪里？'),
-      {learn:tr('Front row, notebook open','坐第一排听报告'),meet:tr('By the coffee urn','守在咖啡壶旁认识同行')},b.venueName);
     case 'holiday': return chapter('lab',tr('“Are you coming home?”','“今年回来吗？”'),
       (b.strict?tr('Your advisor asks you to stay. ','导师希望你留下。'):tr('Your advisor says “enjoy the break.” ','导师说“好好放假”。'))+
       tr('Everyone else in your cohort is submitting. ','同届都在赶投稿。')+
@@ -410,6 +410,12 @@ function examReceipt(p) {
 export function consequence(s,p) {
   if(!p) return '';
   if(p.note!=null) return entryText(s,s.history[p.note]);
+  if(p.kind==='floor' || p.kind==='mixer' && p.choice==='tour') return fieldReceipt(p);
+  if(p.kind==='interval') return intervalReceipt(p);
+  if(['negotiate','pushback','request'].includes(p.kind)) {
+    const reply=negotiationReceipt(s,p);
+    if(reply) return reply;
+  }
   if(p.kind==='resume' && p.phase==='prep' && p.value) return preparationReceipt(s,p);
   const records=s.history.slice(p.start,p.direct);
   const first=()=>entryText(s,records.find(e=>!e.routine) || records[0]);
@@ -444,7 +450,11 @@ export function consequence(s,p) {
       if (!f) return '';
       return openedMail(s,p,f);
     }
-    case 'review': return p.choice==='note'?entryText(s,records.at(-1)):first();
+    case 'review': return p.choice==='note'?entryText(s,records.at(-1)):({
+      careful:tr('One reply per point. You thank them four times and mean it twice.','逐条回复。你写了四次感谢，有两次是真心的。'),
+      experiments:tr('The new result fits on one line. It took the entire night.','新结果写出来只有一行。它花了一整夜。'),
+      weakest:tr('You use the last character on the lowest score. The other tabs stay open.','最后一个字也留给了最低分。其他几个标签页还开着。'),
+    })[p.choice]||first();
     case 'revise': {
       if(p.choice==='note') return entryText(s,records.at(-1));
       const project=s.projects.find(x=>x.id===p.ref);
@@ -492,6 +502,10 @@ export function consequence(s,p) {
 }
 
 export function historyTitle(s,p) {
+  if(fieldName(p.kind)) return fieldName(p.kind);
+  if(['negotiate','pushback'].includes(p.kind)) return negotiationName(p);
+  if(['audit','hearing','interval'].includes(p.kind)) return interventionName(p);
+  if(p.kind==='circle' || p.kind==='payday') return supportName(p);
   if(p.kind==='labLoop') return tr('Wednesday meeting · Paper ','周三组会 · 稿件 ')+p.value;
   if(personalKinds.includes(p.kind)) return personalName(p);
   if(p.kind==='setback') return setbackName(p);

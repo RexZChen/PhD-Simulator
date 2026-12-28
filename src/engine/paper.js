@@ -100,10 +100,13 @@ export function canStartMain(s) {
 }
 export const canStartSide = s => s.month >= 4 && !s.projects.some(p => p.kind === 'side' && !['Accepted', 'Abandoned'].includes(p.status)) && s.projects.some(p => p.kind === 'main' && p.progress >= 40);
 
-export const paperQuality = p => p.novelty * .18 + p.technicalDepth * .15 + p.evidence * .29 + p.writingQuality * .23 + p.reproducibility * .15;
+// Archival records (including older saves) store only a final rating.
+export const paperQuality = p => p.prior || p.kind==='prior' ? p.submissionHistory?.at(-1)?.quality ?? 52 :
+  p.novelty * .18 + p.technicalDepth * .15 + p.evidence * .29 + p.writingQuality * .23 + p.reproducibility * .15;
 // The absolute quality of the thing itself, 1–5, independent of what any venue decides.
 // It shifts the odds. It does not decide them. That is the whole joke and the whole point.
-export const diamonds = p => { const q = paperQuality(p); return q >= 78 ? 5 : q >= 64 ? 4 : q >= 50 ? 3 : q >= 35 ? 2 : 1; };
+export const diamonds = p => { if(p.prior || p.kind==='prior') return p.submissionHistory?.at(-1)?.diamonds ?? 2;
+  const q = paperQuality(p); return q >= 78 ? 5 : q >= 64 ? 4 : q >= 50 ? 3 : q >= 35 ? 2 : 1; };
 export const diamondBar = n => '◆'.repeat(n) + '◇'.repeat(5 - n);
 export const diamondWord = n => [t('Thin'), t('Honest work'), t('Solid'), t('Good'), t('Genuinely good')][n - 1];
 export function syncProject(s) {

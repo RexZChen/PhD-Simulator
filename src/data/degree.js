@@ -1,5 +1,6 @@
 // The reader's contract. The desktop runs on the same calendar and transcript,
 // but a player assigning individual weeks supplies their own workload.
+import { agency } from './intervention.js';
 import { isReading } from './journey.js';
 
 // An existing save keeps the contract it started with, including on rewind.
@@ -76,7 +77,8 @@ export function requirement(s,kind) {
 }
 
 export function extension(s,g) {
-  const used=(g.kind==='defense' && s.milestones.defensePetitionUsed) ||
+  const used=(agency(s) && s.journey.pages.some(p=>p.kind==='hearing' && p.key===g.kind)) ||
+    (g.kind==='defense' && s.milestones.defensePetitionUsed) ||
     s.journey?.pages.some(p=>p.kind==='petition' && p.choice==='extend' && p.key===g.kind);
   if (used || g.date>=69) return 0;
   const support=connection(s)+(s.advisor.caring-50)*.24+(funded(s)?25:0)+

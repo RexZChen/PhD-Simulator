@@ -1,0 +1,53 @@
+.reader .j-ms {
+  margin:.6rem 0;
+  padding:0 .7rem;
+  border:1px solid #495270;
+  border-radius:.64rem;
+  background:#171d35;
+  font-variant-numeric:tabular-nums;
+  text-align:left;
+}
+.reader .j-ms>summary {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  gap:.65rem;
+  list-style:none;
+  color:#d5dcf4;
+  font-size:.94rem;
+  line-height:1.35;
+}
+.reader .j-ms>summary b { margin-left:auto; font-size:1.04rem; font-weight:650; }
+.reader .j-ms>summary::after {
+  content:'';
+  flex:none;
+  width:7px;
+  height:7px;
+  border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg) translateY(-2px);
+}
+.reader .j-ms table {
+  width:100%;
+  margin:0;
+  border-collapse:collapse;
+  color:#e4e6f4;
+  font:inherit;
+  font-variant-numeric:tabular-nums;
+  font-size:.88rem;
+  line-height:1.4;
+}
+.reader .j-ms :is(th,td) {
+  padding:.15rem 0 .15rem .32rem;
+  text-align:right;
+  font-weight:450;
+}
+.reader .j-ms th:first-child { padding-left:0; text-align:left; }
+.reader .j-ms thead th { color:var(--warm); vertical-align:bottom; }
+.reader .j-ms small { display:block; font-size:.82rem; color:#b9c3e6; }
+.reader .j-ms .j-ms-sum { color:var(--warm); border-top:1px dashed #596283; }
+.reader .j-ms .j-ms-sum>* { padding-block:.36rem; font-weight:600; }
+.reader .j-ms .j-ms-low { color:#ffa994; }
+.reader .j-ms .j-ms-up { color:#90efcc; }
+.reader .j-ms>p { margin:.32rem 0; color:#c1cae7; font-size:.86rem; line-height:1.4; }
+.reader .j-ms>p:last-child { padding-bottom:.36rem; }

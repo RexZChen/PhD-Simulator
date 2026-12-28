@@ -1,9 +1,11 @@
 import metadata from '../../package.json' with {type:'json'};
+import { speaker as soundButton, soundtrack, trackName } from './soundtrack.js';
 import { t } from '../i18n/index.js';
 import { SHORT_DISCLAIMER } from '../data/names.js';
 import { sealedPaper } from '../data/story.js';
 import { yearbook } from './yearbook.js';
-import { forkIndex } from './rewind.js';
+import { forkIndex,forks } from './rewind.js';
+import { diveLink,customForm } from './redraw.js';
 import { fileTitle,referenceReview } from './references.js';
 import { lastPage } from '../data/journey.js';
 import { deskNotes } from '../data/nightline.js';
@@ -15,13 +17,17 @@ import { applicationCost } from '../engine/apply.js';
 import { templateById } from '../engine/events.js';
 import { relocationQuote } from '../engine/relocation.js';
 import { medicalRecoveryQuote } from '../engine/life.js';
+import { contactsBook,speaker } from './circle.js';
+import { conferenceBadge, onSite, souvenirs } from './field-scenes.js';
+import { distinctionShelf } from './distinctions.js';
+import { registrarSlip } from './intervention-scenes.js';
 import { chapterView, chapterDate, historyTitle, consequence, tr, lastTime } from './chapter.js';
 import { endingEcho, wasMyOffer } from './echoes.js';
 import { endingCopy } from './ending-copy.js';
 import { esc, money } from './helpers.js';
 import { statementPages } from './statement.js';
 import { reviewNotes } from './paper-mail.js';
-import { spanText } from './passage.js';
+import { spanText,impactLine } from './passage.js';
 import { instruments, dossier, drawer } from './dossier.js';
 import { unlockedPhones } from '../data/phone.js';
 import { dateButton, notifications, feedTitle, phoneTour } from './phone.js';
@@ -93,18 +99,46 @@ function extraDetails(s,scene) {
   return '';
 }
 
+export function needsSignature(scene,id) {
+  return id==='master' || (scene.kind==='petition' && id==='fail') ||
+    (scene.kind==='hearing' && ['credit','job','fail'].includes(id));
+}
+
+function signExit(s,ui) {
+  const scene=journeyMoment(s);
+  const {id,turn}=ui.exitChoice||{};
+  if(!id || turn!==scene.token || !needsSignature(scene,id)) return '';
+  const label=chapterView(s,scene).labels[id];
+  const title=Array.isArray(label)?label[0]:label;
+  const degree=id==='master' || (scene.kind==='hearing' && scene.info.degree);
+  const closed=scene.kind==='hearing' && !scene.info.canContinue;
+  const question=degree?tr('Sign for the MS?','签字，领硕士学位？'):tr('Close the file?','签字离校？');
+  const course=degree?tr('MS','硕士'):tr('No degree','无学位');
+  const text=closed?tr('The department has closed the PhD file. You can still change what you take with you.',
+    '学院已经结束了你的博士学籍。表格交回去之前，还能改你想带走的东西。'):
+    tr('Signing ends this PhD. If you put the pen down, you’ll come back to this same decision.',
+      '签字就结束这段博士生涯。放下笔，还能回到刚才的选择。');
+  const file=esc(s.player.name)+' · '+esc(chapterDate(s));
+  return '<div class="i-file"><small>'+file+'</small><p>Ph.D. → <b>'+course+'</b></p><strong>'+esc(title)+'</strong></div>'+
+    '<p>'+text+'</p><div class="j-choices">'+
+    action('journey-close',tr('Put the pen down','先放下笔'),'j-choice')+
+    action('journey-sign',question,'j-go','data-turn="'+esc(turn)+'" data-id="'+esc(id)+'"')+'</div>';
+}
+
 function choices(s,scene,view) {
   if (!scene.options.length) return action('journey-classic',tr('Go to the desk','回到桌面')+arrow,'j-go');
-  const list=scene.options.map(({id},i)=>{
+  const badge=scene.kind==='trip' && scene.options.some(o=>o.id==='enter');
+  const options=badge?[...scene.options].sort((a,b)=>Number(b.id==='enter')-Number(a.id==='enter')):scene.options;
+  const list=options.map(({id},i)=>{
     const a=view.labels[id];
     const [label,hint]=Array.isArray(a)?a:[a];
     const selected=s.journey.prior?s.journey.prior.choice===id:wasMyOffer(s,scene,id);
-    const cls=scene.options.length===1?'j-go':'j-choice';
+    const cls=(scene.options.length===1 || badge && id==='enter'?'j-go':'j-choice')+(needsSignature(scene,id)?' i-exit':'');
     return action('journey-choose',`<span>${esc(label)}${selected?' · '+tr('Last time','上一次'):''}${hint?`<small>${esc(hint)}</small>`:''}</span>`+
       (scene.options.length===1?arrow:chevron),cls,
       `data-id="${esc(id)}" data-turn="${esc(scene.token)}" data-hotkey="${i+1}"`+(scene.options.length===1?' data-default="1"':''));
   });
-  const primary=list.length>3?2:list.length;
+  const primary=list.length>3 && !['submit','interval','hearing','mixer','audit','payday'].includes(scene.kind)?2:list.length;
   const more=list.length-primary;
   const show=tr(`${more} other options`,`另外 ${more} 个选择`);
   return `<div class="j-choices">${list.slice(0,primary).join('')}
@@ -141,8 +175,9 @@ function receipt(s) {
   }
   const results=changes(page);
   const report=[planSummary(s),results].filter(Boolean).join(' · ');
-  if(!note && !report) return '';
-  return action('journey-journal',`${history}<span>${esc(note)}${report?`<strong>${report}</strong>`:''}</span>`,'j-receipt',
+  const impact=impactLine(s,page);
+  if(!note && !report && !impact) return '';
+  return action('journey-journal',`${history}<span>${esc(note)}${report?`<strong>${report}</strong>`:''}${impact}</span>`,'j-receipt',
     `title="${tr('Story so far','回顾故事')}"`);
 }
 
@@ -163,15 +198,17 @@ function reading(s,ui,scene,view) {
   return `<article class="j-copy" data-scene="${scene.kind}" data-key="${esc(scene.key)}">
     ${warning(ui,[])}
     ${photo?'':receipt(s)}
-    ${view.kicker?`<div class="j-kicker">${esc(view.kicker)}</div>`:''}
+    ${speaker(s,scene,view.kicker)}
     <h1 id="j-title" tabindex="-1">${esc(view.title)}</h1>
     <div class="j-prose">${lines(view.body)}</div>
+    ${registrarSlip(s,scene)}
     ${advance?`<small class="j-note">${advance}</small>`:''}
     ${echo?`<small class="j-note">${tr('Last time','上一次')} · ${esc(echo)}</small>`:''}
     ${view.letter?fold(tr('Read the forwarded email','展开转发的原邮件'),lines(view.letter)):''}
     ${extraDetails(s,scene)}
     ${oralInvite(scene)}
     ${choices(s,scene,view)}
+    ${diveLink(s,scene)}
   </article>`;
 }
 
@@ -197,6 +234,7 @@ function journal(s,meta) {
     return `${gap?`<li>${gap}</li>`:''}<li><small>${esc(chapterDate(s,p))}</small><h3>${esc(historyTitle(s,p))}</h3>
       ${text?lines(text):''}${mail?`<p>${mail}</p>`:''}
       ${oralMinutes(s,p)}
+      ${impactLine(s,p,true)}
       ${span?`<small class="j-elapsed">${esc(span)}</small>`:''}
       ${note?`<blockquote>${esc(note.sender)} · ${esc(chatBody(s,note))}</blockquote>`:''}
       ${phone(i+1)}
@@ -209,13 +247,14 @@ function journal(s,meta) {
   const memories=end?`<section class="j-last"><h3>${esc(final.title)}</h3>${lines(final.text)}
     ${lines(endingEcho(s))}
     ${action('keep-postcard',tr('Save my postcard','保存人生明信片')+arrow,'j-go')}
-    ${drawer(s)}
     ${fold(tr('My statement of purpose','我的个人陈述'),statementPages(s).map(p=>`<p><b>${esc(p.label)}</b><br>${esc(p.body)}</p>`).join('')+
       action('keep-statement',tr('Download a copy','下载一份'),'j-item'))}
     ${s.letters?.asked?.length?fold(fileTitle(),referenceReview(s)):''}
     ${fold(tr('Leave something for the next applicant','给下一位申请者留件东西'),deskNotes.map((n,i)=>
       action('leave-note',esc(tr(...n.label))+(gift===i?' ✓':''),'j-item',`data-id="${i}" aria-pressed="${gift===i}"`)).join(''))}
     ${gift>=0?`<p>${esc(tr(...deskNotes[gift].body))}</p>`:''}
+    ${drawer(s)}${contactsBook(s)}${souvenirs(s)}
+    ${distinctionShelf(s)}
     </section>`:'';
   const fromDesk=desktop(0,pages[0]?.start,tr('Earlier records','更早的记录'));
   return `<h2>${esc(s.player.name)}</h2>${status}${memories}<ol class="j-journal">${rows.join('')}</ol>${phone(0)}${fromDesk}`;
@@ -227,9 +266,11 @@ function menu(s,ui,meta) {
   const game=ui.screen==='game';
   const option=(id,label,checked)=>`<label class="j-item"><span>${esc(label)}</span><input type="checkbox" data-comfort="${id}" ${checked?'checked':''}></label>`;
   const size=settings.textSize;
+  const song=trackName(soundtrack(s,game?journeyMoment(s).kind:null,ui.screen));
   return `${game?item('journey-journal',tr('Story so far','回顾故事')):''}
     ${game && unlockedPhones(s).length?item('journey-feed',feedTitle()):''}
     ${game && s?.program?item('journey-file',tr('My file & keepsakes','档案和纪念品')):''}
+    ${option('handsOn',tr('Ask me about each free block · normal speed','每段空档都问我 · 正常速度'),settings.handsOn)}
     ${item('saves',tr('Saved runs & backups','存档与备份'))}
     ${game?item('journey-home',tr('Title screen','回到标题画面')):''}
     ${s?item('journey-new',tr('Draw a new life','重新抽取人生')):''}
@@ -241,6 +282,8 @@ function menu(s,ui,meta) {
         ${action('text-size','A+','j-lang',`data-id="up" aria-label="${t('Bigger')}" ${size>=4?'disabled':''}`)}
       </div>
       ${option('sound',t('Sound'),settings.sound)}
+      ${option('music',tr('Background music','背景音乐')+(settings.sound && settings.music!==false?' · '+song:''),settings.sound && settings.music!==false)}
+      ${option('effects',tr('Sound effects','音效'),settings.sound && settings.effects!==false)}
       ${option('quiet',t('Reduce visual effects'),settings.quiet)}
       ${option('oralUntimed',tr('Untimed oral exams','口试不限时'),noClock(settings))}
       ${option('buddy',tr('On-device LabChat replies','本机生成同学私信'),settings.buddy!==false)}
@@ -250,17 +293,48 @@ function menu(s,ui,meta) {
     ${ui.saveError?item('reset',t('Reset save')):''}`;
 }
 
+function otherDate(s,selected) {
+  const list=forks(s);
+  if(list.length<2) return '';
+  const last=s.journey.pages.at(-1);
+  const exit=['master','abd','fail'].includes(s.ending?.id);
+  const related=exit?list.slice(1).reverse().filter(i=>{
+    const p=s.journey.pages[i];
+    return p.kind==='audit' && (!last?.key || p.key.startsWith(last.key+'@'));
+  }):[];
+  const year=exit && list.slice(1).find(i=>{
+    const p=s.journey.pages[i];
+    return p.kind==='term' && p.key===(last?.key==='defense'?'term4':'term2') && p.month<s.month-4;
+  });
+  const bookmarks=[list[0],related[0],year].filter(Boolean);
+  const picks=bookmarks.length<2?'':'<div class="j-revisit">'+bookmarks.map(i=>
+    action('journey-bookmark',i===list[0]?tr('The fork','关键一步'):i===year?tr('Year '+(Math.floor(s.journey.pages[i].month/12)+1)+' begins','博'+(s.journey.pages[i].month>=48?'五':'三')+'开学'):tr('First warning','第一次预警'),
+      '', 'data-id="'+i+'" aria-pressed="'+(i===selected)+'"')).join('')+'</div>';
+  const row=at=>{
+    const p=s.journey.pages[at];
+    const label=chapterDate(s,p,true)+' · '+historyTitle(s,p);
+    return '<option value="'+at+'"'+(at===selected?' selected':'')+'>'+esc(label)+'</option>';
+  };
+  return picks+'<label class="p-invite j-time-machine"><span>'+tr('Change date','换一天')+'</span>'+
+    '<select data-fork aria-label="'+tr('Choose a different memory','选择另一段回忆')+'">'+
+    '<optgroup label="'+tr('Highlighted choice','年鉴里的那一次')+'">'+row(list[0])+'</optgroup>'+
+    (related.length?'<optgroup label="'+tr('Earlier warnings','更早的预警')+'">'+related.map(row).join('')+'</optgroup>':'')+
+    '<optgroup label="'+tr('Other decisions','其他决定')+'">'+list.slice(1).filter(i=>!related.includes(i)).map(row).join('')+'</optgroup></select></label>';
+}
+
 function sheet(s,ui,meta) {
   const id=ui.readerPanel;
   if (!id) return '';
-  const review=id==='journal',replay=id==='replay',fork=id==='rewind' && s.journey.pages[forkIndex(s)];
+  const at=id==='rewind' && (ui.rewindTo??forkIndex(s));
+  const review=id==='journal',replay=id==='replay',fork=id==='rewind' && s.journey.pages[at];
   const tool=id==='agenda' || id==='wallet';
-  const title=tool?panelName(id):id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
+  const title=id==='custom'?tr('Customize applicant','自定义申请人'):id==='exit'?tr('Change of degree','学籍变更单'):tool?panelName(id):id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
     fork?tr('Make that choice again?','再选一次？'):replay?tr('Reopen the same file?','重开这份档案？'):tr('Start a new life?','重新开始？');
-  const body=tool?warning(ui,[])+(id==='agenda'?agenda(s,ui):pocket(s)):
+  const body=id==='custom'?customForm(s,journeyMoment(s)):id==='exit'?signExit(s,ui):tool?warning(ui,[])+(id==='agenda'?agenda(s,ui,meta.settings):pocket(s)):
     id==='feed'?warning(ui,[])+notifications(s,meta.settings.buddy!==false)+item('journey-journal',tr('Story so far','回顾故事')):
     id==='letters'?referenceReview(s):id==='file'?dossier(s):review?journal(s,meta):id==='menu'?menu(s,ui,meta):
-    `${fork?`<h3>${esc(chapterDate(s,fork))}</h3><blockquote>${esc(historyTitle(s,fork))}</blockquote><p>${tr('Everything up to this moment stays the same.','这一刻之前的事，都会原样保留。')}</p>`:''}
+    `${fork?`${otherDate(s,at)||'<h3>'+esc(historyTitle(s,fork))+'</h3>'}<blockquote class="j-recall">${esc(consequence(s,fork)||historyTitle(s,fork))}</blockquote><p>${tr('Everything up to this moment stays the same.','这一刻之前的事，都会原样保留。')}</p>
+      <p class="j-replay-count">${tr('Last time, '+(s.journey.pages.length-at)+' pages remained.','上一次，从这里到结局还有 '+(s.journey.pages.length-at)+' 页。')}</p>`:''}
       <p>${replay?tr('Same applicant. You’ll see what you chose last time. ','同一个人。重逢的地方会标出你上一次的选择。'):''}
       ${tr('This replaces your autosave. Save this run in a slot to keep it.','这会覆盖自动存档。想留住这一局，可以先另存到存档位。')}</p>
       ${item('saves',t('Saved runs'))}
@@ -292,15 +366,15 @@ export function journeyScreen(s,ui,meta,notices) {
       `aria-pressed="${quick}" title="${tr('Skip routine work. Stop for decisions.','略过日常，遇到选择停下。')}"`));
   return `<main class="reader ${home?'j-home':'j-life'} ${meta.settings.quiet?'j-still':''}" aria-labelledby="j-title">
     <div class="j-stage">
-    <header class="j-bar">${head}${control('journey-menu',label,dots)}</header>
+    <header class="j-bar">${head}${soundButton(meta.settings.sound)}${control('journey-menu',label,dots)}</header>
     ${home?'':phoneTour(s,scene,ui)}
-    <div class="j-picture" data-paint="${art}" data-subject="${stage||'home'}" tabindex="0" role="button"
+    <div class="j-picture" data-paint="${art}" data-subject="${stage||'home'}" data-person="${esc(scene?.info?.who?.name||scene?.info?.name||'')}" tabindex="0" role="button"
       aria-label="${art==='labSlide'?tr('Inspect the outlier','放大那个点'):['lastBus','transferBus','market'].includes(art)?tr('Ring the bus bell','按一下下车铃'):['lab','home','chat'].includes(art)?
         !home && s?.flags.dog?tr('Play with the dog or the desk','摸摸小狗，碰一碰书桌上的东西'):
         tr('Play with the cat or the desk','摸摸猫，碰一碰书桌上的东西'):tr('Play with the picture','戳一戳插画')}">
       <canvas width="360" height="240" aria-hidden="true"></canvas><canvas width="360" height="240" aria-hidden="true"></canvas>
     </div>
-    ${home?'':shortcuts(s)+instruments(s,scene)}
+    ${home?'':onSite(s)?conferenceBadge(s):shortcuts(s)+instruments(s,scene)}
     <div class="j-content" aria-live="polite" aria-atomic="true">${home?cover(s,ui,notices):reading(s,ui,scene,view)}</div>
     </div>
     ${sheet(s,ui,meta)}

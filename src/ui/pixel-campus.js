@@ -1,5 +1,8 @@
 // Pixel scenery for the reader. A private paint stream picks which windows
 // are awake. Resizing, animating and repainting cannot change the run.
+import { play } from './sound.js';
+import { personalArt,paintPersonal,animatePersonal } from './everyday-art.js';
+import { fieldArt,paintField,animateField } from './field-art.js';
 import { appearance } from './avatars.js';
 import { paintStudent } from './student-mood.js';
 import { paintLabSlide, animateLabSlide } from './lab-slide.js';
@@ -918,10 +921,13 @@ export function paintReader(s,{quiet=false}={}) {
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const rite=rites.includes(scene),desk=rooms.includes(scene),paper=papers.includes(scene);
   const street=streets.includes(scene);
-  const campus=!!s?.program && !rite && !['elsewhere','office','travel','vroom','labSlide'].includes(scene);
+  const field=fieldArt.includes(scene);
+  const personal=personalArt.includes(scene);
+  const special=field || personal;
+  const campus=!!s?.program && !special && !rite && !['elsewhere','office','travel','vroom','labSlide'].includes(scene);
   const time=campusTime(s,scene,subject);
   const seed=(s?.seed||4834)+(s?.month||0)*17;
-  const animate=scene==='labSlide'?animateLabSlide:scene==='vroom'?animateVroom:street?animateStreet:scene==='elsewhere'?animateAfterDesk:rite?animateRite:
+  const animate=personal?animatePersonal:field?animateField:scene==='labSlide'?animateLabSlide:scene==='vroom'?animateVroom:street?animateStreet:scene==='elsewhere'?animateAfterDesk:rite?animateRite:
     desk?animateRoom:paper?animatePapers:animateCampus;
   const blocked=!!document.querySelector('.modal');
   let timer=0,frame=0,animation=0,interact,taps=0,visible=true,size='';
@@ -939,7 +945,9 @@ export function paintReader(s,{quiet=false}={}) {
     canvas.height=layer.height=240+top;
     const p=paint(canvas,seed);
     p.ctx.translate(0,top);
-    if(scene==='elsewhere') paintAfterDesk(p,s,portrait,{windowFrame,tabletop,lamp,cat:s.flags?.dog?dog:cat,mug,plant});
+    if(personal) paintPersonal(p,s,scene,slot.dataset.person,portrait,{tabletop,mug,lamp,plant});
+    else if(field) paintField(p,s,scene,slot.dataset.person,portrait);
+    else if(scene==='elsewhere') paintAfterDesk(p,s,portrait,{windowFrame,tabletop,lamp,cat:s.flags?.dog?dog:cat,mug,plant});
     else if(scene==='labSlide') paintLabSlide(p,s,top,height);
     else if(scene==='vroom') paintVroom(p,s,height);
     else if(rite) paintRite(p,s,scene,portrait);
@@ -954,9 +962,10 @@ export function paintReader(s,{quiet=false}={}) {
       else if (desk) {room(p,scene,s,subject,time);if (scene==='chat') phone(p,s,subject);}
       else courtyard(p,s,scene);
     }
-    atmosphere(p,scene,time,campus);
+    if(!special) atmosphere(p,scene,time,campus);
     const still=quiet || media.matches;
     if(face) paintStudent(face,s,face.dataset.mood);
+    if(special && (blocked || still)) animate(p,s,scene,0,null,height);
     if(street && (blocked || still)) animateStreet(p,s,scene,0,null);
     if(blocked) return;
     const m=paint(layer,seed);
@@ -967,6 +976,8 @@ export function paintReader(s,{quiet=false}={}) {
       const point=event.detail?picturePoint(canvas,top,event):
         desk?{x:287,y:161}:{x:180,y:140};
       tap={...point,count:++taps,age:still?5:0,still};
+      play(({busStop:'bus',transferBus:'bus',market:'bus',postcard:'shutter',encounter:'shutter',photoExit:'shutter',
+        noodles:'bowl',teaBreak:'bowl',paycheck:'parcel',moving:'tap',chat:'send',office:'door',labSlide:'pencil'})[scene]||'tap');
       if(still) {
         clear();
         animate(m,s,scene,frame,tap,height);
@@ -982,7 +993,7 @@ export function paintReader(s,{quiet=false}={}) {
     function tick() {
       clear();
       if(face) paintStudent(face,s,face.dataset.mood,frame);
-      if (['night','evening'].includes(time) && !rite && !['office','travel','vroom','labSlide'].includes(scene)) {
+      if (['night','evening'].includes(time) && !special && !rite && !['office','travel','vroom','labSlide'].includes(scene)) {
         m.ctx.save();
         if(campus) clipCampusSky(m.ctx,scene);
         for(const [x,y,a] of stars) {

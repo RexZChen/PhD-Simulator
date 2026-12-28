@@ -77,6 +77,13 @@ function task(s,scene,g) {
     case 'revise': return folder(s,b)+tr(` · Revise for try ${b.submissionHistory.length+1}`,` · 准备第 ${b.submissionHistory.length+1} 投`);
     case 'submit': return folder(s,b)+tr(' · Pick a venue',' · 选投稿去处');
     case 'deadline': return tr('Resolve the deadline clash','解决截稿日冲突');
+    case 'circle': return tr('A message from '+b.who.name,b.who.name+' 发来一条消息');
+    case 'payday': return tr('Decide what you can afford','算清这笔账');
+    case 'audit': return tr('Choose a plan before the cutoff','截止之前，留一条后路');
+    case 'hearing': return b.canContinue?tr('Review your options before signing','签字之前，看看复议机会'):tr('Decide what to take with you','决定离开时带走什么');
+    case 'interval': return tr('Choose what gets your time','决定把时间留给谁');
+    case 'negotiate': return tr('Reply to your advisor','回复导师的请求');
+    case 'pushback': return tr('Answer the follow-up','回应导师的追问');
     case 'exam': return tr('Take the ','参加')+gateName(key);
     case 'petition': return tr('Short by ','还差 ')+(b.need-b.have)+(b.metric==='course'?tr(' credits',' 点课程进度'):tr(' lead paper(s)',' 篇主导论文'));
     case 'corridor': return tr('Wait outside Room 214','在 214 室外等结果');
@@ -112,7 +119,7 @@ export function progressOf(s,scene) {
     return {name:tr('Open the decision','拆开决定信'),task,
       have:lastPage(s)?.papers,need:end.need,hidden:true};
   }
-  const g=requirement(s);
+  const g=scene?.kind==='audit' || scene?.kind==='hearing'?scene.info.g:requirement(s);
   const open=g.kind==='defense' && s.milestones.defenseMonth==null;
   const stage=(g.kind==='proposal' || g.kind==='condition') && g.have<g.need?` ${g.have}/${g.need}`:'';
   const name=open?tr(`Funding · ${remaining(72-s.month)}`,`资助期 · ${remaining(72-s.month)}`):

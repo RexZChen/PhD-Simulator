@@ -1,4 +1,5 @@
 import { backgrounds, schools, topics } from '../data/catalog.js';
+import { origin,countryNames } from '../data/tradition.js';
 import { origins, personalFile } from '../data/nightline.js';
 import { lastName } from '../engine/state.js';
 import { shortlist } from '../engine/story.js';
@@ -33,7 +34,9 @@ const comments={
 
 function identity(s) {
   const {background,international,topic,whyHere}=s.player.profile;
-  const path=international?tr('International','国际生'):tr('U.S. citizen','美国籍');
+  const home=origin(s);
+  const from=home && home!=='other'?local(countryNames[home]):'';
+  const path=international?[tr('International','国际生'),from].filter(Boolean).join(' · '):tr('U.S. citizen','美国籍');
   const cash=money(s.player.stats.money);
   const bio=[t(backgrounds[background]?.name),path,t(topics[topic]),tr(cash+' on hand','手头 '+cash)];
   const motive=whyHere==='visa'?tr('I want to stay in the U.S. A PhD would buy me time.','我想留在美国。读博可以多争取几年。'):

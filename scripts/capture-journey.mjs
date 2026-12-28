@@ -46,6 +46,15 @@ async function play(seed,locale,stops,spreads) {
     const key=await page.locator('[data-scene]').getAttribute('data-key');
     if(key==='end') break;
     if(stops[key]) await shot(page,stops[key]);
+    if(stops.trip && key==='trip') {
+      for(const [id,kind,frame] of [['enter','sighting','guest'],['photo','mixer'],['dataset','podium','podium']]) {
+        await page.locator(`[data-action=journey-choose][data-id="${id}"]`).tap();
+        await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene',kind);
+        if(frame) await shot(page,frame);
+      }
+      await page.close();
+      return;
+    }
     const film=page.locator('.o-room');
     if(await film.count()) {
       const kind=await film.getAttribute('data-oral');
@@ -61,7 +70,7 @@ async function play(seed,locale,stops,spreads) {
         continue;
       }
     }
-    if(key==='lab1' && locale==='zh-CN') {
+    if(key==='lab1' && locale==='zh-CN' && !stops.trip) {
       await control('agenda').tap();
       await page.locator('.j-day[data-day="6"]').tap();
       await expect(page.locator('.j-times button').first()).toBeDisabled();
@@ -78,7 +87,7 @@ async function play(seed,locale,stops,spreads) {
       await shot(page,'phone');
       await control('close').tap();
     }
-    const next=control('choose');
+    const next=key==='trip'?page.locator('[data-action=journey-choose][data-id=learn]'):control('choose');
     const token=await next.getAttribute('data-turn');
     await next.tap();
     await expect(page.locator(`[data-turn="${token}"]`)).toHaveCount(0);
@@ -116,7 +125,8 @@ try {
   await title.close();
   await play(83,'en-US',{letters:'letters',friday0:'friday',lab1:'lab',zoom:'interview',proposal:'qual',photoExit:'welcome'},{work:'papers',time:'time'});
   await play(1,'zh-CN',{loop:'bus',shop:'rice',prelim:'prelim',defense:'defense'},{market:'market',life:'life'});
-  for(const name of ['phone','references','calendar','wallet','question']) expect(captured.has(name),name).toBe(true);
+  await play(1,'zh-CN',{trip:'taipei'},{});
+  for(const name of ['phone','references','calendar','wallet','question','guest','podium']) expect(captured.has(name),name).toBe(true);
   expect(errors).toEqual([]);
   console.log(`Captured ${captured.size} screens and the link preview.`);
 } finally {

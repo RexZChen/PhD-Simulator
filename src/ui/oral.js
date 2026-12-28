@@ -14,7 +14,7 @@ const cues={
 
 // This owns only the current sitting. Until its final answer the game's
 // bookmark remains at the door, including on reload or a change of mode.
-export function mountOral(root,s,settings,{onExit,onSubmit,onPace}) {
+export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=()=>settings.sound}) {
   const room=root.querySelector('[data-oral]');
   if(!room) return;
   const key=room.dataset.oral;
@@ -36,6 +36,7 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace}) {
     stage.style.setProperty('--remaining',t);
     if(key==='welcome' && elapsed>=2750 && !stage.classList.contains('o-arrived')) {
       stage.classList.add('o-arrived');
+      if(!still()) play('voted');
       stage.querySelector('.o-until').hidden=true;
       stage.querySelector('#j-title').hidden=false;
     }
@@ -58,7 +59,10 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace}) {
     if(!remaining) return round('silence');
     const current=String(Math.ceil(remaining/1000));
     const text=stage.querySelector('.o-clock b');
-    if(text.textContent!==current) text.textContent=current;
+    if(text.textContent!==current) {
+      text.textContent=current;
+      if(!settings.quiet && Number(current)<=3) play('pen');
+    }
     stage.style.setProperty('--remaining',still()?Math.ceil(remaining/1000)*1000/span:remaining/span);
     stage.classList.toggle('o-low',remaining<=4000);
   }
@@ -85,14 +89,14 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace}) {
     stage.dataset.step=mode;
     stage.classList.toggle('o-low',mode==='silence' || !untimed && remaining<=4000);
     stage.style.setProperty('--remaining',remaining/span);
-    stage.innerHTML=oralRound(s,key,answers,remaining,mode,untimed);
+    stage.innerHTML=oralRound(s,key,answers,remaining,mode,untimed,soundEnabled());
     room.scrollTop=0;
     stage.classList.remove('o-compact');
     if(mode==='ask' && !fits()) {
       stage.classList.add('o-compact');
       if(!untimed && !fits()) {
         untimed=true;
-        stage.innerHTML=oralRound(s,key,answers,remaining,mode,untimed);
+        stage.innerHTML=oralRound(s,key,answers,remaining,mode,untimed,soundEnabled());
       }
     }
     speak(stage.querySelector('canvas'));

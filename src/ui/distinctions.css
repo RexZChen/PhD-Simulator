@@ -1,0 +1,43 @@
+/* The host places and retires a notice. The stamps use no clock or fonts. */
+.dist-mint { --dist-ink:#8ce4d4; }
+.dist-blush { --dist-ink:#ffb5a2; }
+.dist-gold { --dist-ink:#ffd182; }
+.dist-pin,.dist-shelf .dist-pin {
+  display:grid; place-items:center; flex:none; box-sizing:border-box;
+  width:40px; height:40px; border:2px solid currentColor; border-radius:50%;
+  color:var(--dist-ink); background:color-mix(in srgb,currentColor 8%,transparent);
+  box-shadow:inset 0 0 0 2px #1c2038,inset 0 0 0 3px color-mix(in srgb,currentColor 30%,transparent);
+}
+.dist-pin svg { display:block; width:24px; height:24px; }
+.dist-shelf ul,.dist-strip { list-style:none; margin:0; padding:0; }
+.dist-shelf h3 span { color:var(--muted-text,#b0b6d1); font-variant-numeric:tabular-nums; margin-inline-start:.35em; }
+.dist-shelf ul>li { display:flex; align-items:start; gap:.77rem; margin:0; padding:.78rem 0; }
+.dist-shelf li+li { border-top:1px dashed var(--rule,#373c58); }
+.dist-shelf li>div,.dist-toast>div { min-width:0; overflow-wrap:anywhere; }
+.dist-shelf li strong { color:var(--warm,#fff3d8); display:block; font-size:1rem; line-height:1.35; }
+.dist-shelf li p { margin:.25rem 0; font-size:.94rem; line-height:1.48; color:var(--light,#f0edf3); }
+.dist-shelf li small { display:block; font-size:.83rem; line-height:1.4; color:var(--muted-text,#b0b6d1); }
+
+.dist-strip {
+  display:flex; gap:.45rem; align-items:start; padding-top:.7rem;
+  color:var(--type,currentColor); font:700 .83rem/1.16 var(--sans,system-ui);
+}
+.dist-strip li { flex:1 1 0; display:grid; justify-items:center; text-align:center; min-width:0; gap:.25rem; }
+.dist-strip li>span+span { text-wrap:balance; overflow-wrap:anywhere; }
+.dist-strip .dist-pin {
+  color:var(--accent,currentColor); width:28px; height:28px; border-width:1.5px;
+  box-shadow:none; background:none;
+}
+.dist-strip .dist-pin svg { width:16px; height:16px; }
+
+.dist-toast {
+  display:inline-flex; align-items:center; gap:.66rem; box-sizing:border-box; max-width:100%;
+  padding:.55rem .93rem .55rem .64rem; pointer-events:none; text-align:start;
+  background:#1c2038; color:#fff3d8; border:1px solid #625b69; border-radius:1rem;
+  box-shadow:0 .25rem 1rem #070a1d52; font:700 1rem/1.3 var(--sans,system-ui);
+}
+.dist-toast small {
+  display:block; font-size:.72rem; color:#c4c9e6; line-height:1.45;
+  font-variant-numeric:tabular-nums; letter-spacing:.065em; text-transform:uppercase;
+}
+.dist-toast strong { display:block; font-weight:700; color:#fff3d8; }

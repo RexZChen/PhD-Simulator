@@ -2,7 +2,9 @@
 // The same frame is also the print original for that player's saved yearbook.
 import { appearance } from './avatars.js';
 import { kitchenMemory } from '../data/kitchen.js';
+import { purchaseMemory } from '../data/purchase-memory.js';
 import { kitchen } from './yearbook-kitchen.js';
+import { familyGift, dinnerForTwo } from './yearbook-purchases.js';
 
 const ink='#181438',plum='#412454',paper='#fff1cc',sun='#ffcb59',lime='#cbfa76';
 const rose='#ff736f',coral='#e94b52',peach='#ffac7c',mint='#85ebcd',sea='#2c9297';
@@ -342,16 +344,23 @@ function pastry(p,x,y) {
 }
 
 function life(p,s,f,t) {
-  const memory=kitchenMemory(s);
+  const order=purchaseMemory(s);
+  if(order && order.id!=='dinner') {
+    return familyGift(p,order.id,t,(x,y)=>face(p,x,y,appearance(s.player?.name),1,0,f===24||f===25,true));
+  }
+  const memory=!order && kitchenMemory(s);
   if(memory) return kitchen(p,memory,t);
   const {oval,r,line,box}=p;
-  const pet=s.flags?.cat||s.flags?.dog;
+  const pet=!order && (s.flags?.cat||s.flags?.dog);
   const friends=s.peers||[];
   const table=friends.find(a=>a.id===s.story?.tablePeer)||friends[0];
   const other=friends.find(a=>a!==table);
   const name=s.player?.name;
   cafe(p,t,pet);
-  if(pet) {
+  if(order) {
+    friend(p,122,62,name,rose,1,f===33||f===34);
+    friend(p,238,62,order.name,mint,-1,f>=47&&f<51);
+  } else if(pet) {
     friend(p,134,64,name,rose,1,f===33||f===34);
     for(const [w,c,d] of [[17,ink,0],[12,rose,2]]) {
       line(150+d,84+d,181+d,69+d,c,w);
@@ -367,6 +376,7 @@ function life(p,s,f,t) {
   oval(180,124,123,32,'#f97454');oval(180,119,124,31,sun);
   oval(180,119,121,29,'#ed8758');oval(179,116,110,24,'#fca65f');
   for(const x of [95,115,137,223,246,265])r(x,126+(x%7),12,2,'#e87248');
+  if(order) return dinnerForTwo(p,t);
   if(pet) {
     const dog=!!s.flags.dog;
     companion(p,229,102,2,dog,t,f===24||f===25);

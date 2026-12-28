@@ -163,6 +163,11 @@ export function createRun(seed = Date.now() >>> 0, answers = {}) {
     fear: answers.fear && answers.fear !== 'skip' ? answers.fear : null,
     dealbreaker: answers.dealbreaker && answers.dealbreaker !== 'skip' ? answers.dealbreaker : null,
   };
+  if(answers.diy==='yes') {
+    profile.origin=answers.origin;
+    profile.means=answers.means;
+    profile.tradition=answers.tradition;
+  }
   s.player = {
     // "Randomize My Academic Fate" generates the schools, the recommenders and the advisors and
     // then called you Alex Student, which is the placeholder from the form you skipped. If nobody

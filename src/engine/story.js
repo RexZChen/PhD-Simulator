@@ -18,6 +18,7 @@ import { tableChat } from './buddy.js';
 import { applicationCost, emergencyLetter, interviewStep, unopenedDecisions } from './apply.js';
 import { canDecideThesis, canStartThesis, focusOptions } from './time.js';
 import { canStartMain, canSubmitNow, venuesForTopic } from './paper.js';
+import { submissionPromise } from './deadline-meeting.js';
 import { canDeposit, defensePaperGap, defenseScheduleUnavailable, degreeTransferPending } from './thesis.js';
 import { activeProject, editable, effects, log, say } from './state.js';
 import { t } from '../i18n/index.js';
@@ -100,6 +101,8 @@ export const currentFriday = s => s.story && s.story.lastFriday < s.month
   && fridays[s.story.choices.length]?.due(s) ? fridays[s.story.choices.length] : null;
 
 export function openVenues(s,p) {
+  // A rolling workshop used to send a deferred paper in the same click.
+  if(p.targetMonth>s.month && ['next','sprint'].includes(submissionPromise(s,p)?.choice)) return [];
   return venuesForTopic(p.topic).filter(v => (!p.wizardStep || p.venueId === v.id) && canSubmitNow(s,v));
 }
 

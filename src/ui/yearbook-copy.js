@@ -4,6 +4,7 @@ import { recordOf } from '../data/yearbook.js';
 import { fridayEnding } from '../data/story.js';
 import { companion } from '../data/pets.js';
 import { kitchenMemory } from '../data/kitchen.js';
+import { purchaseMemory } from '../data/purchase-memory.js';
 import { kitchenCopy } from './kitchen-copy.js';
 import { shortLabel, SHORT } from '../data/calendar.js';
 import { applicantReply } from '../data/ordinary.js';
@@ -89,8 +90,26 @@ function meetings(k) {
 }
 function life(s,k) {
   const pet=companion(s);
-  const memory=kitchenMemory(s);
-  const home=memory && kitchenCopy(s,memory);
+  const order=purchaseMemory(s);
+  let home;
+  if(order?.id==='sofa') home={title:tr('Your end of the sofa','沙发那头'),
+    body:tr('They turn the phone toward the TV. “Can you read the subtitles?”',
+      '家里打视频，把手机搁在你常坐的那头，镜头对着电视。“这么远看得清字幕吗？”')};
+  else if(order?.id==='till') home={title:tr('The next key','收银机上'),
+    body:tr('“Have you eaten?” rings up at $0.00. So does “Yes, I have.”',
+      '店里一直留着零元的「吃饭了吗」。后来旁边多了个键，叫「吃了」。')};
+  else if(order?.id==='parcel') home={title:tr('The same box','原箱寄回'),
+    body:tr('Dad sent snacks. Under the shipping label you found your own handwriting.',
+      '爸装了一箱零食寄来。新面单没贴牢，掀开一角，底下是你写的「爸收」。')};
+  else if(order?.id==='dinner') {
+    const guest=order.name.split(' ')[0];
+    home={title:tr('A paper boat','小纸船'),
+      body:tr(`${guest} folded the receipt into a boat. It had a pocket to itself all the way home.`,
+        `那顿饭你买的单。${guest} 把小票折成一只纸船。一路上，你都没敢把手插进兜里。`)};
+  } else {
+    const memory=kitchenMemory(s);
+    home=memory && kitchenCopy(s,memory);
+  }
   const people=s.journey.pages.filter(p=>p.kind==='buddy' && p.choice==='yes').length;
   const table=fridayEnding(s.story.choices);
   const name=local(pet?.name);

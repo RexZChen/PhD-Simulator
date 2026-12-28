@@ -418,7 +418,11 @@ export function endTrip(s) {
   const held = reentry(s);   // the flight home is the part nobody warns you about
   if (isReading(s)) {
     s.journey.trips ||= [];
-    s.journey.trips.push({month:s.month,cityId:trip.cityId,venue:trip.venueName});
+    const visit={month:s.month,cityId:trip.cityId,venue:trip.venueName};
+    if(s.journey.interactiveFrom!=null) Object.assign(visit,{
+      conn:trip.connections,cites:trip.cites,paid:trip.yours,grade:trip.talk?.grade||'none',
+    });
+    s.journey.trips.push(visit);
     if (leavesCountry(trip.cityId) && s.player.profile.international)
       s.journey.returning={month:s.month,from:'conference',weeks:held?.weeks||0};
   }

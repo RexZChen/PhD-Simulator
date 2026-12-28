@@ -1,10 +1,43 @@
 import { t } from '../i18n/index.js';
 import { manuscripts, manuscriptNo, folio, waiting } from '../data/manuscripts.js';
 import { requirement } from '../data/degree.js';
-import { monthOf, shortLabel } from '../data/calendar.js';
-import { timelineFor } from '../data/venues.js';
+import { shortLabel } from '../data/calendar.js';
+import { selectivityLabel } from '../data/venues.js';
+import { paperCutoff, replyMonth, submissionWindow } from '../data/submission-window.js';
 import { firstName } from '../engine/state.js';
+import { reviewView } from '../engine/paper.js';
+import { rebuttals } from '../data/catalog.js';
 import { tr, local, chapter } from './reader-text.js';
+
+// Quote the actual report. The referee singled out here is the same one
+// the response editor addresses when the player prioritizes one review.
+export function reviewScene(s,{kind,info:p,options}) {
+  const review=kind==='review';
+  const note=options.find(o=>o.id==='note')?.detail;
+  const attempt=p.submissionHistory.at(-1);
+  const reports=p.reviewers?.length?p.reviewers:attempt?.reviewers || [];
+  const lowest=reports.reduce((i,r,n)=>r.score<reports[i].score?n:i,0);
+  const r=reports[lowest];
+  const critic=r && reviewView(r,lowest);
+  const quote=critic?.text?'“'+critic.text+'”':p.title;
+  const title=review?tr('The response box is open','回复框打开了'):
+    p.submissionHistory.length>1?tr('Same file. New title?','要不换个标题？'):tr('What about this paper?','这篇论文怎么办？');
+  const body=(critic?critic.name+' · '+r.score+'/10\n':'')+quote+(note?'\n'+local(note.line):'');
+  const cost=n=>tr(n+' energy','精力 −'+n);
+  const reply=(id,en,zh)=>{
+    const n=rebuttals.find(a=>a.id===id).energy;
+    return cost(n)+' · '+(s.player.stats.energy<n?tr('Running on fumes · weaker reply','精力透支，回复效果打折'):tr(en,zh));
+  };
+  return chapter('report',title,body,{
+    note:note && [note.met?tr('Check the lunch note together','和饭搭子一起核对那条笔记'):tr('Use the note from Friday','用上周五的笔记'),cost(note.cost)],
+    revise:[tr('Run more checks and resubmit','补足证据，再投一次'),cost(6)+tr(' · stronger evidence',' · 增强说服力')],
+    reframe:[tr('Rewrite the argument','换个角度重写'),cost(4)+tr(' · clearer pitch, bigger claims',' · 更会讲故事，口气也更大')],
+    abandon:[tr('Shelve the project','封存这个课题'),tr('Less stress · this paper stops here','减压，这篇到此为止')],
+    careful:[tr('Respond point by point','逐条认真回复'),reply('careful','Depends on writing and stamina','靠写作和体力')],
+    experiments:[tr('Run the missing checks','赶做补充实验'),reply('experiments','Stronger evidence','补一组证据')],
+    weakest:[tr('Focus on '+(critic?.name||'one review'),critic?'只回'+critic.name:'只回最低分'),reply('weakest','Leave the other reports alone','顾不上其他人了')],
+  },'OpenRegret · '+fileName(s,p)+(attempt?.venue?' · '+attempt.venue:''));
+}
 
 const mystery={
   theory:['One graph breaks your bound. It has four vertices.','有一张图不满足你的上界。一共四个顶点。'],
@@ -105,15 +138,40 @@ export function envelopeView(s,letters) {
     'OpenRegret · '+file.venue);
 }
 
+const cutoffLabels={
+  condition:[['Conditional pass','补条件'],['after cutoff','赶不上补条件']],
+  proposal:[['Qual','资格考'],['after qual','晚于资格考']],
+  defense:[['Defense','答辩'],['after defense','晚于答辩']],
+  funding:[['Funding ends','资助截止'],['after funding','超过资助期']],
+};
+const difficulty={
+  'Very selective':['very tough','极严'],Selective:['tough','较严'],
+  Competitive:['competitive','竞争大'],Welcoming:['less selective','较宽松'],
+};
+
+export function submissionBody(s,title,venues) {
+  const {gate,none,split}=submissionWindow(s,venues);
+  if(!gate || !split && !none && !venues.some(v=>replyMonth(v,s.month)===gate.date)) return title;
+  const left=gate.need-gate.have,date=shortLabel(gate.date,s);
+  const name=local(cutoffLabels[gate.kind][0]);
+  const gap=tr(`${name} · ${date} · ${left} more acceptance${left===1?'':'s'} needed.`,
+    `${date}${name}，还差 ${left} 篇录用。`);
+  const timing=none?tr('Even the fastest reply here comes too late.','最快的回信也赶不上了。'):
+    tr('That month still counts.','当月收到的录用信也算。');
+  return title+'\n'+gap+tr(' ','')+timing;
+}
+
 export function venueHint(s,v,posted) {
-  const when=timelineFor(v,posted??s.month,monthOf).decision;
+  const when=replyMonth(v,posted??s.month);
   const date=shortLabel(when,s);
   if(posted!=null) return tr(`Expected in ${date}.`,`预计 ${date} 有消息。`);
-  const level=[null,tr('Top venue','顶会'),tr('Major venue','主会'),tr('Workshop','研讨会')][v.tier];
-  const gate=requirement(s);
-  const late=gate?.metric==='papers' && gate.have<gate.need && gate.date<when;
-  const warning=gate?.kind==='proposal'?tr('after qual','晚于资格考'):tr('past deadline','赶不上期限');
-  return (late?'⚠ '+warning:level)+' · '+tr(`Est. ${date}`,`预计 ${date}`);
+  const level=v.tier===1?tr('Top venue','顶会'):v.tier===3?tr('Workshop','研讨会'):
+    v.rolling?tr('Journal','期刊'):tr('Major venue','主会');
+  const gate=paperCutoff(s);
+  const timing=!gate?'':when>gate.date?'⚠ '+local(cutoffLabels[gate.kind][1]):
+    gate.date-s.month<=5?tr('In time','赶得上'):'';
+  return [timing,tr(`Est. decision ${date}`,`预计${date}回信`),level+tr(', ',' · ')+local(difficulty[selectivityLabel(v)])]
+    .filter(Boolean).join(' · ');
 }
 
 export function openedMail(s,page,f) {

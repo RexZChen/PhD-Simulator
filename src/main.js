@@ -1,19 +1,28 @@
 import './styles.css';
 import './ui/journey.css';
+import './ui/field.css';
+import './ui/distinctions.css';
+import { distinctionNotice,showDistinction } from './ui/distinctions.js';
+import './ui/redraw.css';
+import { redraw,canDive } from './engine/redraw.js';
 import './ui/phone.css';
 import './ui/passage.css';
 import './ui/agenda.css';
+import './ui/venue-calendar.css';
 import './ui/student-store.css';
+import './ui/monthly-statement.css';
 import './ui/oral.css';
 import { mountOral } from './ui/oral.js';
-import { selectDay } from './ui/agenda.js';
+import './ui/circle.css';
+import { selectDay,contactDay } from './ui/agenda.js';
 import { setPlan, repeatPlan } from './engine/agenda.js';
+import { fillWeeks, undoWeeks } from './engine/plan-series.js';
 import { purchase } from './engine/pocket.js';
 import { showPassage } from './ui/passage.js';
 import './ui/yearbook.css';
-import { journeyScreen } from './ui/journey.js';
+import { journeyScreen, needsSignature } from './ui/journey.js';
 import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
-import { rewind } from './ui/rewind.js';
+import { rewind,forks } from './ui/rewind.js';
 import { respond } from './ui/phone.js';
 import { downloadSouvenir } from './ui/souvenir.js';
 import { downloadYearbook } from './ui/yearbook-poster.js';
@@ -31,7 +40,8 @@ import { exportBackup, exportRunRescue, exportRecoveryOriginal, previewBackup, i
 import { backupError } from './ui/backups.js';
 import { statementText } from './ui/statement.js';
 import { captureFocus, restoreFocus, containDialogTab } from './ui/focus.js';
-import { play, setSound } from './ui/sound.js';
+import { play, syncSound, bindAudio, wake } from './ui/sound.js';
+import { soundtrack, changeAudio, speakerLabel } from './ui/soundtrack.js';
 import { setAppLanguage } from './i18n/apply.js';
 import { streamText, stopStream, finishStream, isStreaming, composedText } from './ui/compose.js';
 import { conditions as conditionDefs } from './data/life.js';
@@ -67,7 +77,17 @@ async function readBackupFile(file) {
   } catch { if (request !== backupRead || !ui.saves) return; ui.saveNote = backupError('invalid'); }
   render({ preserveScroll: false });
 }
-setSound(meta.settings.sound);
+bindAudio(root);
+function mixAudio() {
+  const scene=ui.reader?root.querySelector('[data-scene]')?.dataset.scene:null;
+  syncSound(meta.settings,soundtrack(run,scene,ui.screen));
+}
+function audioPreference(key,on) {
+  changeAudio(meta.settings,key,on);
+  saveMeta();
+  mixAudio();
+  if(meta.settings.sound) wake();
+}
 // Text size is a scale now, not a switch. Old saves carry a boolean; read it once and forget it.
 if (meta.settings.textSize === undefined) meta.settings.textSize = meta.settings.largeText ? 2 : 1;   // 1 is Normal, not the floor
 // The rungs the A−/A+ control moves between. Every font size in the stylesheet is a ratio of this,
@@ -305,6 +325,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     if (active && active.dataset.app !== previousApp) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   const body = document.querySelector('.dialog .body'); if (body) body.scrollTop = modalScroll;
+  mixAudio();
   paintReader(ui.screen==='game'?run:null,meta.settings);
   const reader=document.querySelector('.reader');
   if(reader && readerScroll) reader.scrollTop=readerScroll;
@@ -324,6 +345,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     onSubmit:(stage,id,answers)=>void advanceReader(stage,{id,answers}),
     onExit:(turn,arrived)=>switchOral(turn,false,arrived),
     onPace:untimed=>{meta.settings.oralUntimed=untimed;saveMeta();},
+    soundEnabled:()=>meta.settings.sound,
   });
   if (restoreTyping) document.querySelector('#typing-zone')?.focus();
 }
@@ -559,6 +581,7 @@ function turnYearbook(index) {
   const stage=root.querySelector('.b-stage');
   if(!stage || ui.readerPanel || ui.readerBusy || ui.saves || ui.confirm || !Number.isInteger(index) ||
      index<0 || index>=Number(stage.dataset.pages) || index===Number(stage.dataset.yearPage)) return;
+  play('flip');
   ui.yearPage=index;
   render({preserveScroll:false,fresh:true});
   root.querySelector('#j-title')?.focus({preventScroll:true});
@@ -571,7 +594,7 @@ async function changeOneChoice() {
   ui.readerError=null;
   modal.setAttribute('aria-busy','true');
   try {
-    const draft=await finishSpan(rewind(run,meta.runs));
+    const draft=await finishSpan(rewind(run,meta.runs,ui.rewindTo));
     const saved=saveRun(storage,draft,{...meta,runs:(meta.runs||0)+1});
     if(saved.error) throw new Error(t(saved.error));
     loaded.run=run=draft;
@@ -593,23 +616,33 @@ async function advanceReader(target,{id=target.dataset.id,answers}={}) {
   ui.readerError=null;
   stage.setAttribute('aria-busy','true');
   try {
-    const turn=playPage(before,target.dataset.turn,id,{pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,answers});
+    const turn=playPage(before,target.dataset.turn,id,{pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,
+      handsOn:meta.settings.handsOn===true,answers});
     run=await finishSpan(turn);
     ui.yearPage=0;
     ui.pace=null;
     ui.oralMode=null;
     persist();
     if (!meta.settings.quiet) {
-      if (run.phase==='ending') play('chime');
-      else if (sealedPaper(run) || run.phase==='admissions' && before.phase!=='admissions') play('notify');
+      const page=run.journey.pages.at(-1);
+      if (sealedPaper(run) || run.phase==='admissions' && before.phase!=='admissions') play('notify');
       else if (sealedPaper(before)) play(paperLetters(before).some(({file})=>!file.outcome.endsWith('Reject'))?'accept':'reject');
+      else if (run.phase==='ending') play('flip');
+      else if (page?.kind==='sighting' && page.choice==='photo' || page?.kind==='photoExit') play('shutter');
+      else if (page?.kind==='submit') play('submit');
+      else if (page?.kind==='exam' && page.ref!=='waiting') play('stamp');
+      else if (page?.kind==='soup') play('bowl');
+      else if (page?.kind==='trip' && page.choice==='enter') play('chime');
     }
   } catch(error) {
     ui.readerError=error.message||t('That action is unavailable.');
     console.error(error);
   } finally {ui.readerBusy=false;}
   render({preserveScroll:false,fresh:true});
-  if(!ui.readerError) showPassage(root,before,run,meta.settings);
+  if(!ui.readerError) {
+    showPassage(root,before,run,meta.settings);
+    showDistinction(root,before,run);
+  }
   root.querySelector('#j-title')?.focus({preventScroll:true});
 }
 function wizardNext() {
@@ -631,7 +664,27 @@ function wizardNext() {
   submitProfile();
 }
 
+function replaceApplicant(turn,input) {
+  try {
+    run=redraw(run,turn,input);
+    ui.readerPanel=null;
+    ui.readerError=null;
+    ui.phoneRead=null;
+    ui.disclosures={};
+    persist();
+    play('submit');
+  } catch(error) {
+    ui.readerError=error.message||t('That action is unavailable.');
+  }
+  render({preserveScroll:false,fresh:true});
+}
 root.addEventListener('submit', e => {
+  if(e.target.id==='j-create') {
+    e.preventDefault();
+    if(ui.readerPanel==='custom' && e.target.isConnected)
+      replaceApplicant(e.target.dataset.turn,Object.fromEntries(new FormData(e.target)));
+    return;
+  }
   if (e.target.id === 'prep-school-search') {
     e.preventDefault(); ui.prepSearch = new FormData(e.target).get('query') || ''; render();
     document.querySelector('#prep-school-query')?.focus(); return;
@@ -640,13 +693,33 @@ root.addEventListener('submit', e => {
   if (e.target.id === 'chatphd-form') { e.preventDefault(); const input = document.querySelector('#chatphd-input'); const text = input?.value || ''; perform({ type: 'CHATPHD_SAY', text }); const again = document.querySelector('#chatphd-input'); if (again) again.focus(); }
 });
 root.addEventListener('change', e => {
+  if(e.target.hasAttribute('data-fork') && ui.readerPanel==='rewind' && !ui.readerBusy) {
+    const at=Number(e.target.value);
+    if(!forks(run).includes(at)) return;
+    ui.rewindTo=at;
+    render({preserveScroll:true});
+    root.querySelector('[data-fork]')?.focus({preventScroll:true});
+    return;
+  }
+  if(e.target.dataset.invite && ui.readerPanel==='agenda') {
+    ui.calendar={...ui.calendar,category:'people',invite:e.target.value};
+    render({preserveScroll:true});
+    root.querySelector('[data-invite]')?.focus({preventScroll:true});
+    return;
+  }
   if (e.target.id === 'prep-topic-filter') { ui.prepTopic = e.target.value; render(); return; }
   if (e.target.id === 'backup-file') { void readBackupFile(e.target.files?.[0]); return; }
   if (e.target.dataset.comfort) {
     const key = e.target.dataset.comfort;
-    if (!['quiet', 'sound', 'untimedChoices', 'selfPaced', 'oralUntimed', 'buddy'].includes(key)) return;
+    if(['sound','music','effects'].includes(key)) {
+      audioPreference(key,e.target.checked);
+      if(e.target.checked && key!=='music') play('send');
+      render();
+      return;
+    }
+    if (!['quiet', 'untimedChoices', 'selfPaced', 'oralUntimed', 'handsOn', 'buddy'].includes(key)) return;
     meta.settings[key] = e.target.checked;
-    setSound(meta.settings.sound); saveMeta(); render(); return;
+    saveMeta(); render(); return;
   }
   if (e.target.id === 'eula') { ui.eula = e.target.checked; render(); }
   if (e.target.id === 'effort-select') { ui.effort = e.target.value; render(); }
@@ -773,6 +846,17 @@ root.addEventListener('click', event => {
   }
   if (target.disabled) return;
   const action = target.dataset.action, id = target.dataset.id;
+  if(action==='journey-mute') {
+    // Don't repaint a timed answer, reset the film or close a disclosure.
+    audioPreference('sound',!meta.settings.sound);
+    const on=!!meta.settings.sound;
+    const label=speakerLabel(on);
+    target.setAttribute('aria-pressed',String(on));
+    target.setAttribute('aria-label',label);
+    target.title=label;
+    if(on) play('send');
+    return;
+  }
   if(action==='oral-open') {switchOral(target.dataset.turn,true);return;}
   if(action.startsWith('oral-')) {
     if(!meta.settings.quiet) play(action==='oral-answer'?'pen':'click');
@@ -781,7 +865,12 @@ root.addEventListener('click', event => {
   }
   if (action !== 'start-menu') ui.startMenu = false;
   if (action !== 'menu' && !String(action).startsWith('text-size') && action !== 'sound' && action !== 'quiet') ui.menu = null;
-  if (!['choice', 'continue', 'dismiss-report', 'boot-skip', 'wb-mark'].includes(action)) play('click');
+  if (!['choice','continue','dismiss-report','boot-skip','wb-mark','sound','journey-buy','journey-turn',
+        'journey-schedule','journey-fill','journey-repeat','journey-unfill','journey-respond'].includes(action)) {
+    const cue={'journey-dive':'draw','journey-start':'draw','journey-sign':'stamp',
+      'journey-confirm':ui.readerPanel==='rewind'?'rewind':'draw','journey-choose':'pen'}[action];
+    play(cue||'click');
+  }
   switch (action) {
     case 'journey-reader': setPresentation(true,ui.screen==='game'); return;
     case 'journey-classic': void openDesktop(); return;
@@ -791,7 +880,47 @@ root.addEventListener('click', event => {
       return;
     case 'journey-last': setPresentation(true,true); return;
     case 'journey-home': setPresentation(true,false); return;
-    case 'journey-choose': void advanceReader(target); return;
+    case 'journey-dive':
+    case 'journey-custom':
+      if(ui.readerPanel || !target.isConnected || !canDive(run) || journeyMoment(run).token!==target.dataset.turn) return;
+      if(action==='journey-dive') replaceApplicant(target.dataset.turn);
+      else if(run.journey.dives===3) {
+        ui.readerPanel='custom';
+        render({preserveScroll:false});
+      }
+      return;
+    case 'journey-choose': {
+      if(ui.readerPanel || !target.isConnected) return;
+      const scene=journeyMoment(run);
+      if(scene.token!==target.dataset.turn) return;
+      if(needsSignature(scene,id)) {
+        ui.exitChoice={id,turn:scene.token};
+        ui.readerPanel='exit';
+        render();
+        return;
+      }
+      void advanceReader(target); return;
+    }
+    case 'journey-sign': {
+      if(ui.readerPanel!=='exit' || !target.isConnected || ui.exitChoice?.id!==id ||
+        ui.exitChoice.turn!==target.dataset.turn || journeyMoment(run).token!==target.dataset.turn) return;
+      ui.readerPanel=null;
+      ui.exitChoice=null;
+      void advanceReader(target); return;
+    }
+    case 'journey-contact': {
+      if(!target.isConnected) return;
+      const selection=contactDay(run,id,target.dataset.turn);
+      if(!selection) return;
+      ui.calendar=selection;
+      ui.calendarList=false;
+      ui.readerError=null;
+      ui.readerPanel='agenda';
+      render({preserveScroll:false,fresh:true});
+      const task=root.querySelector('.j-task[data-ref]') || root.querySelector('.j-appointment');
+      task?.scrollIntoView({block:'center'});
+      return;
+    }
     case 'journey-wallet':
     case 'journey-agenda':
       ui.readerError=null;
@@ -805,6 +934,16 @@ root.addEventListener('click', event => {
       ui.calendarList=!ui.calendarList;
       render({preserveScroll:false});
       return;
+    case 'journey-category': {
+      if(ui.readerPanel!=='agenda' || !target.isConnected) return;
+      const {month,day,slot}=target.dataset;
+      // Changing categories leaves a pending batch undo intact.
+      ui.calendar={...ui.calendar,month:Number(month),day:Number(day),slot:Number(slot),category:id};
+      render();
+      root.querySelector('.j-categories [aria-pressed=true]')?.focus({preventScroll:true});
+      root.querySelector('.j-planner .j-picker')?.scrollIntoView({block:'nearest'});
+      return;
+    }
     case 'journey-month':
     case 'journey-today':
     case 'journey-day':
@@ -812,34 +951,52 @@ root.addEventListener('click', event => {
       if(ui.readerPanel!=='agenda' || !target.isConnected) return;
       const {month,day,slot}=target.dataset;
       const fromList=ui.calendarList;
+      // Browse dates in the same category. Opening an existing appointment
+      // from its marked day or the to-do list takes you to its own category.
+      const category=!fromList && !target.classList.contains('own') && ui.calendar?.category;
       ui.calendarList=false;
+      const invite=ui.calendar?.invite;
       ui.calendar=selectDay(run,Number(month),Number(day),Number(slot));
+      if(category) Object.assign(ui.calendar,{category,invite});
       ui.readerError=null;
       render({preserveScroll:!fromList});
       if(fromList) root.querySelector('.j-day[aria-pressed=true]')?.focus({preventScroll:true});
       if(action==='journey-day' || action==='journey-hour') {
-        const lower=root.querySelector('.j-planner .j-tasks, .j-planner .j-held, .j-planner .j-plan-note');
+        const lower=root.querySelector('.j-planner .j-tasks .j-task, .j-planner .j-held, .j-planner .j-plan-note');
         lower?.scrollIntoView({block:'nearest'});
       }
       return;
     }
+    case 'journey-fill':
+    case 'journey-unfill':
     case 'journey-repeat':
     case 'journey-schedule':
     case 'journey-buy': {
       const buy=action==='journey-buy';
+      const before=run;
       if(ui.readerPanel!==(buy?'wallet':'agenda') || !target.isConnected) return;
       const {week,day,slot,turn}=target.dataset;
       try {
         if(buy) run=purchase(run,{turn,id});
         else {
-          const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot)};
-          if(action==='journey-repeat') {
+          const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot),ref:target.dataset.ref};
+          if(action==='journey-fill') {
+            const result=fillWeeks(run,block);
+            run=result.run;
+            ui.calendar={...ui.calendar,applied:result.added};
+          } else if(action==='journey-unfill') {
+            run=undoWeeks(run,turn,ui.calendar?.applied);
+            delete ui.calendar.applied;
+          } else if(action==='journey-repeat') {
             const result=repeatPlan(run,block,ui.calendar?.added);
             run=result.run;
             ui.calendar={...ui.calendar,added:result.added};
           } else {
             run=setPlan(run,block);
-            if(ui.calendar) delete ui.calendar.added;
+            if(ui.calendar) {
+              delete ui.calendar.added;
+              delete ui.calendar.applied;
+            }
           }
         }
         ui.readerError=null;
@@ -847,9 +1004,11 @@ root.addEventListener('click', event => {
       } catch(error) {
         ui.readerError=error.message||t('That action is unavailable.');
       }
+      play(ui.readerError?'error':buy?'parcel':action==='journey-schedule'?'pencil':action==='journey-unfill'?'rewind':'fill');
       render({preserveScroll:!buy && !ui.readerError});
-      const result=root.querySelector(buy?'.j-pocket-ticket':'.j-set');
+      const result=root.querySelector(buy?'.j-pocket-ticket':action==='journey-fill'?'.j-series':'.j-set');
       if(result) {
+        if(buy && !ui.readerError) result.insertAdjacentHTML('beforeend',distinctionNotice(before,run));
         result.tabIndex=-1;
         result.focus({preventScroll:true});
         result.scrollIntoView({block:'nearest'});
@@ -873,6 +1032,7 @@ root.addEventListener('click', event => {
         ui.readerError=error.message||t('That action is unavailable.');
       }
       render();
+      play(ui.readerError?'error':'send');
       const response=root.querySelector(`.j-feed-card[data-service="${service}"] .j-feed-response`);
       if(response && response.textContent) {
         response.tabIndex=-1;
@@ -883,7 +1043,14 @@ root.addEventListener('click', event => {
     }
     case 'journey-menu': ui.readerPanel='menu'; render(); return;
     case 'journey-turn': turnYearbook(Number(id)); return;
+    case 'journey-bookmark':
+      if(ui.readerPanel!=='rewind' || ui.readerBusy || !target.isConnected || !forks(run).includes(Number(id))) return;
+      ui.rewindTo=Number(id);render({preserveScroll:true});
+      root.querySelector('.j-revisit button[aria-pressed=true]')?.focus({preventScroll:true});
+      return;
     case 'journey-rewind':
+      ui.rewindTo=undefined;
+      ui.readerPanel='rewind'; render({preserveScroll:false}); return;
     case 'journey-letters':
     case 'journey-new':
     case 'journey-replay':
@@ -971,7 +1138,7 @@ root.addEventListener('click', event => {
     case 'restore': ui.minimized = false; render(); return;
     case 'maximize': document.querySelector('.workspace')?.classList.toggle('no-side'); return;
     case 'close-window': if (run?.phase === 'playing') ui.minimized = true; else ui.screen = 'home'; render(); return;
-    case 'sound': meta.settings.sound = !meta.settings.sound; setSound(meta.settings.sound); saveMeta(); if (meta.settings.sound) play('notify'); render(); return;
+    case 'sound': audioPreference('sound',!meta.settings.sound); if (meta.settings.sound) play('send'); render(); return;
     case 'quiet': meta.settings.quiet = !meta.settings.quiet; saveMeta(); render(); return;
     case 'text-size': {
       const dir = id === 'down' ? -1 : 1;

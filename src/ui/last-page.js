@@ -45,6 +45,16 @@ const lines={
     ['The other office','另一扇门'],
     ['You rehearsed the introduction in the elevator. Was there someone else you could have asked?','你在电梯里练了好几遍自我介绍。那层楼，还有谁的门可以敲？'],
   ],
+  vote:[
+    ['Outside 214','214 室外'],
+    ['On the stairs you finally have an answer short enough to say in one breath.',
+      '走到楼梯口，你终于想到了一个能一口气说完的答案。'],
+  ],
+  cutoff:[
+    ['Two dates','两个日期'],
+    ['You had the submission deadline on the fridge. The date they’d write back was in smaller type.',
+      '冰箱上贴了截稿日期。写着哪天出结果的那行字，小了一号。'],
+  ],
   short:[
     ['A deadline in ink','签字笔写下的日子'],
     ['There was a time when this date was so far away you had to scroll to find it.','刚把这个日期存进日历的时候，往后翻了好久才翻到。'],

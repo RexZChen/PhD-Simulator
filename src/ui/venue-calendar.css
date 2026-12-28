@@ -1,0 +1,41 @@
+/* The calendar already uses the upper right for holidays and the baseline
+   for booked hours. The little pennant stays in the opposite corner. */
+.j-venue-flag::after,.j-venues summary b::before {
+  content:''; display:inline-block; width:8px; height:9px;
+  background:#ffa9d0; clip-path:polygon(0 0,100% 0,100% 22%,75% 22%,75% 33%,100% 33%,100% 56%,25% 56%,25% 100%,0 100%);
+}
+.j-venue-flag::after { position:absolute; top:4px; left:max(1px,calc(50% - 1.13em)); pointer-events:none; }
+.j-venue-flag:not(.j-venue-fit)::after { background:#b8c2e8; }
+.j-venues,.j-venue-day {
+  font-size:.84rem; line-height:1.4; color:#d5dcf4; background:#252943; border-radius:8px; margin-bottom:.42rem;
+}
+.j-planner .j-venues summary {
+  display:flex; align-items:center; min-height:42px; padding:0 .63rem; gap:.55rem; list-style:none;
+}
+.j-venues summary b { flex:none; color:#ffc2dc; }
+.j-venues summary b::before { margin-right:.45rem; }
+.j-venues summary span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-left:auto; }
+.j-venues summary::after {
+  content:''; flex:none; width:6px; height:6px; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:0 2px 2px 0;
+}
+.j-venues table { width:100%; border-collapse:collapse; text-align:left; font-size:inherit; }
+.j-venues :is(td,th) { padding:.28rem .52rem; border-top:1px solid #3c405d; }
+.j-venues th[scope] { color:#f4f4ff; font-weight:620; }
+.j-venues :is(td,th):last-child { text-align:right; }
+.j-venues td { width:1%; white-space:nowrap; }
+.j-venues thead { color:#b8c2e8; font-size:.77rem; }
+.j-venues .j-venue-picked { background:#45334d; color:#ffe3ef; }
+.j-venues .j-venue-rolling { padding:.45rem .55rem; border-top:1px solid #41415e; color:#bec8e3; }
+.j-venue-rolling b { color:#92e3ce; margin-right:.25rem; }
+.j-venue-rolling strong { color:#f4f4ff; font-weight:620; }
+.j-venues small { display:block; font-size:.77rem; color:#b8c2e8; padding:0 .55rem .55rem; }
+:is(.j-venues,.j-venue-day) em { font-size:.77rem; font-style:normal; color:#ffb5d7; white-space:nowrap; }
+.j-venue-day { background:#3a2a41; color:#ffe2ef; padding:.3rem .6rem; }
+.j-venue-day div { display:flex; align-items:baseline; gap:.6rem; justify-content:space-between; padding:.12rem 0; }
+.j-venue-day span { flex:none; color:#ebcddd; font-size:.8rem; }
+.j-venues[open]+.j-venue-day { display:none; }
+@media (max-width:375px) {
+  .j-venues,.j-venue-day { font-size:.8rem; }
+  .j-venues :is(td,th) { padding:.3rem .33rem; }
+}

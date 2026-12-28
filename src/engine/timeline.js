@@ -5,6 +5,7 @@ import { stances, conditions, moves, secondOpinions } from '../data/timeline.js'
 import { dateLabel, phdYear } from '../data/calendar.js';
 import { random, roll, clamp, pick } from './probability.js';
 import { effects, log, message, chat, award, lastName, vars, activeProject, activeLabmates, joined, TOTAL_MONTHS } from './state.js';
+import { manuscripts,submissions } from '../data/manuscripts.js';
 import { paperQuality } from './paper.js';
 import { timelyOffers } from '../data/placements.js';
 import { markSearchDisclosed } from './jobsearch.js';
@@ -39,7 +40,7 @@ function contextualMove(s, id) {
 
 // How strong the objective case is, 0-100. This is the part that is actually about the work.
 export function gradRecord(s) {
-  const best = s.projects.filter(p => p.kind !== 'thesis').reduce((m, p) => Math.max(m, p.progress * .5 + paperQuality(p) * .5), 0);
+  const best = manuscripts(s).reduce((m, p) => Math.max(m, p.progress * .5 + paperQuality(p) * .5), 0);
   const submitted = s.projects.some(p => ['Submitted', 'Rebuttal'].includes(p.status)) ? 8 : 0;
   return clamp(s.counts.accepted * 26 + (s.milestones.proposal === 'pass' ? 18 : 0) + s.readiness * .22 + best * .14 + submitted);
 }
@@ -61,9 +62,9 @@ export const canAskTimeline = s => s.phase === 'playing' && s.month >= TALK_OPEN
 export const askAgainIn = s => (s.grad && s.grad.asked && (!s.grad.settled || graduationTargetMissed(s))) ? Math.max(0, (s.grad.burned ? ASK_COOLDOWN * 2 : ASK_COOLDOWN) - (s.month - s.grad.askedMonth)) : 0;
 
 export const HANDOVER_ENERGY = 6;
-const submissionCount = s => s.projects.filter(p => p.kind !== 'thesis').reduce((n, p) => n + (p.submissionHistory?.length || 0), 0);
+const submissionCount = submissions;
 const handoverProject = s => {
-  const candidates = s.projects.filter(p => p.kind !== 'thesis' && p.progress >= 35 && p.status !== 'Abandoned');
+  const candidates = manuscripts(s).filter(p => p.progress >= 35 && p.status !== 'Abandoned');
   return candidates.find(p => p.id === s.activeProjectId) || candidates[0];
 };
 const availableConditions = s => conditions.filter(c => c.id !== 'handover' || (handoverProject(s) && activeLabmates(s).length));

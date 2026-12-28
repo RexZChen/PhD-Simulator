@@ -1,3 +1,5 @@
+import { replyMonth } from './submission-window.js';
+import { venueById } from './venues.js';
 import { calendarOf, START } from './calendar.js';
 import { past, totalCites, weekends } from './degree.js';
 import { verdicts } from './story.js';
@@ -60,7 +62,25 @@ export function turningPoint(s) {
     const letter=find('correction');
     if(letter && !['TA','RA'].includes(letter.result)) return result(letter.key==='april'?'withdrawn':'revision',letter);
     if(find('reuse','same')) return result('answer',find('reuse','same'));
-    return result('application',first('route'));
+    return result('application',find('route')||first('statement'));
+  }
+  // Don't rewind a compulsory exit to the question of which box to carry
+  // home. Find an earlier decision that could have changed the outcome.
+  if(['master','abd','fail'].includes(s.ending?.id)) {
+    const final=pages.at(-1);
+    if(final?.choice==='master' && final.mode&8) return result('masters',final);
+    const vote=pages.findLast(p=>p.kind==='exam' && ['denied','master','fail'].includes(p.ref));
+    if(vote && vote.choice!=='master' && (!final || final.kind!=='hearing' ||
+       (final.key===vote.key && final.month===vote.month))) return result('vote',vote);
+    const chosen=p=>p.mode&8 && p.month<s.month;
+    const late=pages.findLast(p=>chosen(p) && p.kind==='submit' && venueById[p.choice] &&
+      replyMonth(venueById[p.choice],p.month)>s.month);
+    if(late) return result('cutoff',late);
+    const review=pages.findLast(p=>chosen(p) && p.kind==='audit' &&
+      (p.result==='draft' || ['together','short','study'].includes(p.choice)) && p.month<s.month-1);
+    if(review) return result('short',review);
+    const last=pages.findLast(p=>chosen(p) && ['submit','term','revise','review','labLoop','course','interval'].includes(p.kind));
+    if(last) return result('short',last);
   }
   if(s.jobs.regional?.stage==='expired') return result('late',find('retention')?.value?find('retention'):find('signature') || find('clock'));
   if(find('refusal','leave')) return result('offer',find('refusal'));

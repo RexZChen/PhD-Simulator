@@ -30,7 +30,7 @@ function validMeta(meta) {
   if (!record(meta) || !validNightItems(meta.nightItems) || !validDeskNote(meta.nextNote) || !record(meta.settings) || !record(meta.eventCounts)) return false;
   if (!['achievements', 'archetypes', 'endings', 'seenEvents'].every(k => Array.isArray(meta[k]) && meta[k].every(id => typeof id === 'string'))) return false;
   if (!Number.isSafeInteger(meta.runs) || meta.runs < 0 || !Object.values(meta.eventCounts).every(n => Number.isSafeInteger(n) && n >= 0)) return false;
-  for (const k of ['quiet', 'sound', 'largeText', 'tips', 'untimedChoices', 'selfPaced', 'buddy']) {
+  for (const k of ['quiet', 'sound', 'music', 'effects', 'largeText', 'tips', 'untimedChoices', 'selfPaced', 'buddy', 'handsOn', 'oralUntimed']) {
     if (meta.settings[k] !== undefined && typeof meta.settings[k] !== 'boolean') return false;
   }
   return (meta.settings.lang === undefined || ['en', 'zh'].includes(meta.settings.lang))

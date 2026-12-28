@@ -40,9 +40,12 @@ function orgFor(s, kind) {
 }
 
 // Someone new. Returns the contact, or null if you already know as many people as you can hold.
-export function meetContact(s, { kind, where = 'conference', venue = '', regard = null, name = null } = {}) {
+export function meetContact(s, { kind, where = 'conference', venue = '', regard = null, name = null, keynote = false } = {}) {
   ensureNetwork(s);
-  if (activeContacts(s).length >= NETWORK_MAX) return null;
+  // A once-per-story invitation from the keynote can fill one extra
+  // place without quietly evicting an existing collaborator.
+  const invited = keynote && kind==='prof' && where==='conference' && name;
+  if (activeContacts(s).length >= NETWORK_MAX + (invited ? 1 : 0)) return null;
   const k = contactKinds[kind] ? kind : pick(s, ['prof', 'postdoc', 'researcher', 'student']);
   const def = contactKinds[k];
   const w = metWhere[where] || metWhere.conference;

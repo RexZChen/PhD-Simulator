@@ -1,0 +1,80 @@
+/* A tear-off day pass takes the place of the ordinary degree meter. */
+.reader .j-hud.conf-pass {
+  display:flex; align-items:stretch; color:#21243c; border-radius:12px;
+  min-height:68px; background:#fff0d0; border:0; text-align:left;
+  padding:0; overflow:hidden; box-shadow:0 6px 0 #673e45,0 12px 24px #10052142;
+}
+.conf-pass .conf-stub {
+  background:repeating-linear-gradient(0deg,#332b49 0 2px,transparent 2px 6px,#332b49 6px 7px,
+    transparent 7px 10px,#332b49 10px 14px,transparent 14px 16px,#332b49 16px 17px,transparent 17px 21px) #ff9a6e;
+  width:30px; border:7px solid #ff9a6e; flex:none;
+}
+.conf-to,.conf-days { display:flex; flex-direction:column; justify-content:center; padding:.78rem 1rem; gap:.3rem; line-height:1.2; }
+.conf-pass .conf-to { flex:1; min-width:0; font-size:clamp(.95rem,1.3vw,1.18rem); }
+.conf-to em { color:#bf4b29; font-style:normal; }
+.conf-pass .conf-to small { font-size:.8rem; color:#584965; font-weight:550; }
+.conf-pass .conf-days { align-items:center; background:#ffe5b8; font:700 .88rem/1.2 ui-monospace,monospace;
+  border-left:2px dashed #c99f77; position:relative; flex:none; }
+.conf-days::before,.conf-days::after { content:''; position:absolute; width:12px; height:12px; background:var(--night); border-radius:50%; left:-7px; top:-6px; }
+.conf-days::after { top:auto; bottom:-6px; }
+.conf-days span { display:flex; gap:3px; }
+.conf-days i { font:600 .75rem/1.2 var(--sans); display:grid; place-items:center; width:17px; height:17px; color:#584258; border-radius:3px; background:#ecd1aa; }
+.conf-days i.past { background:#bcddba; color:#235449; }
+.conf-days i.now { color:#fff6da; background:#3a3359; }
+.j-stage:has(.conf-pass) .j-picture::after { background:linear-gradient(to right,transparent 82%,var(--night)),linear-gradient(#10132755,transparent 15%,transparent 80%,#101327ab); }
+.reader .j-copy[data-scene=trip] .j-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem .55rem; }
+.reader .j-copy[data-scene=trip] .j-choices .j-go { grid-column:1/-1; }
+.reader .j-copy[data-scene=trip] .j-choice { font-size:1rem; padding-inline:.82rem; gap:.1rem; }
+.conf-miles ul { list-style:none; padding:0; }
+.conf-miles li { padding:.64rem 0; border-top:1px dashed #575272; display:flex; align-items:center; gap:.55rem; justify-content:space-between; }
+.reader .conf-miles li span { flex:1 1 50%; min-width:0; color:var(--warm); }
+.reader .conf-miles li small { flex:0 1 auto; text-align:right; }
+.reader .conf-miles li b { color:#ffc379; font-size:.91em; margin-inline-start:.35em; }
+.conf-miles li small { color:#cbcde2; font-size:.84em; }
+.conf-snap { width:fit-content; max-width:100%; margin:1.3rem auto; background:#fff3dd; color:#24233a;
+  transform:rotate(-3deg); box-shadow:0 8px 12px #08071866; padding:.65rem; }
+.conf-snap div { display:flex; justify-content:center; align-items:end; padding:1.15rem .5rem 0; background:linear-gradient(145deg,#465178,#d38893 68%,#ffb070); }
+.conf-snap .avatar { border-radius:0; margin:0 -.14rem; }
+.conf-snap figcaption { font:600 .87rem/1.26 var(--display); padding:.58rem 0 .22rem; text-align:center; }
+.dist-drop { position:absolute; z-index:1; inset:24% 4% auto; pointer-events:none; display:flex; justify-content:center; }
+@media (prefers-reduced-motion:no-preference) {
+  .reader:not(.j-still) .dist-drop { animation:pin-arrive 3.25s both; }
+  .reader:not(.j-still) .j-stage:has([data-scene=trip]) .conf-pass { animation:badge-slip .48s cubic-bezier(.19,.85,.32,1.15) both; }
+}
+@keyframes pin-arrive {
+  0% { opacity:0; transform:translateY(-8px); }
+  13%,82% { opacity:1; transform:translateY(0); }
+  100% { opacity:0; transform:translateY(-6px); }
+}
+@keyframes badge-slip { 0% { opacity:0; transform:rotate(-3deg) translateY(28px); } }
+@media (max-width:820px) and (orientation:portrait), (max-width:680px) {
+  .reader .j-hud.conf-pass { min-height:61px; width:92%; margin:-1rem auto .65rem; box-shadow:0 4px 0 #673e45; }
+  .conf-pass .conf-stub { width:24px; border-width:5px; }
+  .conf-to,.conf-days { padding:.57rem .8rem; }
+  .reader .j-stage:has(.conf-pass) .j-picture::after { background:linear-gradient(#1013279e,transparent 27%,transparent 82%,var(--night)); }
+  .reader .j-copy[data-scene=trip] .j-choices .j-choice { font-size:.95rem; padding-inline:.66rem; }
+  .reader .j-copy[data-scene=trip] .j-choice svg { display:none; }
+  .dist-drop { top:auto; bottom:10%; }
+  .reader .j-stage:has(.conf-pass) .dist-drop { bottom:14%; }
+}
+@media (max-width:359px), (max-height:690px) {
+  .conf-pass .conf-days { font-size:.79rem; padding-inline:.52rem; }
+  .conf-pass .conf-to { font-size:.88rem; padding:.5rem .55rem; }
+  .conf-pass .conf-to small { font-size:.74rem; }
+  .reader .j-hud.conf-pass { margin-bottom:.45rem; min-height:54px; }
+  .reader .j-stage:has(.conf-pass) .j-copy .j-choices { gap:.47rem; }
+}
+.conf-pass .conf-to b { text-wrap:balance; word-break:keep-all; overflow-wrap:anywhere; }
+@media (orientation:landscape) and (max-height:580px) {
+  .reader .j-hud.conf-pass {
+    margin:0; left:6px; bottom:10px; width:calc(var(--side,37%) - 12px);
+    box-shadow:0 4px 0 #673e45;
+  }
+  .reader .conf-pass .conf-stub { width:13px; border-width:3px; }
+  .reader .conf-pass .conf-to { font-size:clamp(11px,.84rem,14px); gap:3px; padding:6px 7px; }
+  .reader .conf-pass .conf-to small { font-size:clamp(10px,.74rem,13px); }
+  .reader .conf-pass .conf-days { font-size:11px; padding:4px 5px; }
+  .conf-days i { font-size:10px; width:13px; height:15px; }
+  .conf-days span { gap:1px; }
+  .reader .j-stage:has(.conf-pass) .dist-drop { top:64px; bottom:auto; }
+}

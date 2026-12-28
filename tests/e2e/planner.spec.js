@@ -158,6 +158,8 @@ test.describe('life between decisions',()=>{
       await action(page,'close').tap();
       await action(page,'choose','0').tap();
       await action(page,'choose','reading').tap();
+      await expect(page.locator('[data-key="spare"],[data-scene="meeting"]')).toBeVisible();
+      if(await page.locator('[data-key="spare"]').isVisible()) await action(page,'choose','boxes').tap();
       await expect(page.locator('[data-scene=meeting]')).toBeVisible();
       await expect(page.locator('.j-prose')).toContainText('19:00');
       await action(page,'agenda').tap();
