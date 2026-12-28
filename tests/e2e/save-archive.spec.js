@@ -22,7 +22,7 @@ const copy = {
 };
 
 for (const lang of ['en', 'zh']) test(`${lang}: unsupported original survives settings and new-run setup, and backup cancellation is nondestructive`, async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   const original = await page.evaluate(async ({ key, lang }) => {
     const { createRun, VERSION } = await import('/src/engine/state.js');
     const { emptyMeta } = await import('/src/engine/save.js');
@@ -83,7 +83,7 @@ for (const lang of ['en', 'zh']) test(`${lang}: unsupported original survives se
 });
 
 test('oversized escaped recovery data downloads exact raw bytes after a failed settings save', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   const original = JSON.stringify({ version: 999, payload: '"'.repeat(1400000) });
   await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key: KEY, raw: original });
   await page.reload();

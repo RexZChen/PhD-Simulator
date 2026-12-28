@@ -1,3 +1,5 @@
+import { companion } from '../data/pets.js';
+import { blockBudget } from '../data/transport.js';
 // Health, money, and the parts of a PhD that are not the PhD.
 // Everything here is deterministic given the seed; nothing here calls the UI.
 import { t } from '../i18n/index.js';
@@ -278,14 +280,14 @@ export function monthlyBudget(s) {
   const tax = Math.round(stipend * rate);
   const net = stipend - tax;
   const rent = s.program.rent + s.housing.rentDelta;
-  const food = budgetOf(s).food + (s.flags.cat ? 45 : 0);
+  const food = budgetOf(s).food + (companion(s)?.monthly || 0);
   const premium = s.insurance?.premium || 0;
   const fees = (m === PLAN_YEAR_MONTH || m === 1) ? (s.player.profile.international ? 980 : 720) : 0;
   const visa = s.player.profile.international && m === 4 ? 510 : 0;
   const interest = s.flags.hardship ? 0 : Math.round(Math.min(s.debt || 0, 20000) * .012);
   const remit = s.flags.remitting ? 250 : 0;
   const support = s.flags.hardship ? 400 : 0;
-  const other = Math.round(145 + (s.housing.commute || 0) * 22);   // phone, transit, laundry, the thing that broke
+  const other = Math.round(145 + (s.housing.commute || 0) * 22) + blockBudget(s).monthly; // phone, transit, laundry
 
   const refund = m === 4 ? Math.round(((s.withheld || 0) + tax) * (s.player.profile.international ? .52 : .44)) : 0;
   return { month: s.month, stipend, tax, net, refund, support, rent, food, premium, fees, visa, remit, interest, other, summerGap, interning, transferCovered };
@@ -427,7 +429,7 @@ export function vitalsDrift(s, weeks) {
   lonely -= avgBond > 60 ? .7 : avgBond > 45 ? .35 : 0;
   lonely -= hasPartner(s) ? .8 : 0;
   lonely -= s.flags.social ? .4 : 0;
-  lonely -= s.flags.cat ? .25 : 0;
+  lonely -= companion(s) ? .25 : 0;
   lonely += s.tempo === 'week' || s.tempo === 'day' ? .5 : 0;
   lonely += b.social < 0 ? .3 : b.social > 0 ? -.2 : 0;
 
@@ -450,6 +452,7 @@ export const lonelyWord = v => v >= 70 ? t('Isolated') : v >= 50 ? t('Lonely') :
 // ── Life actions ──────────────────────────────────────────────────────────────
 export function lifeActionAvailable(s, a) {
   const now = absWeek(s);
+  if(a.id==='roommate' && (s.flags.roommate || s.lifeCooldowns?.roommate)) return t('You already have a roommate.');
   if ((s.lifeCooldowns?.[a.id] || 0) > now) return t('done recently ({n} wk)', { n: (s.lifeCooldowns[a.id] || 0) - now });
   if (a.offCampus && s.player.profile.international) return t('Your visa does not permit off-campus work. The rule is the rule.');
   if (a.conditions?.minMonth !== undefined && s.month < a.conditions.minMonth) return t('not yet');
@@ -516,7 +519,7 @@ export function hardTaMonth(s) {
       if (back) {
         s.raLost = null; s.flags.hardTA = false;
         effects(s, { hope: 10, stress: -10 });
-        log(s, t(pick(s, raBackText)));
+        log(s, fill(s, t(pick(s, raBackText))));
         award(s, 'theyearthemoneywent');
       } else {
         s.raLost.until = s.month + HARD_TA.semesters * 5;

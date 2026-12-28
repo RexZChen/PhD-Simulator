@@ -1,0 +1,42 @@
+import { tr,local,chapter,prof } from './reader-text.js';
+
+export function promiseName(kind) {
+  return local({
+    evaluation:['Two reviews, one class','同一门课，两条评价'],
+    minutes:['Before they wipe the board','白板擦掉之前'],
+    signature:['One empty box','还差一个签名'],
+  }[kind]);
+}
+
+export function promiseView(s,{kind,info:b}) {
+  const title=promiseName(kind);
+  if(kind==='evaluation') return chapter('lab',title,tr(
+    '★★★★★ “The TA saved this course.”\n★ “The TA is never there.”\nYour only office hour overlaps the campus dining shift.',
+    '★★★★★ “这门课全靠助教。”\n★ “从来找不到助教。”\n你的答疑时间刚好撞上了食堂的晚班。'),{
+      hours:tr('Try an evening session after the shift','加一场晚班结束后的答疑'),
+      rubric:tr('Write up the examples and grading criteria','把例题和评分标准整理出来'),
+      close:tr('Postpone grading. Finish my paper.','晚点再改卷子，先写完论文'),
+    },tr('Anonymous course reviews','匿名评教'));
+  if(kind==='minutes') return chapter('office',title,tr(
+    '“Once you have '+b.need+' lead papers and an approved dissertation, we can book.” Everyone nods. The minutes say “Good discussion.”',
+    '“主导的论文录用 '+b.need+' 篇，毕业论文获批，就能约答辩。”全场点头。会议纪要上写着“讨论充分”。'),{
+      mail:tr('Email my advisor to confirm','给导师发一封确认邮件'),
+      copy:[tr('Ask the chair to amend the minutes','请主任把条件补进纪要'),tr('A paper trail the whole committee can read','全体委员都能看到，导师可能介意')],
+      verbal:tr('Take their word for it','就按说好的办'),
+    },tr('After the proposal','开题会后'));
+  const line=b.wait?tr('“Submit the joint follow-up first.” Your coauthor has had the draft for six weeks. The department already approved your dissertation.',
+    '“先把合作的续篇投出去。”稿子在合作者手里躺了六周。毕业论文倒是已经批了。'):
+    tr('“Could you finish one more paper before we book?” Your dissertation is approved. The room reservation still needs a signature.',
+      '“约答辩前，再写完一篇行吗？”毕业论文已经获批。订会议室的表还差一个签名。');
+  const label={
+    record:tr('Forward the signed minutes','转发签过字的会议纪要'),
+    sent:tr('Forward the unanswered email','翻出那封一直没人回的邮件'),
+    ally:tr('Bring the professor who read my draft','请读过稿子的教授来帮忙'),
+    alone:tr('Ask the chair to intervene','单独去请主任介入'),
+  }[b.file];
+  return chapter('lab',title,line,{
+    record:label,coauthor:tr('Ask the coauthor what’s missing','直接问合作者，还缺什么'),
+    handover:tr('Offer to hand the project over','提出把项目交接给学弟学妹'),
+    agree:[tr('Take the work on myself','自己接下这篇论文'),tr('Up to six more months','答辩最多晚半年')],
+  },prof(s.advisor));
+}

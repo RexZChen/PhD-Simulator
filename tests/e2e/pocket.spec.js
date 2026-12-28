@@ -13,7 +13,7 @@ async function resume(page) {
   await tap(page,'wiz-next');
 }
 async function seed(page, phase, lang = 'en') {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   return page.evaluate(async ({phase,lang}) => {
     const { drawApplicant } = await import('/src/engine/state.js');
     const { dispatch,prepareRun } = await import('/src/engine/game.js');
@@ -66,7 +66,7 @@ test('a contact, program notes and a live fee budget carry through to phone appl
 
 for (const lang of ['en','zh']) test(`Campus Wire leads to the right faculty and application on a phone in ${lang}`,async({page})=>{
   await page.setViewportSize({width:320,height:710});
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.locator('.boot').click();
   await tap(page,'language',lang);
   await tap(page,'wiz-choice','random');
@@ -133,7 +133,7 @@ test('moments survive the final admission decision and the archive only has acce
 for (const [width,lang] of [[320,'zh'],[390,'en'],[1280,'en']]) {
   test(`blind draw, text, draft and callback at ${width}px`,async({page})=>{
     await page.setViewportSize({width,height:844});
-    await page.goto('/');
+    await page.goto('/?classic=1');
     await page.locator('.boot').click();
     await tap(page,'language',lang);
     await tap(page,'wiz-choice','random');

@@ -5,7 +5,8 @@ import { venueById } from '../data/venues.js';
 import { dateLabel } from '../data/calendar.js';
 import { meetContact } from './network.js';
 import { random, roll, clamp, pick, shuffle, exactly } from './probability.js';
-import { effects, log, message, chat, award, activeProject, lastName, firstName, fill } from './state.js';
+import { effects, log, message, chat, award, activeProject, lastName, firstName, fill, say } from './state.js';
+import { isReading } from '../data/journey.js';
 import { charge } from './life.js';
 
 export const TRIP_DAYS = 4;
@@ -56,7 +57,7 @@ export function visaNeed(s, city) {
 // It is the single largest fact about being an international doctoral student in the United States
 // and this function was written, exported, and then never called by anything. So the risk was real
 // in the source and zero in the game.
-export const stampRisk = s => s.player.profile.international && s.month >= 30 && !s.flags.stampRenewed ? .12 : 0;
+export const stampRisk = s => !s.program?.country && s.player.profile.international && s.month >= 30 && !s.flags.stampRenewed ? .12 : 0;
 
 // Whether this trip takes you out of the country at all. Domestic conferences carry none of this.
 // The country field in src/data/conference.js is 'USA', not 'United States' — getting that wrong
@@ -82,6 +83,7 @@ export function reentry(s) {
   return { weeks };
 }
 
+export const visaFee = need => ({ schengen: 105, canada: 185, uk: 140, easy: 60, hard: 195, evisa: 45 })[need?.kind] || 0;
 export function applyForVisa(s, cityId, choice) {
   const city = cities[cityId];
   const need = visaNeed(s, city);
@@ -92,15 +94,15 @@ export function applyForVisa(s, cityId, choice) {
     effects(s, { hope: -8, academicCapital: -3, stress: -4 });
     return 'skipped';
   }
-  const fee = { schengen: 105, canada: 185, uk: 140, easy: 60, hard: 195, evisa: 45 }[need?.kind] || 0;
+  const fee = visaFee(need);
   const rush = choice === 'rush';
   charge(s, fee + (rush ? 240 : 0), 'fees');
   const risk = clamp((need?.risk || 0) * (rush ? .8 : 1) - (s.program.prestige > 90 ? .02 : 0), 0, .5);
   const r = random(s);
   if (r < risk * .45) {
     s.visaCase = { cityId, outcome: 'denied' };
-    log(s, t('The visa is refused. No reason is given; none is required. Your co-author will present.'));
-    message(s, t('Consular Section'), t('Decision on your application'), t('Your application has been refused under section 214(b). This decision is final and not subject to appeal. You may reapply at any time. The fee is not refundable.'), 'life', 'inbox', 'visaDenied');
+    log(s, t('The visa is refused. The session chair adds a video link beside your name.'));
+    message(s, t('Consular Section'), t('Decision on your application'), t('Your application has been refused. The processing fee is nonrefundable.'), 'life', 'inbox', 'visaDenied');
     effects(s, { hope: -16, stress: 16, confidence: -6 });
     return 'denied';
   }
@@ -132,7 +134,19 @@ export function resolveVisa(s, choice) {
   const trip = s.trip;
   if (!trip || trip.phase !== 'visa') throw new Error(t('There is no application open.'));
   const project = s.projects.find(p => p.id === trip.projectId);
+  if(trip.cleared) {
+    if(choice==='fly') return startTrip(s,project,trip.cityId);
+    if(choice!=='video') throw new Error(t('That action is unavailable.'));
+    remotePresentation(s,project,trip.cityId,'video');
+    s.trip=null;
+    s.stage='plan';
+    return 'video';
+  }
   const outcome = applyForVisa(s, trip.cityId, choice);
+  if(outcome==='granted' && isReading(s) && s.player.profile.international && leavesCountry(trip.cityId)) {
+    trip.cleared=true;
+    return outcome;
+  }
   if (outcome === 'granted') { const cityId = trip.cityId; s.trip = null; return startTrip(s, project, cityId); }
   remotePresentation(s, project, trip.cityId, outcome);
   s.trip = null;
@@ -185,10 +199,14 @@ export function remotePresentation(s, project, cityId, why) {
   const city = cities[cityId];
   effects(s, { academicCapital: 3, confidence: -2, hope: -4, energy: -6, stress: 4 });
   if (project) { s.citations = s.citations || {}; s.citations[project.id] = (s.citations[project.id] || 0) + 1; }
-  const line = why === 'denied'
+  const ref=why==='video'?{pair:['Your talk goes ahead at 3 a.m. You save the airfare and miss the hallway conversation.',
+    '凌晨三点，在厨房做完报告。机票钱省下了，走廊里的交谈也错过了。']}:
+    why==='skipped'?{pair:['A coauthor gives the talk. From home you answer one question in the chat.',
+      '合作者替你讲了报告。你在家里通过聊天框回答了一个问题。']}:null;
+  const line = ref ? say(s,'',ref) : why === 'denied'
     ? t('You present over a video link at 3 a.m. your time. The room in {city} is dark and the microphone picks up someone’s chair. Two people ask questions. It counts, on paper, and paper is what counts.', { city: t(city.name) })
     : t('The passport arrives eleven days after the session. You present remotely from your kitchen to a half-empty room in {city}, wearing a shirt above and pyjamas below.', { city: t(city.name) });
-  log(s, line);
+  log(s, line, false, ref);
   s.lastTrip = { city: city.name, venue: venueById[project?.venueId]?.name || '', grade: 'remote', conn: 0, cites: 1 };
   return line;
 }
@@ -394,6 +412,12 @@ export function endTrip(s) {
   const p = tripProject(s);
   const city = tripCity(s);
   const held = reentry(s);   // the flight home is the part nobody warns you about
+  if (isReading(s)) {
+    s.journey.trips ||= [];
+    s.journey.trips.push({month:s.month,cityId:trip.cityId,venue:trip.venueName});
+    if (leavesCountry(trip.cityId) && s.player.profile.international)
+      s.journey.returning={month:s.month,from:'conference',weeks:held?.weeks||0};
+  }
   // Connections made turn into future citations and a warmer field.
   const conn = trip.connections;
   s.conferenceConnections = (s.conferenceConnections || 0) + conn;

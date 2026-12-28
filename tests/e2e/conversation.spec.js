@@ -4,7 +4,7 @@ const englishUpdate = 'Here is my current status, what remains unresolved, and w
 
 for (const lang of ['en', 'zh']) test(`advisor history and unavailable updates remain truthful at 320px (${lang})`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async lang => {
     const { createRun, chat } = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');

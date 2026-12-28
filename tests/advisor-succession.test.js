@@ -11,7 +11,8 @@ import { meetings } from '../src/data/meetings.js';
 import { buildCV } from '../src/engine/epilogue.js';
 import { setAppLanguage } from '../src/i18n/apply.js';
 import { provenanceOf } from '../src/i18n/index.js';
-import { replyOptionsFor, replyTo, archivedMessage } from '../src/engine/slack.js';
+import { replyOptionsFor, replyTo, archivedMessage, react } from '../src/engine/slack.js';
+import { chatApp } from '../src/ui/apps/chat.js';
 
 function student() {
   let s = createRun(4242);
@@ -78,8 +79,40 @@ test('archived advisor messages cannot generate a new reply from the former or d
     assert.deepEqual(replyOptionsFor(s, m), []);
     const before = structuredClone(s);
     assert.throws(() => replyTo(s, m.id, options[0].id));
+    assert.throws(() => react(s, m.id, 'heart'));
     assert.deepEqual(s, before, 'an archived reply creates no message or costs');
     assert.equal(archivedMessage(s, s.chatMessages.at(-1)), false, 'the successor remains reachable');
+  }
+});
+
+test('changing labs closes former labmates’ posts and DMs while keeping their earlier reactions visible', () => {
+  for (const status of ['former', 'remote']) {
+    const s = student(), original = s.labmates[0];
+    const welcome = s.chatMessages.find(m => m.channel === 'general' && m.sender === original.name);
+    assert.ok(!welcome.senderId && replyOptionsFor(s, welcome).length);
+    react(s, welcome.id, 'heart');
+    chat(s, 'general', original.name, 'the printer broke', { senderId: original.id });
+    const post = s.chatMessages.at(-1);
+    chat(s, `dm:${original.id}`, original.name, 'my computer broke');
+    const dm = s.chatMessages.at(-1);
+    newAdvisor(s, 'reassigned', { changeGroup: true });
+    assert.equal(original.status, 'former');
+    original.status = status;
+    const before = structuredClone(s);
+    for (const m of [welcome, post, dm]) {
+      assert.equal(archivedMessage(s, m), true);
+      assert.deepEqual(replyOptionsFor(s, m), []);
+      assert.throws(() => react(s, m.id, 'heart'));
+      assert.throws(() => replyTo(s, m.id, 'joke'));
+    }
+    assert.deepEqual(s, before);
+    const html = chatApp(s, { chatChannel: 'general' });
+    assert.match(html, /Archived message/);
+    assert.ok(html.includes('❤️'));
+    assert.ok(!html.includes(`data-action="react" data-id="${welcome.id}"`));
+    const current = s.labmates.find(l => l.status === 'active');
+    chat(s, 'general', current.name, 'the printer broke', { senderId: current.id });
+    assert.ok(replyOptionsFor(s, s.chatMessages.at(-1)).length);
   }
 });
 

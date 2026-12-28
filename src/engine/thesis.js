@@ -1,13 +1,38 @@
 // Defending is not finishing. This is the part between.
 import { t } from '../i18n/index.js';
+import { requirement } from '../data/degree.js';
+import { isReading } from '../data/journey.js';
 import { revisionItems, formatFaults, postDefensePings, hooding } from '../data/thesis.js';
 import { monthOf, nextIndexFor, dateLabel } from '../data/calendar.js';
 import { random, roll, clamp, pick, pickWeighted, shuffle } from './probability.js';
-import { effects, log, message, chat, award, lastName, vars, joined, TOTAL_MONTHS } from './state.js';
+import { effects, log, message, chat, award, lastName, vars, joined, say, TOTAL_MONTHS } from './state.js';
 import { familyDefense } from './family-visit.js';
 
-export const defenseScheduleUnavailable = s => s.month + 1 >= TOTAL_MONTHS
-  ? t('There is no remaining defense date before funding ends. An approved draft is not a completed defense.') : null;
+export function defensePaperGap(s) {
+  const rule = isReading(s) && requirement(s, 'defense');
+  return rule ? Math.max(0, rule.need - rule.have) : 0;
+}
+
+// Visitors still defend at home. A permanent transfer changes the rules
+// next month, before a room booked with the old registrar could be used.
+export const degreeTransferPending = s => isReading(s) && !!s.pendingRelocation && !s.pendingRelocation.visitor;
+
+export function defenseScheduleUnavailable(s) {
+  if (s.month + 1 >= TOTAL_MONTHS)
+    return t('There is no remaining defense date before funding ends. An approved draft is not a completed defense.');
+  if (degreeTransferPending(s)) return say(s, '', {pair:[
+    'The new registrar will check your file when the transfer goes through next month.',
+    '下个月学籍转过去，新校教务处才会核对答辩条件。',
+  ]});
+  // Keep the negotiated target provisional. Calling the committee in month
+  // 64 leaves two months to convene and up to four for a formal extension.
+  const gap = defensePaperGap(s);
+  if (gap && s.month < TOTAL_MONTHS - 8) return say(s, '', {pair:[
+    `The program needs ${gap} more accepted lead paper${gap===1?'':'s'} before you can book the room.`,
+    `还差 ${gap} 篇主导论文的录用通知，学院暂时不给订答辩室。`,
+  ]});
+  return null;
+}
 
 export const COMMENCEMENT_MONTH = 5;   // May, when the robes come out
 

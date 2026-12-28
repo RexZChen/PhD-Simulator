@@ -1,3 +1,4 @@
+import { appMark } from '../app-marks.js';
 import { esc } from '../helpers.js';
 import { icon } from '../icons.js';
 import { avatar } from '../avatars.js';
@@ -76,7 +77,7 @@ export function scholarApp(s, ui) {
     <p class="sch-comparison">${t('Every number on this page is a proxy for something that does not have a number. You know this. You are still here.')}</p></section>`;
 
   return `<div class="scholar">
-    <header class="sch-bar"><div class="sch-logo"><b><span>G</span><span>a</span><span>g</span><span>g</span><span>l</span><span>e</span></b><span>${t('Scholar')}</span></div>
+    <header class="sch-bar"><div class="sch-logo">${appMark('scholar')}<b>Gaggle</b><span>${t('Scholar')}</span></div>
       <div class="sch-search">${icon('people', 18)}<span>${esc(s.player.name)}</span></div></header>
     <div class="sch-layout"><nav class="sch-nav" aria-label="${esc(t('Scholar'))}">
       ${[['me', t('My profile')], ['everyone', t('People you know')]].map(([id, label]) => `<button class="sch-nav-link ${tab === id ? 'active' : ''}" data-action="scholar-tab" data-id="${id}" aria-current="${tab === id ? 'page' : 'false'}">${esc(label)}</button>`).join('')}

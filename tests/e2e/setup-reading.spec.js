@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 for (const lang of ['en', 'zh']) test(`${lang}: setup keeps its short notice and full disclaimer readable on a small phone`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.locator('.boot').click();
   await page.locator(`[data-action="language"][data-id="${lang}"]`).click();
   await page.locator('[data-action="wiz-choice"][data-id="new"]').click();

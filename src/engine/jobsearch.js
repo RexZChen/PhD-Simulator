@@ -7,7 +7,7 @@ import { ACADEMIC } from '../data/tracks.js';
 import { monthOf } from '../data/calendar.js';
 import { random, roll, clamp, pick, shuffle, pickWeighted } from './probability.js';
 import { effects, log, message, chat, award, absWeek, lastName, firstName, joined, activeLabmates } from './state.js';
-import { buildCV } from './epilogue.js';
+import { buildCV,expirePlacement } from './epilogue.js';
 import { letterGate, needsLetters, letterCount } from './letters.js';
 
 export const STAGES = ['submitted', 'screen', 'onsite', 'offer'];
@@ -147,6 +147,7 @@ export function applyJob(s, employerId, effort = 'standard', quiet = null) {
 export function jobsMonth(s) {
   if (s.phase !== 'playing') return;
   ensureJobs(s);
+  expirePlacement(s);
   const now = absWeek(s);
   for (const a of s.jobs.apps) {
     if (TERMINAL.includes(a.stage) || a.stage === 'offer' || a.nextAt > now) continue;
@@ -189,8 +190,10 @@ function advanceApp(s, a) {
   a.history.push({ stage: a.stage, month: s.month });
   a.nextAt = absWeek(s) + (a.stage === 'onsite' ? 4 + Math.floor(random(s) * 5) : 3 + Math.floor(random(s) * 4));
   if (a.stage === 'offer') {
+    // The short window is for using the offer to negotiate a defense date.
+    // Both interfaces leave the actual job choice until graduation.
     a.deadlineMonth = s.month + 1 + Math.floor(random(s) * 2);
-    message(s, e.name, t('An offer'), t('We are delighted to offer you the position. {hook} We would like an answer by the end of next month, which is less time than we took to reply to your last email.', { hook: t(e.hook) }), 'browser', 'inbox', null);
+    message(s, e.name, t('An offer'), t('We are delighted to offer you the position. {hook} Please send an estimated defense date soon. We can wait until graduation for your signature.', { hook: t(e.hook) }), 'browser', 'inbox', null);
     effects(s, { hope: 14, confidence: 10, stress: -4 });
     log(s, t('An offer from {name}. You read it standing up.', { name: e.name }));
     award(s, 'anoffer');
@@ -245,15 +248,22 @@ function discovered(s) {
   if (sec.reaction === 'ally') award(s, 'toldthem');
 }
 
+// An offer shown during a defense negotiation also makes the search public.
+// Keep that conversation's own reaction and any earlier discovery intact.
+export function markSearchDisclosed(s) {
+  const jobs = ensureJobs(s);
+  if (!jobs.secret.discovered) jobs.secret.disclosed = true;
+  jobs.heat = 0;
+  for (const a of jobs.apps) a.quiet = false;
+}
+
 // Saying it yourself, before the corridor says it for you.
 export function discloseSearch(s) {
   ensureJobs(s);
   if (s.jobs.secret.disclosed || s.jobs.secret.discovered) throw new Error(t('They already know.'));
   if (s.month < 30) throw new Error(t('There is nothing to disclose yet.'));
   effects(s, { energy: -3, stress: 6 });
-  s.jobs.secret.disclosed = true;
-  s.jobs.heat = 0;
-  for (const a of s.jobs.apps) a.quiet = false;
+  markSearchDisclosed(s);
   const kind = s.advisor.caring > 55 ? 'ally' : s.advisor.toxicity > 60 ? 'chill' : 'professional';
   s.jobs.secret.reaction = kind;
   log(s, joined(t(DISCLOSE_LINE), ' ', t(reactions[kind])));

@@ -3,7 +3,8 @@
 const root = self.registration.scope;
 const entry = new URL('index.html', root).href;
 const urls = FILES.map(name => new URL(name, root).href);
-const languageFile = url => url.startsWith(root+'assets/zh-') && url.endsWith('.js');
+const optionalFile = url => url.startsWith(root+'assets/') &&
+  /^(?:zh-[^/]+\.js|desktop-[^/]+\.(?:js|css))$/.test(url.slice((root+'assets/').length));
 const previous = async () => (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE);
 
 self.addEventListener('install', event => {
@@ -25,11 +26,11 @@ self.addEventListener('activate', event => {
     const older = await previous();
     for (const key of older) {
       if (key === older.at(-1)) {
-        // An open English tab can still request the previous Chinese chunks.
+        // An open story can still request its own Chinese catalog or desktop.
         // Keep only those unique lazy imports, for one release.
         const cache = await caches.open(key);
         const files = await cache.keys();
-        const keep = files.filter(r => languageFile(r.url) && !urls.includes(r.url));
+        const keep = files.filter(r => optionalFile(r.url) && !urls.includes(r.url));
         if (keep.length) {
           await Promise.all(files.filter(r => !keep.includes(r)).map(r => cache.delete(r)));
           continue;
@@ -57,7 +58,7 @@ self.addEventListener('fetch', event => {
       const cache = await caches.open(CACHE);
       return (await cache.match(request.url)) || fetch(request);
     })());
-  } else if (languageFile(request.url)) {
+  } else if (optionalFile(request.url)) {
     event.respondWith((async () => {
       for (const key of await previous()) {
         const hit = await caches.match(request.url,{cacheName:key});

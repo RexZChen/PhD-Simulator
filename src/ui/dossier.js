@@ -1,0 +1,221 @@
+import { shortLabel } from '../data/calendar.js';
+import { personalFile } from '../data/nightline.js';
+import { deskObjects } from '../data/desk-objects.js';
+import { requirement,readings,past,totalCites,transcript } from '../data/degree.js';
+import { careerPath,placementGoals,roles,destinations,boardSearch } from '../data/placements.js';
+import { sealedPaper } from '../data/story.js';
+import { lastPage } from '../data/journey.js';
+import { calendarMemory } from './deadline-scenes.js';
+import { familyMeans } from '../engine/elsewhere.js';
+import { currentHousehold,hasPartner } from '../engine/state.js';
+import { cold } from '../engine/callbacks.js';
+import { companion } from '../data/pets.js';
+import { blockBudget } from '../data/transport.js';
+import { prof,examName,tr,local } from './reader-text.js';
+import { esc,money } from './helpers.js';
+
+const labels=()=>({
+  hope:tr('Hope','希望'),health:tr('Health','健康'),advisor:tr('Advisor','导师'),
+  visibility:tr('Reach','曝光'),money:tr('Balance','结余'),
+});
+const roleGoals=()=>({
+  portfolio:tr('Portfolio','个人作品集'),letters:tr('References, including advisor','推荐信，含导师'),
+  colleague:tr('Outside support','组外同行支持'),profile:tr('Research visibility','学术曝光'),
+  support:tr('Advisor support or a strong letter','导师支持或强推'),
+  classes:tr('Teaching terms or portfolio','助教经历或教学作品集'),cv:tr('Résumé','一页简历'),coding:tr('Coding practice','编程面试准备'),
+  alumni:tr('Industry contact or internship','业界联系或实习'),career:tr('Job readiness','求职准备'),
+});
+const clock=(s,g)=>shortLabel(g.date,s);
+const metric=g=>({
+  course:tr('Coursework','课程'),papers:tr('Lead papers','主导论文'),edits:tr('Revisions','修改'),
+})[g.metric];
+function expectation(g) {
+  if(g.desired==='submitted') return tr('a submission','投出一篇');
+  if(g.desired==='draft') return tr('a draft','交一版初稿');
+  return tr(`${g.desired} accepted`,`录用 ${g.desired} 篇`);
+}
+function deadline(s,g) {
+  if(g.kind==='defense' && s.milestones.defenseMonth==null)
+    return tr('Defense pending','答辩待定');
+  return clock(s,g)+' · '+examName(g.kind);
+}
+
+function number(v) {
+  if (Math.abs(v)<10000) return money(v);
+  return (v<0?'−':'')+'$'+(Math.abs(v)/1000).toFixed(1)+'k';
+}
+const glyphs={
+  hope:'M5 0h2v3h2v1h3v2h-2v1H8v2h1v3H7v-1H5v1H3V9h1V7H2V6H0V4h3V3h2z',
+  health:'M1 2h1V1h3v2h2V1h3v1h1v1h1v4h-2v2H8v2H7v1H5v-1H4V9H2V7H0V3h1z',
+  advisor:'M0 1h12v5h-1v1H8V6H4v1H1V6H0V4h1v1h2V4H1v5h2v1h6V9h2V4H9v1h2v4h1v1h-2v1H8v1H4v-1H2v-1H0z',
+  visibility:'M0 4h2V2h2V1h4v1h2v2h2v4h-2v2H8v1H4v-1H2V8H0zm2 1v2h2v2h4V7h2V5H8V3H4v2zm3-1h2v1h1v2H7v1H5V7H4V5h1z',
+  money:'M3 0h6v1h2v2h1v6h-1v2H9v1H3v-1H1V9H0V3h1V1h2zm2 2v1H3v3h4v1H3v2h2v1h2V9h2V5H5V4h4V3H7V2z',
+};
+const statIcon=id=>`<svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="${glyphs[id]}"/></svg>`;
+const marks=s=>sealedPaper(s)?lastPage(s)?.before:readings(s);
+const field=(key,value)=>`<div class="j-field"><span>${esc(key)}</span><b>${esc(value)}</b></div>`;
+const check=(met,label,value='')=>`<li class="${met?'j-met':''}"><span>${met?'✓':'○'}</span>${esc(label)} <b>${esc(value)}</b></li>`;
+const status=v=>v<30?'j-low':'';
+function strip(s,full=false) {
+  const values=marks(s);
+  if(!values) return '';
+  const before=lastPage(s)?.before;
+  return Object.entries(labels()).map(([k,name])=>{
+    const v=values[k];
+    const change=!before||sealedPaper(s)?0:v-before[k];
+    const delta=change?(change>0?'+':'')+(k==='money'?money(change):change):'';
+    const value=k!=='money'?v:full?money(v):number(v);
+    if(full) return field(name,`${value}${change?'   ('+delta+')':''}`);
+    const warn=k==='visibility'?'':k==='money'?v<0?'j-low':'':status(v);
+    const mark=change?`<i aria-hidden="true" class="${change>0?'up':'down'}"></i>`:'';
+    return `<span class="j-stat ${warn}" data-stat="${k}" title="${name} ${value} ${delta}"><span>${statIcon(k)}${name}</span><b>${value}${mark}</b></span>`;
+  }).join('');
+}
+export function instruments(s) {
+  if(!s.program || s.phase!=='playing' || s.milestones.graduated) return '';
+  const g=requirement(s);
+  const hidden=sealedPaper(s);
+  const title=hidden?tr('Open the decision to update your record','拆信后更新进度'):deadline(s,g);
+  const line=hidden?'':metric(g)+' '+g.have+'/'+g.need;
+  return `<button type="button" class="j-hud" data-action="journey-file" aria-haspopup="dialog">
+    <span class="j-stats">${strip(s)}</span>
+    <span class="j-goal"><span>${esc(title)}</span><b>${esc(line)}</b><i aria-hidden="true">›</i></span>
+  </button>`;
+}
+
+function targets(s) {
+  if (s.milestones.graduated || s.phase!=='playing') return '';
+  const g=requirement(s);
+  const goal=check(g.have>=g.need,tr('Department · ','学院 · ')+metric(g),g.have+'/'+g.need);
+  const marks=transcript(s);
+  const record=g.kind!=='prelim'?'':check(marks.gpa>=3,tr('Course GPA','在读 GPA'),marks.gpa.toFixed(2)+' / 3.00')+
+    check(marks.example,tr('Work sample','代表作或实验报告'))+
+    (marks.assigned?check(!marks.teaching,tr('Teaching grades filed','助教成绩已提交')):'');
+  const advisor=g.advisorMet==null?'':check(g.advisorMet,prof(s.advisor)+' · '+expectation(g));
+  const late=g.kind==='defense' && s.milestones.defenseMonth==null;
+  const ready=late && s.projects.some(p=>p.kind==='thesis' && p.status==='Ready');
+  const note=ready && g.have<g.need?tr('Dissertation approved. The lead paper requirement is still open. Funding ends ',
+    '毕业论文已获批。主导论文还没达到学院要求。经费截止于 ')+clock(s,g):
+    ready?tr('Dissertation approved. A defense date still needs to be booked. Funding ends ',
+      '毕业论文已获批，答辩日期待定。经费截止于 ')+clock(s,g):
+    late?tr('The committee needs an approved dissertation. Funding ends ','毕业论文先要获批。经费截止于 ')+clock(s,g):
+    g.kind==='deposit'?tr('Upload the final copy after revisions.','修改完成后提交最终版。'):
+    tr('The department controls eligibility. Your advisor’s support can affect a vote or an extension.',
+      '学院决定能否上会。导师的支持会影响投票和延期。');
+  const list=placementGoals(s);
+  const path=careerPath(s);
+  const label=local(roles[s.jobs.track]) || (path==='academic'?tr('Academic path','学术方向'):tr('Industry path','业界方向'));
+  const dest=local(destinations[past(s,'region')?.choice]);
+  const offer=s.jobs?.regional;
+  const f=s.jobs.faculty;
+  const queue=f && !offer?local({
+    sent:['Checking references','正在核对推荐信'],zoom:['Video interview','视频初面'],waiting:['Waiting for the shortlist','等待到校名单'],
+    campus:['Campus visit','到校面试'],voting:['Awaiting the vote','等待投票'],closed:['Search closed','本轮招聘结束'],
+  }[f.stage]):'';
+  const filed=boardSearch(s)?s.jobs.apps.filter(a=>a.track==='tenure_track').length:0;
+  const search=filed?tr(`Applications already filed on the job board · ${filed}`,`已在招聘系统投递 ${filed} 份申请`):
+    queue ? f.org+' · '+queue:!f && s.jobs.track==='tenure_track'?
+    tr('The checklist gets a file ready. The department picks whom to interview.','材料备齐后，系里还要从申请人中挑出参加初面的人。'):'';
+  const signed=offer?.stage==='offer' ? local(roles[offer.kind])+' · '+local(destinations[offer.region])+' · '+
+    tr('Start by ','最晚入职 ')+shortLabel(offer.startBy,s):'';
+  // A strong letter or a teaching portfolio can fulfill the goal on its
+  // own. A checked 0/2 or 44/66 makes the alternative look like a bug.
+  const progress=item=>{
+    if(item.id==='letters' && !item.met && item.have>=item.need)
+      return tr('Supervisor’s letter missing','缺导师推荐信');
+    return item.need>1 && item.met===(item.have>=item.need)?item.have+'/'+item.need:'';
+  };
+  return `<h3>${esc(deadline(s,g))}</h3><ul>${goal}${advisor}${record}</ul><p>${esc(note)}</p>
+    ${signed?`<h3>${tr('Offer on file','收到的录用')}</h3><p>${esc(signed)}</p>`:''}
+    ${list.length?`<h3>${esc([label,dest].filter(Boolean).join(' · '))}</h3>${search?`<p>${esc(search)}</p>`:''}<ul>${list.map(g=>check(g.met,roleGoals()[g.id],progress(g))).join('')}</ul>`:''}`;
+}
+
+function advisorMemory(s,p) {
+  if(p.kind==='key') return p.choice==='open'?tr('You let them in at 11:47 p.m.','夜里 11:47 你替导师开了门'):
+    tr('Texted after hours about a missing key','深夜来消息说忘带了钥匙');
+  if(p.kind==='nextPaper') return tr('Two days from congratulations to “What’s next?”','道贺两天后就问下一篇');
+  if(p.kind==='sickDay') {
+    if(p.choice==='send') return tr('Praised last week’s slide','夸了你上周的幻灯片');
+    if(p.choice==='join') return tr('You presented with a fever','你发着烧做完了汇报');
+    if(cold(s)) return tr('Kept you on the agenda','请假那周还排了组会汇报');
+    return tr('Covered the meeting for you','生病那周替你顶了组会');
+  }
+  if(p.choice==='work') return tr('A thumbs-up for the 2:10 a.m. slides','凌晨 2:10 发的幻灯片只收到了一个赞');
+  if(p.choice==='quiet') return tr('Never got the sick note','没收到你的病假条');
+  return p.result==='ask'?tr('Told you to rest','说让你好好休息'):
+    tr('Took you off the agenda','把你的汇报从议程上撤了');
+}
+
+function personal(s) {
+  const x={...s.player.profile,household:currentHousehold(s)};
+  const pet=companion(s);
+  const ride=blockBudget(s);
+  const rows=[];
+  const add=(q,key)=>{ if(personalFile[key][x[key]]) rows.push(field(q,local(personalFile[key][x[key]]))); };
+  if(past(s,'course') || s.month>10) add(tr('Family','成长背景'),'firstGen');
+  if(past(s,'term') || past(s,'illness') || past(s,'together')) {
+    const shared=s.flags.roommate || s.lifeCooldowns?.roommate;
+    if(x.household==='alone' && shared) rows.push(field(tr('At home','家里'),tr('A shared apartment','跟室友合租')));
+    else if(x.household==='kids' && !hasPartner(s)) rows.push(field(tr('At home','家里'),tr('A small child','年幼的孩子')));
+    else add(tr('At home','家里'),'household');
+  }
+  if(s.counts.rejected || past(s,'illness') || past(s,'petition')) add(tr('What I fear','最怕什么'),'fear');
+  if(s.debt || past(s,'gap') || past(s,'crisis') || s.month>=42) add(tr('My limit','我的底线'),'dealbreaker');
+  if(past(s,'holiday') || past(s,'gap') || past(s,'otherLife')) rows.push(field(tr('Family finances','家境'),{
+    business:tr('Family business','家里有自己的企业'),ordinary:tr('Getting by','普通家庭'),tight:tr('Not much to spare','家里也不宽裕'),
+  }[familyMeans(s)]));
+  const memory=calendarMemory(s);
+  if(memory) rows.push(field(tr('Family calendar','家里的日历'),memory));
+  if(pet) rows.push(field(local(pet.name),tr(`$${pet.monthly}/mo · ${s.flags.dog?'Daily walk':'Cat supplies'}`,`每月 $${pet.monthly} · ${s.flags.dog?'每天六点遛狗':'猫粮和猫砂'}`)));
+  if(ride.mode) {
+    const type={bus:tr('Bus pass','公交卡'),rent:tr('Shared rental','合租车'),buy:tr('Used car','二手车')};
+    rows.push(field(tr('Commute','通勤'),type[ride.mode]+(ride.monthly?' · '+money(ride.monthly)+tr('/mo',' / 月'):'')));
+  }
+  const recent=s.journey.pages.findLast(p=>['illness','sickDay','nextPaper','key'].includes(p.kind) && p.ref===s.advisor?.id);
+  if(recent) rows.push(field(prof(s.advisor),advisorMemory(s,recent)));
+  return rows.join('')||`<p>${tr('Some things take a little time to find out.','有些事，相处久了才知道。')}</p>`;
+}
+
+const itemText=s=>({
+  map:tr('The campus map. Three circles around Room 214.','校园地图。214 室被圈了三次。'),
+  frog:tr('A tiny frog in a graduation cap. It’s your turn.','一只戴博士帽的小青蛙。群里已经有十七个人回了「接」。'),
+  note:tr('A lunch note tucked into the keyboard','塞在键盘下的午餐便条'),
+  film:tr('The ticket from the Saturday you kept','那个没加班的周六留下的电影票'),
+  train:tr('A ticket creased in four places','折了四次的车票'),
+  grant:tr('Open Door Fellowship · portable funding','独立奖学金证书 · 转学仍有效'),
+  poster:tr('My first conference poster','第一张会议海报')+' · '+(s.journey.trips?.[0]?.venue||''),
+  mug:tr('A conference mug that survived the flight','飞了一圈还没碎的会议杯'),
+  badge:tr('A summer badge','实习工牌')+' · '+(s.lastInternship?.company || s.internship?.company || ''),
+  photo:tr('A photograph of people I can still call','一张合照，有些人现在还能打电话'),
+  key:tr('A spare key and a late-night favor','备用钥匙和半夜的人情'),
+  diploma:tr('A diploma in a cheap frame','装在廉价相框里的博士证书'),
+});
+export function drawer(s) {
+  if(!s?.program) return '';
+  const items=deskObjects(s),labels=itemText(s);
+  const things=Object.entries(items).filter(([,seen])=>seen).map(([id])=>`<p data-keepsake="${id}">${esc(labels[id])}</p>`).join('');
+  return things?`<section class="j-things"><h3>${tr('On my desk','桌上留下的东西')}</h3>${things}</section>`:'';
+}
+export function dossier(s) {
+  if(!s.program) return '';
+  if(sealedPaper(s)) return `<p>${tr('Open the sealed letter to update this record.','拆信后就能看见更新后的记录。')}</p>`;
+  const visit=s.program.visiting;
+  const notice=s.advisorTenure?.status==='notice'?s.advisorTenure:null;
+  return `<section class="j-file">
+    <p>${esc(s.program.name)} · ${esc(prof(s.advisor))}</p>
+    ${visit?field(tr('Visiting student','访问生'),visit.host+tr(' · Return home to defend',' · 回原校答辩')):''}
+    ${notice?field(tr('Advisor leaving by','导师聘期截止'),shortLabel(notice.departureMonth,s)):''}
+    ${targets(s)}
+    ${past(s,'committee')?`<div class="j-field j-roster"><span>${tr('Committee','学位委员会')}</span>
+      ${s.committee.map(name=>`<b>${esc(name)}${name===s.flags.independentChair?tr(' · Chair',' · 答辩主席'):''}</b>`).join('')}</div>`:''}
+    ${s.flags.independentChair && (!past(s,'committee') || !s.committee.includes(s.flags.independentChair))?
+      field(tr('Chair','答辩主席'),s.flags.independentChair):''}
+    <h3>${esc(s.player.name)}</h3>
+    ${strip(s,true)}
+    ${s.debt?field(tr('Of which debt','其中负债'),money(s.debt)):''}
+    ${field(tr('Lead papers / collaborations / citations','主导论文 / 合作论文 / 被引'),[s.counts.accepted,s.counts.collabPapers||0,totalCites(s)].join(' / '))}
+    <h3>${tr('What I’ve learned','慢慢发现的事')}</h3>
+    ${personal(s)}
+    ${drawer(s)}
+  </section>`;
+}

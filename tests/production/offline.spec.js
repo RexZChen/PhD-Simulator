@@ -1,29 +1,7 @@
-import { test as base, expect } from '@playwright/test';
-import { preview } from 'vite';
-
-const test = base.extend({
-  disconnect: async ({browserName,context,baseURL},use) => {
-    if (browserName !== 'webkit') return use(() => context.setOffline(true));
-    // Playwright's WebKit offline emulation cancels service worker responses.
-    // Shut down the local origin so the cache has to serve every request.
-    const url = new URL(baseURL);
-    expect(url.hostname).toBe('127.0.0.1');
-    const server = await preview({
-      preview:{host:url.hostname,port:Number(url.port),strictPort:true},logLevel:'error',
-    });
-    let closed = false;
-    const stop = async () => {
-      if (closed) return;
-      closed = true;
-      server.httpServer.closeAllConnections();
-      await server.close();
-    };
-    try { await use(stop); } finally { await stop(); }
-  },
-});
+import { test, expect } from './offline-fixture.js';
 
 test('installed game opens offline at its production subpath with the same file', async ({page,disconnect}) => {
-  await page.goto('./');
+  await page.goto('./?classic=1');
   await page.locator('.boot').tap();
   const manifest = await page.evaluate(async () => {
     const url = document.querySelector('link[rel=manifest]').href;
@@ -75,7 +53,7 @@ test('the published model, decisions, Friday and LabChat survive a cold offline 
   const tap = (action,id)=>button(action,id).tap();
   const story = (id,val)=>page.locator(`.story [data-action="story"][data-id="${id}"]${val===undefined?'':'[data-value="'+val+'"]'}`).first().tap();
   await page.clock.setFixedTime(new Date(2**32*413+7));
-  await page.goto('./');
+  await page.goto('./?classic=1');
   await page.locator('.boot').tap();
   const bundle=await page.evaluate(async()=>{
     const registration = await navigator.serviceWorker.ready;
@@ -146,7 +124,7 @@ test.describe('Chinese first launch', () => {
   test('language, large text and the application file survive an offline relaunch',async({page,disconnect}) => {
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
-    await page.goto('./?launch=home');
+    await page.goto('./?launch=home&classic=1');
     await page.locator('.boot').tap();
     await expect(page.locator('html')).toHaveAttribute('lang','zh-CN');
     await expect(page.locator('[data-connection]')).toHaveText('离线就绪',{timeout:30000});
@@ -157,7 +135,7 @@ test.describe('Chinese first launch', () => {
     const name=await page.locator('.pocket-id h2').innerText();
     const font=await page.locator('.story').evaluate(el=>getComputedStyle(el).fontSize);
     await disconnect();
-    expect((await page.goto('./index.html?launch=home')).fromServiceWorker()).toBe(true);
+    expect((await page.goto('./index.html?launch=home&classic=1')).fromServiceWorker()).toBe(true);
     await page.locator('.boot').tap();
     await expect(start).toContainText('继续这段人生');
     await page.locator('[data-action=language][data-id=en]').tap();

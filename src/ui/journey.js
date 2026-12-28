@@ -1,0 +1,285 @@
+import metadata from '../../package.json' with {type:'json'};
+import { t } from '../i18n/index.js';
+import { SHORT_DISCLAIMER } from '../data/names.js';
+import { sealedPaper } from '../data/story.js';
+import { yearbook } from './yearbook.js';
+import { forkIndex } from './rewind.js';
+import { fileTitle,referenceReview } from './references.js';
+import { lastPage } from '../data/journey.js';
+import { deskNotes } from '../data/nightline.js';
+import { schools } from '../data/catalog.js';
+import { entryText, chatBody } from '../engine/state.js';
+import { journeyMoment, pendingTransition, preparationSteps } from '../engine/journey.js';
+import { offerView } from '../engine/epilogue.js';
+import { applicationCost } from '../engine/apply.js';
+import { templateById } from '../engine/events.js';
+import { relocationQuote } from '../engine/relocation.js';
+import { medicalRecoveryQuote } from '../engine/life.js';
+import { chapterView, chapterDate, historyTitle, consequence, tr, lastTime } from './chapter.js';
+import { endingEcho, wasMyOffer } from './echoes.js';
+import { endingCopy } from './ending-copy.js';
+import { esc, money } from './helpers.js';
+import { statementPages } from './statement.js';
+import { reviewNotes } from './paper-mail.js';
+import { instruments, dossier, drawer } from './dossier.js';
+import { unlockedPhones } from '../data/phone.js';
+import { dateButton, notifications, feedTitle } from './phone.js';
+
+const glyph=path=>`<svg role="presentation" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const chevron=glyph('<path d="M9 5l7 7-7 7"/>');
+const arrow=glyph('<path d="M4 12h16m-7-7 7 7-7 7"/>');
+const speed=glyph('<path d="M4 5l7 7-7 7M13 5l7 7-7 7"/>');
+const history=glyph('<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/>');
+const dots=glyph('<path d="M4 12h.2M12 12h.2M20 12h.2" stroke-width="4"/>');
+const close=glyph('<path d="M5 5l14 14m0-14L5 19"/>');
+const cap=`<svg class="j-cap" viewBox="0 0 40 24" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">
+  <path d="M1 7h5V5h5V3h5V1h8v2h5v2h5v2h5v2h-5v2h-5v2h-5v2h-8v-2h-5v-2H6V9H1zM8 13h3v2h5v2h8v-2h5v-2h3v6h-4v2h-5v2h-7v-2h-5v-2H8z"/>
+  <path fill="#ff9562" d="M34 10h2v8h2v5h-6v-5h2zM18 7h5v2h-5z"/></svg>`;
+const action=(a,text,cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${a}" ${attrs}>${text}</button>`;
+const control=(a,label,icon,attrs='')=>action(a,icon,'j-icon',`aria-label="${esc(label)}" title="${esc(label)}" ${attrs}`);
+const language=()=>action('language',tr('中文','English'),'j-lang',`data-id="${tr('zh','en')}" lang="${tr('zh','en')}"`);
+const fold=(title,html)=>`<details class="j-fold"><summary>${esc(title)}</summary>${html}</details>`;
+const yearText=()=>tr('U.S. · Computer Science','美国高校 · 计算机系');
+const warning=(ui,notices)=>[...new Set([ui.readerError,ui.saveError,...notices].filter(Boolean))]
+  .map(text=>`<p role="alert" class="j-alert">${esc(t(text))}</p>`).join('');
+const lines=body=>body.split(/\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('');
+
+function cover(s,ui,notices) {
+  const reading=s && s.phase!=='ending';
+  const line=reading?esc(s.player.name)+' · '+esc(chapterDate(s)):
+    tr('Appending “Ph.D.” to your name in six years<sup>*</sup>.','在名字后面添上「Ph.D.」，用时六年<sup>*</sup>。');
+  const label=reading?tr('Continue my story','继续这段人生'):tr('Draw a life','抽一份人生');
+  return `<article class="j-copy j-intro">
+    <div class="j-kicker">${cap} ${yearText()}</div>
+    <h1 id="j-title" lang="${tr('en','zh')}">${tr('<em>PhD</em> Simulator','博士模拟器')}</h1>
+    <div class="j-tagline">${line}${reading?'':`<small class="j-terms">* ${tr('under ordinary circumstances, at least from what it says in their Program Details.','一切正常的话。至少，项目介绍里是这么写的。')}</small>`}</div>
+    ${warning(ui,notices)}
+    ${action('journey-start',label+arrow,'j-go','data-default="1"')}
+    ${s?.phase==='ending'?action('journey-last',tr('Read my last ending','回看上个结局'),'j-link'):
+      `<small class="j-byline">${tr('Fictional lives · Autosaved on this device','虚构人生 · 自动保存在本机')}</small>`}
+  </article>`;
+}
+
+function extraDetails(s,scene) {
+  if(scene.kind==='reuse') return fold(tr('Check my previous answers','看看以前怎么答的'),
+    scene.info.repeated.map(({question,answer})=>`<p>${esc(question.them)}</p><blockquote>${esc(answer.label)}</blockquote>`).join(''));
+  if (scene.kind==='job') return fold(tr('Read the fine print','看看合同小字'),scene.options.filter(o=>o.detail).map(({detail})=>{
+    const o=offerView(s,detail);
+    return `<h3>${esc(o.name)}</h3><p>${esc(o.catch||o.where||o.hook)}</p>`;
+  }).join(''));
+  if(scene.kind==='offer'||scene.kind==='letters') {
+    const read=s.applications.filter(a=>a.opened);
+    if(!read.length) return '';
+    return fold(tr('Letters I’ve opened','已拆的信'),read.map(a=>`<p>${esc(schools.find(x=>x.id===a.schoolId)?.name)} · ${esc(t(a.status))}</p>`).join(''));
+  }
+  if(['review','revise'].includes(scene.kind)) {
+    const p=scene.info;
+    return reviewNotes(p.reviewers?.length?p.reviewers:p.submissionHistory.at(-1)?.reviewers);
+  }
+  if (scene.kind!=='event') return '';
+  const c=scene.info.choices;
+  if (c.some(o=>o.relocate)) {
+    const q=relocationQuote(s);
+    if(q) return `<small class="j-note">${esc(q.schoolName||schools.find(x=>x.id===q.schoolId)?.name)} · ${tr('Moving deposit ','搬家押金 ')}${money(q.cost)} · ${tr('Monthly stipend ','月补助 ')}${money(q.stipend)}</small>`;
+  }
+  if(c.some(o=>o.medicalRecovery)) {
+    const q=medicalRecoveryQuote(s);
+    return `<small class="j-note">${tr(`${q.weeks} weeks of medical leave · ${money(q.bill)} in care costs`,`病假 ${q.weeks} 周 · 账单 ${money(q.bill)}`)}</small>`;
+  }
+  return '';
+}
+
+function choices(s,scene,view) {
+  if (!scene.options.length) return action('journey-classic',tr('Go to the desk','回到桌面')+arrow,'j-go');
+  const list=scene.options.map(({id},i)=>{
+    const a=view.labels[id];
+    const [label,hint]=Array.isArray(a)?a:[a];
+    const selected=s.journey.prior?s.journey.prior.choice===id:wasMyOffer(s,scene,id);
+    const cls=scene.options.length===1?'j-go':'j-choice';
+    return action('journey-choose',`<span>${esc(label)}${selected?' · '+tr('Last time','上一次'):''}${hint?`<small>${esc(hint)}</small>`:''}</span>`+
+      (scene.options.length===1?arrow:chevron),cls,
+      `data-id="${esc(id)}" data-turn="${esc(scene.token)}" data-hotkey="${i+1}"`+(scene.options.length===1?' data-default="1"':''));
+  });
+  const primary=list.length>3?2:list.length;
+  const more=list.length-primary;
+  const show=tr(`${more} other options`,`另外 ${more} 个选择`);
+  return `<div class="j-choices">${list.slice(0,primary).join('')}
+    ${more?`<details class="j-more"><summary>${show}</summary><div class="j-choices">${list.slice(primary).join('')}</div></details>`:''}</div>`;
+}
+
+function changes(p) {
+  if(!p?.accepted && !p?.rejected) return '';
+  const results=[];
+  if(p.accepted) results.push(tr(p.accepted+' accepted',p.accepted+' 篇录用'));
+  if(p.rejected) results.push(tr(p.rejected+' rejected',p.rejected+' 篇被拒'));
+  return results.join(' · ');
+}
+
+// The desktop can advance the same history between reader pages. Phone
+// actions also live in those gaps, but have their own journal entries.
+function deskEntries(s,start,end=s.history.length) {
+  if(start>=end) return [];
+  const actions=s.journey.phone?.actions;
+  return s.history.slice(start,end).filter((_,i)=>!actions?.some(a=>a.note===start+i));
+}
+
+// Keep the previous outcome on screen until the player chooses again.
+// A long passage stays available verbatim in the journal.
+function receipt(s) {
+  const page=lastPage(s);
+  if (!page || deskEntries(s,page.end).length) return '';
+  let note=page.aside!=null?entryText(s,s.history[page.aside]):consequence(s,page);
+  const max=tr(132,54);
+  if (note.length>max) {
+    const first=note.split(/(?<=[。！？])|(?<=[.!?])\s/)[0];
+    note=first.length<=max?first:note.slice(0,max-1).trimEnd()+'…';
+  }
+  const results=changes(page);
+  if(!note && !results) return '';
+  return action('journey-journal',`${history}<span>${esc(note)}${results?`<strong>${results}</strong>`:''}</span>`,'j-receipt',
+    `title="${tr('Story so far','回顾故事')}"`);
+}
+
+
+
+function reading(s,ui,scene,view) {
+  const echo=lastTime(s,scene);
+  const pending=s.phase==='prep' && preparationSteps(s);
+  const filing=pending && pending.length<=1 && scene.kind===(pending[0]?.kind || 'resume');
+  const fee=filing && applicationCost(s,'tailored',false).money;
+  const processing=templateById.fee.choices.find(c=>c.id==='waiver').failureEffects.money;
+  const advance=filing ? tr('We’ll send the applications · Up to ','自动递交申请 · 费用最多 ')+money(fee?fee*6-processing:0):'';
+  return `<article class="j-copy" data-scene="${scene.kind}" data-key="${esc(scene.key)}">
+    ${warning(ui,[])}
+    ${receipt(s)}
+    ${view.kicker?`<div class="j-kicker">${esc(view.kicker)}</div>`:''}
+    <h1 id="j-title" tabindex="-1">${esc(view.title)}</h1>
+    <div class="j-prose">${lines(view.body)}</div>
+    ${advance?`<small class="j-note">${advance}</small>`:''}
+    ${echo?`<small class="j-note">${tr('Last time','上一次')} · ${esc(echo)}</small>`:''}
+    ${extraDetails(s,scene)}
+    ${choices(s,scene,view)}
+  </article>`;
+}
+
+function journal(s,meta) {
+  const end=s.phase==='ending';
+  const gift=meta.nextNote?.from===s.player.name?meta.nextNote.id:-1;
+  const pages=s.journey.pages;
+  const phone=page=>s.journey.phone?.actions.filter(a=>a.page===page).map(a=>
+    `<blockquote>${esc(entryText(s,s.history[a.note]))}</blockquote>`).join('') || '';
+  const desktop=(start,finish,title)=>{
+    if(sealedPaper(s)) return '';
+    const records=deskEntries(s,start,finish).filter(e=>!e.routine).reverse();
+    return records.length?fold(title,records.map(e=>`<p>${esc(entryText(s,e))}</p>`).join('')):'';
+  };
+  const rows=pages.map((p,i)=>{
+    const text=consequence(s,p);
+    const mail=changes(p);
+    const records=s.history.slice(p.start,sealedPaper(s)&&i===pages.length-1?p.direct:p.end)
+      .filter(e=>!e.routine).map(e=>entryText(s,e)).filter(x=>x && x!==text);
+    const note=p.kind==='friday' && s.chatMessages.find(m=>m.friday && m.month===p.month);
+    const gap=desktop(p.end,pages[i+1]?.start,tr('From the desktop','完整桌面的记录'));
+    return `${gap?`<li>${gap}</li>`:''}<li><small>${esc(chapterDate(s,p))}</small><h3>${esc(historyTitle(s,p))}</h3>
+      ${text?lines(text):''}${mail?`<p>${mail}</p>`:''}
+      ${note?`<blockquote>${esc(note.sender)} · ${esc(chatBody(s,note))}</blockquote>`:''}
+      ${phone(i+1)}
+      ${records.length?fold(tr('What happened in between','这段时间发生了什么'),records.map(e=>`<p>${esc(e)}</p>`).join('')):''}
+    </li>`;
+  }).reverse();
+  const stats=s.player.stats;
+  const status=sealedPaper(s)?'':`<p class="j-note">${t('Hope')} ${Math.round(stats.hope)} · ${t('Energy')} ${Math.round(stats.energy)} · ${t('Health')} ${Math.round(stats.health)} · ${money(stats.money)}</p>`;
+  const final=end && endingCopy(s);
+  const memories=end?`<section class="j-last"><h3>${esc(final.title)}</h3>${lines(final.text)}
+    ${lines(endingEcho(s))}
+    ${action('keep-postcard',tr('Save my postcard','保存人生明信片')+arrow,'j-go')}
+    ${drawer(s)}
+    ${fold(tr('My statement of purpose','我的个人陈述'),statementPages(s).map(p=>`<p><b>${esc(p.label)}</b><br>${esc(p.body)}</p>`).join('')+
+      action('keep-statement',tr('Download a copy','下载一份'),'j-item'))}
+    ${s.letters?.asked?.length?fold(fileTitle(),referenceReview(s)):''}
+    ${fold(tr('Leave something for the next applicant','给下一位申请者留件东西'),deskNotes.map((n,i)=>
+      action('leave-note',esc(tr(...n.label))+(gift===i?' ✓':''),'j-item',`data-id="${i}" aria-pressed="${gift===i}"`)).join(''))}
+    ${gift>=0?`<p>${esc(tr(...deskNotes[gift].body))}</p>`:''}
+    </section>`:'';
+  const fromDesk=desktop(0,pages[0]?.start,tr('Earlier records','更早的记录'));
+  return `<h2>${esc(s.player.name)}</h2>${status}${memories}<ol class="j-journal">${rows.join('')}</ol>${phone(0)}${fromDesk}`;
+}
+
+const item=(a,text,attrs='')=>action(a,`<span>${esc(text)}</span>${chevron}`,'j-item',attrs);
+function menu(s,ui,meta) {
+  const {settings}=meta;
+  const game=ui.screen==='game';
+  const option=(id,label,checked)=>`<label class="j-item"><span>${esc(label)}</span><input type="checkbox" data-comfort="${id}" ${checked?'checked':''}></label>`;
+  const size=settings.textSize;
+  return `${game?item('journey-journal',tr('Story so far','回顾故事')):''}
+    ${game && unlockedPhones(s).length?item('journey-feed',feedTitle()):''}
+    ${game && s?.program?item('journey-file',tr('My file & keepsakes','档案和纪念品')):''}
+    ${item('saves',tr('Saved runs & backups','存档与备份'))}
+    ${game?item('journey-home',tr('Title screen','回到标题画面')):''}
+    ${s?item('journey-new',tr('Draw a new life','重新抽取人生')):''}
+    ${game && pendingTransition(s)?`<p class="j-note">${tr('Finish this part of your story to return to the full desktop.','这段故事结束后，就能切换到完整桌面。')}</p>`:
+      item('journey-classic',tr('Full desktop · Advanced','完整桌面 · 进阶玩法'))}
+    <details class="j-options" data-disclosure="journey-options"><summary>${tr('Reading & sound','阅读与声音')}</summary>
+      <div class="j-item"><span>${t('Text size')}</span>
+        ${action('text-size','A−','j-lang',`data-id="down" aria-label="${t('Smaller')}" ${size<=0?'disabled':''}`)}
+        ${action('text-size','A+','j-lang',`data-id="up" aria-label="${t('Bigger')}" ${size>=4?'disabled':''}`)}
+      </div>
+      ${option('sound',t('Sound'),settings.sound)}
+      ${option('quiet',t('Reduce visual effects'),settings.quiet)}
+      ${option('buddy',tr('On-device LabChat replies','本机生成同学私信'),settings.buddy!==false)}
+    </details>
+    <div class="j-bottom">${language()}<small>v${metadata.version} · <span data-connection>${ui.cached?t('Offline ready'):tr('On this device','本机存档')}</span></small></div>
+    <p class="j-note">${esc(t(SHORT_DISCLAIMER))}</p>
+    ${ui.saveError?item('reset',t('Reset save')):''}`;
+}
+
+function sheet(s,ui,meta) {
+  const id=ui.readerPanel;
+  if (!id) return '';
+  const review=id==='journal',replay=id==='replay',fork=id==='rewind' && s.journey.pages[forkIndex(s)];
+  const title=id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
+    fork?tr('Make that choice again?','再选一次？'):replay?tr('Reopen the same file?','重开这份档案？'):tr('Start a new life?','重新开始？');
+  const body=id==='feed'?warning(ui,[])+notifications(s,meta.settings.buddy!==false)+item('journey-journal',tr('Story so far','回顾故事')):
+    id==='letters'?referenceReview(s):id==='file'?dossier(s):review?journal(s,meta):id==='menu'?menu(s,ui,meta):
+    `${fork?`<h3>${esc(chapterDate(s,fork))}</h3><blockquote>${esc(historyTitle(s,fork))}</blockquote><p>${tr('Everything up to this moment stays the same.','这一刻之前的事，都会原样保留。')}</p>`:''}
+      <p>${replay?tr('Same applicant. You’ll see what you chose last time. ','同一个人。重逢的地方会标出你上一次的选择。'):''}
+      ${tr('This replaces your autosave. Save this run in a slot to keep it.','这会覆盖自动存档。想留住这一局，可以先另存到存档位。')}</p>
+      ${item('saves',t('Saved runs'))}
+      ${action('journey-confirm',(fork?tr('Go back','回到这一天'):tr('Start again','确认重开'))+arrow,'j-go')}`;
+  return `<div class="modal j-overlay${id==='feed'?' j-shade':''}"><section class="j-sheet" role="dialog" aria-modal="true" aria-labelledby="j-panel-${id}">
+    <header><h2 id="j-panel-${id}">${title}</h2>${control('journey-close',t('Close'),close)}</header>
+    <div class="j-sheet-body">${body}</div>
+    ${id==='feed'?action('journey-fold','','j-grip',`aria-label="${tr('Dismiss notifications','收起通知')}"`):''}
+  </section></div>`;
+}
+
+export function journeyScreen(s,ui,meta,notices) {
+  const home=ui.screen==='home';
+  const scene=home?null:journeyMoment(s);
+  if(scene?.kind==='end') return yearbook(s,ui,meta,warning(ui,notices),sheet(s,ui,meta));
+  const view=scene?chapterView(s,scene):null;
+  const stage=scene?.kind;
+  const art=stage==='event' && !['office','lunch','travel'].includes(view.art)?'lab':view?.art||'home';
+  const pace=ui.pace || s?.journey?.pace;
+  const quick=pace==='quick';
+  const label=tr('Menu','菜单');
+  const current=stage==='photoExit'?{phase:'playing',month:scene.info.month,again:!!s.flags.secondCycle}:
+    s?.phase==='epilogue'?{phase:'epilogue',value:scene?.info?.when}:null;
+  const head=home?language():dateButton(s,scene,ui,chapterDate(s,current,true),history)+
+    (s.phase==='ending'?'':action('journey-pace',speed+tr(quick?'Fast':'Speed up',quick?'快进中':'快进'),'j-speed',
+      `aria-pressed="${quick}" title="${tr('Skip routine work. Stop for decisions.','略过日常，遇到选择停下。')}"`));
+  return `<main class="reader ${home?'j-home':'j-life'} ${meta.settings.quiet?'j-still':''}" aria-labelledby="j-title">
+    <div class="j-stage">
+    <header class="j-bar">${head}${control('journey-menu',label,dots)}</header>
+    <div class="j-picture" data-paint="${art}" data-subject="${stage||'home'}" tabindex="0" role="button"
+      aria-label="${['lastBus','transferBus','market'].includes(art)?tr('Ring the bus bell','按一下下车铃'):['lab','home','chat'].includes(art)?
+        !home && s?.flags.dog?tr('Play with the dog or the desk','摸摸小狗，碰一碰书桌上的东西'):
+        tr('Play with the cat or the desk','摸摸猫，碰一碰书桌上的东西'):tr('Play with the picture','戳一戳插画')}">
+      <canvas width="360" height="240" aria-hidden="true"></canvas><canvas width="360" height="240" aria-hidden="true"></canvas>
+    </div>
+    ${home?'':instruments(s)}
+    <div class="j-content" aria-live="polite" aria-atomic="true">${home?cover(s,ui,notices):reading(s,ui,scene,view)}</div>
+    </div>
+    ${sheet(s,ui,meta)}
+  </main>`;
+}

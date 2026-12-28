@@ -1,3 +1,5 @@
+import { echoFacts, validEchoFacts } from './echoes.js';
+
 // The same hour in the same week, revisited over the course of the degree.
 // Each passage reads the player's actual decision at the preceding table.
 const option = (en,zh,effects,then,after) => ({label:[en,zh],effects,after:[then,after]});
@@ -5,37 +7,38 @@ export const fridays = [
   {
     due: () => true,
     text: (p, rent) => rent
-      ? ['You picked schools with rent in mind. On Friday, the free lunch is gone by 12:04. Two students have saved a seat for you. Your advisor just asked if you’re free.',
-        '选校时你算过房租。周五中午十二点零四分，免费午餐就没了。两个同学给你留了个座，导师刚好发来一句“有空吗”。']
-      : ['The statement said you wanted to work with these people. At noon on Friday two students save you a seat. Your advisor just asked if you’re free.',
-        '文书里写着，你想跟这里的人一起做研究。周五中午，两个同学给你留了个座，导师刚好发来一句“有空吗”。'],
+      ? ['12:00 · Free pizza on the third floor.\n12:04 · Just the little plastic table left in the box. A student slides you half a slice. Your advisor texts, “In the building?”',
+        '12:00　群里说三楼有免费披萨。\n12:04　盒里只剩那张塑料小桌子。同桌分了你半块。导师问，“在楼里吗？”']
+      : ['The people you wrote a whole essay about working with are arguing over whether a hot dog is a sandwich. Someone pulls out a chair.\nA text from upstairs. “Got a minute?”',
+        '文书里那群你仰慕已久的人，正在争热狗算不算三明治。有人给你拉开一把椅子。\n楼上发来消息。“现在有空吗？”'],
     options:[
       option('“At one.” Sit down with them.', '“一点可以。”坐下来吃饭。', {hope:3,peerBond:3,energy:2},
         'You put Friday lunch in the calendar as a weekly meeting. Nobody asks for minutes.', '你把周五午饭设成了每周例会。没人找你要纪要。'),
       option('Go upstairs. Bring a notebook.', '拿上本子，上楼找导师。', {trust:3,energy:-3,readiness:2},
-        'One useful question in the margin. When you get back, your chair is still empty.', '页边多了个有用的问题。回来时，那把椅子还是空的。'),
+        'Your advisor draws a box around a very good question. Downstairs, somebody has put a coat on your chair to save it.', '导师在页边框了个好问题。再下楼，椅子上搭了件外套，还替你占着座。'),
     ],
   },
   {
     due: s => s.month>=4,
     text: p => p[0] === 0
-      ? ['The Friday table has grown to six. Someone asks a basic question about your project. You realize you can’t answer it.', '周五的饭桌坐了六个人。有人问了个关于你课题的基础问题。你发现自己答不上来。']
-      : ['Someone slides a printout under your office door. It’s the question from your notebook. A student at the Friday table is stuck on it too.', '有人从办公室门缝塞进一张打印纸。正是你本子上那个问题。周五那桌有个同学也卡在了这里。'],
+      ? ['“I think I got a result.”\n“Huge if true.” You zoom in to 400%.\n“Wait, go back. What’s that dot on the right?”',
+        '“出大结果了吗？”\n你把图放大了。\n“……再放大点。等下，右边那个点怎么回事？”']
+      : ['At lunch, someone turns a napkin round so you can read it. There’s the question your advisor boxed in your notebook. “Have you got anywhere with this?”', '饭吃到一半，同桌把餐巾纸转了个方向推给你。纸上写着导师在你本子上框的那个问题。“哎，你这个后来弄明白了吗？”'],
     options:[
       option('Bring the failed attempts to lunch.', '午饭时把失败记录带过去。', {energy:-3,peerBond:4,confidence:2},
-        'Your ugliest plot gets passed around on a phone. Someone asks for a copy.', '最难看的那张图在一部手机上传了一圈。有人找你要了原图。'),
+        'Your phone makes a full lap of the table. “AirDrop me that one? The ugly one.”', '手机绕桌传了一圈。“刚才那张发我一下呗。对，就最丑的那张。”'),
       option('Keep the notes private until they make sense.', '等想明白了再拿出来。', {energy:-2,readiness:4},
-        'You work alone and finally write down what you don’t know. It takes half a page.', '你一个人把没弄明白的地方写了下来。半页纸就写完了。'),
+        'Back upstairs you give the problem half a page. You leave the other half for the answer.', '回楼上，问题写了半页。下面半页先空着，等有了答案再填。'),
     ],
   },
   {
     due: s => s.month >= 12 || (s.month >= 7 && s.counts.accepted+s.counts.rejected>0),
     text: p => p[1] === 0
-      ? ['Your plot appears on a new student’s slide, credited to “the lab.” They look as nervous as you felt on that first Friday.', '新生的幻灯片上出现了你的图，来源写着“本实验室”。对方看上去和你刚来那个周五一样紧张。']
-      : ['A new student spends a month on the dead end in your private notes. They ask at lunch if anyone has tried it before.', '新生在你笔记里那条死路上花了一个月。吃饭时，对方问有没有人试过这条路。'],
+      ? ['A new student puts your plot on the screen. Same typo on the axis. The credit reads “Lab archive.” They’re gripping the clicker with both hands.', '新生组会讲到第三页。你的图，连横轴的拼写错误都在。图注写着“组内资料”。台上的人两只手攥着翻页笔。']
+      : ['“Has anybody tried this before? I’ve lost a month on it.”\nYou know the page number in your notebook.', '“这条路以前有人试过吗？我在这儿卡了一个月了。”\n你连笔记本上是哪一页都记得。'],
     options:[
       option('Speak up. Put names and dates on the file.', '当场说清楚。把姓名和日期补上。', {energy:-2,confidence:3,academicCapital:2},
-        'A shared document begins with two names. Then somebody adds a third.', '共享文档上先写了两个人的名字。接着有人补了第三个。'),
+        'You start a shared log. The first entry has two names. Before lunch is over it has three.', '建了份共享文档，第一条先署了你俩的名。饭还没吃完，底下多了第三个名字。'),
       option('Talk privately after lunch.', '饭后单独聊聊。', {energy:-2,peerBond:3,hope:2},
         'You trade notes until the custodian folds up the other tables.', '你们交换笔记，一直聊到保洁员收起了其他桌子。'),
     ],
@@ -43,13 +46,13 @@ export const fridays = [
   {
     due: s => s.month>=24 || s.milestones.prelimAttempts>0,
     text: p => p[2] === 0
-      ? ['The shared document now has forty names. The department asks to feature it in a recruitment video. They want one person in the shot.', '共享文档已经有四十个署名。系里想拍进招生宣传片，镜头里只要一个人。']
-      : ['People have started coming to lunch with questions they’re afraid to ask in meetings. The department would like to film a “typical Friday.”', '大家开始在饭桌上问那些组会上不敢问的问题。系里想来拍一个“普通的周五”。'],
+      ? ['The department wants the shared log in the recruitment video. There are forty names on it now. “Could you send us a headshot of the author?”', '系里想把那份共享文档拍进招生片。文件里有四十个署名。\n“麻烦发一下作者本人的近照。”']
+      : ['People bring the questions they didn’t dare ask in group meeting. Admissions would like to film a “typical Friday.” Are you all free Tuesday morning?', '大家攒了一周不敢在组会上问的问题，周五来这桌聊。招生办想拍一期「普通的周五」。问大家周二上午有没有空。'],
     options:[
       option('Invite the camera. Ask for a food budget.', '让他们拍。顺便申请餐费。', {academicCapital:3,energy:-3},
         'They approve one catered lunch. The photographer eats first.', '批了一次工作餐。摄影师先吃。'),
       option('Give them the wrong room number.', '给个错误的房间号。', {hope:3,peerBond:3},
-        'The video features an empty seminar room. It wins a small award for lighting.', '宣传片拍了间空教室。拿了个小小的灯光奖。'),
+        'They use a slow pan of the empty classroom. The caption reads “Room to grow.”', '成片里有个空教室的长镜头。字幕缓缓浮现。\n「在这里，有无限可能。」'),
     ],
   },
   {
@@ -58,8 +61,8 @@ export const fridays = [
       ? ['A prospective student recognizes the table from the video. “Is there really food every Friday?”', '有个申请者认出了宣传片里的桌子。“真的每周五都有饭吗？”']
       : ['A prospective student has been looking for the empty room from the video. They find your table instead. “Do you have time?”', '有个申请者在找宣传片里的空教室，找到了你们这桌。“能聊一会儿吗？”'],
     options:[
-      option('Pull up a chair. Tell them what it costs.', '拉把椅子，说说真实的代价。', {energy:-3,hope:3,peerBond:2},
-        'You show them the rent column first. It’s the first time anyone has.', '你先给对方看了房租那一栏。这还是头一次有人给对方看。'),
+      option('Pull up a chair. Get my budget out.', '挪个座，打开自己的记账表', {energy:-3,hope:3,peerBond:2},
+        'You show them the rent. “Oh,” they say. Then they scroll sideways to the deposit. “Oh.”', '看到房租，对方“哦”了一声。表格往右一拉，还有押金。又“哦”了一声。'),
       option('Introduce them to everyone and go finish writing.', '介绍给大家，回去接着写。', {confidence:2,readiness:3},
         'As you leave, you hear someone ask the question you couldn’t answer in your first year.', '起身离开时，你听见有人问了你博一时答不上来的那个问题。'),
     ],
@@ -69,8 +72,8 @@ export const fridays = [
 export function fridayEnding(choices) {
   if (!choices?.length) return null;
   if (choices.length === fridays.length) return choices.at(-1) === 0
-    ? ['A photograph arrives on a Friday. The applicant is at the table, pulling out a chair for someone just outside the frame.', '一个周五，你收到一张照片。那位申请者坐在桌旁，正为镜头外的人拉开椅子。']
-    : ['Someone sends you the answer to that first-year question. It’s wrong. You write back. Lunch runs long again.', '有人发来博一那个问题的答案。答错了。你回了消息。这顿午饭又吃了很久。'];
+    ? ['Friday, 12:04. A photo from campus. The applicant you showed the spreadsheet to has a coat draped over the empty chair beside them.', '周五 12:04，群里发来一张照片。当年跟你算房租的那个人，正拿外套替人占座。']
+    : ['Someone sends you a solution to that first-year question. You type “No, because…” and get halfway through lunch before you delete the “No.”', '有人发来博一那道题的解法。你回了句“不对吧”。午饭吃到一半，赶紧又发了句“等下”。'];
   return choices[0] === 0
     ? ['Your campus account closes. The Friday invitation still arrives at your personal address.', '校园账号注销了。私人邮箱里每周五还是会收到那张邀请。']
     : ['You find the old notebook in a box. Somebody wrote “Fridays at noon, if you’re around” inside the cover.', '你从箱子里翻出那个旧本子。扉页上有人写着“周五中午，有空就来”。'];
@@ -95,7 +98,11 @@ const validMargin = (s,m) => m === undefined || (!!m && s.story.choices.length>=
 const validChoices = choices => Array.isArray(choices) && choices.length <= fridays.length &&
   choices.every(n => n === 0 || n === 1);
 const validRoute = route => ['rent','topic',null].includes(route);
+const shortTitle = s => typeof s==='string' && s.length>0 && s.length<=120 && !/[<>{}\r\n]/.test(s);
+const sourceTitle = s => shortTitle(s) && /[a-z]/i.test(s) && !/[\u4e00-\u9fff]/.test(s);
+const pairedTitle = (en,zh) => sourceTitle(en) && shortTitle(zh) && /[\u4e00-\u9fff]/.test(zh);
 const validEcho = e => e === undefined || (!!e && validRoute(e.route) && validChoices(e.choices) &&
+  validEchoFacts(e.facts) && (e.titleZh===undefined || pairedTitle(e.title,e.titleZh)) &&
   (e.schoolId === null || (typeof e.schoolId === 'string' && e.schoolId.length <= 60)) &&
   Number.isInteger(e.accepted) && e.accepted >= 0 && typeof e.title === 'string' && e.title.length <= 500);
 
@@ -118,10 +125,19 @@ const validMail = (s,m) => m === undefined || (!!m && typeof m.open === 'boolean
 // run, its older echoes, or its private conversations into the next autosave.
 export function previousDraft(s) {
   if (s?.phase !== 'ending' || !s.ending || !Number.isInteger(s.seed) || (!s.drawn && !s.originalForm)) return null;
+  const facts=echoFacts(s);
+  // Only keep the heading. Two endings with the same id (e.g. master)
+  // can have different titles, and the next life may use another language.
+  const {title,pairs,i18nTitle}=s.ending;
+  const names=pairs?.title;
+  const paired=Array.isArray(names) && names.length===2 && names.includes(title) && pairedTitle(...names);
+  const source=sourceTitle(i18nTitle?.s) ? i18nTitle.s : title;
   return {
     route: s.story?.route || null, choices: [...(s.story?.choices || [])],
     schoolId: s.story?.joined?.schoolId || s.program?.id || null,
-    title: s.ending.title, accepted: s.counts.accepted,
+    title: paired?names[0]:source, accepted: s.counts.accepted,
+    ...(paired?{titleZh:names[1]}:{}),
+    ...(facts?{facts}:{}),
   };
 }
 

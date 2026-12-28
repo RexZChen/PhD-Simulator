@@ -1,5 +1,6 @@
 import { cohortYear } from '../data/calendar.js';
 import { schools, topics } from '../data/catalog.js';
+import { isReading } from '../data/journey.js';
 import { UPDATE_SUBJECT, UPDATE_BODY, letters, volumeFor, seatsFor, acceptedNote, declinedNote, declinedMail } from '../data/decisions.js';
 import { t, t as tr, provenanceOf } from '../i18n/index.js';
 import { emailOpeners, emailFollowUps, studentOpeners, studentFlavor, interviewQuestions, visitQuestions, INTERVIEW_QUESTIONS } from '../data/threads.js';
@@ -7,7 +8,7 @@ import { recommenderPools, LETTERS_EXPECTED } from '../data/recommenders.js';
 import { insiderNotes, poolsFor, NOTE_SOURCES } from '../data/insider.js';
 import { firstNames, surnames } from '../data/names.js';
 import { random, roll, clamp, pick, pickWeighted, jitter } from './probability.js';
-import { effects, log, message, finish, lastName, firstName, fill, vars, newName, cadenceFor, joined } from './state.js';
+import { effects, log, message, finish, lastName, firstName, fill, vars, newName, cadenceFor, joined, say } from './state.js';
 import { openNext } from './events.js';
 
 // ---- Preparation (fall 2027) ----
@@ -225,6 +226,21 @@ export function applicationQuality(s, application) {
   const letterScore = letters.length ? letters.reduce((a, l) => a + l.strength, 0) / Math.max(3, letters.length) : 20;
   return clamp(.75 + (p.sop - 50) / 220 + (letterScore - 55) / 260 + (application.effort === 'tailored' ? .08 : 0) + (s.flags.sopRevised ? .05 : 0), .5, 1.30);
 }
+// Six automatically tailored files otherwise all benefit from the desktop's
+// generous odds for players who may only afford one application. Committees
+// in this mode look for different evidence in those six copies of the file.
+function committeeFit(s,school,poi) {
+  const {math,research,coding,writing}=s.player.skills;
+  const evidence=school.structure==='exam'?math:(research+coding)/2;
+  const letters=s.prep.letters.filter(l=>l.asked);
+  const strongest=Math.max(0,...letters.map(l=>l.strength));
+  const opening=s.journey.pages.find(p=>p.kind==='statement')?.choice;
+  const specific=opening==='specific' && poi?.topic===s.player.profile.topic && s.prep.researched?.[school.id];
+  const clear=opening==='friend' && s.prep.sopSteps.includes('friend');
+  const pitch=specific ? .06 : clear ? clamp(writing/900,.03,.09) : 0;
+  const changed=s.flags.secondCycle && s.journey.pages.some(p=>p.key==='route0' && p.choice!==s.story.route);
+  return clamp(.405+(evidence-55)/300+(strongest-60)/250+pitch+(changed ? .055 : 0),.28,.82);
+}
 export function admissionChance(s, school, application = { effort: 'generic', contact: false, poiId: null }) {
   const skills = s.player.skills;
   // Compressed deliberately: who you already were matters less than what you did with the autumn.
@@ -242,7 +258,8 @@ export function admissionChance(s, school, application = { effort: 'generic', co
   const tailored = application.effort === 'tailored'
     ? 1 + Math.max(0, school.prestige - 68) / 80
     : 1 - Math.max(0, school.prestige - 80) / 260;
-  return clamp(school.baseline * strength * fit * applicationQuality(s, application) * demand * gre * tailored
+  const committee = isReading(s) ? committeeFit(s,school,poi) : 1;
+  return clamp(school.baseline * strength * fit * applicationQuality(s, application) * demand * gre * tailored * committee
     * (application.contact ? 1.04 : 1) * (s.flags.interviewed ? 1.03 : 1) * (s.flags.backupLetter ? .95 : 1), .02, .9);
 }
 export const applicationCost = (s, effort, contact) => ({ money: s.prep?.waivers ? 0 : 90, energy: (effort === 'tailored' ? 6 : 4) + (contact ? 2 : 0) });
@@ -336,7 +353,15 @@ export function interviewAnswer(s, schoolId, optionId) {
   if (o.reveal && good) reply = vars(reply, { hint: hintFor(s, poi, o.reveal) });
   app.interview.questions.push({ them: q.them, you: o.label, reply, i18nThem: provenanceOf(q.them), i18nYou: provenanceOf(o.label), i18nReply: provenanceOf(reply) });
   app.interview.step++;
-  if (app.interview.step >= (app.interview.qs?.length ?? interviewQuestions.length)) { app.interview.done = true; app.status = 'under review'; app.chance = clamp(app.chance * (1 + app.interview.delta * 2.6), .02, .94); log(s, t('Interview with {name} finished. {how}', { name: lastName(poi.name), how: app.interview.delta > .05 ? t('It went well.') : app.interview.delta < 0 ? t('It went.') : t('It was fine, in the way of dentists.') })); }
+  if (app.interview.step >= (app.interview.qs?.length ?? interviewQuestions.length)) {
+    app.interview.done = true;
+    app.status = 'under review';
+    // A call puts you on the short list. Four good answers can move a
+    // long-shot file, even at a school where few applicants get that far.
+    const delta=app.interview.delta;
+    app.chance = clamp(isReading(s) ? app.chance+.07+delta*.85 : app.chance*(1+delta*2.6), .02, .94);
+    log(s, t('Interview with {name} finished. {how}', { name: lastName(poi.name), how: delta > .05 ? t('It went well.') : delta < 0 ? t('It went.') : t('It was fine, in the way of dentists.') }));
+  }
   return app;
 }
 // A cycle that produces nothing costs you a year, not the save file.
@@ -386,10 +411,26 @@ export function decisions(s) {
 // Even an all-rejection cycle gets its letters. A declined last offer reaches
 // the same exit as a closed waitlist. Never clear a decision behind its dialog.
 export const cycleComplete = s => s.phase === 'admissions' && s.applications.length > 0 &&
-  !s.offers.length && s.applications.every(a => a.opened && ['declined', 'rejected'].includes(a.status));
+  !s.offers.length && s.applications.every(a => a.opened && ['declined', 'rejected', 'withdrawn'].includes(a.status));
 export function closeCycle(s) {
   if (!cycleComplete(s)) throw new Error(t('Read your updates first.'));
   if (!s.flags.secondCycle) return anotherCycle(s);
+  if (isReading(s)) {
+    const lost=s.journey.pages.findLast(p=>p.kind==='correction' && ['denied','released'].includes(p.result));
+    const title=lost?['The saved PDF','保存下来的 PDF']:['The year after','第二年以后'];
+    const body=lost?.key==='april'?
+      ['Two cycles. No funded place. You keep the offer PDF next to a screenshot of the family chat. For fourteen minutes everything had worked out.',
+        '申请了两轮，还是没有拿到有资助的名额。录取信和家庭群的截图存在同一个文件夹里。有那么十四分钟，所有事情都有了着落。']:
+      lost?
+      ['Two cycles. No funded place. You keep the letter that began “Congratulations.” For a little while, you knew which city you were moving to.',
+        '申请了两轮，还是没有拿到有资助的名额。你留下了那封以“恭喜”开头的信。至少有那么一会儿，你知道自己要搬去哪个城市。']:
+      ['Two cycles. No offers. In November a friend asks if you’ll read their statement. You cut the word “passion” twice and leave the question you wish someone had asked you.',
+        '两轮申请，都没有录取。十一月，朋友请你帮忙看文书。你删掉了两处“热爱”，在页边写下一个当初希望有人问过你的问题。'];
+    finish(s,'no_offer',say(s,'',{pair:title}),say(s,'',{pair:body}));
+    s.ending.pairs={title,body};
+    s.noticeI18n=s.history.at(-1).i18n={pair:title};
+    return;
+  }
   finish(s, 'no_offer', t('Not This Cycle'), t('Two cycles. No place you are taking this fall. Your story can take another route.'));
 }
 

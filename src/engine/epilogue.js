@@ -1,14 +1,17 @@
 // What you leave with, what it is worth on a market, and the twenty years after.
-import { t, provenanceOf } from '../i18n/index.js';
+import { t, provenanceOf, rememberSource } from '../i18n/index.js';
+import { applicantReply } from '../data/ordinary.js';
 import { calendarOf } from '../data/calendar.js';
 import { internTypes } from '../data/internships.js';
 import { fundingLines, fundingScore } from './funding.js';
+import { placementView } from '../data/placements.js';
+import { isReading, quickRead } from '../data/journey.js';
 import { cvSections, epilogueBeats, advisorNews } from '../data/epilogue.js';
 import { SECTION_MAX } from '../data/employers.js';
 import { employers, employersFor, slateOdds, gateFor, drawWeather, weatherLine } from './market.js';
 import { venueById } from '../data/venues.js';
 import { random, roll, clamp, pick, shuffle } from './probability.js';
-import { effects, log, message, award, lastName, firstName, fill, activeLabmates, joined } from './state.js';
+import { effects, log, message, award, lastName, firstName, fill, activeLabmates, joined, say } from './state.js';
 import { myProfile } from './scholar.js';
 import { diamonds } from './paper.js';
 import { ventureOffer, chooseVentureCareer, ventureOfferView } from './venture.js';
@@ -63,11 +66,17 @@ export function buildCV(s) {
   if (s.venture?.commitment === 'board' && s.venture.terms) lines.push({ section: 'people',
     text: t('Board member, spinout from “{project}.” A separate role alongside your main career.', { project: s.venture.project.title }), points: 0 });
 
-  const trust = s.relationship.trust, sat = s.relationship.satisfaction;
-  const letter = trust > 68 && sat > 60 ? { text: t('A letter from {advisor} that says the specific things, not the general ones', { advisor: t('Prof. {name}', { name: lastName(s.advisor.name) }) }), points: 12 }
-    : trust > 45 ? { text: t('A letter from {advisor}. Warm, accurate, and three paragraphs long.', { advisor: t('Prof. {name}', { name: lastName(s.advisor.name) }) }), points: 7 }
-      : { text: t('A letter from {advisor}. It confirms the dates of your enrolment.', { advisor: t('Prof. {name}', { name: lastName(s.advisor.name) }) }), points: 2 };
-  lines.push({ section: 'people', ...letter });
+  // A refusal applies to future requests. A signed letter stays on file,
+  // even when a later argument ends the PI's willingness to write another.
+  const response = s.letters?.asked?.find(w => w.advisorId === s.advisor.id);
+  if (response ? response.status === 'yes' : s.flags.withheldBy !== s.advisor.id) {
+    const trust = s.relationship.trust, sat = s.relationship.satisfaction;
+    const advisor = t('Prof. {name}', { name: lastName(s.advisor.name) });
+    const letter = trust > 68 && sat > 60 ? { text: t('A letter from {advisor} that says the specific things, not the general ones', { advisor }), points: 12 }
+      : trust > 45 ? { text: t('A letter from {advisor}. Warm, accurate, and three paragraphs long.', { advisor }), points: 7 }
+        : { text: t('A letter from {advisor}. It confirms the dates of your enrolment.', { advisor }), points: 2 };
+    lines.push({ section: 'people', ...letter });
+  }
   if (s.committee?.length) lines.push({ section: 'people', text: t('{n} committee members who answered every email', { n: s.committee.length }), points: Math.min(4, s.committee.length) });
   if ((s.conferenceConnections || 0) >= 6) lines.push({ section: 'people', text: t('A letter from someone at another institution who has never met your advisor'), points: 3 });
 
@@ -117,6 +126,7 @@ export const offerFor = (s, id) => (s.jobs?.market || []).find(o => o.employerId
 // Re-read wording by identity after loading or changing language, without regenerating
 // offers, changing the salary, or consuming another market draw.
 export function offerView(s, offer) {
+  if (offer?.region && offer.orgName) return placementView(s,offer);
   if (!offer || offer.venture) return ventureOfferView(s, offer);
   const employer = employers.find(e => e.id === offer.employerId);
   if (!employer) return offer;
@@ -124,7 +134,32 @@ export function offerView(s, offer) {
     catch: t(employer.catch), hook: t(employer.hook) };
 }
 
+// A negotiated start date belongs to the offer, even when the student
+// switches to the desktop. The separate deadlineMonth is for negotiations.
+export function expirePlacement(s) {
+  const o=s.jobs?.regional;
+  if(o?.stage!=='offer' || !(s.month>o.startBy)) return false;
+  o.stage='expired';
+  effects(s,{hope:-12,stress:8});
+  const pair=['The agreed start date passes. HR fills the position. Your advisor asks you to update the placement spreadsheet.',
+    '约好的入职日期过了。人事把岗位给了别人。导师让你更新一下就业统计表。'];
+  const page=isReading(s) && s.journey.pages.at(-1);
+  if(page && page.end==null) page.aside=s.history.length;
+  log(s,say(s,'',{pair}),false,{pair});
+  return true;
+}
+
 export function generateOffers(s, cv) {
+  expirePlacement(s);
+  const regional=s.jobs?.regional;
+  const offers=collectOffers(s,cv);
+  if(regional?.stage!=='offer') return offers;
+  s.jobs.market=[placementView(s,regional),...offers.filter(o=>o.kind!=='unplaced')];
+  s.jobs.offers=[...new Set(s.jobs.market.map(o=>o.kind))];
+  return s.jobs.market;
+}
+
+function collectOffers(s,cv) {
   s.jobs = s.jobs || {};
   if (!s.jobs.weather) drawWeather(s);
 
@@ -146,17 +181,18 @@ export function generateOffers(s, cv) {
     return offers;
   }
   // A search that produced nothing is not the same as never having searched. Say which.
-  if ((s.jobs.apps || []).length >= 5) {
+  if ((s.jobs.apps || []).length >= 5 || s.jobs.regional || s.jobs.noSearch ||
+      s.jobs.faculty || (s.journey?.active && s.jobs.track==='tenure_track')) {
     const gap = employers.find(e => e.id === 'open_cycle');
     let offers = [{ kind: 'unplaced', employerId: gap ? gap.id : null, name: gap ? gap.name : t('nothing signed yet'),
       org: t(gap ? gap.kind : 'the cycle, still open'), where: t(gap ? gap.where : 'your apartment, your inbox'),
       salary: 0, months: 12, equity: 'none', catch: t(gap ? gap.catch : ''), hook: t(gap ? gap.hook : ''),
       prestige: 1, permanence: 0, ceiling: 5 }];
-    offers = includeVentureOffer(s, includePromisedPostdoc(s, offers));
+    if(!s.jobs.noSearch) offers = includeVentureOffer(s, includePromisedPostdoc(s, offers));
     s.jobs.market = offers;
     s.jobs.offers = [...new Set(offers.map(o => o.kind))];
     s.jobs.weatherLine = weatherLine(s);
-    s.jobs.fromSearch = true;
+    s.jobs.fromSearch = !s.jobs.noSearch;
     return offers;
   }
   const track = s.jobs.track || (s.player.profile.ambition === 'academic' ? 'tenure_track' : 'product_eng');
@@ -214,6 +250,7 @@ export function startEpilogue(s, chosen) {
   s.stage = 'epilogue';
   s.epilogue = { year: 0, index: 0, beats: pickBeats(s), done: [], citations: myProfile(s).total, note: null,
     advisorNewsIndex: pick(s, eligibleAdvisorNews(s)) };
+  if (s.jobs.outside) return s.epilogue;
   log(s, offer?.venture ? t('You choose to found {name}. The salary is $0; the equity is ownership, not income.', { name: offer.name }) : offer && offer.salary ? t('You take the job at {name}. {salary} a year, which is more money than you have ever seen and less than your undergraduate roommate makes.', { name: offer.name, salary: `$${offer.salary.toLocaleString('en-US')}` })
     : t('You graduate without an offer in hand. September is further away than it sounds and closer than it feels.'));
   return s.epilogue;
@@ -239,7 +276,10 @@ function pickBeats(s) {
   const career = pool.find(b => b.tracks?.includes(s.jobs.chosen));
   const family = pool.find(b => b.id === 'family_celebration');
   const promised = [hood, pat, career, family].filter(Boolean);
-  const chosen = rest.filter(b => !promised.includes(b)).slice(0, 4 - promised.length)
+  // The reader has a letter, a Sunday, and the callback to the lab of
+  // their own. Keep every promise, then fill only the gaps between them.
+  const target=isReading(s)?(quickRead(s)?0:2):4;
+  const chosen = rest.filter(b => !promised.includes(b)).slice(0, Math.max(0,target-promised.length))
     .concat([pat, career, family].filter(Boolean)).sort((a, b) => a.when - b.when);
   // The hooding leads, ahead of anything else in its year: a ceremony you were not at is the first
   // thing your advisor writes to you about, and sorting it in among the other year-one beats loses
@@ -288,12 +328,15 @@ export function answerBeat(s, choiceId) {
   if (!choice) throw new Error(t('That is not one of the things you could do.'));
   if (beat.id === 'family_celebration') finishFamilyCelebration(s, choiceId);
   const ep = s.epilogue;
-  ep.done.push({ id: beat.id, year: beat.when, subject: t(beat.subject), line: fill(s, t(choice.line)) });
+  const pair=beat.id==='student_email' && isReading(s) && applicantReply(s,choiceId);
+  const line=pair?say(s,'',{pair}):fill(s,t(choice.line));
+  if(pair) rememberSource(line,{pair});
+  ep.done.push({ id: beat.id, year: beat.when, subject: t(beat.subject), line });
   if (choice.effects?.citations) ep.citations += choice.effects.citations;
   if (choice.effects?.hope) effects(s, { hope: choice.effects.hope });
   if (choice.effects?.trust) effects(s, { trust: choice.effects.trust });
   if (choice.effects?.capital) effects(s, { academicCapital: choice.effects.capital });
-  ep.note = fill(s, t(choice.line));
+  ep.note = line;
   ep.index++;
   if (beat.id === 'hooding' && choiceId !== 'skip') award(s, 'hooded');
   if (choice.final || ep.index >= ep.beats.length) { ep.finished = true; award(s, 'lifelong'); }

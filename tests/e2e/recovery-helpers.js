@@ -6,7 +6,7 @@ export async function resumeRecovery(page) {
 }
 
 export async function recoverySeed(page, { lang = 'en', season = false, critical = true } = {}) {
-  await page.goto(page.url().startsWith('http') ? new URL('/', page.url()).href : '/');
+  await page.goto(page.url().startsWith('http') ? new URL('/?classic=1', page.url()).href : '/?classic=1');
   await page.evaluate(async ({ lang, season, critical }) => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun, dispatch } = await import('/src/engine/game.js');

@@ -11,7 +11,7 @@ async function accessibilityTree(page) {
 }
 
 async function seed(page, scene = false) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async scene => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun, dispatch } = await import('/src/engine/game.js');

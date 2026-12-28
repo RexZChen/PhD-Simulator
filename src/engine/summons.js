@@ -8,6 +8,7 @@ import { t } from '../i18n/index.js';
 import { random, roll, clamp, pick, pickWeighted } from './probability.js';
 import { effects, log, chat, award, lastName, firstName, fill } from './state.js';
 import { activeContacts, contactLabel } from './network.js';
+import { onSabbatical } from './advisor.js';
 
 export const summonsOpen = s => !!s.summons && !s.summons.answered;
 
@@ -26,7 +27,8 @@ export function maybeSummons(s, { crunch } = {}) {
   if (random(s) >= clamp(base, .01, .18)) return null;
   const contacts = activeContacts(s);
   const pool = Object.values(summonsKinds).filter(k =>
-    (!k.crunchOnly || urgent) && (!k.crunchTypes || k.crunchTypes.includes(crunch?.type)) && (!k.needsContact || contacts.length > 0));
+    !(k.from === 'advisor' && onSabbatical(s)) && (!k.crunchOnly || urgent)
+    && (!k.crunchTypes || k.crunchTypes.includes(crunch?.type)) && (!k.needsContact || contacts.length > 0));
   if (!pool.length) return null;
   const kind = pickWeighted(s, pool, k => k.weight);
   const who = kind.needsContact ? contactLabel(pick(s, contacts)) : null;

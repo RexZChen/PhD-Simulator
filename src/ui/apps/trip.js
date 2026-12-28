@@ -7,13 +7,19 @@ import { tripCity, tripProject, tripVenue, TRIP_DAYS, upgradeOptions } from '../
 import { diamondBar, diamonds } from '../../engine/paper.js';
 import { dateLabel } from '../../data/calendar.js';
 import { fill, lastName } from '../../engine/state.js';
-import { t } from '../../i18n/index.js';
+import { t, getLanguage } from '../../i18n/index.js';
 
 const DAY_LABEL = n => [t('Day one'), t('Day two'), t('Day three'), t('Day four')][n] || t('Day {n}', { n: n + 1 });
 
 // ── The border ────────────────────────────────────────────────────────────────
 function visaScreen(s) {
   const trip = s.trip, city = cities[trip.cityId];
+  if(trip.cleared) {
+    const zh=getLanguage()==='zh';
+    return `<div class="trip visa-screen"><h2>${zh?'签证获批':'Visa approved'} · ${esc(t(city.name))}</h2>
+      <button class="option" data-action="trip-visa" data-id="fly">${zh?'出发参会':'Attend in person'}</button>
+      <button class="option" data-action="trip-visa" data-id="video">${zh?'远程报告':'Present remotely'}</button></div>`;
+  }
   const need = trip.need;
   const fee = { schengen: 105, canada: 185, uk: 140, easy: 60, hard: 195, evisa: 45 }[need.kind] || 0;
   const risk = Math.round(need.risk * 100);

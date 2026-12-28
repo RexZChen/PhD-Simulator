@@ -6,7 +6,7 @@ export async function resumeTimeline(page) {
 }
 
 export async function seedTimeline(page, { lang = 'en', condition = 'handover', energy = 77 } = {}) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   const details = await page.evaluate(async ({ lang, condition, energy }) => {
     const { setAppLanguage } = await import('/src/i18n/apply.js');
     const { conditional } = await import('/tests/timeline-fixtures.js');

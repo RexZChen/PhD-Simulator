@@ -1,5 +1,6 @@
 import { esc, group, tag } from '../helpers.js';
 import { dateLabel, monthOf, daysIn, firstWeekday, holidays, semester } from '../../data/calendar.js';
+import { deadlineDay } from '../../data/observances.js';
 import { venueById, venuesForTopic, nextDeadline } from '../../data/venues.js';
 import { lastName } from '../../engine/state.js';
 import { t } from '../../i18n/index.js';
@@ -14,13 +15,25 @@ export function calendarApp(s, ui) {
   for (const d of oneOnOne) if (d <= days) add(d, t('1:1 with {name}', { name: lastName(s.advisor.name) }), 'blue');
   const groupDays = { weekly: [3, 10, 17, 24], biweekly: [3, 17], monthly: [10] }[s.cadence.group] || [];
   for (const d of groupDays) if (d <= days) add(d, t('Group meeting'), 'blue');
+  // The target and the public schedule refer to one event. An unrecognised
+  // target from an older save retains its month-end reminder.
+  const marked = new Set();
+  function markDeadline(venue, name) {
+    const key = venue?.id || name;
+    if (marked.has(key)) return;
+    marked.add(key);
+    add(deadlineDay(venue, m) ?? Math.min(days, 28), t('{venue} deadline', { venue: name }), 'red');
+  }
   for (const p of s.projects) {
-    if (p.targetMonth === s.month && p.targetVenue) add(Math.min(days, 28), t('{venue} deadline', { venue: p.targetVenue }), 'red');
+    if (p.targetMonth === s.month && p.targetVenue) {
+      const target = venueById[p.targetVenueId] || Object.values(venueById).find(v => v.name === p.targetVenue);
+      markDeadline(target, p.targetVenue);
+    }
     if (p.status === 'Submitted' && p.timeline) { if (p.timeline.rebuttal === s.month) add(15, `${t('Reviews')}: ${venueById[p.venueId]?.name}`, 'red'); if (p.timeline.decision === s.month) add(20, `${t('Decision')}: ${venueById[p.venueId]?.name}`, 'red'); }
     if (p.status === 'Rebuttal') add(Math.min(days, 27), t('Rebuttal due'), 'red');
     if (p.status === 'Accepted' && p.timeline?.conference === s.month) add(12, `${t('Conference')}: ${venueById[p.venueId]?.name}`, 'gold');
   }
-  for (const v of venuesForTopic(s.player.profile.topic)) if (!v.rolling && v.deadlines.includes(m)) add(v.id === 'neuripsy' ? 15 : v.id === 'iclearn' ? 25 : 10, t('{venue} deadline', { venue: v.name }), 'red');
+  for (const v of venuesForTopic(s.player.profile.topic)) if (!v.rolling && v.deadlines.includes(m)) markDeadline(v, v.name);
   if (s.milestones?.prelimMonth === s.month && !s.milestones.prelim) add(28, t('PRELIM'), 'red');
   if (s.milestones?.proposalMonth === s.month && s.milestones.prelim && !['pass'].includes(s.milestones.proposal)) add(28, t('PROPOSAL'), 'red');
   if (s.milestones?.defenseMonth === s.month) add(28, t('DEFENSE'), 'red');

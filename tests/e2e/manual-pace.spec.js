@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 for (const lang of ['en', 'zh']) test(`calm week keeps ordinary activities and allows a closer day (${lang})`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async lang => {
     const { createRun } = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');

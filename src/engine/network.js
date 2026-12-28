@@ -7,7 +7,7 @@ import {
   contactKinds, metWhere, talkLines, collabAsks, collabDone, collabMissed,
   fadeLines, rekindleLines, letterAsk, introLines, REGARD_FADE, REGARD_DECAY, NETWORK_MAX,
 } from '../data/network.js';
-import { firstNames, surnames, companies } from '../data/names.js';
+import { firstNames, castSurnames, companies } from '../data/names.js';
 import { schools } from '../data/catalog.js';
 import { t } from '../i18n/index.js';
 import { random, roll, clamp, pick } from './probability.js';
@@ -27,9 +27,9 @@ function freshName(s) {
   for (let i = 0; i < 40; i++) {
     const first = pick(s, firstNames);
     if (used.has(first)) continue;
-    return `${first} ${pick(s, surnames)}`;
+    return `${first} ${pick(s, castSurnames)}`;
   }
-  return `${pick(s, firstNames)} ${pick(s, surnames)}`;
+  return `${pick(s, firstNames)} ${pick(s, castSurnames)}`;
 }
 
 // Where they work. A professor is at a fictional school; industry people are at fictional companies.
@@ -175,7 +175,9 @@ export function askNetLetter(s, id) {
   const c = contactById(s, id);
   if (!c || c.status !== 'active') throw new Error(t('They are not replying at the moment.'));
   if (!contactKinds[c.kind].letters) throw new Error(t('They are not in a position to write one.'));
-  if (c.letter) throw new Error(t('You have already asked them.'));
+  if (c.letter || s.letters?.asked?.some(w => w.id === `net-${c.id}` || w.person === c.name)) {
+    throw new Error(t('You have already asked them.'));
+  }
   c.lastContact = s.month;
   const strong = c.regard > 62 && (c.done > 0 || c.talks >= 3);
   const outcome = strong ? 'yes' : c.regard > 42 ? 'lukewarm' : 'no';
@@ -207,5 +209,7 @@ export function netIntro(s, id) {
 // What the letters system can draw on: a professor who said a real yes is a writer from outside
 // the lab, which is worth more than one from inside it.
 export const netWriters = s => activeContacts(s)
-  .filter(c => c.letter === 'yes' || (contactKinds[c.kind].letters && c.regard > 62))
-  .map(c => ({ id: `net-${c.id}`, name: displayName(c), clout: c.clout, lukewarm: c.letter === 'lukewarm' }));
+  .filter(c => contactKinds[c.kind]?.letters && (c.letter === 'yes' || c.letter === 'lukewarm' || (!c.letter && c.regard > 62)))
+  .map(c => ({ id: `net-${c.id}`, name: displayName(c), person: c.name, contactId: c.id,
+    clout: c.clout, confirmed: c.letter === 'yes' || c.letter === 'lukewarm', lukewarm: c.letter === 'lukewarm' }))
+  .sort((a, b) => Number(b.confirmed) - Number(a.confirmed) || Number(a.lukewarm) - Number(b.lukewarm));

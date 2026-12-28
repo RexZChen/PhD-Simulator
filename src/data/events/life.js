@@ -32,7 +32,7 @@ export default [
       c('work', 'Turn it into a Results section', 'Progress; unresolved variables', { hope: -8, progress: 8, stress: 8 }, { flags: { partner: false, strainIgnored: false, relationshipChanged: true }, personality: 'grinder' })] },
   { id: 'pet', title: 'A cat has opinions about your keyboard', category: 'life', scene: 'home', probability: .25, cooldown: 99, once: true, conditions: { minMonth: 4, minMoney: 900 },
     text: 'A labmate’s sister is fostering a cat that “needs a quiet home with a researcher.” The cat has already sat on your laptop in your imagination.',
-    choices: [c('adopt', 'Adopt the cat', '−$60/month, +companionship, −keyboard', { money: -180, hope: 12, stress: -8 }, { flags: { cat: true, rentDeltaPet: true }, effects2: {}, personality: 'boundarySetter' }),
+    choices: [c('adopt', 'Adopt the cat', '$180 today, then $45/month, +companionship, −keyboard', { money: -180, hope: 12, stress: -8 }, { flags: { cat: true, rentDeltaPet: true }, effects2: {}, personality: 'boundarySetter' }),
       c('no', 'You cannot even keep a plant', 'Realistic', { hope: -1 }, { personality: 'cynic' })] },
   { id: 'flu', title: 'The department flu', category: 'life', scene: 'home', probability: .3, cooldown: 7, conditions: { months: [10, 11, 12, 1, 2, 3] },
     text: ['Everyone at group meeting was coughing. Now you are coughing. The Wi-Fi in bed is fine, which is the problem.', 'You have a fever and a deadline. Only one of them will break.'],

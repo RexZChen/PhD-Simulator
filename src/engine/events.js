@@ -1,4 +1,7 @@
 import { events, eventById } from '../data/events.js';
+import { isReading, quickRead } from '../data/journey.js';
+import { funded } from '../data/degree.js';
+import { routines, highlights } from '../data/story-routines.js';
 import { exitEndings } from '../data/endings.js';
 import { pushbacks, hesitationLines } from '../data/minigames.js';
 import { t, provenanceOf } from '../i18n/index.js';
@@ -16,6 +19,7 @@ import { TENURE_EVENT_IDS, tenureEventEligible, openTenureEvent, tenureAnnouncem
 import { ventureEventEligible, ventureChoiceUnavailable, ventureBindings, resolveVentureChoice, ventureEnding } from './venture.js';
 import { payrollEventEligible, resolvePayrollChoice } from './payroll-delay.js';
 import { recordFamilyPlan } from './family-visit.js';
+import { currentHousehold } from './state.js';
 
 export const templateById = { ...eventById, ...meetingById };
 setTemplateLookup(id => templateById[id]);
@@ -29,13 +33,26 @@ const GROUP_POOL = ['group_present', 'group_nobody_read', 'group_someone_else', 
 const excusedDuringLeave = e => !!e && !e.urgent && (e.category === 'meeting' || GROUP_POOL.includes(e.id)
   || e.id === 'firstyear_lab_first_group_meeting' || e.scene === 'office' || e.id.startsWith('lecture_'));
 const DEPARTURES = new Set(['advisor_moves', 'advisor_leaves', 'advisor_retires', 'advisor_industry', 'advisor_dies', 'advisor_tenure_denied', 'tenure_result']);
+const US_ONLY = new Set(['federal_visit','federal_followup','ice_stop','removal_hearing','sevis_glitch',
+  'port_of_entry','parents_visa','export_control','opt_countdown','visa_opt','visa_scramble','cpt','cpt_late']);
 const transferConflict = (s, e) => !!e && (
   (s.pendingRelocation && DEPARTURES.has(e.id)) ||
-  ((transferSupportActive(s) || handoverSupportActive(s)) && (e.id === 'ra_lost' || e.conditions?.ta || e.conditions?.flag === 'hardTA'))
+  ((transferSupportActive(s) || handoverSupportActive(s) || funded(s)) && (e.id === 'ra_lost' || e.conditions?.ta || e.conditions?.flag === 'hardTA'))
 );
 
 // ctx: { tempo, crunch (null|{type}), cancelled, actor }
 export function eligible(s, e, ctx = {}) {
+  // In the reader, filter the old adoption scene after drawing the ordinary
+  // queue. Declining a companion must not reshuffle later paper decisions.
+  if(!isReading(s) && e.id==='pet' && (s.flags.dog || s.flags.cat || s.journey?.pages.some(p=>p.kind==='roommate'))) return false;
+  if(!isReading(s) && e.id==='firstyear_life_bus_schedule' && s.journey?.pages.some(p=>p.kind==='ride')) return false;
+  if (s.program?.country && US_ONLY.has(e.id)) return false;
+  if (isReading(s) && (DEPARTURES.has(e.id) || e.id==='sabbatical_start')) return false;
+  if (isReading(s) && s.flags.sabbaticalUntil>s.month && e.speaker==='advisor' && e.scene==='office' && !e.forced && !e.urgent) return false;
+  // The same recruiter used to ring every six months after a clear refusal.
+  if (isReading(s) && e.id==='industry' && s.journey.pages.some(p=>p.key==='industry' && p.choice==='stay')) return false;
+  // The reader places these at a real return or a single seeded visit.
+  if (isReading(s) && ['port_of_entry','federal_visit','ice_stop'].includes(e.id)) return false;
   if (transferConflict(s, e)) return false;
   if (!tenureEventEligible(s, e.id)) return false;
   if (!ventureEventEligible(s, e.id)) return false;
@@ -89,7 +106,7 @@ export function eligible(s, e, ctx = {}) {
   if (c.background && !c.background.includes(s.player.profile.background)) return false;
   // Optional questionnaire answers. A null answer gates nothing in either direction.
   if (c.whyHere && !c.whyHere.includes(s.player.profile.whyHere)) return false;
-  if (c.household && !c.household.includes(s.player.profile.household)) return false;
+  if (c.household && !c.household.includes(currentHousehold(s))) return false;
   if (c.hasPartner !== undefined && hasPartner(s) !== c.hasPartner) return false;
   if (c.firstGen !== undefined && s.player.profile.firstGen !== c.firstGen) return false;
   if (c.fear && !c.fear.includes(s.player.profile.fear)) return false;
@@ -231,6 +248,7 @@ export function scheduleTurnEvents(s, ctx) {
   for (const id of URGENT) if (eligible(s, eventById[id], ctx) && !queue.includes(id)) queue.push(id);
   for (const e of events) if (e.forced && !queue.includes(e.id) && eligible(s, e, ctx)) queue.push(e.id);
   for (const id of s.eventQueue) if (!queue.includes(id)) queue.push(id);
+  const required = queue.length;
   if (ctx.meetingTemplate && !queue.includes(ctx.meetingTemplate)) queue.push(ctx.meetingTemplate);
   // Group meeting is the most-repeated slot in the game — measured at 7.8 firings per run in the
   // middle years, up to 17. It is a pool now: your turn, somebody else's turn, and the weeks where
@@ -280,10 +298,29 @@ export function scheduleTurnEvents(s, ctx) {
     const e = pickWeighted(s, pool, x => freshness(s, x));
     if (e) queue.push(e.id);
   }
-  s.eventQueue = queue;
-  s.lastEventCount = queue.length;
+  s.eventQueue = isReading(s) ? chapterEvents(s,queue,required) : queue;
+  s.lastEventCount = s.eventQueue.length;
   // The advisor does not always accept the first answer.
   openNext(s);
+}
+
+// Keep every scheduled follow-up, prior commitment, urgent and forced scene.
+// The remaining slots are candidate encounters, as in the weekly simulator.
+// Routine work can happen in the background. Draw an occasional new dilemma
+// from the player's actual circumstances, never four unrelated popups at once.
+function chapterEvents(s,queue,required) {
+  const result=queue.slice(0,required);
+  const optional=queue.slice(required).filter(id=>!['pet','life_ongoing_pet_schedule','relationship_start','relationship_strain','lease','firstyear_life_bus_schedule'].includes(id));
+  const work=optional.filter(id=>routines[id] || highlights[id]);
+  result.push(...work);
+  if (required || s.month-s.journey.lastExtra < (quickRead(s)?22:9)) return result;
+  const fresh=optional.filter(id=>!work.includes(id) && !s.seen[id] && !templateById[id].choices.some(c=>c.minigame));
+  const id=fresh.find(key=>aboutYou(templateById[key])) || fresh.find(key=>templateById[key].category!=='holiday');
+  if (id) {
+    result.push(id);
+    s.journey.lastExtra=s.month;
+  }
+  return result;
 }
 
 // Whether this meeting gets a second, harder beat — and which one.
@@ -346,13 +383,32 @@ function matchesProjectAttempt(s, attempt) {
     && history.every(entry => ['Reject', 'Desk Reject', 'Phase-One Reject'].includes(entry.outcome));
 }
 
+// A warning follows a particular student for three months. A new group
+// cannot inherit the warning, or have the meeting about the old lab's desk.
+// The much later personal message (fired_after) survives a change of labs.
+function staleLabDeparture(s, id, actor) {
+  if (id === 'fired_told') {
+    const watched = s.fired?.id || actor?.id;
+    if (activeLabmates(s).some(mate => mate.id === watched)) return false;
+    if (s.fired?.pending) delete s.fired;
+    return true;
+  }
+  if (id === 'fired_room' && s.fired?.group) {
+    const group = activeLabmates(s);
+    return group.length > 0 && !group.some(mate => s.fired.group.includes(mate.id));
+  }
+  return false;
+}
+
 export function openNext(s) {
   // A transfer can invalidate funding scenes already queued at the old campus.
   const invalid = id => {
     const e = templateById[id];
     const bound = s.actorFor?.[id];
+    if (staleLabDeparture(s, id, bound)) return true;
     const physicalPeer = bound?.type === 'peer' && ['campus', 'lab', 'party', 'office'].includes(e?.scene);
     const pool = e?.actor?.type === 'peer' ? actorPool(s, e) : activePeers(s);
+    if (id === 'peer_leave' && !pool.length) return true;
     const absentPeer = physicalPeer && !pool.some(person => person.id === bound.id);
     const meetingDuringLeave = s.leaveWeeks > 0 && excusedDuringLeave(e);
     const resolvedHealthScene = ['ambulance', 'flatline', 'special_care'].includes(id) && !eligible(s, e);
@@ -404,6 +460,7 @@ export const hooks = {};
 
 // One reason shared by the visible choice and the engine, before any costs or RNG.
 export function choiceUnavailable(s, c) {
+  if(c.id==='roommate' && (s.flags.roommate || s.lifeCooldowns?.roommate)) return t('You already have a roommate.');
   const ventureReason = ventureChoiceUnavailable(s, s.event, c);
   if (ventureReason) return ventureReason;
   if (c.relocate && s.pendingRelocation) return t('A transfer is already arranged.');
@@ -422,6 +479,15 @@ export function resolveChoice(s, id) {
   if (!e) throw new Error('There is no event to resolve.');
   const c = e.choices.find(x => x.id === id);
   if (!c) throw new Error('That choice is not available.');
+  const leaving = e.id === 'peer_leave' && s.eventActor?.type === 'peer' &&
+    actorPool(s, e).find(peer => peer.id === s.eventActor.id);
+  // A save may already be displaying an obsolete scene. Close it before
+  // spending energy or attributing a farewell to an unrelated student.
+  if ((e.id === 'peer_leave' && !leaving) || staleLabDeparture(s, e.id, s.eventActor)) {
+    s.lastRoll = null;
+    openNext(s);
+    return;
+  }
   if (e.conditions?.projectAttempt && !matchesProjectAttempt(s, e.conditions.projectAttempt)) {
     s.lastRoll = null;
     log(s, t('This discussion does not match the selected paper’s submission history. It closes without spending resources or changing the paper.'));
@@ -518,14 +584,11 @@ export function resolveChoice(s, id) {
     if (who) s.fired = { id: who.id, name: who.name, month: s.month, kept: false, pending: true };
   }
   if (c.firesLabmate) {
-    const watched = s.fired?.id ? labmateById(s, s.fired.id) : null;
-    const who = watched || (s.eventActor && labmateById(s, s.eventActor.id));
-    const target = who || (s.labmates || []).filter(l => l.status === 'active').sort((x, y) => y.bond - x.bond)[0];
-    if (target) {
-      s.fired = { id: target.id, name: target.name, month: s.month, kept: false };
-      target.status = 'left';
-      s.flags.labmateFired = true;
-    }
+    const target = labmateById(s, s.fired?.id || s.eventActor.id);
+    target.status = 'left';
+    s.fired = { id: target.id, name: target.name, month: s.month, kept: false,
+      group: activeLabmates(s).map(mate => mate.id) };
+    s.flags.labmateFired = true;
   }
   // Four words, fourteen months late. They become a real contact with a real trajectory, and
   // the network they are now in is better than the one that let them go.
@@ -558,6 +621,8 @@ export function resolveChoice(s, id) {
   if (c.successAchievement && success === true) award(s, c.successAchievement);
   if (c.skill) effects(s, { skill: c.skill });
   if (c.bond) effects(s, { bond: c.bond });
+  // Still reachable online, still an author, no longer in campus scenes.
+  if (leaving) leaving.status = 'remote';
   if (c.labBond) effects(s, { labBond: c.labBond });
   if (c.peerBond) for (const p of activePeers(s)) p.bond = clamp(p.bond + c.peerBond);
   if (c.leave && conditional(c.leave)) s.leaveWeeks += typeof c.leave === 'number' ? c.leave : 1;

@@ -8,7 +8,7 @@ async function resume(page) {
 }
 
 async function seed(page, phase = 'playing') {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async phase => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun, dispatch } = await import('/src/engine/game.js');

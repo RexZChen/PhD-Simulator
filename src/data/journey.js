@@ -1,0 +1,57 @@
+// A reader's bookmark in the existing game. References into history survive a
+// language switch without keeping a second, translated copy of the simulation.
+import { validPhone } from './phone.js';
+import { petKinds } from './pets.js';
+export const isReading = s => !!s?.journey?.active;
+export const quickRead = s => s.journey?.pace === 'quick';
+export const hasPlayed = (s,kind) => !!s.journey?.pages.some(p => p.kind === kind);
+export const lastPage = s => s.journey?.pages.at(-1);
+export const kinds = [
+  ...petKinds,
+  'together','confide','reachOut','setback','paperwork','lease','flatmate',
+  'committee','retention','ride','groceries','neighbor',
+  'target','zoom','visit','shortlist',
+  'route','interview','letters','offer','again','friday','event','night','buddy','review','paper',
+  'revise','exam','policy','meeting','crisis','visa','trip','caught','job','after','resume','submit',
+  'gift','request','defense','approval','deposit','activity','end','statement','writer','reuse',
+  'petition','course','term','interrupt','fund','gap','joint',
+  'illness','sickDay','nextPaper','againPlease','key',
+  'direction','portfolio','internSearch','practice','internOffer','summerTalk','package',
+  'region','referral','clock','refusal','letterHome','alumni',
+  'otherLife','nextLife',
+  'boarding','holiday','returning','deadline','correction',
+  'evaluation','minutes','signature','fileCheck','eve','corridor','photoExit','sunday',
+  'absence','timezone','rupture','mediation','departure','successor',
+];
+const code = v => typeof v === 'string' && v.length <= 160;
+const natural = x => Number.isSafeInteger(x) && x >= 0;
+const index = (x,s) => natural(x) && x <= s.history.length;
+const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.choice)
+  && natural(p.month) && p.month <= s.month && ['prep','application','interviews','admissions','playing','epilogue'].includes(p.phase)
+  && (p.april===undefined || typeof p.april==='boolean')
+  && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
+  && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
+  && typeof p.again === 'boolean' && index(p.start,s) && index(p.direct,s) && index(p.end,s)
+  && p.start <= p.direct && p.direct <= p.end && natural(p.auto)
+  && [p.accepted,p.rejected].every(v=>v===undefined || natural(v))
+  && (p.grade===undefined || Number.isFinite(p.grade) && p.grade>=0 && p.grade<=4)
+  && (p.paid===undefined || Number.isFinite(p.paid))
+  && (p.result===undefined || code(p.result))
+  && [p.note,p.aside].every(i=>i===undefined || (index(i,s) && i<s.history.length))
+  && (p.before===undefined || (p.before && ['hope','health','advisor','money','visibility'].every(k=>Number.isFinite(p.before[k]))))
+  && (p.ref === undefined || code(p.ref)) && (p.value===undefined || Number.isFinite(p.value));
+export function validJourney(s) {
+  const j=s.journey;
+  return j === undefined || !!(s.story && j && typeof j.active==='boolean' && ['story','quick'].includes(j.pace)
+    && ['balanced','people','work'].includes(j.rhythm) && ['learn','meet'].includes(j.conference)
+    && Number.isInteger(j.lastExtra) && j.lastExtra>=-12 && j.lastExtra<=s.month
+    && (j.trips===undefined || (Array.isArray(j.trips) && j.trips.length<=128 &&
+      j.trips.every(v=>v && natural(v.month) && v.month<=s.month && code(v.cityId) && code(v.venue))))
+    && (j.returning==null || (natural(j.returning.month) && j.returning.month<=s.month &&
+      ['home','conference'].includes(j.returning.from) && natural(j.returning.weeks)))
+    && (j.replayable===undefined || typeof j.replayable==='boolean')
+    && (s.flags.withheldBy===undefined || code(s.flags.withheldBy))
+    && (s.flags.independentChair===undefined || code(s.flags.independentChair))
+    && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every(p=>validPage(s,p)) && validPhone(s)
+    && (j.prior===undefined || (j.prior && natural(j.prior.at) && j.prior.at===j.pages.length && code(j.prior.choice))));
+}

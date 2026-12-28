@@ -9,7 +9,7 @@ async function resume(page) {
 
 for (const lang of ['en', 'zh']) test(`portal budget and Finance agree at 320px (${lang})`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto('/');
+  await page.goto('/?classic=1');
   const quote = await page.evaluate(async lang => {
     const { createRun } = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');
@@ -56,7 +56,7 @@ for (const lang of ['en', 'zh']) test(`portal budget and Finance agree at 320px 
 });
 
 test('modified and composing digit shortcuts never select game choices', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async () => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun } = await import('/src/engine/game.js');

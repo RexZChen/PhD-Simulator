@@ -26,7 +26,7 @@ export default [
     choices: [c('attend', 'Attend, clap, eat cake', 'Hope; a sense of possibility', { hope: 9, readiness: 4, energy: -2 }, { bond: 6, flags: { seniorGone: true } }),
       c('work', 'Skip it. Deadline.', 'Progress; a goodbye missed', { progress: 5, hope: -2 }, { bond: -8, flags: { seniorGone: true }, personality: 'grinder' })] },
   { id: 'labmate_burnout', title: '{labmateFirst} has not been in', category: 'lab', scene: 'lab', probability: .5, cooldown: 99, once: true, conditions: { minMonth: 3 }, actor: { type: 'labmate', trait: 'burned' },
-    text: '{labmate}’s desk plant has died. Their Slack status has said “heads down” for three weeks. Nobody has looked up.',
+    text: '{labmate}’s desk plant has died. Their LabChat status has said “heads down” for three weeks. Nobody has looked up.',
     choices: [c('check', 'Check on them', 'Energy → bond, and a mirror', { energy: -4, hope: 3, stress: 2 }, { bond: 15, personality: 'peoplePleaser' }),
       c('advisor', 'Mention it to {advisor}', 'Caring check → support or awkwardness', { energy: -1 }, { check: { advisor: 'caring', difficulty: 50 }, successEffects: { trust: 4, hope: 3 }, failureEffects: { stress: 4 }, successText: '{advisor} takes it seriously. A week later the plant has been replaced.', failureText: '“They need to manage their time.” The plant remains dead.' }),
       c('nothing', 'It is not your business', 'Energy kept; the plant stays dead', {}, { bond: -6, personality: 'cynic' })] },

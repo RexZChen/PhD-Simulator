@@ -56,6 +56,7 @@ function windowMenus(s, ui, meta, playing) {
       { label: t('New applicant…'), action: 'new-run', hint: t('Ends this run') },
       { label: t('Save now'), action: 'save-now', disabled: !playing, hint: t('It autosaves anyway') },
       { label: t('Saved runs…'), action: 'saves', hint: t('Load, overwrite, delete') },
+      { label: getLanguage()==='zh'?'回到故事界面':'Story view', action: 'journey-reader' },
       { sep: true },
       { label: t('Close window'), action: 'minimize', disabled: !playing },
       { label: t('Exit to Setup'), action: 'to-wizard' },

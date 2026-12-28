@@ -1,8 +1,14 @@
 // Recommendation letters. Four minimum, for faculty jobs and postdocs only; industry asks
-// for referees it never calls. The number is easy. What is in them is not, and you never
-// find out — which is the entire problem with them.
+// for referees it never calls. The yearbook opens the letters after the run ends.
 
 export const LETTERS_REQUIRED = 4;
+
+// A professor can become the advisor after already signing as a mentor.
+// The recruiting desk and the chapter goal must count the same signatures.
+export function supervisorSigned(s,asked) {
+  const advisors=new Set([s.advisor?.id,...(s.formerAdvisors||[]).map(a=>a.id)].filter(Boolean));
+  return asked.some(l=>l.status==='yes' && (l.kind==='advisor' || advisors.has(l.advisorId)));
+}
 
 // Who can be asked, and what each one is actually worth. `reach` is how far outside your
 // advisor's orbit they sit — a letter from inside the lab says less than one from outside it.

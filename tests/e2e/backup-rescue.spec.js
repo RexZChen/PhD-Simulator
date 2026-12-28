@@ -8,7 +8,7 @@ const copy = {
 };
 
 async function seed(page, lang, seed, name) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async ({ lang, seed, name }) => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun } = await import('/src/engine/game.js');

@@ -1,7 +1,7 @@
 import { resumeRecovery } from './recovery-helpers.js';
 
 export async function ventureSeed(page, lang, commencement = false) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async ({ lang, commencement }) => {
     const { createRun } = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');

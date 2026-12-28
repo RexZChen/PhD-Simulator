@@ -1,7 +1,7 @@
 {
   "name": "phdsim",
-  "version": "1.13.1",
-  "description": "A satirical US CS PhD simulator, presented as a 90s desktop OS. Runs entirely in the browser.",
+  "version": "2.0.0",
+  "description": "A one-screen, choice-driven life in a fictional US computer science PhD. Includes the original playable desktop.",
   "license": "MIT",
   "private": false,
   "type": "module",
@@ -21,6 +21,7 @@
     "test:e2e": "playwright test",
     "test:offline": "npm run build && playwright test --config playwright.production.config.js",
     "test:stories": "node scripts/play-stories.mjs",
+    "test:journey": "node scripts/play-journey.mjs",
     "train:buddy": "node scripts/train-buddy.mjs",
     "balance": "node scripts/balance.mjs",
     "reach": "node scripts/reach.mjs",

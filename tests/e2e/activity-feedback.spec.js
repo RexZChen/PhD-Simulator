@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function startPresentation(page, lang, selfPaced = true) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async ({ lang, selfPaced }) => {
     const { createRun } = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');

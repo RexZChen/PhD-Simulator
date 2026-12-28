@@ -1,17 +1,15 @@
 import './styles.css';
-import './ui/workspace.css';
-import './ui/pocket.css';
-import './ui/story.css';
-import './ui/scholar.css';
-import './ui/chatphd.css';
-import './ui/labchat.css';
-import './ui/meeting.css';
-import './ui/publication.css';
-import './ui/relocation.css';
-import './ui/recovery.css';
-import './ui/supervision.css';
-import { syncMeetingArrival, skipMeetingArrival, meetingArriving } from './ui/meeting.js';
-import { chatPrompts } from './ui/apps/chatphd.js';
+import './ui/journey.css';
+import './ui/phone.css';
+import './ui/yearbook.css';
+import { journeyScreen } from './ui/journey.js';
+import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
+import { rewind } from './ui/rewind.js';
+import { respond } from './ui/phone.js';
+import { downloadSouvenir } from './ui/souvenir.js';
+import { downloadYearbook } from './ui/yearbook-poster.js';
+import { paintReader } from './ui/pixel-campus.js';
+import { enterJourney, leaveJourney, playPage, pendingTransition, journeyMoment } from './engine/journey.js';
 import { storage } from './platform/storage.js';
 import { createRun, drawApplicant, chatBody, mailSubject, mailSender, requestText, noticeText, entryText } from './engine/state.js';
 import { deliverDeskNote, leaveDeskNote } from './engine/nightline.js';
@@ -22,23 +20,11 @@ import { buddy } from './engine/buddy.js';
 import { loadSave, saveRun, resetSave, emptyMeta, listSlots, readSlot, writeSlot, deleteSlot } from './engine/save.js';
 import { exportBackup, exportRunRescue, exportRecoveryOriginal, previewBackup, importBackup, BACKUP_MAX_BYTES } from './engine/backup.js';
 import { backupError } from './ui/backups.js';
-import { shell, appAvailable } from './ui/shell.js';
 import { statementText } from './ui/statement.js';
 import { captureFocus, restoreFocus, containDialogTab } from './ui/focus.js';
 import { play, setSound } from './ui/sound.js';
 import { setAppLanguage } from './i18n/apply.js';
 import { streamText, stopStream, finishStream, isStreaming, composedText } from './ui/compose.js';
-import { startTalk, pickWord, advanceTalk, stopTalk, talkRunning, startQaTimer, stopQaTimer, repaintTalk, repaintQaTimer } from './ui/talkgame.js';
-import { startBench, strike, stopBench, benchRunning, benchChoose, benchNext, repaintBench } from './ui/research.js';
-import { startLecture, toggleWork, stopLecture, lectureRunning, lectureChoice, repaintLecture, listenToEnd } from './ui/lecture.js';
-import { startViva, vivaMove, stopViva, vivaRunning, examTalk, examInterrupt, examCorridor, examAdvance, repaintViva } from './ui/viva.js';
-import { startCluster, clusterPick, stopCluster, clusterRunning, clusterAdvance, repaintCluster } from './ui/cluster.js';
-import { draftFor } from './ui/apps/mail.js';
-import { markBoard, eraseBoard, paintBoard } from './ui/apps/whiteboard.js';
-import { fixtures } from './data/desk.js';
-import { exams, badCop } from './data/exams.js';
-import { chatDraft } from './ui/apps/chat.js';
-import { rebuttalDraft, rebuttalComposeContext, rebuttalComposeMatches } from './ui/apps/browser.js';
 import { conditions as conditionDefs } from './data/life.js';
 import { achievements } from './data/catalog.js';
 import { esc, voiced, rollReadout } from './ui/helpers.js';
@@ -49,8 +35,11 @@ const root = document.querySelector('#app');
 const loaded = loadSave(storage);
 let run = loaded.run;
 let meta = loaded.meta;
+let desktop;
 let notices = [loaded.notice, loaded.error].filter(Boolean);
 let ui = { screen: 'boot', wizardStep: 0, wizardChoice: run && run.phase !== 'ending' ? 'continue' : 'random', eula: false, app: 'dashboard', browserTab: 'overgrief', mailFolder: 'inbox', selectedMail: null, chatChannel: 'advisor', startMenu: false, minimized: false, confirm: null, dialog: null, balloons: [], saveError: loaded.error, effort: 'generic', contact: false };
+ui.reader=new URLSearchParams(location.search).get('classic')!=='1';
+if (ui.reader) ui.screen='home';
 let balloonId = 0;
 let backupText = null, backupRead = 0;
 
@@ -115,7 +104,7 @@ function syncSceneTimer() {
   const total = Number(el.dataset.sceneTimer) * 1000;
   let left = total; scenePercent = 100;
   sceneTimer = setInterval(() => {
-    if (document.hidden || ui.dialog || ui.confirm || ui.saves || meetingArriving()) return;
+    if (document.hidden || ui.dialog || ui.confirm || ui.saves || desktop?.meetingArriving()) return;
     left -= 100;
     const bar = document.querySelector('[data-scene-bar]');
     if (!bar) { stopSceneTimer(); return; }
@@ -128,40 +117,40 @@ function syncSceneTimer() {
 // The lecture runs itself once its dialog is on screen.
 function syncLecture() {
   const on = ui.screen === 'game' && run?.stage === 'minigame' && run?.minigame === 'lecture';
-  if (on && !lectureRunning()) startLecture((run.seed + run.month * 7) >>> 0, r => perform({ type: 'LECTURE', ...r }), { selfPaced: !!meta.settings.selfPaced });
-  if (!on && lectureRunning()) stopLecture();
-  if (on && lectureRunning()) repaintLecture();
+  if (on && !desktop?.lectureRunning()) desktop.startLecture((run.seed + run.month * 7) >>> 0, r => perform({ type: 'LECTURE', ...r }), { selfPaced: !!meta.settings.selfPaced });
+  if (!on && desktop?.lectureRunning()) desktop.stopLecture();
+  if (on && desktop?.lectureRunning()) desktop.repaintLecture();
 }
 // Room 214, same lifecycle. It survives a re-render and does not restart on one.
 function syncViva() {
   const on = ui.screen === 'game' && run?.stage === 'minigame' && run?.minigame === 'viva';
-  if (on && !vivaRunning()) {
+  if (on && !desktop.vivaRunning()) {
     // The establishing shot: who is in the room, what is booked, and whose third one of the week
     // this is. It is the first thing the day tells you and it belongs before anybody speaks.
-    const exam = exams[run.viva.kind] || exams.prelim;
-    startViva((run.seed + run.month * 31 + (run.milestones?.prelimAttempts || 0) * 7) >>> 0, run.viva.kind, run.player.skills,
+    const exam = desktop.exams[run.viva.kind] || desktop.exams.prelim;
+    desktop.startViva((run.seed + run.month * 31 + (run.milestones?.prelimAttempts || 0) * 7) >>> 0, run.viva.kind, run.player.skills,
       tally => {
         play('chime');
         perform({ type: 'VIVA', tally }, { preserveScroll: false });
         // And afterwards, the one who was assigned the difficult role is warm to you and asks about
         // your funding. Which lands only once the verdict is already in, so it goes after dispatch.
-        if (tally.badCop) sceneNote(t(badCop.afterward));
+        if (tally.badCop) sceneNote(t(desktop.badCop.afterward));
       }, { selfPaced: !!meta.settings.selfPaced });
   }
-  if (!on && vivaRunning()) stopViva();
-  if (on && vivaRunning()) repaintViva();
+  if (!on && desktop.vivaRunning()) desktop.stopViva();
+  if (on && desktop.vivaRunning()) desktop.repaintViva();
   const onBench = ui.screen === 'game' && run?.stage === 'minigame' && run?.minigame === 'bench';
-  if (onBench && !benchRunning()) startBench((run.seed + run.month * 13) >>> 0, run.player.skills.research, run.player.stats.energy,
+  if (onBench && !desktop?.benchRunning()) desktop.startBench((run.seed + run.month * 13) >>> 0, run.player.skills.research, run.player.stats.energy,
         tally => { run.stage = 'plan'; run.minigame = null; perform({ type: 'BENCH', tally }, { preserveScroll: false }); play('chime'); }, { selfPaced: !!meta.settings.selfPaced });
-  if (!onBench && benchRunning()) stopBench();
-  if (benchRunning()) repaintBench();
+  if (!onBench && desktop?.benchRunning()) desktop.stopBench();
+  if (desktop?.benchRunning()) desktop.repaintBench();
   const onCluster = ui.screen === 'game' && run?.stage === 'minigame' && run?.minigame === 'cluster';
-  if (onCluster && !clusterRunning()) startCluster((run.seed + run.month * 17) >>> 0,
+  if (onCluster && !desktop.clusterRunning()) desktop.startCluster((run.seed + run.month * 17) >>> 0,
         result => { run.stage = 'plan'; run.minigame = null; perform({ type: 'CLUSTER', result }, { preserveScroll: false }); play('chime'); }, { selfPaced: !!meta.settings.selfPaced });
-  if (clusterRunning()) repaintCluster();
-  if (talkRunning()) repaintTalk();
-  repaintQaTimer();
-  if (!onCluster) { if (clusterRunning()) stopCluster(); }
+  if (desktop.clusterRunning()) desktop.repaintCluster();
+  if (desktop.talkRunning()) desktop.repaintTalk();
+  desktop.repaintQaTimer();
+  if (!onCluster) { if (desktop.clusterRunning()) desktop.stopCluster(); }
 }
 
 // Achievements were a grey line in a log nobody re-reads. When a new one lands, stamp it on the
@@ -268,6 +257,13 @@ function followThreads() {
 }
 
 function render({ restoreTyping = false, preserveScroll = true, fresh = false } = {}) {
+  const readerScroll=preserveScroll?document.querySelector('.reader')?.scrollTop:0;
+  const sheetScroll=preserveScroll?document.querySelector('.j-sheet-body')?.scrollTop:0;
+  if (!ui.reader && run?.journey?.active && ui.screen==='game') {
+    if(pendingTransition(run)) return setPresentation(true,true);
+    leaveJourney(run);
+    if(sealedPaper(run)) { enterStory(run); ui.app='story'; }
+  }
   const previousFocus = captureFocus();
   const previousDock = document.querySelector('.workspace-nav');
   const dockOffset = previousDock?.scrollLeft || 0;
@@ -280,7 +276,11 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   // Rendering calls t() thousands of times; none of it is text the run stores, so keep it
   // out of the provenance buffer.
   pauseProvenance();
-  try { root.innerHTML = shell(run, ui, meta, loaded.run, notices); } finally { resumeProvenance(); }
+  try {
+    root.innerHTML = ui.reader ? journeyScreen(run,ui,meta,notices)
+      + (ui.saves ? savesDialog(ui.saves.slots,run,ui) : '')
+      + (ui.confirm ? confirmDialog(ui) : '') : desktop.shell(run,ui,meta,loaded.run,notices);
+  } finally { resumeProvenance(); }
   for (const panel of document.querySelectorAll('details[data-disclosure]')) {
     if (Object.hasOwn(ui.disclosures, panel.dataset.disclosure)) panel.open = ui.disclosures[panel.dataset.disclosure];
   }
@@ -293,13 +293,20 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     if (active && active.dataset.app !== previousApp) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   const body = document.querySelector('.dialog .body'); if (body) body.scrollTop = modalScroll;
+  paintReader(ui.screen==='game'?run:null,meta.settings);
+  const reader=document.querySelector('.reader');
+  if(reader && readerScroll) reader.scrollTop=readerScroll;
+  const sheet=document.querySelector('.j-sheet-body');
+  if(sheet && sheetScroll) sheet.scrollTop=sheetScroll;
   followThreads();
-  syncMeetingArrival(run, ui.app === 'story' ? {...meta.settings, quiet:true} : meta.settings, () => !!(ui.dialog || ui.confirm || ui.saves));
+  desktop?.syncMeetingArrival(run, ui.app === 'story' ? {...meta.settings, quiet:true} : meta.settings, () => !!(ui.dialog || ui.confirm || ui.saves));
   syncSceneTimer();
-  syncLecture();
-  syncViva();
-  flashAwards();
-  paintBoard();
+  if (!ui.reader) {
+    syncLecture();
+    syncViva();
+    flashAwards();
+    desktop.paintBoard();
+  }
   restoreFocus(previousFocus);
   if (restoreTyping) document.querySelector('#typing-zone')?.focus();
 }
@@ -310,13 +317,13 @@ function closeDialog() {
 }
 
 function beginQaClock() {
-  startQaTimer(14, () => {
+  desktop.startQaTimer(14, () => {
     if (run?.stage === 'trip' && run.trip && !run.trip.qaDone) answerTripQuestion('timeout');
   }, { selfPaced: !!meta.settings.selfPaced });
 }
 
 function answerTripQuestion(id) {
-  stopQaTimer();
+  desktop.stopQaTimer();
   perform({ type: 'TRIP_QA', id }, { preserveScroll: false });
   if (run?.trip && !run.trip.qaDone) beginQaClock();
   else ui.talkStage = null;
@@ -338,7 +345,10 @@ function balloon(title, text, icon = 'bell', sound = 'notify') {
   setTimeout(() => { ui.balloons = ui.balloons.filter(b => b.id !== id); render(); }, 6000);
   play(sound);
 }
-function notify(text) { balloon('Academic OS', text, 'warn', 'error'); }
+function notify(text) {
+  if (ui.reader) { ui.readerError=text; return; }
+  balloon('Academic OS', text, 'warn', 'error');
+}
 // The composer types a canned line into the box, then Send becomes available.
 function closeCompose() { stopStream(); ui.compose = null; ui.chatMenu = false; ui.chatRequestFocus = false; }
 function choosePocketTab(id) {
@@ -352,7 +362,7 @@ function choosePocketTab(id) {
 function beginCompose(mailId, optionId) {
   ui.compose = { mailId, optionId, done: false };
   render();
-  const text = draftFor(run, mailId, optionId);
+  const text = desktop.draftFor(run, mailId, optionId);
   play('click');
   streamText(text, () => { if (ui.compose) { ui.compose.done = true; render(); } });
 }
@@ -432,7 +442,12 @@ function perform(action, options = {}) {
 function startRun(seed, answers, story = false, echo = null) {
   run = prepareRun(answers ? createRun(seed, answers) : drawApplicant(seed));
   if (answers) run.originalForm = { ...answers };
-  if (story) enterStory(run);
+  if (ui.reader) {
+    enterJourney(run);
+    run.journey.phone.edition=(meta.runs||0)>>>0;
+    ui.phoneRead=null;
+  }
+  else if (story) enterStory(run);
   if (echo) run.story.echo = echo;
   deliverDeskNote(run, meta);
   run.seenBefore = { ...meta.eventCounts };
@@ -441,6 +456,7 @@ function startRun(seed, answers, story = false, echo = null) {
     revealSeed: answers || story ? null : run.seed, pocketTab: 'today', storySpeed: false, guideOff: false, mailFolder: 'inbox',
     chatChannel: 'advisor', browserTab: 'overgrief', campusId: null, gaFilter: 'all', poi: {}, contact: false, effort: 'generic',
     disclosures: {}, balloons: [], prepSection: null, prepTopic: null, prepSearch: '', gaSchool: null, gaTab: null };
+  if (ui.reader) { ui.app='journey'; ui.readerPanel=null; ui.pace=null; ui.readerError=null; ui.yearPage=0; }
   persist(); play('submit'); render({preserveScroll:false,fresh:true});
 }
 function submitProfile() {
@@ -448,6 +464,128 @@ function submitProfile() {
   const values = Object.fromEntries(new FormData(form));
   values.international = values.international === 'true';
   startRun(undefined, values);
+}
+
+// Keep the current question and autosave untouched until the optional
+// desktop, including its styles, is ready. This is also the cold ?classic
+// entry point. The module can depend on the initial bundle, so start it
+// asynchronously after evaluation, outside top-level await.
+async function openDesktop(boot=false) {
+  if(!desktop) {
+    ui.readerBusy=true;
+    const button=root.querySelector('[data-action="journey-classic"]');
+    if(button) {
+      button.setAttribute('aria-busy','true');
+      button.querySelector('span').textContent=meta.settings.lang==='zh'?'正在打开桌面……':'Opening the desktop…';
+    }
+    try { desktop=await import('./ui/desktop.js'); }
+    catch {
+      ui.reader=true;
+      ui.readerPanel=null;
+      if(boot) ui.screen='home';
+      ui.readerError=meta.settings.lang==='zh'?'完整桌面暂时打不开。可以继续读故事，或联网后刷新。':
+        'The desktop could not load. Keep playing here or reconnect and reload.';
+      render();
+      return;
+    } finally {ui.readerBusy=false;}
+  }
+  if(!boot) return setPresentation(false,ui.screen==='game');
+  render();
+  setTimeout(() => { if (ui.screen === 'boot') { ui.screen = 'home'; play('startup'); render(); } }, 1800);
+}
+function setPresentation(reader,game) {
+  if (!reader && game && pendingTransition(run)) reader=true;
+  const url=new URL(location.href);
+  if(reader) url.searchParams.delete('classic');
+  else url.searchParams.set('classic','1');
+  history.replaceState(history.state,'',url);
+  closeCompose();
+  stopSceneTimer();
+  desktop?.stopActivities();
+  const playing=!!run && game;
+  const sealed=sealedPaper(run);
+  if(playing) {
+    if(reader) enterJourney(run);
+    else {
+      leaveJourney(run);
+      if(sealed) enterStory(run);
+    }
+    persist();
+  }
+  Object.assign(ui,{reader,screen:playing?'game':'home',app:reader?'journey':sealed?'story':'dashboard',
+    readerPanel:null,readerError:null,yearPage:0,dialog:null,pace:null,menu:null,thread:null,confirm:null,
+    startMenu:false,minimized:false,revealSeed:null,balloons:[],disclosures:{},wizardStep:0,
+    wizardChoice:run && run.phase!=='ending'?'continue':'random',gaTab:null,decision:null,offer:null,
+    board:false,talkStage:null,submissionReceipt:null});
+  render({preserveScroll:false,fresh:true});
+}
+
+async function finishSpan(turn) {
+  let slice=performance.now(),step=turn.next();
+  while(!step.done) {
+    if(performance.now()-slice>24) {
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      slice=performance.now();
+    }
+    step=turn.next();
+  }
+  return step.value;
+}
+
+function turnYearbook(index) {
+  const stage=root.querySelector('.b-stage');
+  if(!stage || ui.readerPanel || ui.readerBusy || ui.saves || ui.confirm || !Number.isInteger(index) ||
+     index<0 || index>=Number(stage.dataset.pages) || index===Number(stage.dataset.yearPage)) return;
+  ui.yearPage=index;
+  render({preserveScroll:false,fresh:true});
+  root.querySelector('#j-title')?.focus({preventScroll:true});
+}
+
+async function changeOneChoice() {
+  const modal=root.querySelector('.j-overlay');
+  if(!modal || ui.readerBusy || ui.readerPanel!=='rewind') return;
+  ui.readerBusy=true;
+  ui.readerError=null;
+  modal.setAttribute('aria-busy','true');
+  try {
+    const draft=await finishSpan(rewind(run,meta.runs));
+    const saved=saveRun(storage,draft,{...meta,runs:(meta.runs||0)+1});
+    if(saved.error) throw new Error(t(saved.error));
+    loaded.run=run=draft;
+    loaded.meta=meta=saved.meta;
+    Object.assign(ui,{pace:null,yearPage:0,saveError:null,phoneRead:null,disclosures:{}});
+  } catch(error) {
+    ui.readerError=error.message||t('That action is unavailable.');
+  } finally {ui.readerBusy=false;ui.readerPanel=null;}
+  render({preserveScroll:false,fresh:true});
+  root.querySelector('#j-title')?.focus({preventScroll:true});
+}
+
+// Commit a whole span of time or none of it. A tap remains bound to its
+// original page even if it arrives after the next decision has been painted.
+async function advanceReader(target) {
+  if (!ui.reader || ui.readerBusy || !target.isConnected) return;
+  const before=run,stage=root.querySelector('.j-stage');
+  ui.readerBusy=true;
+  ui.readerError=null;
+  stage.setAttribute('aria-busy','true');
+  try {
+    const turn=playPage(before,target.dataset.turn,target.dataset.id,{pace:ui.pace,buddyEnabled:meta.settings.buddy!==false});
+    run=await finishSpan(turn);
+    ui.yearPage=0;
+    ui.pace=null;
+    persist();
+    if (!meta.settings.quiet) {
+      if (run.phase==='ending') play('chime');
+      else if (sealedPaper(run) || run.phase==='admissions' && before.phase!=='admissions') play('notify');
+      else if (sealedPaper(before)) play(paperLetters(before).some(({file})=>!file.outcome.endsWith('Reject'))?'accept':'reject');
+    }
+  } catch(error) {
+    ui.readerError=error.message||t('That action is unavailable.');
+    console.error(error);
+  } finally {ui.readerBusy=false;}
+  render({preserveScroll:false,fresh:true});
+  root.querySelector('#j-title')?.focus({preventScroll:true});
 }
 function wizardNext() {
   const choice = ui.wizardChoice || 'new';
@@ -498,6 +636,7 @@ root.addEventListener('keydown', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+  if (ui.readerBusy || (ui.reader && e.repeat && /^[1-9 ]$|^Enter$/.test(e.key))) return;
   containDialogTab(e);
   if (e.defaultPrevented) return;
   if (e.target.matches('input, select, textarea, #typing-zone')) return;
@@ -505,10 +644,22 @@ document.addEventListener('keydown', e => {
   // a plan (or Cancel in a dialog) into advancing time or confirming an action.
   if (['Enter', ' '].includes(e.key) && e.target.closest('button, a[href], summary, [role="button"]')) return;
   const activeModal = [...document.querySelectorAll('.modal, .say-menu[role="dialog"]')].at(-1);
+  if (ui.reader && !ui.saves && !ui.confirm) {
+    if (e.key==='Escape') {
+      ui.readerPanel=ui.readerPanel?null:'menu'; render();
+    } else if(!activeModal && root.querySelector('.b-stage') && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      turnYearbook((ui.yearPage||0)+(e.key==='ArrowRight'?1:-1));
+    } else if(!activeModal && /^[1-9]$/.test(e.key)) {
+      const b=root.querySelector(`[data-hotkey="${e.key}"]`);
+      if (b?.getClientRects().length) { e.preventDefault(); b.click(); }
+    } else if(!activeModal && e.key==='Enter') root.querySelector('[data-default="1"]')?.click();
+    return;
+  }
   if (/^[1-6]$/.test(e.key)) { const b = (activeModal || document).querySelector(`[data-hotkey="${e.key}"]:not(:disabled)`); if (b) { e.preventDefault(); b.click(); } return; }
   if (e.key === 'Enter') { const d = activeModal ? activeModal.querySelector('[data-default="1"]:not(:disabled)') : document.querySelector('.wizard-buttons [data-default="1"]:not(:disabled)') || document.querySelector('[data-action="continue"]:not(:disabled)'); if (d) { e.preventDefault(); d.click(); } return; }
-  if (e.key === ' ' && lectureRunning()) { e.preventDefault(); toggleWork(); return; }
-  if (e.key === ' ' && benchRunning()) { e.preventDefault(); strike(); return; }
+  if (e.key === ' ' && desktop?.lectureRunning()) { e.preventDefault(); desktop.toggleWork(); return; }
+  if (e.key === ' ' && desktop?.benchRunning()) { e.preventDefault(); desktop.strike(); return; }
   if (e.key === 'Escape' && ui.confirm) { ui.confirm = null; render(); return; }
   if (e.key === 'Escape' && activeModal?.classList.contains('say-menu')) { document.querySelector('[data-action="chat-menu-close"]')?.click(); return; }
   if (e.key === 'Escape' && ui.saves) { document.querySelector('.dialog.saves [data-action="saves-close"]')?.click(); return; }
@@ -521,9 +672,73 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (ui.startMenu || ui.dialog || ui.confirm || ui.thread) { ui.startMenu = false; ui.confirm = null; ui.thread = null; closeDialog(); } }
 });
 
+// A pull can start anywhere in the picture. Never intercept reading,
+// pinching to zoom, scrolling the sheet, or a normal tap on a desk object.
+let pull;
+function clearPull() {
+  pull?.surface?.style.removeProperty('--pull');
+  pull=null;
+}
+root.addEventListener('touchstart',event=>{
+  clearPull();
+  if(event.touches.length!==1 || !ui.reader || ui.readerBusy || ui.saves || ui.confirm) return;
+  if(!ui.readerPanel && event.target.closest('.b-card')) {
+    const {clientX:x,clientY:y}=event.touches[0];
+    pull={x,y,book:true,node:event.target};
+    return;
+  }
+  const close=ui.readerPanel==='feed' && event.target.closest('.j-shade header,.j-grip');
+  if(!close && (ui.readerPanel || !event.target.closest('.j-picture') ||
+    !root.querySelector('.j-bell') || root.querySelector('.reader').scrollTop>1)) return;
+  const {clientX:x,clientY:y}=event.touches[0];
+  const surface=close?close.closest('.j-sheet'):root.querySelector('.j-bell');
+  pull={x,y,close:!!close,node:event.target,surface,threshold:close?24:48,
+    still:meta.settings.quiet || matchMedia('(prefers-reduced-motion: reduce)').matches};
+},{passive:true});
+root.addEventListener('touchmove',event=>{
+  if(event.touches.length!==1) { clearPull(); return; }
+  if(!pull?.surface?.isConnected || pull.still) return;
+  const {clientX,clientY}=event.touches[0];
+  const d=(clientY-pull.y)*(pull.close?-1:1);
+  const offset=d>Math.abs(clientX-pull.x)*1.4?(pull.close?-Math.min(d*.75,160):Math.min(d*.22,12)):0;
+  pull.surface.style.setProperty('--pull',offset+'px');
+},{passive:true});
+root.addEventListener('touchcancel',clearPull,{passive:true});
+root.addEventListener('touchend',event=>{
+  const from=pull;
+  clearPull();
+  if(ui.readerBusy || !from?.node.isConnected || event.touches.length) return;
+  const {clientX:x,clientY:y}=event.changedTouches[0];
+  if(from.book) {
+    if(Math.abs(x-from.x)>44 && Math.abs(x-from.x)>1.5*Math.abs(y-from.y))
+      turnYearbook((ui.yearPage||0)+(x<from.x?1:-1));
+    return;
+  }
+  const dy=(y-from.y)*(from.close?-1:1);
+  if(dy>=from.threshold && dy>Math.abs(x-from.x)*1.4)
+    root.querySelector(from.close?'.j-shade [data-action="journey-close"]':'.j-bell')?.click();
+},{passive:true});
+
+// Keep the opened conversation in view when the previous card collapses.
+root.addEventListener('toggle',event=>{
+  const node=event.target;
+  if(!node.matches('.j-feed-card[open]') || !node.isConnected) return;
+  const body=node.closest('.j-sheet-body');
+  if(node.offsetHeight>body.clientHeight || node.getBoundingClientRect().top<body.getBoundingClientRect().top)
+    node.scrollIntoView({block:'start'});
+  else node.scrollIntoView({block:'nearest'});
+},true);
 root.addEventListener('click', event => {
+  if (ui.readerBusy) return;
+  if(event.target.matches('canvas[data-plate]')) {
+    const rect=event.target.getBoundingClientRect();
+    const back=ui.yearPage>0 && event.clientX<rect.left+rect.width*.31;
+    turnYearbook((ui.yearPage||0)+(back?-1:1));
+    return;
+  }
+  if (event.target.matches('.j-overlay')) { ui.readerPanel=null; render(); return; }
   const word = event.target.closest('[data-tg-pick]');
-  if (word && talkRunning()) { play('click'); pickWord(word.dataset.tgPick); return; }
+  if (word && desktop.talkRunning()) { play('click'); desktop.pickWord(word.dataset.tgPick); return; }
   const target = event.target.closest('[data-action]');
   if (!target) {
     if (ui.menu && !event.target.closest('.mb-drop')) { ui.menu = null; render(); }
@@ -535,12 +750,68 @@ root.addEventListener('click', event => {
   if (action !== 'menu' && !String(action).startsWith('text-size') && action !== 'sound' && action !== 'quiet') ui.menu = null;
   if (!['choice', 'continue', 'dismiss-report', 'boot-skip', 'wb-mark'].includes(action)) play('click');
   switch (action) {
-    case 'skip-meeting-arrival': skipMeetingArrival(); return;
+    case 'journey-reader': setPresentation(true,ui.screen==='game'); return;
+    case 'journey-classic': void openDesktop(); return;
+    case 'journey-start':
+      if(!run || run.phase==='ending') startRun(undefined,undefined,true);
+      else setPresentation(true,true);
+      return;
+    case 'journey-last': setPresentation(true,true); return;
+    case 'journey-home': setPresentation(true,false); return;
+    case 'journey-choose': void advanceReader(target); return;
+    case 'journey-feed':
+      ui.phoneRead=journeyMoment(run).token;
+      ui.readerPanel='feed';
+      render({preserveScroll:false,fresh:true});
+      return;
+    case 'journey-respond': {
+      if(ui.readerPanel!=='feed' || !target.isConnected) return;
+      const {service}=target.dataset;
+      try {
+        run=respond(run,target.dataset,meta.settings.buddy!==false);
+        ui.readerError=null;
+        persist();
+      } catch(error) {
+        ui.readerError=error.message||t('That action is unavailable.');
+      }
+      render();
+      const response=root.querySelector(`.j-feed-card[data-service="${service}"] .j-feed-response`);
+      if(response && response.textContent) {
+        response.tabIndex=-1;
+        response.focus({preventScroll:true});
+        response.scrollIntoView({block:'nearest'});
+      }
+      return;
+    }
+    case 'journey-menu': ui.readerPanel='menu'; render(); return;
+    case 'journey-turn': turnYearbook(Number(id)); return;
+    case 'journey-rewind':
+    case 'journey-letters':
+    case 'journey-new':
+    case 'journey-replay':
+    case 'journey-file':
+    case 'journey-journal':
+      ui.readerPanel=action.slice('journey-'.length); render({preserveScroll:false}); return;
+    case 'journey-confirm': {
+      if (ui.readerPanel==='rewind') { void changeOneChoice(); return; }
+      if (ui.readerPanel==='replay') {
+        const echo=previousDraft(run);
+        if(echo) startRun(run.seed,run.originalForm,true,echo);
+      } else if(ui.readerPanel==='new') startRun(undefined,undefined,true);
+      return;
+    }
+    case 'journey-fold':
+    case 'journey-close': ui.readerPanel=null; render(); return;
+    case 'journey-pace':
+      ui.pace=(ui.pace||run.journey.pace)==='quick'?'story':'quick'; render(); return;
+    case 'skip-meeting-arrival': desktop.skipMeetingArrival(); return;
     case 'boot-skip': ui.screen = 'home'; render(); return;
     case 'home': ui.screen = 'home'; ui.minimized = false; ui.confirm = null; ui.dialog = null; ui.wizardStep = 0; render({ preserveScroll: false }); return;
     case 'collection': ui.screen = 'collection'; ui.minimized = false; render({ preserveScroll: false }); return;
     case 'back-to-game': ui.screen = 'game'; ui.minimized = false; render({ preserveScroll: false }); return;
     case 'guide-off': ui.guideOff = true; render(); return;
+    case 'keep-yearbook': downloadYearbook(run,ui.yearPage||0); return;
+    case 'keep-postcard': downloadSouvenir(run); return;
     case 'keep-statement':
       if (run?.story) downloadText(statementText(run),`academic-os-statement-${run.seed}.txt`,'text/plain;charset=utf-8');
       return;
@@ -631,7 +902,7 @@ root.addEventListener('click', event => {
     case 'open': {
       ui.revealSeed = null;
       ui.storySpeed = false;
-      if (target.dataset.app === 'story' && appAvailable(run,'story')) {
+      if (target.dataset.app === 'story' && desktop.appAvailable(run,'story')) {
         enterStory(run);
         persist();
       } else if (run?.story?.active && ['dashboard','gradapply'].includes(target.dataset.app)) {
@@ -658,7 +929,7 @@ root.addEventListener('click', event => {
         }
         return;
       }
-      if (!appAvailable(run, target.dataset.app)) return;
+      if (!desktop.appAvailable(run, target.dataset.app)) return;
       closeCompose();
       if (target.dataset.app !== 'browser') ui.submissionReceipt = null;
       ui.screen = 'game'; ui.app = target.dataset.app; ui.minimized = false;
@@ -689,7 +960,7 @@ root.addEventListener('click', event => {
       { const heading = document.querySelector('.client h1'); if (heading) { heading.tabIndex = -1; heading.focus(); } }
       return;
     case 'chatphd-prompt': {
-      const prompt = chatPrompts.find(x => x.id === id);
+      const prompt = desktop.chatPrompts.find(x => x.id === id);
       if (prompt) perform({ type: 'CHATPHD_SAY', topic: id, text: t(prompt.text) });
       document.querySelector('#chatphd-input')?.focus();
       return;
@@ -713,34 +984,34 @@ root.addEventListener('click', event => {
       play('click');
       return;
     }
-    case 'bench-careful': benchChoose('careful'); return;
-    case 'bench-connect': benchChoose('connect'); return;
-    case 'bench-next': benchNext(); return;
-    case 'lecture-choice': lectureChoice(id); return;
-    case 'lecture-skip': listenToEnd(); return;
-    case 'cluster-advance': clusterAdvance(); return;
-    case 'exam-advance': examAdvance(); return;
-    case 'bench-strike': strike(); return;
+    case 'bench-careful': desktop.benchChoose('careful'); return;
+    case 'bench-connect': desktop.benchChoose('connect'); return;
+    case 'bench-next': desktop.benchNext(); return;
+    case 'lecture-choice': desktop.lectureChoice(id); return;
+    case 'lecture-skip': desktop.listenToEnd(); return;
+    case 'cluster-advance': desktop.clusterAdvance(); return;
+    case 'exam-advance': desktop.examAdvance(); return;
+    case 'bench-strike': desktop.strike(); return;
     case 'cluster-start': {
       if (!run || run.stage !== 'plan') return;
       run.stage = 'minigame'; run.minigame = 'cluster'; persist(); render({ preserveScroll: false });
       play('click');
       return;
     }
-    case 'cluster-line': clusterPick(Number(id)); play('click'); return;
+    case 'cluster-line': desktop.clusterPick(Number(id)); play('click'); return;
     case 'wb-mark': {
       // The marks live in the app, not in the run — a save should not carry a list of doodles.
       const host = event.target.closest('[data-wb-surface]');
       if (!host) return;
       const r = host.getBoundingClientRect();
-      const out = markBoard(((event.clientX - r.left) / r.width) * 100, ((event.clientY - r.top) / r.height) * 100);
+      const out = desktop.markBoard(((event.clientX - r.left) / r.width) * 100, ((event.clientY - r.top) / r.height) * 100);
       if (out === 'flow' && run) { play('chime'); perform({ type: 'BOARD_FLOW' }); }
       else if (out === 'full') play('click');
       return;
     }
     case 'decide-thesis': perform({ type: 'DECIDE_THESIS' }, { preserveScroll: false }); return;
     case 'stuck-ask': perform({ type: 'STUCK_ASK', id }); return;
-    case 'wb-erase': { const line = eraseBoard(); if (line && run) perform({ type: 'BOARD_ERASE', line }); return; }
+    case 'wb-erase': { const line = desktop.eraseBoard(); if (line && run) perform({ type: 'BOARD_ERASE', line }); return; }
     case 'summons': perform({ type: 'SUMMONS', id }, { preserveScroll: false }); return;
     case 'patent-meet': perform({ type: 'PATENT_MEET', id }, { preserveScroll: false }); return;
     case 'patent-action': perform({ type: 'PATENT_ACTION', id }, { preserveScroll: false }); return;
@@ -750,12 +1021,12 @@ root.addEventListener('click', event => {
     case 'net-do': perform({ type: 'DO_COLLAB', id }); return;
     case 'net-letter': perform({ type: 'NET_LETTER', id }); return;
     case 'net-intro': perform({ type: 'NET_INTRO', id }); return;
-    case 'viva-move': vivaMove(id); play('click'); return;
-    case 'exam-talk': examTalk(id); play('click'); return;
-    case 'exam-interrupt': examInterrupt(id); play('click'); return;
-    case 'exam-corridor': examCorridor(id); play('click'); return;
+    case 'viva-move': desktop.vivaMove(id); play('click'); return;
+    case 'exam-talk': desktop.examTalk(id); play('click'); return;
+    case 'exam-interrupt': desktop.examInterrupt(id); play('click'); return;
+    case 'exam-corridor': desktop.examCorridor(id); play('click'); return;
     case 'fixture': {
-      if (fixtures[id]?.opens) { ui.board = true; render({ preserveScroll: false }); play('click'); return; }
+      if (desktop.fixtures[id]?.opens) { ui.board = true; render({ preserveScroll: false }); play('click'); return; }
       perform({ type: 'FIXTURE', id });
       // The line is two or three sentences and the status bar truncates it, so it goes on screen.
       // Read what the fixture said, not the last thing logged — see the note in engine/desk.js.
@@ -875,9 +1146,21 @@ root.addEventListener('click', event => {
       if (!loadedRun) { ui.saveNote = t('That slot could not be read.'); render({ preserveScroll: false }); return; }
       stopSceneTimer(); ui.dialog = null;
       run = loadedRun;
+      if(!ui.reader && pendingTransition(run)) {
+        ui.saves=null;
+        ui.saveNote=null;
+        seenAwards=null;
+        return setPresentation(true,true);
+      }
+      if(ui.reader) { enterJourney(run); ui.readerPanel=null; ui.pace=null; ui.readerError=null; ui.yearPage=0; }
+      else if(run.journey?.active) {
+        leaveJourney(run);
+        if(sealedPaper(run)) enterStory(run);
+      }
       persist();
       ui.saves = null; ui.saveNote = null; ui.screen = 'game'; ui.app = run.story?.active && run.phase !== 'ending' ? 'story' : 'dashboard'; ui.minimized = false;
       ui.gaTab = null; ui.decision = null; ui.offer = null; ui.board = false; ui.thread = null;
+      if(ui.reader) ui.app='journey';
       seenAwards = null;
       render({ preserveScroll: false });
       return;
@@ -895,10 +1178,10 @@ root.addEventListener('click', event => {
     case 'talk-start': {
       ui.talkStage = 'game'; render({ preserveScroll: false });
       play('click');
-      startTalk((run.seed + run.month) >>> 0, tally => { ui.talkStage = 'result'; perform({ type: 'TRIP_TALK', tally }, { preserveScroll: false }); play('chime'); }, { selfPaced: !!meta.settings.selfPaced });
+      desktop.startTalk((run.seed + run.month) >>> 0, tally => { ui.talkStage = 'result'; perform({ type: 'TRIP_TALK', tally }, { preserveScroll: false }); play('chime'); }, { selfPaced: !!meta.settings.selfPaced });
       return;
     }
-    case 'talk-advance': advanceTalk(); return;
+    case 'talk-advance': desktop.advanceTalk(); return;
     case 'talk-qa': {
       ui.talkStage = 'qa'; render({ preserveScroll: false });
       beginQaClock();
@@ -958,14 +1241,14 @@ root.addEventListener('click', event => {
     case 'rebut-option': {
       const p = run.projects.find(project => project.id === run.activeProjectId);
       if (run.stage !== 'plan' || p?.status !== 'Rebuttal') return;
-      const composer = { kind: 'rebuttal', optionId: id, done: false, ...rebuttalComposeContext(p) };
+      const composer = { kind: 'rebuttal', optionId: id, done: false, ...desktop.rebuttalComposeContext(p) };
       ui.compose = composer;
       render(); play('click');
-      streamText(rebuttalDraft(run, id), () => { if (ui.compose === composer && rebuttalComposeMatches(run, composer)) { composer.done = true; render(); } });
+      streamText(desktop.rebuttalDraft(run, id), () => { if (ui.compose === composer && desktop.rebuttalComposeMatches(run, composer)) { composer.done = true; render(); } });
       return;
     }
     case 'rebut-send': {
-      if (run.stage !== 'plan' || !rebuttalComposeMatches(run, ui.compose) || !ui.compose.done) return;
+      if (run.stage !== 'plan' || !desktop.rebuttalComposeMatches(run, ui.compose) || !ui.compose.done) return;
       const { optionId } = ui.compose;
       closeCompose(); play('submit');
       perform({ type: 'REBUT', id: optionId });
@@ -995,7 +1278,7 @@ root.addEventListener('click', event => {
       render();
       document.querySelector('.composer-input')?.focus();
       play('click');
-      streamText(chatDraft(run, ui.chatChannel, id), () => {
+      streamText(desktop.chatDraft(run, ui.chatChannel, id), () => {
         if (!ui.compose) return;
         const followingDraft = document.activeElement?.matches('.composer-input');
         ui.compose.done = true;
@@ -1064,7 +1347,7 @@ root.addEventListener('click', event => {
     case 'dismiss-report': play('chime'); perform({ type: 'DISMISS_REPORT' }); return;
     case 'choice': stopSceneTimer(); play('click'); perform({ type: 'CHOICE', id }); if (run?.lastRoll) showRoll(run.lastRoll); return;
     case 'pushback': stopSceneTimer(); play('click'); perform({ type: 'PUSHBACK', id }); return;
-    case 'lecture-toggle': toggleWork(); return;
+    case 'lecture-toggle': desktop.toggleWork(); return;
     default: break;
   }
   const actions = {
@@ -1079,8 +1362,8 @@ root.addEventListener('click', event => {
 });
 
 if (languageMissing) notices.push(missingLanguage);
-render();
-setTimeout(() => { if (ui.screen === 'boot') { ui.screen = 'home'; play('startup'); render(); } }, 1800);
+if(ui.reader) render();
+else void openDesktop(true);
 
 // Keep development uncached. Private browsing and unavailable Cache Storage
 // should leave the normal online game usable.

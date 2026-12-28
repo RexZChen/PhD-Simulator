@@ -11,13 +11,13 @@ test('a slow first download shows the welcome fallback until the game starts', a
   await page.goto('/', { waitUntil: 'commit' });
   try {
     await expect(page.locator('#startup')).toBeVisible({ timeout: 1500 });
-    await expect(page.locator('#startup-status')).toContainText('Starting your workspace');
+    await expect(page.locator('#startup-status')).toContainText('Opening the story');
     await expect(page.locator('#startup-status [lang="zh-CN"]')).toBeVisible();
     await expect(page.locator('#startup-error')).toBeHidden();
     await expect(page.locator('#startup-retry')).toBeHidden();
     await expect.poll(() => requested).toBe(true);
   } finally { release(); }
-  await expect(page.locator('.wizard-page')).toBeVisible();
+  await expect(page.locator('.j-home')).toBeVisible();
   await expect(page.locator('#startup')).toHaveCount(0);
   // A later gameplay exception must never resurrect the startup interface.
   await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'after startup' })));
@@ -36,7 +36,7 @@ test('a failed game download explains the problem and retry keeps browser saves'
   await page.evaluate(raw => localStorage.setItem('phdsim.academic-os.v2', raw), original);
   await page.unroute(gameScript);
   await page.getByRole('button', { name: 'Try again / 重试' }).click();
-  await expect(page.locator('.wizard-page')).toBeVisible();
+  await expect(page.locator('.j-home')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('phdsim.academic-os.v2'))).toBe(original);
 });
 

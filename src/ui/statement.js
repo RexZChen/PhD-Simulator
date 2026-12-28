@@ -3,13 +3,34 @@
 import { getLanguage, t } from '../i18n/index.js';
 import { personalFile } from '../data/nightline.js';
 import { schools } from '../data/catalog.js';
+import { lifeAfter } from '../data/elsewhere.js';
+import { trackEndings } from '../data/endings.js';
 import { marginalia } from '../data/story.js';
+import { recordOf } from '../data/yearbook.js';
 import { entryText, firstName, lastName } from '../engine/state.js';
+import { endingCopy } from './ending-copy.js';
 import { dateLabel } from '../data/calendar.js';
 import { esc, money } from './helpers.js';
 
 const tr = (en,zh) => getLanguage()==='zh' ? zh : en;
 const heading = () => tr('Statement of purpose · tracked changes','个人陈述 · 修订记录');
+
+function earlierTitle(s,echo) {
+  if(echo.titleZh) return tr(echo.title,echo.titleZh);
+  // Older drafts kept only the rendered heading. Recover known job titles
+  // from their stable ids, and leave an unfamiliar quotation intact.
+  const id=echo.facts?.ending;
+  if(id?.startsWith('phd_')) {
+    const role=id.slice(4);
+    if(Object.hasOwn(trackEndings,role)) return t(trackEndings[role].title);
+    const [life,choice]=role.split('_');
+    const title=lifeAfter[life]?.choices?.[choice]?.[1];
+    if(Array.isArray(title)) return tr(...title);
+  }
+  const pair=s.ending?.pairs?.title;
+  if(Array.isArray(pair) && pair.includes(echo.title)) return tr(...pair);
+  return t(echo.title);
+}
 
 export function statementPages(s) {
   const pages = [];
@@ -33,9 +54,14 @@ export function statementPages(s) {
              `我想找一个值得做的问题。最后收到的是 ${lastName(firstAdvisor.name)} 老师的日历邀请。`)
         : tr(`I signed the form. It left me ${margin} a month after rent, before tax.`,`我签了字。每月扣完房租剩 ${margin}，税前。`));
   } else if (s.applications.length && !s.program) {
-    const read = s.applications.filter(a=>a.opened).length;
-    note(tr('Application season','申请季'),tr(`${s.applications.length} applications sent. ${read} letters opened. I learnt where the refresh key was without looking.`,
-       `投了 ${s.applications.length} 份申请，拆了 ${read} 封信。我学会了不看键盘也能找到刷新键。`));
+    // A continuous reader run has a receipt for each opening, including
+    // April. Desktop and imported runs can only vouch for the current file.
+    const record = s.journey?.replayable ? recordOf(s) : null;
+    const sent = record?.schools ?? s.applications.length;
+    const read = record?.mail ?? s.applications.filter(a=>a.opened).length;
+    const label = !record && s.flags.secondCycle ? tr('This cycle','这一轮申请') : tr('Application season','申请季');
+    note(label,tr(`${sent} application${sent===1?'':'s'} sent. ${read} letter${read===1?'':'s'} opened. I learnt where the refresh key was without looking.`,
+       `投了 ${sent} 份申请，拆了 ${read} 封信。我学会了不看键盘也能找到刷新键。`));
   }
   const peer = s.peers.find(p=>p.id===s.story?.tablePeer);
   if (peer && s.story.choices.length) {
@@ -88,11 +114,12 @@ export function statementPages(s) {
   const end = s.phase==='ending';
   const echo = s.story?.echo;
   if (end && echo) {
+    const title=earlierTitle(s,echo);
     const changes = echo.choices.filter((choice,i)=>s.story.choices[i] !== undefined && s.story.choices[i] !== choice).length;
     const diff = changes ? tr(` I chose differently at lunch ${changes} time${changes===1?'':'s'}.`,`有 ${changes} 次周五午饭，我换了个决定。`) : '';
     note(tr('Another draft','另一份底稿'),tr(
-      `The other draft ended with “${t(echo.title)}”. Papers accepted then and now — ${echo.accepted} and ${s.counts.accepted}.`,
-      `上一次的结局是「${t(echo.title)}」。那次录用了 ${echo.accepted} 篇论文，这次是 ${s.counts.accepted} 篇。`)+diff);
+      `The other draft ended with “${title}.” Papers accepted then and now — ${echo.accepted} and ${s.counts.accepted}.`,
+      `上一次的结局是「${title}」。那次录用了 ${echo.accepted} 篇论文，这次是 ${s.counts.accepted} 篇。`)+diff);
   }
   if (end && s.program && Array.isArray(why)) {
     const last = {
@@ -120,5 +147,5 @@ export function statement(s, expanded=false) {
 export function statementText(s) {
   const pins = (s.pinnedMoments||[]).map(i=>entryText(s,s.history[i]));
   return [heading(), s.player.name, ...statementPages(s).map(row=>row.label+'\n'+row.body), ...pins,
-    s.ending ? t(s.ending.title) : '', 'Academic OS · US CS PhD Simulator'].filter(Boolean).join('\n\n');
+    s.ending ? endingCopy(s).title : '', 'Academic OS · US CS PhD Simulator'].filter(Boolean).join('\n\n');
 }

@@ -262,7 +262,7 @@ export function preprint(s) {
 function reject(s, p, reason) {
   p.status = 'Rejected'; p.timeline = null; p.reviewDueWeek = null;
   s.flags.recentReject = true;
-  p.submissionHistory.at(-1).outcome = reason;
+  Object.assign(p.submissionHistory.at(-1),{outcome: reason, decided: s.month});
   s.counts.rejected++;
   effects(s, { hope: -8 - (s.player.stats.hope < 30 ? 4 : 0), confidence: -6, stress: 9, satisfaction: -3 });
   s.player.personality.cynic++;
@@ -374,7 +374,8 @@ export function decide(s, p, bonus) {
   if (!roll(s, acceptanceChance(p, v, p.reviewers, bonus))) { reject(s, p, 'Reject'); return; }
   const distinction = random(s);
   const result = distinction > .985 ? 'Award nomination' : distinction > .94 ? 'Oral' : distinction > .8 ? 'Spotlight' : 'Accept';
-  p.status = 'Accepted'; s.lastAcceptMonth = s.month; p.submissionHistory.at(-1).outcome = result;
+  p.status = 'Accepted'; s.lastAcceptMonth = s.month;
+  Object.assign(p.submissionHistory.at(-1),{outcome: result, decided: s.month});
   s.counts.accepted++;
   const capital = { 1: 22, 2: 16, 3: 8 }[v.tier] + (result === 'Accept' ? 0 : 6);
   effects(s, { academicCapital: capital, hope: 14, confidence: 12, satisfaction: 12, stress: -10, pressure: -15 });

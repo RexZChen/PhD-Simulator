@@ -1,0 +1,225 @@
+import { readFile } from 'node:fs/promises';
+import { test, expect } from './offline-fixture.js';
+
+const action=(p,name,id)=>p.locator(`[data-action="${name}"]${id?'[data-id="'+id+'"]':''}`);
+const tap=(p,name,id)=>action(p,name,id).first().tap();
+const scene=(p,kind)=>expect(p.locator(`[data-scene="${kind}"]`)).toBeVisible();
+
+async function choose(p,id) {
+  const button=action(p,'journey-choose',id).first();
+  const turn=await button.getAttribute('data-turn');
+  await button.tap();
+  await expect(p.locator(`[data-turn="${turn}"]`)).toHaveCount(0);
+  await expect(p.locator('.j-alert,.boot,.desktop')).toHaveCount(0);
+}
+
+// Read the installed app's own autosave. All writes below are real taps or a
+// user-selected file, so these checks also work on the published Pages URL.
+async function bookmark(page,slot) {
+  return page.evaluate(slot=>{
+    const data=JSON.parse(localStorage.getItem('phdsim.academic-os.v2'));
+    const s=slot?data.slots[slot]:data.run;
+    return {
+      seed:s.seed,name:s.player.name,phase:s.phase,month:s.month,week:s.week,rng:s.rng,
+      program:s.program?.id,advisor:s.advisor?.id,route:s.story.route,pace:s.journey.pace,
+      pages:s.journey.pages,phone:s.journey.phone,
+      decisions:s.applications.map(a=>[a.schoolId,a.status,a.funding]),
+      opened:s.applications.filter(a=>a.opened).map(a=>a.schoolId),
+    };
+  },slot);
+}
+
+async function install(page,baseURL) {
+  const errors=[];
+  const context=page.context();
+  context.on('weberror',e=>errors.push(e.error().message));
+  context.on('request',req=>{
+    if(/^https?:/.test(req.url()) && (req.method()!=='GET'||!req.url().startsWith(baseURL)))
+      errors.push(req.method()+' '+req.url());
+  });
+  // Only the blind draw depends on the wall clock. Leave timers running.
+  await page.clock.setFixedTime(new Date(2**32*413+1));
+  await page.goto('./');
+  await expect(page.locator('.reader.j-home')).toBeVisible();
+  await expect(action(page,'journey-start')).toContainText('Draw a life');
+  await tap(page,'journey-menu');
+  await expect(page.locator('[data-connection]')).toHaveText('Offline ready',{timeout:30000});
+  await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');
+  await tap(page,'journey-close');
+  return errors;
+}
+
+async function relaunch(page,path) {
+  const context=page.context();
+  await page.close();
+  const next=await context.newPage();
+  const response=await next.goto(path);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(next.locator('.j-intro')).toBeVisible();
+  await expect(next.locator('.boot,.desktop,.j-alert')).toHaveCount(0);
+  return next;
+}
+
+async function apply(page) {
+  await tap(page,'journey-start');
+  await scene(page,'route');
+  await choose(page,'topic');
+  await scene(page,'statement');
+  await choose(page,'specific');
+  await scene(page,'writer');
+  await choose(page,'rec-0');
+  for(let turn=0;turn<30;turn++) {
+    const kind=await page.locator('[data-scene]').getAttribute('data-scene');
+    if(!['interview','reuse'].includes(kind)) break;
+    await choose(page);
+  }
+  await scene(page,'letters');
+}
+
+async function saves(page) {
+  await tap(page,'journey-menu');
+  await tap(page,'saves');
+  await expect(page.locator('.dialog.saves')).toBeVisible();
+}
+
+async function labChat(page) {
+  await tap(page,'journey-feed');
+  const card=page.locator('.j-feed-card[data-service="slack"]');
+  await expect(card).toContainText('LabChat');
+  if(await card.getAttribute('open')===null) await card.locator('summary').tap();
+  return card;
+}
+
+test('the first desktop visit can happen after the phone has gone offline',async({page,baseURL,disconnect})=>{
+  const requests=[];
+  page.on('request',request=>{
+    if(/\/assets\/desktop-[^/]+\.(js|css)$/.test(request.url())) requests.push(request.url());
+  });
+  const errors=await install(page,baseURL);
+  await apply(page);
+  const file=await bookmark(page);
+  // The worker has stored both, but the story has parsed neither.
+  expect(requests).toEqual([]);
+  await disconnect();
+  await tap(page,'journey-menu');
+  await tap(page,'journey-classic');
+  await expect(page.locator('.desktop')).toBeVisible();
+  await expect(page).toHaveURL(/classic=1/);
+  expect(requests).toContainEqual(expect.stringMatching(/\.js$/));
+  expect(requests).toContainEqual(expect.stringMatching(/\.css$/));
+  await expect(page.locator('.workspace-nav')).toBeVisible();
+  await tap(page,'menu','file');
+  await tap(page,'journey-reader');
+  await scene(page,'letters');
+  expect(await bookmark(page)).toEqual(file);
+  expect(errors).toEqual([]);
+});
+
+test('the installed reader opens cold, switches language and resumes a partly opened admissions file offline',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    const launch=await page.evaluate(async()=>{
+      const link=document.querySelector('link[rel=manifest]').href;
+      const manifest=await (await fetch(link)).json();
+      return {url:new URL(manifest.start_url,link).href,scope:new URL(manifest.scope,link).href,
+        worker:(await navigator.serviceWorker.ready).scope};
+    });
+    expect(launch).toEqual({url:baseURL,scope:baseURL,worker:baseURL});
+    await disconnect();
+    const first=await relaunch(page,launch.url);
+    await tap(first,'language','zh');
+    await expect(first.locator('html')).toHaveAttribute('lang','zh-CN');
+    await expect(action(first,'journey-start')).toContainText('抽一份人生');
+    await apply(first);
+    const sealed=await bookmark(first);
+    expect(sealed.seed).toBe(1);
+    expect(sealed.decisions).toHaveLength(6);
+    expect(sealed.opened).toEqual([]);
+    await tap(first,'journey-pace');
+    await choose(first,'one');
+    await scene(first,'letters');
+    const one=await bookmark(first);
+    expect(one.opened).toHaveLength(1);
+    expect(one.decisions).toEqual(sealed.decisions);
+    expect(one.pace).toBe('quick');
+    const question=await first.locator('.j-prose').innerText();
+
+    const next=await relaunch(first,'./index.html?launch=home');
+    await expect(next.locator('.j-intro')).toContainText(one.name);
+    await expect(action(next,'journey-start')).toContainText('继续这段人生');
+    await tap(next,'journey-start');
+    await scene(next,'letters');
+    await expect(action(next,'journey-pace')).toHaveAttribute('aria-pressed','true');
+    await expect(next.locator('.j-prose')).toHaveText(question);
+    expect(await bookmark(next)).toEqual(one);
+    await choose(next,'all');
+    await scene(next,'offer');
+    const opened=await bookmark(next);
+    expect(opened.opened).toHaveLength(6);
+    expect(opened.decisions).toEqual(sealed.decisions);
+    await choose(next);
+    await scene(next,'friday');
+    await expect(next.locator('.j-picture canvas').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+test('an offline backup restores the pending Friday, its on-device LabChat reply and an independent save slot',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    await apply(page);
+    await choose(page,'all');
+    await scene(page,'offer');
+    await choose(page);
+    await scene(page,'friday');
+    await disconnect();
+    const before=await bookmark(page);
+    await saves(page);
+    await tap(page,'slot-save','1');
+    expect(await bookmark(page,1)).toEqual(before);
+    await tap(page,'saves-close');
+    await tap(page,'journey-close');
+
+    const card=await labChat(page);
+    await card.locator('[data-action=journey-respond][data-id=ask]').tap();
+    const reply=await card.locator('.j-feed-reply').innerText();
+    expect(reply.trim().length).toBeGreaterThan(15);
+    await tap(page,'journey-close');
+    const sent=await bookmark(page);
+    expect(sent.phone.threads).toHaveLength(1);
+    expect(sent.phone.threads[0].service).toBe('slack');
+    expect({...sent,phone:before.phone}).toEqual(before);
+
+    await saves(page);
+    const pending=page.waitForEvent('download');
+    await tap(page,'backup-export');
+    const download=await pending;
+    const file={name:download.suggestedFilename(),mimeType:'application/json',buffer:await readFile(await download.path())};
+    await tap(page,'slot-load','1');
+    await scene(page,'friday');
+    expect(await bookmark(page)).toEqual(before);
+    await choose(page,'0');
+    const branch=await bookmark(page);
+    expect(branch.pages).toHaveLength(before.pages.length+1);
+
+    await saves(page);
+    await page.locator('#backup-file').setInputFiles(file);
+    await expect(page.locator('.backup-preview')).toContainText(sent.name);
+    await tap(page,'backup-cancel');
+    expect(await bookmark(page)).toEqual(branch);
+    await page.locator('#backup-file').setInputFiles(file);
+    const restored=page.waitForEvent('response',r=>r.request().isNavigationRequest());
+    await tap(page,'backup-restore');
+    expect((await restored).fromServiceWorker()).toBe(true);
+    await expect(page.locator('.j-intro')).toContainText(sent.name);
+    await tap(page,'journey-start');
+    await scene(page,'friday');
+    expect(await bookmark(page)).toEqual(sent);
+    expect(await bookmark(page,1)).toEqual(before);
+    const restoredCard=await labChat(page);
+    await expect(restoredCard.locator('.j-feed-reply')).toHaveText(reply);
+    await expect(restoredCard.locator('[data-id=ask]')).toHaveCount(0);
+    await tap(page,'journey-close');
+    await choose(page,'1');
+    expect((await bookmark(page)).pages.at(-1)).toMatchObject({kind:'friday',choice:'1'});
+    expect(errors).toEqual([]);
+  });

@@ -115,11 +115,11 @@ export function internWillingness(s, offer) {
 export const internObjectionIsFair = (s, offer) => collisionWeight(s, offer) >= 2 || internWillingness(s, offer) >= 40;
 
 // Open the conversation about the summer.
-export function openInternTalk(s, offerId) {
+export function openInternTalk(s, offerId, surprise = 0) {
   ensureIntern(s);
   const offer = s.intern.offers.find(o => o.id === offerId);
   if (!offer) throw new Error(t('That offer is not on the table.'));
-  const willing = internWillingness(s, offer);
+  const willing = internWillingness(s, offer) - surprise;
   const stance = willing >= 62 ? 'bless' : willing >= 40 ? 'trade' : willing >= 18 ? 'hijack' : 'forbid';
   const cols = collisions(s, offer);
   const col = cols.length ? pick(s, cols) : null;
@@ -135,7 +135,7 @@ export function openInternTalk(s, offerId) {
   s.intern.talk = { offerId, stance, line, used: [], settled: stance === 'bless', collisions: cols.map(c => c.kind) };
   effects(s, { energy: -3, stress: stance === 'bless' ? -4 : 6 });
   log(s, joined(t('You told them about the internship.'), ' ', line));
-  if (stance === 'bless') { s.intern.talk.outcome = 'blessed'; award(s, 'blessedsummer'); }
+  if (stance === 'bless') { s.intern.talk.outcome = 'blessed'; accept(s,offer); award(s, 'blessedsummer'); }
   return s.intern.talk;
 }
 

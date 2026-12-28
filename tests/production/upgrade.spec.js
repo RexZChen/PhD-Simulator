@@ -36,27 +36,34 @@ if (process.env.PHD_PAGES !== '1') test('upgrading keeps old tabs readable and r
       const cache = await caches.open(key);
       await cache.put('./index.html',new Response('Previous home'));
       await cache.put('./assets/zh-previous.js',new Response('Previously loaded language'));
+      await cache.put('./assets/desktop-previous.js',new Response('Previous desktop'));
+      await cache.put('./assets/desktop-previous.css',new Response('Previous theme'));
+      await cache.put('./assets/obsolete.js',new Response('Obsolete'));
       return key;
     });
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
     const latest = await context.newPage();
     await latest.goto(root);
-    await latest.locator('.boot').tap();
+    await latest.locator('[data-action=journey-menu]').tap();
     await expect(latest.locator('[data-connection]')).toHaveText('Offline ready',{timeout:15000});
+    await latest.locator('[data-action=journey-close]').tap();
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/offline.js') &&
       navigator.serviceWorker.controller.state === 'activated');
-    await latest.locator('[data-action=story-start]').tap();
-    const name=await latest.locator('.pocket-id h2').innerText();
+    await latest.locator('[data-action=journey-start]').tap();
+    const name=await latest.locator('#j-title').innerText();
     await close();
     const files = await page.evaluate(async id =>
       (await (await caches.open(id)).keys()).map(r=>r.url),key);
-    expect(files).toEqual([root+'assets/zh-previous.js']);
+    expect(files.sort()).toEqual(['desktop-previous.css','desktop-previous.js','zh-previous.js'].map(name=>root+'assets/'+name));
     expect(await page.evaluate(async () =>
       (await fetch('./assets/zh-previous.js')).text())).toBe('Previously loaded language');
+    expect(await page.evaluate(async () =>
+      (await fetch('./assets/desktop-previous.js')).text())).toBe('Previous desktop');
+    expect(await page.evaluate(async () =>
+      (await fetch('./assets/desktop-previous.css')).text())).toBe('Previous theme');
     expect((await latest.reload()).fromServiceWorker()).toBe(true);
-    await latest.locator('.boot').tap();
-    await expect(latest.locator('.story-start')).toContainText(name);
+    await expect(latest.locator('.j-intro')).toContainText(name);
     await latest.locator('[data-action=language][data-id=zh]').tap();
-    await expect(latest.locator('[data-action=story-start]')).toContainText('继续这段人生');
+    await expect(latest.locator('[data-action=journey-start]')).toContainText('继续这段人生');
   } finally { await close(); }
 });

@@ -5,7 +5,9 @@ import { activePeers, activeProject, chat, effects, log, firstName } from './sta
 import { random } from './probability.js';
 import { getLanguage, t } from '../i18n/index.js';
 
-const model = unpack(weights);
+// A damaged or unsupported model must never stop the game from loading.
+let model;
+try { model = unpack(weights); } catch { model = null; }
 export const localLine = pair => pair[getLanguage() === 'zh' ? 1 : 0];
 export const lastBuddy = s => s.chatMessages.findLast(m=>m.buddy);
 export function buddy(s) {
@@ -42,13 +44,15 @@ export function generate(topic, voice, rng, past = []) {
   for (let i=0; i<3; i++) {
     let options = [...new Set(rows.map(row=>row[i]))];
     if (i===1 && ['campus','arrive'].includes(topic)) options = [rows.find(row=>row[0]===sequence[0])[1]];
+    // Prefer a new activity over a globally unique sentence. When the only
+    // unseen endings are the two just offered, repeating either feels broken.
+    const recent = past.slice(-2);
+    const fresh = options.filter(id=>!recent.some(row=>row[i]===id));
+    if (fresh.length) options = fresh;
     if (i===2) {
       const newLines = options.filter(id=>!past.some(prev=>prev[0]===sequence[0] && prev[1]===sequence[1] && prev[2]===id));
       if (newLines.length) options = newLines;
     }
-    const recent = past.slice(-2);
-    const fresh = options.filter(id=>!recent.some(row=>row[i]===id));
-    if (fresh.length) options = fresh;
     const scores = options.map(id=>logit(model,hidden,id));
     const max = Math.max(...scores);
     const probs = scores.map(score=>Math.exp((score-max)/3));

@@ -1,11 +1,12 @@
 import { backgrounds, skillNames, advisorArchetypes, traitNames, stageWeights, schools, mutators, personalityTitles, topics } from '../data/catalog.js';
 import { priorTitles, priorVenues } from '../data/priorwork.js';
 import { t, getLanguage, provenanceOf, rememberSource, readSlot } from '../i18n/index.js';
-import { firstNames, surnames, labmateRoles, labmateTraits, companies } from '../data/names.js';
+import { firstNames, surnames, castSurname, castSurnames, labmateRoles, labmateTraits, companies } from '../data/names.js';
 import { dateLabel as calendarLabel, phdYear } from '../data/calendar.js';
 import { venueById } from '../data/venues.js';
 import { random, pick, jitter, clamp, shuffle, pickWeighted } from './probability.js';
 import { nextChatTime } from './conversation.js';
+import { isReading } from '../data/journey.js';
 
 export const VERSION = 3;
 export const WEEKS = 4;
@@ -49,11 +50,12 @@ function personName(s, used) {
 export function newName(s, { surnameOnly = false } = {}) {
   const used = (s.namesUsed = s.namesUsed || []);
   const takenFirst = new Set(used.map(n => n.split(' ')[0]));
-  const takenLast = new Set(used.map(n => n.split(' ').at(-1)));
+  const roster=s.player?castSurnames:surnames;
+  const takenLast = new Set(used.map(n => castSurname(n.split(' ').at(-1))));
   for (let i = 0; i < 40; i++) {
     const first = pick(s, firstNames);
-    const last = pick(s, surnames);
-    if (takenLast.has(last)) continue;
+    const last = pick(s, roster);
+    if (takenLast.has(castSurname(last))) continue;
     if (!surnameOnly && takenFirst.has(first)) continue;
     const name = `${first} ${last}`;
     used.push(name);
@@ -61,10 +63,10 @@ export function newName(s, { surnameOnly = false } = {}) {
   }
   // Every surname is spoken for. Allow a repeat rather than loop, but not the same full name.
   for (let i = 0; i < 20; i++) {
-    const name = `${pick(s, firstNames)} ${pick(s, surnames)}`;
+    const name = `${pick(s, firstNames)} ${pick(s, roster)}`;
     if (!used.includes(name)) { used.push(name); return name; }
   }
-  return `${pick(s, firstNames)} ${pick(s, surnames)}`;
+  return `${pick(s, firstNames)} ${pick(s, roster)}`;
 }
 
 export const lastName = name => name.split(' ').at(-1);
@@ -242,6 +244,11 @@ export const activeProject = s => s.projects.find(p => p.id === s.activeProjectI
 // A stated household is real history, including in saves made before relationship flags.
 // An explicit later breakup takes precedence over that starting biography.
 export const hasPartner = s => s.flags.partner ?? ['partner', 'partnerFar', 'kids'].includes(s.player.profile.household);
+export function currentHousehold(s) {
+  const home=s.player.profile.household;
+  if(home==='kids' || home==='parent') return home;
+  return hasPartner(s) ? (home==='partnerFar'?'partnerFar':'partner') : 'alone';
+}
 export const editable = p => p && !['Submitted', 'Rebuttal', 'Accepted', 'Abandoned', 'Advisor Review'].includes(p.status);
 // Who is actually still in the lab.
 //
@@ -383,6 +390,10 @@ export function effects(s, delta = {}, actor = null) {
     // more hope than it costs, so without this a long run only ever climbs. Below the line a
     // good day is worth its full value; well above it, another good day moves you very little.
     let value = rawValue;
+    // Routine requests are handled automatically in the reader. A semester of
+    // "thanks" messages shouldn't put a student at maximum trust for life.
+    if (isReading(s) && value>0 && value<10 && (key==='trust' || key==='satisfaction'))
+      value*=key==='trust'?.52:.68;
     if (key === 'hope' && rawValue > 0 && s.hopeTarget !== undefined) {
       const over = Math.max(0, (s.player.stats.hope ?? 50) - s.hopeTarget);
       value = rawValue * Math.max(.2, 1 - over / 38);
@@ -414,6 +425,9 @@ export function effects(s, delta = {}, actor = null) {
 
 export function finish(s, id, title, text) {
   s.ending = { id, title, text }; s.phase = 'ending'; s.event = null; s.eventQueue = []; s.stage = 'plan';
+  const heading=src(title),body=src(text);
+  if(heading) s.ending.i18nTitle=heading;
+  if(body) s.ending.i18nBody=body;
   log(s, title);
   if (id === 'pass') award(s, 'prelim');
   if (id.startsWith('phd_')) award(s, 'doctor');

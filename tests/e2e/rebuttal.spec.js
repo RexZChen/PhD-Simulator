@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { resumeRecovery } from './recovery-helpers.js';
 
 for (const lang of ['en', 'zh']) test(`${lang}: rebuttal addresses four actual reviews and cannot follow a paper switch`, async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async lang => {
     const { createRun } = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');

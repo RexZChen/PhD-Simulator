@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function activity(page, kind) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async kind => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun, dispatch } = await import('/src/engine/game.js');

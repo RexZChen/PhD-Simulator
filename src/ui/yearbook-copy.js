@@ -1,0 +1,164 @@
+import { tr,local } from './reader-text.js';
+import { money } from './helpers.js';
+import { recordOf } from '../data/yearbook.js';
+import { fridayEnding } from '../data/story.js';
+import { companion } from '../data/pets.js';
+import { kitchenMemory } from '../data/kitchen.js';
+import { kitchenCopy } from './kitchen-copy.js';
+import { shortLabel } from '../data/calendar.js';
+import { applicantReply } from '../data/ordinary.js';
+import { schools } from '../data/catalog.js';
+import { reflection } from './last-page.js';
+import { endingCopy } from './ending-copy.js';
+import { endingEcho } from './echoes.js';
+import { applicationReview } from './references.js';
+import { historyTitle } from './chapter.js';
+
+function mail(s,k) {
+  const count=k.schools;
+  const note=k.corrected?tr('One of the people who wrote “Congratulations!” would like to recall their message.',
+    '给你发过“恭喜”的人，想撤回一条消息。'):
+    k.reused?tr(`You used an old answer ${k.reused===1?'once':k.reused+' times'}. Even the pause to think was rehearsed.`,
+      `有 ${k.reused} 道题照上次答了。连“嗯，我想想”都练过。`):
+    k.interviews?tr('You learned to make eye contact with the little green light.', '练了好久，终于能深情地望着摄像头旁边的绿点。'):
+    tr('For a while you knew the exact minute the mail app stopped syncing.', '有一阵子，你知道邮箱上一次同步是几点几分。');
+  return {kind:'mail',label:tr('Sent mail','已发送'),big:count,
+    title:tr(count===1?'application':'applications','份申请'),body:note,stats:[
+      ['talk',k.interviews,tr('Interviews','面试')],
+      ['question',k.questions+k.reused,tr('Questions','面试题')],
+      k.schools && s.journey.pages.some(p=>p.paid!=null)?['cash',money(k.fees),tr('Fees paid','实付申请费')]:
+        ['mail',k.mail,tr('Letters read','拆开的信')],
+    ]};
+}
+function work(s,k) {
+  const revisions=k.again;
+  const note=revisions?
+    tr(`${revisions===1?'One of them took':revisions+' of them took'} more than one try. On your CV each gets exactly one line.`,
+       `其中有 ${revisions} 篇投了不止一次。写进简历，每篇刚好一行。`):
+    k.accepted && k.rejected?tr('Both kinds of emails start by thanking you for your submission.',
+      '两种来信的第一句都一样。“感谢您的投稿。”'):
+    k.accepted?tr('The final version is on your laptop. So is final_v2_USE_THIS_ONE.',
+      '电脑里有个终稿。旁边还有个「终稿2_交这个」。'):
+    k.rejected?tr('You can recognize a rejection from the length of the preview now.',
+      '后来，光看锁屏通知有几行，你就知道是拒信。'):
+    tr('You did the work. This is the box on the form that didn’t ask about it.',
+      '你做过的那些事，这一栏没问。');
+  return {kind:'work',label:'OpenRegret',big:k.accepted,title:tr(k.accepted===1?'paper accepted':'papers accepted','篇录用'),
+    body:note,stats:[
+      ['cross',k.rejected,tr('Rejections','拒稿')],
+      ['together',k.collaborations,tr('Joint papers','合写论文')],
+      ['cite',k.cites,tr('Citations','总引用')],
+    ]};
+}
+function meetings(k) {
+  const note=k.cancelled>k.meetings?
+    tr('Your most reliable meeting was the one that got canceled.', '日历上最稳定的一项是“本周例会取消”。'):
+    k.summons?tr('“Got a minute?” didn’t always make it onto the calendar.', '日历还没算上那句“现在方便吗”。'):
+    tr('In the end you could tell the day of the week by the room number.', '后来，光听会议室的门牌号，就知道星期几。');
+  return {kind:'time',label:tr('Your calendar','你的日历'),big:k.meetings,
+    title:tr(k.meetings===1?'meeting held':'meetings held','次例会照常召开'),body:note,
+    stats:[['cancel',k.cancelled,tr('Canceled','取消例会')],['bolt',k.summons,tr('Short notice','临时召唤')],
+      ['cup',k.requests,tr('Tasks done','完成交办')]]};
+}
+function life(s,k) {
+  const pet=companion(s);
+  const memory=kitchenMemory(s);
+  const home=memory && kitchenCopy(s,memory);
+  const people=s.journey.pages.filter(p=>p.kind==='buddy' && p.choice==='yes').length;
+  const table=fridayEnding(s.story.choices);
+  const name=local(pet?.name);
+  const petText=s.flags.dog?tr('Major never learned to read a clock. At six, you got the leash anyway.',
+    '大修还是不认识钟。到了六点，照样把牵引绳叼给你。'):
+    tr('In every photo of your desk since then, Chair has been sitting on the important part.',
+      '后来每张书桌的照片里，主任都坐在最要紧的那一页上。');
+  return {kind:'life',label:tr('Left off the CV','简历上没写的事'),
+    title:home?.title || (pet?tr(`Home to ${name}`,`回家，${name}在等`):table?tr('Friday, 12:04','周五，12:04'):tr('After hours','下班以后')),
+    body:home?.body || (pet?petText:local(table).replace(/^Friday, 12:04\. |^周五 12:04，/,'')||tr('Your keys wore a hole in the lining of your coat pocket.', '那串钥匙，把外套口袋磨出了一个洞。')),
+    stats:[['moon',k.sprints,tr('Terms in overdrive','爆肝学期')],
+      k.weekends?['heart',k.kept+'/'+k.weekends,tr('Plans kept','守住的周末')]:['ticket',k.trips,tr('Conference trips','出门参会')],
+      ['together',people,tr('Invites accepted','答应赴约')]]};
+}
+
+// Keep just enough dates to tell this particular story. Invitations, failed
+// petitions and moves compete for space with papers and ceremony photographs.
+function highlights(s,k) {
+  const pages=s.journey.pages;
+  const picks=new Map();
+  function take(test,icon,text,reverse=false) {
+    const p=reverse?pages.findLast(test):pages.find(test);
+    if(!p || picks.has(p)) return;
+    const label=typeof text==='function'?text(p):text;
+    picks.set(p,[icon,label||historyTitle(s,p)]);
+  }
+  const uses=(...kinds)=>p=>kinds.includes(p.kind);
+  take(uses('correction'),'mail',p=>['TA','RA'].includes(p.result)?
+    tr('Funding restored · '+p.result,'拿回了资助 · '+p.result):tr('Offer withdrawn','录取被撤回'));
+  if(!s.program) {
+    take(uses('statement','writer'),'pen',tr('The first draft','第一版文书'));
+    take(uses('interview'),'talk',tr('The first interview','第一次面试'));
+    take(p=>p.kind==='again' && !p.again,'reload',tr('One more application season','再试一年'));
+    take(uses('reuse'),'question',p=>p.choice==='same'?tr('A familiar question','似曾相识的题'):tr('A new answer','换个答法'));
+    take(uses('letters'),'mail',tr('The last envelope','最后一封信'),true);
+  } else {
+    take(p=>p.kind==='offer' && p.choice!=='wait','key',p=>schools.find(a=>a.id===p.choice)?.name);
+    take(uses('successor','departure','mediation','returning','gap','petition'),'bolt');
+    take(p=>(p.kind==='together' && ['split','started'].includes(p.result)) || p.kind==='reachOut' ||
+         p.kind==='roommate' && p.choice!=='post' || p.kind==='flatmate' && p.key==='favor',
+      'heart',p=>p.kind==='roommate'?tr('A new housemate','接它回家的那天'):
+        p.result==='split'?tr('Going separate ways','分开那天'):
+        p.result==='started'?tr('A date away from the dryers','第一次去洗衣店以外的地方约会'):
+        p.key==='friend'?tr('Someone checked in','有人还惦记着你'):null);
+    take(p=>p.kind==='corridor' && p.ref==='pass' || p.kind==='exam' && p.key==='defense' && p.ref==='pass',
+      'cap',tr('“Congratulations, Doctor.”','“恭喜你，博士。”'));
+    if(picks.size<5) take(uses('retention','refusal','referral','internOffer','signature','visit','otherLife'),'pen');
+    // A verdict can arrive during an automatic jump, or inside a sealed
+    // envelope. Stamp the actual decision, never the preceding tap.
+    const accepted=k.files.filter(a=>Number.isInteger(a.decided) && a.decided>=0 && a.decided<=s.month &&
+      ['Accept','Oral','Spotlight','Award nomination'].includes(a.outcome)).sort((a,b)=>a.decided-b.decided)[0];
+    if(picks.size<5 && accepted) {
+      const month=accepted.decided;
+      picks.set({phase:'playing',month,again:!!s.flags.secondCycle},['paper',tr('First acceptance','第一篇录用')]);
+    }
+    if(picks.size<5) take(uses('setback','paperwork','flatmate','petCare','holiday','interrupt','deadline','together'),'heart',p=>{
+      if(p.kind==='holiday' && p.choice==='stay') return tr('The trip home you skipped','那次没能回的家');
+      if(p.kind!=='together') return null;
+      if(p.choice==='work') return tr('“After this deadline”','“忙完这次就……”');
+      if(p.choice!=='time') return null;
+      return {parent:tr('Family news on hold','等转人工时听到的家长里短'),near:tr('Dinner for two','一起热饭'),
+        far:tr('Two kitchens, one call','两间厨房，一通电话'),family:tr('A third bedtime story','第三遍睡前故事')}[p.key];
+    });
+    if(picks.size<5) take(uses('friday','course'),'cup');
+    if(picks.size<4) take(uses('exam','crisis','fund'),'paper');
+  }
+  const order=p=>p.phase==='epilogue'?100+p.value:p.phase==='playing'?p.month:-20+pages.indexOf(p)/pages.length;
+  return [...picks.keys()].sort((a,b)=>order(a)-order(b)).slice(0,5).map(p=>{
+    const [icon,text]=picks.get(p);
+    const offset=({prep:-11,application:-9,interviews:-7,admissions:p.april?-5:-6})[p.phase];
+    const date=p.phase==='epilogue'?tr('Year +','毕业后第 ')+p.value+tr('',' 年'):
+      shortLabel(offset??p.month,{secondCycle:p.again});
+    return {date,icon,text};
+  });
+}
+export function bookPages(s) {
+  const k=recordOf(s);
+  const end=endingCopy(s);
+  const rows=highlights(s,k);
+  const answer=s.journey.pages.findLast(p=>p.key==='student_email' && p.kind==='after');
+  const final=reflection(s);
+  const cards=[{
+    kind:'cover',label:s.player.name+(s.milestones.graduated?', Ph.D.':''),
+    title:end.title,body:end.text.split('\n')[0],caption:k.span,choices:k.choices,
+  }];
+  if(k.schools) cards.push(mail(s,k));
+  if(s.program && (k.files.length || k.months>=10)) cards.push(work(s,k));
+  if(s.program && (k.meetings || k.cancelled)) cards.push(meetings(k));
+  const search=applicationReview(s);
+  if(search) cards.push(search);
+  if(s.program && (k.fridays || companion(s) || k.months)) cards.push(life(s,k));
+  if(rows.length>=2) cards.push({kind:'timeline',label:k.span,title:tr('Dates you kept','圈起来的日子'),rows});
+  if(answer) cards.push({kind:'reply',label:tr('Five years later · Sent','毕业五年后 · 已发送'),
+    title:tr('“Would you do it again?”','“换您还会读吗？”'),body:local(applicantReply(s,answer.choice))});
+  const echo=endingEcho(s).split('\n')[0];
+  cards.push({kind:'final',label:tr('One more thing','还有一件小事'),title:final.title,body:final.body,echo});
+  return cards;
+}

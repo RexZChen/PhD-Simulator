@@ -21,12 +21,8 @@
   border: 0;
   border-bottom: 1px solid #dadce0;
 }
-.scholar .sch-logo { display: flex; gap: 7px; font-size: 22px; white-space: nowrap; font-weight: 400; letter-spacing: -.5px; }
-.scholar .sch-logo b { font-weight: 500; font-size: 29px; }
-.sch-logo b span:nth-child(3n + 1) { color: #3467bf; }
-.sch-logo b span:nth-child(3n + 2) { color: #b7342a; }
-.sch-logo b span:nth-child(3n) { color: #876400; }
-.sch-logo b span:nth-child(5) { color: #268044; }
+.scholar .sch-logo { display: flex; align-items:center; gap: 7px; font-size: 22px; white-space: nowrap; font-weight: 400; letter-spacing: -.5px; }
+.scholar .sch-logo b { font-weight: 650; color:#4e487d; font-size: 29px; }
 .scholar .sch-search { display: flex; align-items: center; gap: 12px; flex: 1; max-width: 560px; min-width: 150px; padding: 8px 12px; background: #fff; border: 1px solid #c5c8cc; font: inherit; color: #555; }
 .sch-layout { display: grid; grid-template-columns: 150px minmax(0, 1fr); }
 .sch-nav { padding: 24px 12px; border-right: 1px solid #eee; }

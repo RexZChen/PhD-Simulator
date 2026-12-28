@@ -2,6 +2,74 @@
 
 Goal: a polished, replayable browser game hosted on GitHub Pages. “Steam-releasable grade” describes gameplay and presentation quality, not a Steam launch or a native desktop target. This is a working quality checklist, not a claim that the game is finished.
 
+## v2.0.0 · December 28
+
+Start with **Draw a life**. Open an envelope, switch languages and continue
+from the same decision. After enrollment, tap the status line to see the next
+requirement. Pull down on the artwork to read messages. A complete run needs
+neither the phone apps nor the weekly desktop. The latter remains available at
+`?classic=1`. The two views use the same local autosave.
+
+### Playthroughs
+
+- `npm run test:journey -- 132 all --bilingual --extras --phone` exercises
+  132 draws at both speeds in English and Chinese. The regular route averaged
+  79.4 stops and 76.0 decisions. Fast averaged 60.3 stops and 59.3 decisions.
+  A stop with one button counts only toward the first number.
+- Adding `--varied --start=191` gives another 528 runs with different answers,
+  including voluntary exits. The two passes check saved state, phone actions,
+  yearbook pages and the state before a replayed decision. They compare the
+  languages at the same speed. Changing speed can change what happens.
+- `node scripts/compare-faculty.mjs 240` branches at the target school. Use
+  `--sprint` to try office hours, an allied committee member, grant writing
+  and research sprints when available. Compare schools within each policy.
+  Different policies can change who gets far enough to apply. Draw 151
+  under the default policy leaves with a master's before shortlisting.
+  Interrupted files remain in the denominator of filed applications.
+  These are fictional competitions, with no claim about real placement rates.
+- `npm run test:stories -- 6 all --bilingual` also completed 24 matched
+  language pairs on the earlier desktop story path.
+
+For the faculty comparison, each column counts people who reached that stage.
+The first policy takes the first available answer without an explicit exit
+when possible. The second uses the overrides above.
+
+| Policy | Posting | Filed | Video | Campus | Offer |
+|---|---|---:|---:|---:|---:|
+| First answers | Top R1 | 225 | 13 | 1 | 0 |
+| First answers | Research | 225 | 70 | 36 | 13 |
+| First answers | Regional | 225 | 132 | 58 | 25 |
+| Sprint | Top R1 | 221 | 36 | 13 | 4 |
+| Sprint | Research | 221 | 113 | 62 | 17 |
+| Sprint | Regional | 221 | 165 | 79 | 22 |
+
+### Release checks
+
+- `npm test` passed 744 checks. `npm run i18n` found no missing translations
+  in 12 runs and 1,816 UI literals. Story scenes with paired dialogue are
+  exercised separately by the bilingual playthroughs.
+- Chrome passed all 222 browser checks. The 24 phone story, yearbook and poster
+  tests also passed in WebKit. Input and screen sizes were simulated.
+- All seven local production checks passed in each browser. Chrome disconnects,
+  and the WebKit fixture shuts down the origin. A first visit to the desktop,
+  cold starts, both languages, backups and local replies work offline after
+  installation. Test the deployed subpath with `PHD_PAGES=1 npx playwright test
+  --config playwright.production.config.js`.
+- The English entry scripts and styles total about 809 kB gzipped. The Chinese
+  catalogs and the weekly desktop are loaded separately and cached for offline
+  use. Vite still warns about large minified chunks. No physical phone was used
+  for performance measurements.
+
+### When checking a report
+
+The draw, language, reading speed and choices are useful. A draw alone will
+not reproduce a favor you accepted or a Friday you skipped. Draw 1 can reach
+the grocery trip and rehearsal. In draw 8 a shared lease leads to a spare key
+and a favor. With the choices in `tests/withheld.test.js`, draws 16 and 19
+put a dispute on opposite sides of a signed reference. The yearbook can
+return to a decision only when the recorded prefix still reproduces exactly.
+Always keep the original save on a replay mismatch.
+
 ## v1.13.1 · December 27
 
 The short route and the full desktop share an autosave. For an ordinary first run, start

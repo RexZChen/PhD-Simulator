@@ -29,6 +29,9 @@ export function avatar(seed, size = 48, { bg = '#dfe6ee' } = {}) {
 // Crests: a shield, a symbol, and a motto that has given up. Palette matches the OS.
 const PALETTE = { navy: '#0a246a', gold: '#d98b1c', teal: '#1f6a6a', cream: '#f4efe2', red: '#a11d1d', slate: '#3d4a5c' };
 const SYMBOLS = {
+  tideClock: '<path fill="none" stroke="C2" stroke-width="4" d="M16 37a17 17 0 1 1 32 0 M32 19v11l10 3 M14 41q5 5 10 0t10 0t10 0t6 0"/>',
+  plumes: '<path fill="C2" d="M30 46V18l2-7 2 7v28z M25 43L13 22l1-8 7 6 6 23zm14 0 12-21-1-8-7 6-6 23z M22 48h20l-10 7z"/>',
+  parking: '<path fill="C2" fill-rule="evenodd" d="M21 15h15a12 12 0 0 1 0 24h-8v10h-7zM28 22v10h8a5 5 0 0 0 0-10z"/><path d="M15 12h34" stroke="C2" stroke-width="2"/>',
   atom: '<circle cx="32" cy="34" r="4" fill="C2"/><g fill="none" stroke="C2" stroke-width="2.5"><ellipse cx="32" cy="34" rx="17" ry="7"/><ellipse cx="32" cy="34" rx="17" ry="7" transform="rotate(60 32 34)"/><ellipse cx="32" cy="34" rx="17" ry="7" transform="rotate(120 32 34)"/></g>',
   sun: '<circle cx="32" cy="34" r="9" fill="C2"/><g stroke="C2" stroke-width="3" stroke-linecap="round"><path d="M32 16v6M32 46v6M14 34h6M44 34h6M20 22l4 4M40 42l4 4M44 22l-4 4M24 42l-4 4"/></g>',
   bison: '<path d="M18 32c0-8 6-12 14-12s14 4 14 12v6c0 7-6 12-14 12s-14-5-14-12z" fill="C2"/><path d="M18 30c-5-2-7-7-5-11 4 1 6 4 7 8zM46 30c5-2 7-7 5-11-4 1-6 4-7 8z" fill="C2"/><circle cx="27" cy="34" r="1.8" fill="C1"/><circle cx="37" cy="34" r="1.8" fill="C1"/>',

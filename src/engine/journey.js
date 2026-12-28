@@ -1,0 +1,516 @@
+// The same applicant, simulation, inbox and transcript as the desktop. This
+// controller advances between decisions. Nothing runs on a timer or on render.
+import { isReading, quickRead, hasPlayed } from '../data/journey.js';
+import { introducePhone } from '../data/phone.js';
+import { petKinds } from '../data/pets.js';
+import { petScene, careForPet } from './pets.js';
+import { personalKinds,personalScene,playPersonal } from './personal.js';
+import { setbackScene,playSetback } from './setbacks.js';
+import { paperworkScene,playPaperwork } from './paperwork.js';
+import { flatmateScene,playFlatmate } from './flatmates.js';
+import { committeeScene,playCommittee } from './committee.js';
+import { facultyKinds,playFaculty,facultyResult,nextRound } from './faculty.js';
+import { careerPath,disputedOffer } from '../data/placements.js';
+import { retentionScene,playRetention } from './retention.js';
+import { blockKinds,blockScene,playBlock } from './block.js';
+import { readings, requirement, transcript, examConcerns } from '../data/degree.js';
+import { fileCheck, prepareRoom, returnToRoom, firstSunday, playRite, riteKinds } from './rites.js';
+import { promiseScene, signatureScene, playPromise, promiseKinds } from './promises.js';
+import { successionScene, successionKinds, playSuccession } from './succession.js';
+import { admissionScene, playAdmission, recordLetters } from './admissions.js';
+import { submissionScene,playDeadline } from './deadlines.js';
+import { termScene, requirementScene, playTerm, panelDue, resolvePanel } from './terms.js';
+import { callback, callbackKinds, answerAdvisor } from './callbacks.js';
+import { careerScene,careerKinds,placementDue,placementResult,playCareer,graduateScene } from './careers.js';
+import { alternatives, nextLife, chooseLife } from './elsewhere.js';
+import { travelScene, travelChoice, crossing } from './travel.js';
+import { fridays, sealedPaper, paperLetters } from '../data/story.js';
+import { crises, crisisMoves } from '../data/crisis.js';
+import { pushbacks } from '../data/minigames.js';
+import { requestById } from '../data/requests.js';
+import { schools } from '../data/catalog.js';
+import { interviewQuestions } from '../data/threads.js';
+import { caughtScenes } from '../data/conference.js';
+import { enterStory, applyStoryDraft, storyBeat, storyPlans, routineAction, pendingInterview, remainingFiles, openVenues, fridayNote } from './story.js';
+import { cycleComplete, unopenedDecisions, interviewStep } from './apply.js';
+import { choiceUnavailable, templateById } from './events.js';
+import { currentBeat } from './epilogue.js';
+import { summonsMoveList } from './summons.js';
+import { buddy, buddyTopic, lastBuddy, outingFor } from './buddy.js';
+import { t } from '../i18n/index.js';
+
+const story = (id,value) => ({type:'STORY',id,value});
+const act = (type,id) => ({type,id});
+const option = (id,action,detail) => ({id,action,detail});
+const stop = (kind,options,info = null,key = kind) => ({kind,key,options,info});
+const onward = action => ({action});
+const played = (s,key) => s.journey.pages.some(p=>p.key===key);
+const blocked = () => { throw new Error(t('That action is unavailable.')); };
+
+export function enterJourney(s,pace) {
+  enterStory(s);
+  const fromDesk=!s.journey?.active || !s.journey.phone;
+  s.journey ??= {active:true,pace:'story',pages:[],rhythm:'balanced',lastExtra:-7,conference:'learn',
+    replayable:s.phase==='prep' && !s.flags.secondCycle && !s.prep?.sopSteps.length && !s.prep?.letters.some(l=>l.asked)};
+  s.journey.active=true;
+  if(fromDesk) introducePhone(s,true);
+  if (pace) s.journey.pace=pace;
+  return s;
+}
+
+export function leaveJourney(s) {
+  if (!s?.journey) return;
+  s.journey.active=false;
+  s.journey.replayable=false;
+  delete s.journey.prior;
+  s.story.active=false;
+}
+
+// A legacy save has no representation for a decision already in progress
+// between two people. Finish it here before resuming the weekly calendar.
+export function pendingTransition(s) {
+  if(!isReading(s) || s.phase==='ending') return false;
+  const page=s.journey.pages.at(-1);
+  if(page?.ref==='waiting' || s.flags.remoteTerm) return true;
+  if(s.jobs.outside && !s.jobs.nextLife || page?.kind==='job' && page.choice==='elsewhere') return true;
+  if(s.jobs.faculty && !['passed','offered'].includes(s.jobs.faculty.stage)) return true;
+  if(s.phase==='playing' && !s.thesis && s.milestones.defenseMonth==null && disputedOffer(s)) return true;
+  const {kind}=next(s);
+  return ['departure','successor','mediation','corridor','photoExit','correction','returning'].includes(kind);
+}
+
+// Background answers are a fixed list. Decisions about work ownership,
+// finances, changing labs, health and leaving the degree always come through.
+const admin = {
+  fee:'waiver', letter:'nudge', cs_annual_review:'file', proposal_nerves:'practice',
+  cs_ten_days:'office', cs_speak_screen:'slow', missed_deadline:'own',
+};
+const fast = {candidacy_hangover:'plan',thesis_title:'plain',senior_now:'mentor'};
+function backgroundChoice(s) {
+  const e=templateById[s.event];
+  const id=admin[s.event] || (quickRead(s) && fast[s.event]);
+  if (id) {
+    const c=e.choices.find(x=>x.id===id);
+    if (c && !choiceUnavailable(s,c) && !c.ending && !c.endingOnFail && !c.minigame) return act('CHOICE',id);
+  }
+  const attempt = policy => routineAction({...s,story:{...s.story,fast:true,policy}});
+  return (s.journey.rhythm==='people' && attempt('protect')) || attempt('highlights');
+}
+
+// An answer is remembered by question, never by its position in the call.
+// Each professor still runs their own checks. The player's most recent
+// explicit answer becomes the default on *subsequent* calls only.
+function call(s,app,cycle) {
+  const {step,qs}=app.interview;
+  const q=interviewStep(app);
+  const prior=new Map(s.journey.pages.filter(p=>p.kind==='interview' &&
+    (p.ref!==app.schoolId || p.again!==!!cycle)).map(p=>[p.key,p.choice]));
+  const key=`reuse${cycle}-${app.schoolId}`;
+  const mode=s.journey.pages.find(p=>p.key===key)?.choice;
+  if (!mode && !step && prior.size) {
+    const repeated=(qs || interviewQuestions.map(x=>x.id)).flatMap(id=>{
+      const question=interviewQuestions.find(x=>x.id===id);
+      const answer=question?.options.find(o=>o.id===prior.get(id));
+      return answer?[{question,answer}]:[];
+    });
+    if (repeated.length) return stop('reuse',['same','manual'].map(id=>option(id,null)),{app,repeated},key);
+  }
+  const reply=id=>({type:'INTERVIEW',schoolId:app.schoolId,id});
+  const previous=prior.get(q.id);
+  if(mode==='same' && q.options.some(o=>o.id===previous)) return onward(reply(previous));
+  return stop('interview',q.options.map(o=>option(o.id,reply(o.id),o)),{app,q,previous},q.id);
+}
+
+// An applicant can do the statement and references in either order on
+// the desktop. The fee notice belongs on whichever decision files the forms.
+export function preparationSteps(s) {
+  const steps=[];
+  const cycle=Number(!!s.flags.secondCycle);
+  if (s.deskNote && !s.deskNote.kept && !hasPlayed(s,'gift'))
+    steps.push(stop('gift',[option('keep',{type:'KEEP_NOTE'}),option('leave',null)],s.deskNote));
+  if (!played(s,'route'+cycle))
+    steps.push(stop('route',['topic','rent'].map(id=>option(id,null)),null,'route'+cycle));
+  if (!cycle && !hasPlayed(s,'statement') && !s.prep.sopSteps.length)
+    steps.push(stop('statement',['specific','friend','reread'].map(id=>option(id,null))));
+  if (!cycle && !hasPlayed(s,'writer') && !s.prep.letters.some(l=>l.asked)) {
+    const writers=[0,3,5].map(i=>s.prep.letters[i]).filter(Boolean);
+    if (writers.length) steps.push(stop('writer',writers.map(l=>option(l.id,null,l))));
+  }
+  return steps;
+}
+
+function applications(s) {
+  const cycle=Number(!!s.flags.secondCycle);
+  if (s.phase==='prep') {
+    const [step]=preparationSteps(s);
+    if (step) return step;
+    const route=s.journey.pages.find(p=>p.key==='route'+cycle);
+    return onward(story('prepare',route.choice));
+  }
+  if (s.phase==='application') {
+    if (remainingFiles(s).length) return onward(story('file'));
+    if (!s.applications.length) return stop('resume',[],{desktop:true});
+    return onward({type:'ADMISSIONS'});
+  }
+  if (s.phase==='interviews') {
+    const app=pendingInterview(s);
+    if (!app) return onward({type:'DECISIONS'});
+    return call(s,app,cycle);
+  }
+  const sealed=unopenedDecisions(s);
+  if (sealed.length) {
+    const options=[option('all',story('read-rest'))];
+    if (sealed.length>1) options.push(option('one',act('OPEN_DECISION',sealed[0].schoolId)));
+    return stop('letters',options,sealed);
+  }
+  const notice=admissionScene(s);
+  if (notice) return notice;
+  if (cycleComplete(s)) return stop('again',[option('next',{type:'CLOSE_CYCLE'})]);
+  const pending=s.applications.some(a=>a.waitlisted && !a.resolved);
+  const offers=s.applications.filter(a=>s.offers.includes(a.schoolId)).map(a=>{
+    const sc=schools.find(x=>x.id===a.schoolId);
+    const advisor=s.advisors.find(x=>x.id===a.poiId);
+    return option(sc.id,act('ENROLL',advisor.id),{advisor,sc,app:a});
+  });
+  const score = o => s.story.route==='rent' ? o.detail.sc.stipend-o.detail.sc.rent :
+    100*Number(o.detail.advisor.topic===s.player.profile.topic)+o.detail.sc.prestige;
+  offers.sort((a,b)=>score(b)-score(a));
+  if (pending) offers.push(option('wait',{type:'WAIT_APRIL'}));
+  return stop('offer',offers);
+}
+
+function research(s,b) {
+  const {id,project:p}=b;
+  const quick=quickRead(s);
+  if (p && p.id!==s.activeProjectId) return onward(act('SELECT_PROJECT',p.id));
+  switch (id) {
+    case 'friday': {
+      const i=s.story.choices.length;
+      return stop('friday',fridays[i].options.map((o,n)=>option(String(n),story('friday',n),o)),b.friday,'friday'+i);
+    }
+    case 'request': {
+      const r=b.request;
+      const cost=requestById[r.templateId].cost.energy || 0;
+      const enough=s.player.stats.energy>=cost;
+      if (r.templateId==='letter_draft') {
+        const prior=s.journey.pages.findLast(p=>p.kind==='request');
+        if(prior && (quick || s.month-prior.month<6) && (prior.choice==='no' || prior.choice==='do' && enough))
+          return onward(act(prior.choice==='do'?'REQUEST_DO':'REQUEST_DECLINE',r.id));
+        const choices=[];
+        if (enough) choices.push(option('do',act('REQUEST_DO',r.id)));
+        if (!r.pushed) choices.push(option('push',act('REQUEST_PUSH',r.id)));
+        choices.push(option('no',act('REQUEST_DECLINE',r.id)));
+        return stop('request',choices,r);
+      }
+      const reserve=s.journey.rhythm==='people'?30:12;
+      if (s.player.stats.energy>=cost+reserve || (r.pushed && enough)) return onward(act('REQUEST_DO',r.id));
+      return onward(act(r.pushed?'REQUEST_DECLINE':'REQUEST_PUSH',r.id));
+    }
+    case 'schedule-defense': return signatureScene(s) || onward({type:'SCHEDULE_DEFENSE'});
+    case 'submit-now': {
+      const venues=openVenues(s,p);
+      return submissionScene(s,p,venues,quick || hasPlayed(s,'submit') || venues.length===1);
+    }
+    case 'rebut':
+    case 'recycle': {
+      const revision=id==='recycle';
+      const kind=revision?'revise':'review';
+      const note=fridayNote(s,p);
+      const extras=[];
+      if (note && s.player.stats.energy>=note.cost) extras.push(option('note',story('use-note',p.id),note));
+      const first=revision?act('RECYCLE','revise'):act('REBUT','careful');
+      if (!extras.length && (quick || hasPlayed(s,kind))) return onward(first);
+      return stop(kind,[...extras,option(first.id,first),
+        revision?option('reframe',act('RECYCLE','reframe')):option('experiments',act('REBUT','experiments')),
+        ...(revision?[option('abandon',act('RECYCLE','abandon'))]:[])],p);
+    }
+    case 'references': return onward(story('job-search','ask'));
+    case 'postings': return onward(story('job-search','standard'));
+    case 'revise': return onward(act('REVISE',b.item.id));
+    case 'deposit':
+      if (!quick && !hasPlayed(s,'deposit')) return stop('deposit',[option('deposit',{type:'DEPOSIT'})]);
+      return onward({type:'DEPOSIT'});
+    default: return onward({type:id.replaceAll('-','_').toUpperCase()});
+  }
+}
+
+function invitation(s,allowBuddy) {
+  const who=buddy(s);
+  if (!who) return;
+  const last=lastBuddy(s);
+  if (last?.month===s.month) {
+    const a=outingFor(last);
+    if (!a || last.buddy.answer || last.senderId!==who.id) return;
+    const {energy,money}=s.player.stats;
+    const enough=energy>=-(a.effects.energy || 0) && money>=-(a.effects.money || 0);
+    const choices=(enough?['yes','later']:['later']).map(answer=>option(answer,{type:'BUDDY_REPLY',id:who.id,answer}));
+    return stop('buddy',choices,{last,who,a},'buddy'+s.month);
+  }
+  if (!allowBuddy || quickRead(s)) return;
+  // A classmate writes back to the first lunch and to the first rejection.
+  // The model has its own RNG. Suspense and examination odds do not use it.
+  const topic=buddyTopic(s);
+  if (['stayed','missed'].includes(topic) || (topic==='rejected' && s.counts.rejected===1 &&
+    !s.chatMessages.some(m=>m.buddy?.topic===topic)))
+    return onward({type:'BUDDY',id:who.id,topic});
+}
+
+function playing(s,allowBuddy) {
+  switch(s.stage) {
+    case 'report': return onward({type:'DISMISS_REPORT'});
+    case 'summons':
+      if (s.summons.hard && !quickRead(s) && !hasPlayed(s,'meeting'))
+        return stop('meeting',summonsMoveList().map(c=>option(c.id,act('SUMMONS',c.id),c)),s.summons,s.summons.id);
+      return onward(act('SUMMONS','late'));
+    case 'crisis':
+      return stop('crisis',Object.values(crisisMoves).map(c=>option(c.id,act('CRISIS',c.id),c)),
+        crises[s.crisis.id],s.crisis.id);
+    case 'milestone': {
+      const gap=requirementScene(s) || prepareRoom(s);
+      if(gap) return gap;
+      const approaches=['balanced','honest','bold'];
+      if (s.milestoneKind!=='defense' && s.coursework>=55) approaches.push('master');
+      const wait=s.milestoneKind==='defense' && !quickRead(s);
+      return stop('exam',approaches.map(id=>option(id,wait?null:story('exam',id))),null,s.milestoneKind);
+    }
+    case 'commencement': {
+      const actual=s.jobs.market.filter(o=>o.kind!=='unplaced');
+      if (!actual.length || hasPlayed(s,'job') && s.journey.pages.at(-1)?.choice==='elsewhere') return alternatives(s);
+      return stop('job',[...actual.map(o=>{
+        const id=o.employerId||o.kind;
+        return option(id,act('TAKE_OFFER',id),o);
+      }),option('elsewhere',null)]);
+    }
+    case 'epilogue': {
+      const b=currentBeat(s);
+      const personal=firstSunday(s,b) || graduateScene(s,b) || nextLife(s,b);
+      if(personal) return personal;
+      return stop('after',b.choices.map(c=>option(c.id,act('EPILOGUE',c.id),c)),b,b.id);
+    }
+    case 'trip':
+      if(s.trip.cleared) return stop('boarding',['fly','video'].map(id=>option(id,act('TRIP_VISA',id))),s.trip);
+      if (s.trip.phase==='visa') return stop('visa',['normal','skip','rush'].map(id=>option(id,act('TRIP_VISA',id))),s.trip);
+      if (s.trip.caughtScene) {
+        const found=caughtScenes.find(c=>c.id===s.trip.caughtScene.id);
+        return stop('caught',found.choices.map(id=>option(id,act('TRIP_CAUGHT',id))),found);
+      }
+      if (hasPlayed(s,'trip') || quickRead(s)) return onward(story('conference',s.journey.conference));
+      return stop('trip',['learn','meet'].map(id=>option(id,story('conference',id))),s.trip);
+    case 'minigame':
+      if (s.minigame==='lecture') return onward({type:'LECTURE',worked:0,attention:0,caught:0});
+      if (s.minigame==='viva') return onward({type:'VIVA',tally:null});
+      break;
+    case 'plan': {
+      if (panelDue(s)) return onward({type:'PANEL'});
+      const follow=callback(s);
+      if (follow) return follow;
+      const travel=travelScene(s);
+      if(travel) return travel;
+      const dm=invitation(s,allowBuddy);
+      if (dm) return dm;
+      const change=successionScene(s);
+      if(change) return change;
+      const b=storyBeat(s);
+      if(nextRound(s) && b?.id!=='references') return onward({type:'FACULTY'});
+      if (!['rebut','deposit','revise','friday','submit-now'].includes(b?.id)) {
+        const scheduled=fileCheck(s) || termScene(s) || committeeScene(s) || promiseScene(s) ||
+          retentionScene(s) || careerScene(s) || petScene(s) || personalScene(s) ||
+          flatmateScene(s) || blockScene(s) || setbackScene(s) || paperworkScene(s);
+        if(scheduled) return scheduled;
+      }
+      if(placementDue(s) && b?.id!=='references') return onward({type:'PLACEMENT'});
+      if (b) return research(s,b);
+      const opts=storyPlans(s);
+      const rest=s.player.stats.energy<(s.journey.rhythm==='people'?44:31) && opts.find(f=>['rest','sleep'].includes(f.id));
+      const goal=requirement(s);
+      const catchup=goal.kind==='prelim' && s.coursework<goal.need &&
+        opts.find(x=>x.id==='coursework' || x.id==='reading');
+      const next=rest || catchup || opts[0];
+      if (next) return onward(story('focus',next.id));
+    }
+  }
+  return stop('resume',[],{desktop:true});
+}
+
+function next(s,allowBuddy=true) {
+  if (s.phase==='ending') return stop('end',[],s.ending);
+  if(s.flags.remoteTerm && !s.leaveWeeks) return onward(act('CROSSING','campus'));
+  const photo=returnToRoom(s);
+  if(photo) return photo;
+  if (sealedPaper(s)) {
+    const read=story('read-paper');
+    if (hasPlayed(s,'paper') || quickRead(s)) return onward(read);
+    return stop('paper',[option('open',read)],paperLetters(s));
+  }
+  if (s.stage==='pushback') {
+    const reply=pushbacks.find(x=>x.id===s.pushback.id).options[0];
+    return onward(act('PUSHBACK',reply.id));
+  }
+  if (s.event) {
+    const auto=backgroundChoice(s);
+    if (auto) return onward(auto);
+    const e=templateById[s.event];
+    const options=e.choices.filter(c=>!choiceUnavailable(s,c)).map(c=>option(c.id,act('CHOICE',c.id),c));
+    if(s.event.startsWith('job_market')) {
+      const preferred=careerPath(s)==='industry'?['industry','engineering']:['faculty','teaching','postdoc'];
+      options.sort((a,b)=>Number(preferred.includes(b.id))-Number(preferred.includes(a.id)));
+    }
+    if(s.event==='job_market') {
+      const blank=option('blank',act('CHOICE','later'),{});
+      if(careerPath(s)==='open') options.unshift(blank);
+      else options.push(blank);
+    }
+    // Keep an exit visible, but never make it the default if the player
+    // could continue. Some recruiters lead with quitting the degree.
+    const risk=o=>o.detail.ending?2:o.detail.endingOnFail?1:0;
+    options.sort((a,b)=>risk(a)-risk(b));
+    return stop('event',options,e,e.id);
+  }
+  if (['prep','application','interviews','admissions'].includes(s.phase)) return applications(s);
+  return playing(s,allowBuddy);
+}
+
+// A bookmark loaded from the desktop may be in the middle of ordinary work.
+// Opening it, changing language or looking at a previous page never plays it.
+export function journeyMoment(s) {
+  if (!isReading(s)) return blocked();
+  const result=next(s);
+  const scene=result.action ? stop('resume',[option('go',null)]) : result;
+  return {...scene,token:[s.seed,s.journey.pages.length,scene.kind,scene.key].join('.')};
+}
+
+function bookmark(s,scene,choice) {
+  const {kind,key,info}=scene;
+  const page={kind,key,choice:choice.id,month:s.month,phase:s.phase,again:!!s.flags.secondCycle,start:s.history.length};
+  if(s.phase==='admissions' && s.april) page.april=true;
+  if(s.phase==='playing') page.before=sealedPaper(s) && s.journey.pages.at(-1)?.before || readings(s);
+  if (kind==='paper') {
+    page.ref=info[0].project.id;
+    page.value=info[0].attempt;
+  } else if (['review','revise','submit'].includes(kind)) page.ref=info.id;
+  else if (kind==='reuse') {
+    page.ref=info.app.schoolId;
+    page.value=info.repeated.length;
+  }
+  else if (kind==='interview') {
+    page.ref=info.app.schoolId;
+    page.value=info.app.interview.step;
+  } else if (kind==='letters') page.ref=info[0].schoolId;
+  else if (kind==='offer' && choice.id!=='wait') page.ref=choice.detail.advisor.id;
+  else if (kind==='buddy') page.ref=info.last.id;
+  else if (kind==='request') page.ref=info.id;
+  else if (kind==='exam') {
+    page.value=s.milestones[key+'Attempts']+1;
+    if(key==='prelim') {
+      page.grade=transcript(s).gpa;
+      page.result=examConcerns(s).join(',');
+    }
+  } else if (kind==='photoExit') page.month=info.month;
+  else if (['after','letterHome','alumni','nextLife','sunday'].includes(kind)) page.value=info.when;
+  return page;
+}
+
+// The caller owns the old state until the entire jump succeeds. Each yield is
+// an opportunity for the browser to paint, never a partial save or a timer.
+function advance(s,action,page) {
+  if (action.type==='PAGE') {
+    if (['deadline','submit'].includes(page.kind)) return playDeadline(s,page);
+    if(riteKinds.includes(page.kind)) {
+      playRite(s,page);
+      if(page.kind==='corridor') return applyStoryDraft(s,story('exam',s.journey.pages.at(-1).choice));
+    }
+    else if(petKinds.includes(page.kind)) careForPet(s,page);
+    else if(personalKinds.includes(page.kind)) playPersonal(s,page);
+    else if(page.kind==='setback') playSetback(s,page);
+    else if(page.kind==='paperwork') playPaperwork(s,page);
+    else if(page.kind==='lease' || page.kind==='flatmate') playFlatmate(s,page);
+    else if(page.kind==='committee') playCommittee(s,page);
+    else if(facultyKinds.includes(page.kind)) playFaculty(s,page);
+    else if(page.kind==='retention') playRetention(s,page);
+    else if(blockKinds.includes(page.kind)) playBlock(s,page);
+    else if(successionKinds.includes(page.kind)) playSuccession(s,page);
+    else if(promiseKinds.includes(page.kind)) playPromise(s,page);
+    else if(page.kind==='correction') playAdmission(s,page);
+    else if (callbackKinds.includes(page.kind)) answerAdvisor(s,page);
+    else if(careerKinds.includes(page.kind)) playCareer(s,page);
+    else if(['otherLife','nextLife'].includes(page.kind)) chooseLife(s,page);
+    else if(['holiday','returning'].includes(page.kind)) travelChoice(s,page);
+    else playTerm(s,page);
+    return s;
+  }
+  if (action.type==='PANEL') {
+    resolvePanel(s);
+    return s;
+  }
+  if(action.type==='PLACEMENT') {
+    placementResult(s);
+    return s;
+  }
+  if(action.type==='FACULTY') {
+    facultyResult(s);
+    return s;
+  }
+  if(action.type==='CROSSING') {
+    crossing(s,action.id);
+    return s;
+  }
+  return applyStoryDraft(s,action);
+}
+
+export function* playPage(state,token,id,{pace,buddyEnabled=true}={}) {
+  const scene=journeyMoment(state);
+  const choice=scene.options.find(o=>o.id===id);
+  if (token!==scene.token || !choice) return blocked();
+  const page=bookmark(state,scene,choice);
+  let s=structuredClone(state);
+  s.story.fast=false;
+  if (pace) {
+    if (!['story','quick'].includes(pace)) return blocked();
+    s.journey.pace=pace;
+  }
+  delete s.journey.prior;
+  if(s.journey.replayable) {
+    // Pace before and after the tap, generated dialogue off, real fork.
+    // Keep an RNG checkpoint instead of copying whole saves into the journal.
+    page.mode=(quickRead(state)?1:0) | (quickRead(s)?2:0) | (buddyEnabled?0:4) | (scene.options.length>1?8:0);
+    page.rng=state.rng;
+  }
+  if (page.key==='friday0') s.journey.rhythm=id==='0'?'people':'work';
+  if (page.kind==='trip') s.journey.conference=id;
+  if (choice.action) s=advance(s,choice.action,page);
+  if(page.kind==='event' && page.key==='job_market' && page.choice==='blank') {
+    s.jobs.noSearch=true;
+    s.scheduled=s.scheduled.filter(x=>x.id!=='job_market_late');
+  }
+  page.direct=s.history.length;
+  if (page.kind==='exam') page.ref=!choice.action?'waiting':s.phase==='ending'?s.ending.id:s.milestones[page.key] || 'fail';
+  if (page.kind==='corridor') page.ref=s.milestones.defense || 'fail';
+  if (page.kind==='letters') recordLetters(s,page,scene.info);
+  s.journey.pages.push(page);
+  let auto=0;
+  while (true) {
+    const {action}=next(s,buddyEnabled);
+    if (!action) break;
+    if (auto>=512) return blocked();
+    s=advance(s,action);
+    if (++auto%6===0) yield s.month;
+  }
+  s.story.fast=state.story.fast;
+  Object.assign(s.journey.pages.at(-1),{end:s.history.length,auto});
+  if (page.phase==='prep' && s.applications.length) Object.assign(page,{value:s.applications.length,paid:state.player.stats.money-s.player.stats.money});
+  const opened=sealedPaper(s)?paperLetters(s):[];
+  for (const key of ['accepted','rejected']) {
+    const hidden=opened.filter(({file})=>file.outcome.endsWith('Reject')===(key==='rejected')).length;
+    const delta=s.counts[key]-state.counts[key]-hidden;
+    if(delta>0) s.journey.pages.at(-1)[key]=delta;
+  }
+  introducePhone(s);
+  return s;
+}
+
+export function choosePage(state,id,settings) {
+  const run=playPage(state,journeyMoment(state).token,id,settings);
+  let step;
+  do step=run.next(); while(!step.done);
+  return step.value;
+}

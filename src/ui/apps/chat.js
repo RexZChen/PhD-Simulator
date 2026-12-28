@@ -140,12 +140,15 @@ function composer(s, ui, channel) {
 // Reactions cost nothing and mean something. Shown as chips under the message, the way they are.
 function reactRow(s, m) {
   if (m.mine) return '';
+  const archived = archivedMessage(s, m);
   const tally = {};
   for (const r of m.reacts || []) { tally[r.id] = tally[r.id] || { n: 0, mine: false }; tally[r.id].n++; if (r.mine) tally[r.id].mine = true; }
   const on = Object.entries(tally).map(([id, v]) => {
     const r = reactionSet.find(x => x.id === id);
+    if (r && archived) return `<span class="rx ${v.mine ? 'mine' : ''}" title="${esc(t(r.label))}">${r.glyph} ${v.n}</span>`;
     return r ? `<button class="rx ${v.mine ? 'mine' : ''}" data-action="react" data-id="${esc(m.id)}" data-reaction="${id}" ${s.stage !== 'plan' ? 'disabled' : ''} title="${esc(t(r.label))}">${r.glyph} ${v.n}</button>` : '';
   }).join('');
+  if (archived) return on ? `<div class="rx-row">${on}</div>` : '';
   const picker = `<span class="rx-add"><button class="rx add" title="${esc(t('React'))}" ${s.stage !== 'plan' ? 'disabled' : ''}>＋</button><span class="rx-menu">${reactionSet.map(r => `<button class="rx" data-action="react" data-id="${esc(m.id)}" data-reaction="${r.id}" title="${esc(t(r.label))}">${r.glyph}</button>`).join('')}</span></span>`;
   return `<div class="rx-row">${on}${picker}</div>`;
 }

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 async function timedActivity(page, kind) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.install();
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async kind => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun, dispatch } = await import('/src/engine/game.js');

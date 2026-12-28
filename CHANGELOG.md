@@ -4,6 +4,25 @@ Notable changes to Academic OS. Format follows [Keep a Changelog](https://keepac
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), where a MINOR bump means
 new systems or content and a PATCH means fixes and balance.
 
+## [2.0.0] — 2026-12-28
+
+### Added
+- **Draw a life.** Meet an applicant, prepare a shortlist and find out which parts of the file matter later. A waitlist can move, an offer can disappear and there may be another application season.
+- Choose who sits on the committee. Keep a copy of the proposal minutes. A supervisor with enough funding may find a reason to need another semester of your time. The professor you invite can help with that conversation or forward the email.
+- Try for a faculty job in a simulated applicant pool. The shortlist, video interview, campus visit and vote depend on the position, the people who know your work and what you do in the room. Open your references in the yearbook to see who wrote what.
+- A second set of deadlines belongs to the rest of your life. The last bus, a roommate's guest, a sick dog, a partner in another time zone and the neighbor upstairs can all have plans for your evening.
+- Tap the illustrated scenes. Pull down to read the five optional apps as people introduce them. Buddy's on-device model can answer about the thing you just saw there.
+- **The yearbook** counts the envelopes, failed submissions and meetings that actually happened. Save a page as a picture, go back to a turning point on eligible runs or draw a new applicant.
+
+### Changed
+- The game opens on one screen. Routine work happens between choices. Speed up at any time, reuse previous interview answers or open the weekly Academic OS desktop from the menu.
+- Program requirements, advisor expectations and career preparations now have separate consequences. Funding, collaborations, leave, a change of advisor and promises made at a meeting can follow you across years.
+- English and Chinese share the decisions. Each language has its own dialogue and jokes. The desktop loads on demand and is included in the offline installation.
+
+### Fixed
+- Restored trips interrupted by other events, second-cycle dates, and the original text of older endings. A signed reference stays in the file even if the relationship later falls apart.
+- Protected pending decisions when switching views, resuming an old save or changing pace outside the examination room.
+
 ## [1.13.1] — 2026-12-27
 
 ### Fixed

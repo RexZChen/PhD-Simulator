@@ -56,7 +56,7 @@ export const patentMeetings = [
 ];
 
 export const patentFiled = [
-  'Filed. A number, a date, and a line that will appear on your Google Scholar profile in about a year, indexed next to your papers as though it were one.',
+  'Filed. A number, a date, and a line that will appear on your Gaggle Scholar profile in about a year, indexed next to your papers as though it were one.',
   'The application goes in. You are, as of this afternoon, a named inventor on a document you are not allowed to change, describing a thing you built in a room with no windows.',
 ];
 

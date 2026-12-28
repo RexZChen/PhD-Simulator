@@ -6,6 +6,8 @@ import { dateLabel, phdYear } from '../data/calendar.js';
 import { random, roll, clamp, pick } from './probability.js';
 import { effects, log, message, chat, award, lastName, vars, activeProject, activeLabmates, joined, TOTAL_MONTHS } from './state.js';
 import { paperQuality } from './paper.js';
+import { timelyOffers } from '../data/placements.js';
+import { markSearchDisclosed } from './jobsearch.js';
 
 export const TALK_OPENS = 36;          // year four
 export const DEFENSE_WINDOW = { 5: 57, 6: 69 };   // month a target year defends in
@@ -186,7 +188,7 @@ export function timelineMoves(s) {
     list.push({ ...moves.committee, done: used.includes('committee') });
   }
   // The offer move only exists if there is an offer, and only once in a run.
-  if (!s.flags.usedOfferAsLeverage && !used.includes('offer') && (s.jobs?.apps || []).some(a => a.stage === 'offer' && (a.deadlineMonth ?? 99) >= s.month))
+  if (!s.flags.usedOfferAsLeverage && !used.includes('offer') && timelyOffers(s).length)
     list.push({ ...contextualMove(s, 'offer'), done: false, danger: true });
   list.push({ ...moves.second, done: used.includes('second') });
   list.push({ ...contextualMove(s, 'accept'), done: false });
@@ -202,7 +204,7 @@ export function playTimelineMove(s, id) {
   if (!move) throw new Error(t('That is not something you could say.'));
   if ((g.used || []).includes(id) && id !== 'accept') throw new Error(t('You have tried that. Trying it again is just repeating yourself.'));
   if (id === 'offer' && s.flags.usedOfferAsLeverage) throw new Error(t('You already put an offer on the table earlier this run.'));
-  if (id === 'offer' && !(s.jobs?.apps || []).some(a => a.stage === 'offer' && (a.deadlineMonth ?? 99) >= s.month)) throw new Error(t('You have no offer to put on the table.'));
+  if (id === 'offer' && !timelyOffers(s).length) throw new Error(t('You have no offer to put on the table.'));
   if (!timelineMoves(s).some(m => m.id === id && !m.done)) throw new Error(t('That is not something you could say.'));
   g.used = [...(g.used || []), id];
 
@@ -223,7 +225,7 @@ export function playTimelineMove(s, id) {
   }
 
   if (id === 'offer') {
-    const o = (s.jobs?.apps || []).find(a => a.stage === 'offer' && (a.deadlineMonth ?? 99) >= s.month);
+    const o = timelyOffers(s)[0];
     if (!o) throw new Error(t('You have no offer to put on the table.'));
     const legible = { tenure_track: 1, teaching_faculty: .9, abroad: .8, postdoc: .8, national_lab: .7, soft_money: .7, policy: .6, industry_research: .6, quant: .45, product_eng: .5, founder: .35 }[o.track] ?? .6;
     const clock = (o.deadlineMonth - s.month) <= 1 ? .18 : (o.deadlineMonth - s.month) <= 2 ? .10 : 0;
@@ -237,6 +239,8 @@ export function playTimelineMove(s, id) {
       + (s.advisor.ambition - 50) * .006 - (s.relationship.trust - 50) * .006 + (s.relationship.dependency - 20) * .004
       - (s.jobs?.secret?.disclosed ? .10 : 0) - (s.flags.committeeBacking ? .05 : 0), .04, .74));
     const won = roll(s, odds);
+    // The advisor may have been surprised by the offer on this roll only.
+    markSearchDisclosed(s);
     const text = joined(t(move.line), ' ', t(won ? move.good : move.bad));
     log(s, text);
     s.flags.usedOfferAsLeverage = true;

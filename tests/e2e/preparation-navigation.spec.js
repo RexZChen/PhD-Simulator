@@ -11,7 +11,7 @@ const copy = {
 
 async function seedPreparation(page, language, { readyForGre = false, changedFaculty = false } = {}) {
   page.setDefaultTimeout(5000);
-  await page.goto('/');
+  await page.goto('/?classic=1');
   const initial = await page.evaluate(async ({ language, readyForGre, changedFaculty }) => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun } = await import('/src/engine/game.js');

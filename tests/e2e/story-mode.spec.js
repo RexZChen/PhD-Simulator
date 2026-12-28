@@ -67,7 +67,7 @@ test.describe('phone conveniences',()=>{
     await expect(page.locator('.scene-speed summary')).toContainText('1×');
   });
   test('the local model samples both languages with no remote requests',async({page,browserName})=>{
-    await page.goto('/');
+    await page.goto('/?classic=1');
     const result = await page.evaluate(async()=>{
       const {generate} = await import('/src/engine/buddy.js');
       const {topics,voices} = await import('/src/engine/buddy-language.js');
@@ -183,7 +183,7 @@ test.describe('phone conveniences',()=>{
 });
 async function start(page,lang) {
   await page.clock.setFixedTime(new Date(2**32*413 + 7));
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.locator('.boot').tap();
   if (lang==='zh') await tap(page,'language','zh');
   await photo(page,'intro');

@@ -262,7 +262,7 @@ export const employers = [
     hook: 'The onboarding document has a section titled “What to say when a company offers to sponsor us.” It is four pages long and only the first page is about saying yes.' },
 
   { id: 'scicomm_magazine', track: 'policy', name: 'Ablation Magazine',
-    kind: 'nonprofit science newsroom', where: 'a Slack workspace, a rented desk above a bakery, and four time zones on the standup call',
+    kind: 'nonprofit science newsroom', where: 'a LabChat workspace, a rented desk above a bakery, and four time zones on the standup call',
     prestige: 2, difficulty: 4, permanence: 0, ceiling: 3, salary: [70000, 96000], months: 12, equity: 'none',
     gate: 'none', sponsors: false, cap: 3, slots: 1, applicants: [150, 300],
     wants: { publications: 45, talks: 45, teaching: 30 }, skills: { writing: 65, communication: 60 },

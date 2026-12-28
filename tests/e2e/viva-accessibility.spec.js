@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('self-paced exams keep keyboard readers on the new question, interruption and feedback', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async () => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun, dispatch } = await import('/src/engine/game.js');

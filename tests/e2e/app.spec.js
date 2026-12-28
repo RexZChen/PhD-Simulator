@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function fresh(page) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.locator('.boot').click();
@@ -165,7 +165,7 @@ test('application phase: prepare, email a professor, apply, interview, decide', 
 });
 
 test('a saved run in play shows the manager, resolves a month, and reports', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async () => {
     const { createRun } = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');
@@ -222,7 +222,7 @@ test('Simplified Chinese changes the setup interface and survives navigation', a
 
 // ── Streaming composers: mail, chat, rebuttal ──────────────────────────────────
 async function seedRun(page, mutate = '') {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async (src) => {
     localStorage.clear();
     const st = await import('/src/engine/state.js');
@@ -297,7 +297,7 @@ test('paper: the pipeline names the next step, and the rebuttal is written not c
 
 // ── Day pace, the life side, the scholar page, the trip, and graduation ───────
 async function seedPlay(page, mutate = '', answers = { background: 'masters', topic: 'ml', international: false }, seed = 9001, keepScene = false) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async ({ src, answers, seed }) => {
     localStorage.clear();
     const st = await import('/src/engine/state.js');
@@ -554,7 +554,7 @@ test('mail, chat and the log follow the language, mid-run', async ({ page }) => 
   const errs = [];
   page.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  await page.goto('/');
+  await page.goto('/?classic=1');
   // Play a few months in English, then switch to Chinese from the Start menu.
   await page.evaluate(async () => {
     localStorage.clear();
@@ -983,7 +983,7 @@ test('the desktop never gets brighter as you get worse', async ({ page }) => {
 
 test('the archive stays open: Scholar and the other tabs after the run concludes', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async () => {
     const st = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');
@@ -1552,7 +1552,7 @@ test('the decision arrives as a notification, and the answer is behind a login',
   // A real decision does not arrive as an email that tells you the answer. It arrives as an email
   // that tells you there is an answer, in a subject line drained of every trace of what it is,
   // with a link to a portal you have to log into. The gap between those two is the phase.
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async () => {
     localStorage.clear();
     const st = await import('/src/engine/state.js');

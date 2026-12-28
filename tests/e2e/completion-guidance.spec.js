@@ -4,7 +4,7 @@ import { resumeRecovery } from './recovery-helpers.js';
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
 
 async function completionSeed(page, lang, revisions) {
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async ({ lang, revisions }) => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun, dispatch } = await import('/src/engine/game.js');

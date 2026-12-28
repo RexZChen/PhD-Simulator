@@ -1,6 +1,10 @@
 import { validNightLine, nightIndex, validNightItems, validDeskNote, validMoments } from './nightline.js';
 import { validBuddy } from './buddy.js';
 import { validStory } from '../data/story.js';
+import { validJourney } from '../data/journey.js';
+import { validPlacement } from '../data/placements.js';
+import { validFaculty } from '../data/faculty.js';
+import { validOtherLife } from '../data/elsewhere.js';
 import { backgrounds, topics, skillNames } from '../data/catalog.js';
 import { VERSION, TOTAL_MONTHS, WEEKS } from './state.js';
 import { maintainTenure, TENURE_EVENT_IDS, openTenureEvent } from './tenure.js';
@@ -80,6 +84,18 @@ function normalizeRun(s) {
   if (s.event?.startsWith('spin_') && !ventureEventEligible(s, s.event)) {
     s.event = null; s.stage = 'plan';
   }
+  // Older month-start events returned to planning even with a booked trip.
+  // Recover only an unstarted conference, never an active or interrupted talk.
+  const trip=s.trip;
+  if (trip?.day===0 && !trip.cleared && !trip.caughtScene && !trip.talkDone &&
+      s.stage!=='trip' && s.eventReturn!=='trip') {
+    const when=s.projects.find(p=>p.id===trip.projectId && p.conferenceDone)?.timeline?.conference;
+    if (Number.isInteger(when) && when<s.month) s.trip=null;
+    if (when===s.month && s.eventReturn==='plan') {
+      if (s.stage==='plan') s.stage='trip';
+      else if (['event','pushback','minigame'].includes(s.stage)) s.eventReturn='trip';
+    }
+  }
   // Plan menus can change between builds. An obsolete selection is not permission
   // to spend a turn; resume with the available choices, preserving every budget.
   if (s.stage === 'plan' && s.focus && !focusOptions(s).some(f => f.id === s.focus && !f.disabled)) s.focus = null;
@@ -98,7 +114,8 @@ export function validRun(s) {
     && ['offers', 'achievements', 'eventQueue'].every(k => s[k].every(id => typeof id === 'string'))
     && ['flags', 'actions', 'cooldowns', 'relationship', 'housing', 'counts', 'cadence', 'milestones', 'jobs'].every(k => record(s[k]))
     && (s.drawn === undefined || s.drawn === true) && (s.originalForm === undefined || (!s.drawn && validForm(s.originalForm)))
-    && validNightLine(s.nightLine) && validDeskNote(s.deskNote) && validMoments(s) && s.chatMessages.every(validBuddy) && validStory(s)
+    && validNightLine(s.nightLine) && validDeskNote(s.deskNote) && validMoments(s) && s.chatMessages.every(validBuddy) && validStory(s) && validJourney(s)
+    && validPlacement(s) && validOtherLife(s) && validFaculty(s)
     && validAgreement(s.supervision) && validTenure(s.advisorTenure) && validVenture(s.venture)
     && validPayrollDelay(s.payrollDelay) && validFamilyVisit(s.familyVisit) && validPatentProvenance(s.patent)
     && ['supervisionHistory', 'advisorTenureHistory'].every(k => s[k] === undefined || (Array.isArray(s[k]) && s[k].every(record)))

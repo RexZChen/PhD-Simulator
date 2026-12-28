@@ -1,0 +1,157 @@
+import { t } from '../i18n/index.js';
+import { destinations, roles, placementView } from '../data/placements.js';
+import { past } from '../data/degree.js';
+import { letterMemory } from '../engine/careers.js';
+import { tr, local, prof, chapter } from './reader-text.js';
+import { money } from './helpers.js';
+import { contactLabel } from '../engine/network.js';
+
+export function careerName(kind) {
+  return local({
+    direction:['After this, what?','读完以后呢？'],portfolio:['Delete “we”','把“我们”删掉'],
+    internSearch:['Twelve weeks next summer','明年暑假的十二周'],practice:['One page','限一页'],
+    internOffer:['They want you this summer','他们想要你的暑假'],summerTalk:['Behind a closed door','门关上了'],
+    package:['A folder called “future”','名为“以后”的文件夹'],region:['Where would you go?','你想去哪儿？'],
+    referral:['“I could make a call.”','“我可以打个电话。”'],clock:['Two dates, one blank','两个日期，一个空格'],
+    refusal:['“You’re not ready.”','“你还没准备好。”'],letterHome:['No subject','无主题'],
+    alumni:['Your new title','你的新头衔'],
+  }[kind]);
+}
+
+export function careerView(s,{kind,info:b}) {
+  const title=careerName(kind),a=prof(s.advisor);
+  switch(kind) {
+    case 'direction': return chapter('lab',title,tr('A classmate is already practicing interviews. Another is collecting teaching evaluations. You still have time to change your mind.',
+      '有同学已经开始刷题，有人在攒教学评估。现在想试哪条路？以后还能改。'),{
+        academic:tr('Start an academic portfolio','开始攒教职材料'),
+        industry:tr('Try an industry internship','试试企业实习'),
+        open:tr('Leave it open','暂时不选'),
+      },s.month>=36?tr('Year four','博四'):tr('Year three','博三'));
+    case 'portfolio': return chapter('lab',title,tr('The research statement asks which ideas were yours. The first page says “we” seventeen times.',
+      '研究陈述要写清哪些想法属于你。第一页里，“我们”出现了十七次。'),{
+        research:tr('Build the case for my own research','写自己的独立研究计划'),
+        teach:tr('Build a teaching portfolio around one course','围绕一门课准备教学作品集'),
+        peer:b?tr('Send my talk to ','把试讲稿发给 ')+contactLabel(b):tr('Ask the invited speaker to read it','请特邀报告人帮忙看稿'),
+      },tr('Faculty search','教职申请'));
+    case 'internSearch': return chapter('lab',title,tr('The recruiter wants to chat. Your advisor has already put a paper deadline in June. The interview fits between two meetings.',
+      '招聘方想和你聊聊。导师已经在六月写上了论文截止日。两次组会中间刚好够面一轮。'),{
+        tell:tr('Mention it to my advisor before applying','先和导师打个招呼再投'),
+        private:tr('Interview quietly on my own time','先自己面，有结果再说'),
+        pass:tr('Skip this summer','这个暑假不去实习'),
+      },tr('Recruiting','实习招聘'));
+    case 'practice': return chapter('lab',title,b?
+      tr('One page for the résumé. You spend four lines explaining one experiment. The next round, if you get there, involves a whiteboard.',
+        '简历限一页。光解释一个实验就用了四行。要是能过筛，下一轮得上白板写代码。'):
+      tr('The résumé template fits neatly on one page. Then you put your projects in.',
+        '简历模板正好一页。你把做过的项目填了进去。第二页冒出来了。'),{
+        problems:tr('Practice under a timer','计时刷题'),resume:tr('Cut the CV down to one page','把学术履历改成一页简历'),
+        network:tr('Find an alum on the team','找团队里的校友聊聊'),
+      },b?tr('Internship applications','实习申请'):tr('Industry prep','业界求职'));
+    case 'internOffer': return chapter('lab',title,b.secret?tr('Your advisor still doesn’t know. A signature is due Friday. Which letter will you bring to their office?',
+      '导师还不知道。周五前要签字。你准备拿哪封信去敲门？'):tr('The recruiter needs an answer by Friday. Your advisor needs a draft by Thursday. Which offer will you take to them?',
+      '招聘方等你周五前答复。导师等你周四交稿。拿哪份 offer 去谈？'),{
+        ...Object.fromEntries(b.offers.map(o=>[o.id,[o.employer,money(o.salary)+tr(' / month',' / 月')+' · '+o.mentor]])),
+        decline:tr('Turn them down quietly','婉拒，留在组里'),
+      },tr('Summer offer','实习录用'));
+    case 'summerTalk': {
+      const strict=['hijack','forbid'].includes(b.talk.stance);
+      const body=strict?tr('“No. Who’s going to finish the paper while you’re away?” The door stays shut. Your offer expires tomorrow.',
+        '“不行。你走了，那篇论文谁来写？”门还关着。offer 明天到期。'):
+        tr('“If this really matters to you, I need a handover plan and a submission date.” Your summer has acquired a second job.',
+          '“你要真想去，先交接，再给个投稿日期。”暑假一下多了两份工作。');
+      return chapter('office',title,body,{
+        plan:tr('Offer a written handover and deadlines','拿出书面交接计划和时间表'),
+        money:tr('Explain what the salary would cover','算给导师看这笔工资能解决什么'),
+        go:[tr('Sign anyway','坚持签约'),strict?tr('May hurt your reference','可能损害推荐信'):tr('Expect friction','会有摩擦')],
+        decline:tr('Stay and finish the paper','放弃实习，留下赶论文'),
+      },a+' · '+b.offer.employer);
+    }
+    case 'package': return chapter('lab',title,b.academic?tr('Three statements, four references. A strong letter from outside the lab could carry more weight than another line on your CV.',
+      '三份陈述，四封推荐信。组外的一封强推，也许比履历上再多一行管用。'):tr('The first batch closes Friday. One person has offered to pass your résumé along. You still freeze when anyone says “binary tree.”',
+      '第一批岗位周五截止。有人愿意递简历。你现在听到“二叉树”还是会僵住。'),{
+        polish:b.academic?tr('Finish the statements and practice the talk','完善材料，排练试讲'):tr('Finish the résumé and drill algorithms','补齐简历，集中刷题'),
+        external:b.contact?tr('Send the packet to ','带着材料去找 ')+contactLabel(b.contact):tr('Ask the seminar speaker to write','拿材料去请报告人写推荐信'),
+        alumni:tr('Ask an alum to forward my résumé','请校友递简历'),
+        delay:tr('Give the week to my paper','把这周留给论文'),
+      },tr('Applications open soon','求职季前夕'));
+    case 'region': return chapter('lab',title,b==='tenure_track'?
+      tr('“Willing to relocate?” You tick yes. The next box wants a place.','“是否愿意搬迁？”你勾了愿意。下一个框问，搬去哪儿。'):
+      tr('Where should the first round go? Your other applications will stay open.',
+      '第一批重点投哪儿？其他渠道投出的申请仍会保留。'),
+      Object.fromEntries(Object.entries(destinations).map(([k,v])=>[k,local(v)])),local(roles[b]));
+    case 'referral': return chapter('office',title,s.jobs.track==='tenure_track'?
+      tr('“Pick a department. I’ll call someone.” You glance at the list. “At any of them?” Your advisor nods.',
+        '“你挑好系，我给那边打个电话。”你瞄了一眼清单。“哪家都行？”导师点点头。'):
+      tr('“My former student is on that team. We still meet every Friday. Shall I put in a word?”',
+      '“我以前的学生就在那边。我们现在每周五还开会。要我替你说一声吗？”'),{
+        call:tr('Let them put in a strong word','请导师帮忙强推'),
+        own:tr('“Thanks. I’ll apply on my own.”','“谢谢，我想自己试试。”'),
+      },a);
+    case 'clock': return chapter('lab',title,b.orgName?
+      tr('They need a start date. You need a defense date. Putting the offer on your advisor’s desk might get you one.',
+        '对方要入职日期。你要答辩日期。把 offer 放在导师桌上，也许就有了。'):
+      tr('They can wait until graduation for your signature. They would like an estimated defense date now. So would you.',
+        '签约可以等到毕业。对方想先知道预计哪天答辩。你也想。'),{
+        show:tr('Show the offer. Ask for a date in writing.','亮出 offer，要求书面定下日期'),
+        ask:tr('Make the case with my research alone','只谈研究进度，争取定日期'),
+        wait:tr('Ask the employer to wait','先请对方等等'),
+      },b.orgName?placementView(s,b).name:t(b.name));
+    case 'refusal': {
+      const request={
+        handover:tr('“Has anybody else actually run your code?”','“你的代码，换个学生跑得起来吗？”'),
+        onepaper:tr('“Come back when the next paper gets in.”','“等下一篇中了，再来说这个。”'),
+        submitted:tr('“Get one more paper out the door first.”','“先再投一篇吧。”'),
+        draft:tr('“Where’s the full draft of the dissertation?”','“那你大论文的完整初稿呢？”'),
+      }[b.condition?.id] || tr('The whiteboard says “one more result.” In last year’s handwriting.',
+        '白板上写着“再做一个实验”。去年的笔迹。');
+      const answer=b.choice==='show'?tr('“The job is your plan for after the PhD. It has nothing to do with whether you’re ready.”',
+        '“那是你拿了博士之后自己的安排，跟你现在能不能毕业没关系。”'):
+        tr('“Didn’t we agree on this last time?”','“咱们上次说好的呀。”');
+      return chapter('office',title,answer+'\n'+request,{
+        committee:tr('Ask the committee to put it on record','请委员会把日期写进纪要'),
+        notes:tr('Write up the handover and test it together','写下交接步骤，陪同门跑一遍'),
+        wait:tr('Negotiate a later start','申请延后入职'),
+        leave:tr('Turn down the offer','放弃这份 offer'),
+      },a);
+    }
+  }
+  return graduateView(s,kind,b,title,a);
+}
+
+function graduateView(s,kind,b,title,a) {
+  if(kind==='letterHome') {
+    const body=local({
+      key:['“Locked myself out again. Almost called you out of habit. I hope you’re home by now. I miss you.”',
+        '“又忘带钥匙了。顺手就要给你打电话，才想起来。这个点你应该到家了吧。挺想你的。”'],
+      covered:['“Remember when you had that fever and I gave your talk? I had to read your slides twice. You made it look easy. How have you been?”',
+        '“还记得你发烧那回，我替你讲组会吗？那几页幻灯片我读了两遍才懂。以前听你讲总觉得很简单。最近怎么样？”'],
+      fever:['“Everyone in the department is sick again. I remember the week you had that fever. I should have covered for you. How are you these days?”',
+        '“楼里又开始流行感冒了。记得有一周你也是，烧成那样还惦记着组会。那天该我来讲的。最近怎么样？”'],
+      desk:['“Your old desk is still empty. I keep showing people the figure you made. I don’t think I ever told you how proud I am of you.”',
+        '“你那张桌子还空着呢。开组会我还老拿你那张图给大家看。有句话好像一直没当面说，我挺为你骄傲的。”'],
+      draft:['“Found a copy of your first draft. I’m still thinking about that question in the margin. Come by for lunch next time you’re in town.”',
+        '“翻到你第一版稿子了。页边那个问题我还没想明白。哪天回来提前说一声，咱俩去吃饭。”'],
+    }[letterMemory(s)]);
+    return chapter('lab',title,body+'\n'+tr('You scroll down. That’s the whole email.','你习惯性地往下划。信就到这儿了。'),{
+      thank:tr('Write a thank-you','回一封谢谢'),
+      honest:tr('Tell them what it felt like','说说当年真实的感受'),
+      keep:tr('Star the email and close it','加星，合上电脑'),
+    },a);
+  }
+  const body=b.referred?tr('“I hear the new job is going well. Remember the colleague I called? We have a grant due Friday. Could you take the results section?”',
+    '“听说你在那边干得很好。还记得我当时打电话找的那位吗？我们周五交基金。前期成果那段，能帮忙写一下吗？”'):
+    b.review?tr('Your former department wants a letter about your advisor’s mentoring for the tenure review. You recognize the form. This time the confidential box is yours.',
+      '原来的系里请你给导师的长聘评审写一封指导评价。表格很熟悉。这回，保密栏归你填。'):
+      tr('Your advisor asks to put your name and new position on the recruiting page. A prospective student also wants a private call.',
+        '导师希望把你和新职位放在招生页上。还有位申请者想私下找你聊聊。');
+  const fund=past(s,'fund');
+  const helped=fund?.choice==='help' && fund.ref===s.advisor.id ||
+    s.requests?.some(r=>r.templateId==='grant' && r.status==='done' && r.advisorId===s.advisor.id);
+  return chapter('future',title,body,{
+    help:helped?tr('Write the grant section again','再替导师写一次本子'):
+      tr('Write the results section','帮忙写前期成果'),
+    yes:b.review?tr('Describe the help I received','写下我得到过的帮助'):tr('Let the lab list my new title','同意把职位放上去'),
+    student:tr('Offer to talk to applicants privately','只愿意私下和申请者聊聊'),
+    no:tr('Decline without an explanation','婉拒，不解释'),
+  },a);
+}

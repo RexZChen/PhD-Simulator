@@ -2,7 +2,7 @@ import { resumeRecovery } from './recovery-helpers.js';
 export { resumeRecovery as resumeSupervision };
 
 export async function supervisionSeed(page, { lang = 'en', branch = 'retirement', accepted = true } = {}) {
-  await page.goto(page.url().startsWith('http') ? new URL('/', page.url()).href : '/');
+  await page.goto(page.url().startsWith('http') ? new URL('/?classic=1', page.url()).href : '/?classic=1');
   await page.evaluate(async ({ lang, branch, accepted }) => {
     const { createRun } = await import('/src/engine/state.js');
     const { prepareRun, dispatch } = await import('/src/engine/game.js');

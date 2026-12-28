@@ -28,7 +28,7 @@ async function open(s) {
   Object.assign(meta.settings, { lang: 'en', tips: false, sound: false, quiet: true, selfPaced: true });
   const result = saveRun({ getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }, s, meta);
   if (result.error) throw new Error(result.error);
-  await page.goto(baseURL);
+  await page.goto(new URL('?classic=1',baseURL).href);
   await page.evaluate(entries => { localStorage.clear(); for (const [key, value] of entries) localStorage.setItem(key, value); }, [...storage]);
   await page.reload();
   await page.locator('.boot').click();

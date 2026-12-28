@@ -1,13 +1,18 @@
 import { answerNightLine, keepDeskNote, toggleMoment } from './nightline.js';
 import { sendBuddy, answerBuddy } from './buddy.js';
 import { schools, focuses } from '../data/catalog.js';
+import { examOdds, workRate, rhythm, funded, past } from '../data/degree.js';
+import { isReading } from '../data/journey.js';
+import { blockBudget } from '../data/transport.js';
+import { retentionSettled,retentionDelay } from './retention.js';
+import { otherEnding } from '../data/elsewhere.js';
 import { t } from '../i18n/index.js';
 import { cohortYear, monthOf, isSummer, nextIndexFor, dateLabel as calLabel } from '../data/calendar.js';
 import { chatphdLines, chatphdReplies, advisorPings, logLines } from '../data/chatter.js';
 import { repliesFor } from '../data/replies.js';
 import { socialAction } from './social.js';
 import { clamp, random, roll, pick, pickFresh } from './probability.js';
-import { effects, log, message, sentMail, chat, finish, award, populateLab, activeProject, absWeek, lastName, firstName, editable, fill, joined, TOTAL_MONTHS, vars, activeLabmates, seedPriorWork } from './state.js';
+import { effects, log, message, sentMail, chat, finish, award, populateLab, activeProject, absWeek, lastName, firstName, editable, fill, joined, say, TOTAL_MONTHS, vars, activeLabmates, seedPriorWork } from './state.js';
 import { scheduleTurnEvents, resolveChoice, hooks, pushEvent, openNext, resolvePushback, hesitate, templateById, eligible } from './events.js';
 import { lectureLines } from '../data/minigames.js';
 import { createProject, createThesis, benchSession, clusterSession, canStartMain, canStartSide, syncProject, write, writeBudget, sendAdvisor, skipApproval, submit, processPapers, closeRebuttals, rebut, recycle, preprint, paperQuality, setTarget, canSetTarget, clearTarget, venueById, venuesForTopic, canSubmitNow } from './paper.js';
@@ -123,10 +128,16 @@ function enroll(s, id) {
   const moving = 650 + Math.round(random(s) * 600);
   effects(s, { money: -moving, hope: 8, stress: 5 });
   const app = s.applications.find(x => x.schoolId === advisor.schoolId);
-  if (advisor.fellowship || app?.funding === 'fellowship') { effects(s, { money: 3000 }); s.flags.fellow = true; s.ta = false; }
-  if (app?.funding === 'TA') s.flags.extraTA = true;
+  if (isReading(s) && app) s.ta=app.funding==='TA';
+  if (isReading(s) && app ? app.funding==='fellowship' : advisor.fellowship || app?.funding === 'fellowship') { effects(s, { money: 3000 }); s.flags.fellow = true; s.ta = false; }
+  if (app?.funding === 'TA') {
+    s.flags.extraTA=true;
+    if(isReading(s)) s.flags.firstYearTA=true;
+  }
   log(s, t('Started at {school} with {advisor}. Moving cost ${moving}, plus one lamp you regret.', { school: s.program.name, advisor: lastName(advisor.name), moving }));
-  message(s, t('Graduate Studies'), t('Welcome. Please read all 47 attachments.'), t('Welcome to {school}. Your first year includes coursework, a research rotation with {advisor}, and a preliminary examination at the end of year two. {funding} Forms are attached, in a format we no longer support.', { school: s.program.name, advisor: advisor.name, funding: s.ta ? t('You have been assigned a teaching assistantship.') : t('You are supported as a research assistant.') }), 'portal');
+  const funding = s.flags.fellow ? t('You’re on a fellowship for your first year.')
+    : s.ta ? t('You have been assigned a teaching assistantship.') : t('You are supported as a research assistant.');
+  message(s, t('Graduate Studies'), t('Welcome. Please read all 47 attachments.'), t('Welcome to {school}. Your first year includes coursework, a research rotation with {advisor}, and a preliminary examination at the end of year two. {funding} Forms are attached, in a format we no longer support.', { school: s.program.name, advisor: advisor.name, funding }), 'portal');
   message(s, 'Academic OS', t('Tips for your first month'), t('Choose a plan for the month, then Continue. Things will happen. Respond to them in the window that appears; number keys 1–4 work. Your advisor will message you in Lab Chat — you can also message them from there. Deadlines live in the Calendar and in OpenRegret.'), 'dashboard');
   chat(s, 'advisor', advisor.name, pick(s, [t('Welcome aboard. Let’s find you a project. Something small to start.'), t('Welcome! Read the three papers I attached before we meet. (Six papers.)'), t('Glad you chose us. Group meeting is Wednesdays. Bring a question you actually want answered.')]));
   chat(s, 'general', s.labmates[0].name, t('Welcome {name}! The good printer is on the third floor. The good chair is mine.', { name: s.player.name.split(' ')[0] }));
@@ -141,11 +152,15 @@ function snapshot(s) {
 
 function monthStart(s, first = false, intermediate = false) {
   s.dayIndex = 0; s.dayActions = {};
+  if(s.flags.firstYearTA && s.month>=12) {
+    delete s.flags.firstYearTA;
+    if(!s.flags.hardTA) delete s.flags.extraTA;
+  }
   processRelocation(s);
   maintainTenure(s);
   maintainSupervision(s);
   const m = monthOf(s.month);
-  const transferCovered = transferSupportActive(s) || handoverSupportActive(s);
+  const transferCovered = transferSupportActive(s) || handoverSupportActive(s) || funded(s) && !s.flags.extraTA;
   if (transferCovered) s.ta = false;
   const support = s.transferSupport;
   if (support && !support.expiryNotified && s.month >= support.until
@@ -175,7 +190,12 @@ function monthStart(s, first = false, intermediate = false) {
     // from. Keying it purely on the advisor's grant meant a well-funded advisor produced a student
     // who never taught in six years, which was 52% of runs against a real ~5%.
     const firstYear = s.month < 12;
-    const covered = s.flags.fellow && s.month < 12;
+    // At enrolment the bookmark hasn't been written yet. In spring it is
+    // the accepted offer that matters, even after switching to the desktop.
+    const incomingRA = firstYear && !s.flags.extraTA && !s.flags.hardTA &&
+      (first ? isReading(s) : s.journey?.pages.some(p=>p.kind==='offer' && p.choice===s.program.id && p.ref===s.advisor.id)) &&
+      s.applications.some(app=>app.schoolId===s.program.id && app.poiId===s.advisor.id && app.funding==='RA');
+    const covered = firstYear && (s.flags.fellow || incomingRA);
     s.ta = !transferCovered && !covered && (firstYear || s.advisor.funding < 50 || !!s.flags.extraTA || !!s.flags.hardTA);
     if (s.ta) s.counts.taSemesters = (s.counts.taSemesters || 0) + 1;   // what you taught, not what you are teaching
     if (m === 9) { s.flags.summerTA = false; s.flags.summerCovered = false; }
@@ -226,7 +246,9 @@ function monthStart(s, first = false, intermediate = false) {
   // output too — not only a draft that was formally sent.
   s.turnStartWork = s.projects.reduce((a, p) => a + (p.progress || 0) + (p.draft || 0), 0);
   beginTurn(s);
-  if (s.eventQueue.length && s.stage !== 'crisis') { s.eventReturn = 'plan'; openNext(s); }
+  // A paper can open a visa application or an already-paid trip in beginTurn.
+  // Resume that screen after the last queued event, without booking it again.
+  if (s.eventQueue.length && s.stage !== 'crisis') { s.eventReturn = s.stage; openNext(s); }
 }
 
 // Entering the planning stage: refresh papers, tempo, and defaults.
@@ -284,7 +306,8 @@ function applyTurn(s, { seasonChunk = false, deferEvents = false } = {}) {
   const rebuttalProject = crunch?.type === 'rebuttal' ? s.projects.find(p => p.id === crunch.projectId && p.status === 'Rebuttal') : null;
   const deadlineProject = crunch?.type === 'deadline' ? s.projects.find(p => p.id === crunch.projectId && editable(p)) : null;
   const p = rebuttalProject || deadlineProject || activeProject(s);
-  for (const k of ['progress', 'draft', 'evidence', 'writingQuality']) if (delta[k] && delta[k] > 0) delta[k] *= productivity;
+  const pace=workRate(s);
+  for (const k of ['progress', 'draft', 'evidence', 'writingQuality']) if (delta[k] && delta[k] > 0) delta[k] *= productivity*pace;
   if (p && delta.progress > 0) delta.progress *= 1 - p.scope / 220;
   if (p && f.id === 'research' && p.progress >= 35 && ['Drafting', 'Experiments', 'Prototype'].includes(p.status)) delta.draft = (delta.draft || 0) + 5 * scale;
   if (p && f.id === 'write') delta.progress = (delta.progress || 0) + 4 * scale;
@@ -307,10 +330,22 @@ function applyTurn(s, { seasonChunk = false, deferEvents = false } = {}) {
   clearSummons(s);
   s.turnBite = 0;
   if (leave) { effects(s, { energy: 12 * leave, stress: -10 * leave, hope: 4 * leave }); log(s, t('Leave used: {n} week(s). Work resumes only in the remaining time.', { n: Math.round(leave * 100) / 100 })); }
-  const commute = s.housing.commute * .5, taDrag = s.ta ? (s.month < 12 ? .45 : .8) : 0, stressDrag = s.player.hidden.stress > 65 ? 1.5 : 0, health = s.flags.resolutionHealth ? .5 : 0, cat = s.flags.cat ? .3 : 0;
+  const commute = (s.housing.commute + blockBudget(s).commute) * .5, taDrag = s.ta ? (s.month < 12 ? .45 : .8) : 0, stressDrag = s.player.hidden.stress > 65 ? 1.5 : 0, health = s.flags.resolutionHealth ? .5 : 0, pet = s.flags.cat ? .3 : s.flags.dog ? -.35 : 0;
   const openRequests = s.requests.filter(r => r.status === 'open').length;
-  effects(s, { energy: (3.2 - stressDrag + health + cat) * weeks - (commute + taDrag) * work, stress: -.5 * weeks + ((s.pressure > 60 ? .5 : 0) + (tempo === 'week' && crunch?.type !== 'zoom' ? 1.5 : 0) + openRequests * .5) * work });
+  effects(s, { energy: (3.2 - stressDrag + health + pet) * weeks - (commute + taDrag) * work, stress: -(s.flags.dog ? .96 : s.flags.cat ? .8 : .5) * weeks + ((s.pressure > 60 ? .5 : 0) + (tempo === 'week' && crunch?.type !== 'zoom' ? 1.5 : 0) + openRequests * .5) * work });
   vitalsDrift(s, weeks);
+  // The recurring time commitment lasts beyond the one Saturday we show.
+  // Teaching and deadlines compete for that same time. Leave stays protected.
+  const plan=rhythm(s);
+  if (plan && work && !['rest','sleep','life'].includes(f.id)) {
+    const sprint=plan==='sprint',free=plan==='free';
+    const strict=s.advisor.ambition>=65 || s.advisor.toxicity>=55;
+    const behind=s.month-(s.lastOutputMonth??0)>=3 || s.missedRecently>=s.month-2;
+    effects(s,{health:-(sprint?2.45:free?.4:1.4)*work,
+      energy:-(sprint?1.55:free?0:.45)*work,stress:(sprint?1.3:free?-.48:.16)*work,
+      trust:(free && strict && behind?-.9:-.34)*work,
+      satisfaction:(free && strict?(behind?-1.1:-.5):sprint?.38:-.21)*work});
+  }
   if (work > 0 && tempo === 'month' && p && s.report?.before && p.progress <= (s.report.before.projects?.[p.id]?.progress ?? 0) && !['Submitted', 'Rebuttal', 'Accepted'].includes(p.status) && f.id !== 'rest') effects(s, { hope: -2 });
   if (st.money < 0) effects(s, { stress: 2 * weeks, hope: -.5 * weeks });
   else if (st.money < 300) effects(s, { stress: 1 * weeks, hope: -.25 * weeks });
@@ -622,7 +657,7 @@ function milestone(s, kind, strategy) {
     if (!['balanced', 'honest', 'bold', 'master'].includes(strategy)) throw new Error(t('Choose a presentation approach.'));
     if (strategy === 'master') { finish(s, 'master', t('Mastered Out'), t('You choose the MS exit. This is a degree, not an apology.')); return; }
     m.prelimAttempts++;
-    const chance = clamp(prelimChance(s, strategy) + room, .04, .96), r = random(s);
+    const chance = examOdds(s,kind,strategy,prelimChance(s,strategy),room), r = random(s);
     if (r < chance) { m.prelim = 'pass'; award(s, 'prelim'); effects(s, { hope: 12, confidence: 10, stress: -12, academicCapital: 5 }); log(s, t(verdicts.pass.prelim)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Prelim passed. The committee agrees you can keep doing this. Years three to five are now your problem.')); message(s, t('Graduate Studies'), t('Preliminary examination: PASS'), t('Congratulations. You are advanced to candidacy pending the thesis proposal, expected by May 2032. Forms are attached in a format from 2009.'), 'portal', 'inbox', 'prelimPass'); continueAt(); return; }
     if (r < chance + (1 - chance) * .4) { m.prelim = 'conditional'; effects(s, { hope: -4, stress: 6 }); log(s, t('Conditional pass. The committee would like “a little more research maturity,” operationalized as one accepted paper by August {year}.', {year:cohortYear(s)+3})); message(s, t('Graduate Studies'), t('Preliminary examination: CONDITIONAL PASS'), t('You may continue. Condition: at least one accepted publication by the end of August {year}. Nobody can define research maturity; the committee has decided it looks like a paper.', {year:cohortYear(s)+3}), 'portal', 'inbox', 'policies'); continueAt(); return; }
     if (m.prelimAttempts < 2 && (s.coursework >= 45 || s.readiness >= 40)) { m.prelim = 'retake'; m.prelimMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('Retake. The committee will see you again in {month}. They say this kindly, which is worse.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
@@ -632,7 +667,8 @@ function milestone(s, kind, strategy) {
     if (!['balanced', 'honest', 'bold', 'master'].includes(strategy)) throw new Error(t('Choose an approach.'));
     if (strategy === 'master') { finish(s, 'master', t('Mastered Out'), t('You take the MS and a job. The dissertation you did not write is the best one you ever wrote.')); return; }
     m.proposalAttempts++;
-    const chance = clamp(proposalChance(s) + room + (strategy === 'honest' ? .03 : strategy === 'bold' ? (s.player.stats.confidence - 55) * .002 : 0), .04, .96), r = random(s);
+    const style=isReading(s)?0:strategy==='honest'?.03:strategy==='bold'?(s.player.stats.confidence-55)*.002:0;
+    const chance=examOdds(s,kind,strategy,proposalChance(s)+style,room), r=random(s);
     if (r < chance) { m.proposal = 'pass'; award(s, 'candidate'); effects(s, { hope: 10, confidence: 8, stress: -10, academicCapital: 6, dependency: -5 }); log(s, t(verdicts.pass.proposal)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Proposal accepted. You are a candidate. The word means “someone who has not finished,” but with a title.')); continueAt(); return; }
     if (r < chance + (1 - chance) * .45 && m.proposalAttempts < 3) { m.proposal = 'conditional'; m.proposalMonth = s.month + 4; effects(s, { hope: -5, stress: 8 }); log(s, t('Revise and re-present in {month}. The committee wants “a clearer arc.” Arcs are for stories; this is a thesis.', { month: calLabel(s.month + 4, s) })); continueAt(); return; }
     if (m.proposalAttempts < 2) { m.proposal = 'retake'; m.proposalMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('The proposal was not accepted. Again in {month}.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
@@ -641,7 +677,8 @@ function milestone(s, kind, strategy) {
   if (kind === 'defense') {
     if (!['balanced', 'honest', 'bold'].includes(strategy)) throw new Error(t('Choose an approach.'));
     m.defenseAttempts++;
-    const chance = clamp(defenseChance(s) + room + (strategy === 'honest' ? .03 : strategy === 'bold' ? (s.player.stats.confidence - 55) * .002 : 0), .04, .96), r = random(s);
+    const style=isReading(s)?0:strategy==='honest'?.03:strategy==='bold'?(s.player.stats.confidence-55)*.002:0;
+    const chance=examOdds(s,kind,strategy,defenseChance(s)+style,room), r=random(s);
     if (r < chance || m.defenseAttempts >= 2) {
       award(s, 'doctor');
       if (s.month < 60) award(s, 'express');
@@ -674,6 +711,12 @@ function milestone(s, kind, strategy) {
 }
 
 export function dispatch(state, action) {
+  return applyToDraft(structuredClone(state), action);
+}
+
+// For a compound action the caller owns a private draft until every step has
+// succeeded. Cloning the entire transcript per week is costly on a phone.
+export function applyToDraft(state, action) {
   const s = applyAction(state, action);
   // Review decisions, activities and scene choices return through different paths. Fulfil
   // an agreed condition before any of them hands the updated run back to the player.
@@ -681,8 +724,7 @@ export function dispatch(state, action) {
   return s;
 }
 
-function applyAction(state, action) {
-  const s = structuredClone(state), a = action;
+function applyAction(s, a) {
   reviewTimelineCondition(s);
   const always = ['READ_MAIL', 'READ_MAIL_ALL', 'READ_CHAT'];
   if (a.type === 'READ_MAIL') { const m = s.inbox.find(x => x.id === a.id); if (m) m.read = true; return s; }
@@ -772,9 +814,16 @@ function applyAction(state, action) {
     if (a.type === 'EPILOGUE') {
       answerBeat(s, a.id);
       if (s.epilogue.finished) {
+        const other=otherEnding(s);
+        if(other) {
+          finish(s,other.id,say(s,'',{pair:other.title}),say(s,'',{pair:other.body}));
+          s.ending.pairs={title:other.title,body:other.body};
+          s.finalEpilogue=s.epilogue;
+          return s;
+        }
         const track = trackEndings[s.jobs.chosen] || trackEndings.unplaced;
         finish(s, `phd_${s.jobs.chosen}`, t(track.title),
-          `${t(track.text)}\n\n${s.epilogue.note}\n\n${t('The record ends here. The next decision belongs to you.')}`);
+          joined(t(track.text),'\n\n',s.epilogue.note,'\n\n',t('The record ends here. The next decision belongs to you.')));
         s.finalEpilogue = s.epilogue;
       }
       return s;
@@ -912,17 +961,24 @@ function applyAction(state, action) {
       if (s.milestones.defenseMonth !== null && s.milestones.defenseMonth !== undefined) throw new Error(t('The defense is already scheduled.'));
       const schedulingBlocked = defenseScheduleUnavailable(s);
       if (schedulingBlocked) throw new Error(schedulingBlocked);
-      if (s.relationship.dependency >= 60 && !s.flags.defenseCleared && !s.flags.oneMorePaper) { pushEvent(s, 'one_more_paper'); s.eventReturn = 'plan'; openNext(s); break; }
+      if (s.relationship.dependency >= 60 && !s.flags.defenseCleared && !s.flags.oneMorePaper && !retentionSettled(s)) { pushEvent(s, 'one_more_paper'); s.eventReturn = 'plan'; openNext(s); break; }
       const target = s.milestones.targetGradYear || 6;
       const earliest = target === 5 ? 54 : 60;
       if (!s.grad?.settled && s.month < 54) throw new Error(t('Agree a finishing year with your advisor first. Ask them in the PhD Manager.'));
       // Leave room for revisions and the deposit; a defense with no room after it is not a favour.
       // The outer max used to defeat this cap, so a defense booked past month 66 was scheduled
       // anyway and could not possibly finish — the run ended ABD with a passed defense behind it.
-      const latest = TOTAL_MONTHS - 5;
+      // Changing presentation cannot make a signed handover disappear or
+      // free a student from a term promised to this supervisor.
+      const signature=past(s,'signature');
+      const signed=signature?.ref===s.advisor.id;
+      const agreed=isReading(s) || retentionSettled(s) || signed;
+      const latest = TOTAL_MONTHS - (agreed?3:5);
       // A cramped defense still beats no defense: refusing to schedule one past month 66 turned
       // a run that sometimes made it into a run that never could.
-      s.milestones.defenseMonth = Math.max(s.month + 1, Math.min(latest, Math.max(s.month + 2, earliest)));
+      const slot = agreed ? s.milestones.plannedDefense ?? earliest : earliest;
+      const delay = Math.max(signed?signature.value||0:0,retentionDelay(s));
+      s.milestones.defenseMonth = Math.max(s.month + 1, Math.min(latest, Math.max(s.month + 2, slot) + delay));
       log(s, t('Defense scheduled for {month}. The room has a projector. The projector has opinions.', { month: calLabel(s.milestones.defenseMonth, s) }));
       message(s, t('Graduate Studies'), t('Dissertation defense scheduled'), t('Your defense is scheduled for {month}. Please submit the formatted dissertation two weeks prior. Margins will be checked by a machine that does not love you.', { month: calLabel(s.milestones.defenseMonth, s) }), 'portal', 'inbox', 'defenseScheduled');
       break;

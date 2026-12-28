@@ -11,7 +11,7 @@ async function resume(page) {
 for (const [lang, event, choice] of [['en', 'advisor_moves', 'move'], ['zh', 'advisor_leaves', 'follow']]) {
   test(`signed transfer survives reload and becomes a new campus with remote friends in ${lang}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 760 });
-    await page.goto('/');
+    await page.goto('/?classic=1');
     const original = await page.evaluate(async ({ lang, event }) => {
       const { createRun } = await import('/src/engine/state.js');
       const { prepareRun, dispatch } = await import('/src/engine/game.js');

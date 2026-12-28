@@ -59,7 +59,7 @@ export default [
   { id: 'fund_notice_of_award', title: "Notice of award", category: 'advisor', scene: 'lab', probability: .45, cooldown: 14,
     conditions: { minMonth: 14 },
     text: ["The Federal Computing Initiative collaborative comes through: $2.4 million over four years, five institutions, {advisor} as one of six PIs. Nobody cheers. {labmateFirst} exhales like someone setting down a box they have been holding since spring. Your name is on page 31, in the personnel table, as a supported graduate researcher.","The subject line is “Notice of Award,” and the reaction in the room is the reaction to a lease renewal. By four o'clock there is a shared folder called Reporting, with empty subfolders named by quarter."],
-    choices: [c('report', "Volunteer to assemble the first quarterly report", "A week gone; named on the record", {"energy":-9,"progress":-6,"stress":5,"satisfaction":9,"trust":7,"academicCapital":7}, { funding: { kind: 'acknowledged', source: 'nse_core' } }),
+    choices: [c('report', "Volunteer to assemble the first quarterly report", "A week gone; named on the record", {"energy":-9,"progress":-6,"stress":5,"satisfaction":9,"trust":7,"academicCapital":7}, { funding: { kind: 'acknowledged', source: 'fci_frontier' } }),
       c('cv', "Ask {advisorFirst} for the award number and the personnel page", "An awkward ask; a durable line", {"energy":-3,"stress":4,"satisfaction":-2,"academicCapital":6,"career":5,"confidence":3}),
       c('back', "Say congratulations and return to the experiment", "Progress now; the line unwritten", {"progress":7,"energy":-3,"hope":3})] },
   { id: 'fund_single_pi_award', title: "$480,000, over three years", category: 'department', scene: 'office', probability: .45, cooldown: 14,

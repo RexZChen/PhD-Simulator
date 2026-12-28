@@ -4,9 +4,10 @@ import { asks, askById } from '../data/asks.js';
 import { meetings } from '../data/meetings.js';
 import { advisorPings, meetingDigests, logLines } from '../data/chatter.js';
 import { venues } from '../data/venues.js';
+import { labmateTraits } from '../data/names.js';
 import { monthOf, isTeachingTerm } from '../data/calendar.js';
-import { random, roll, clamp, pick, pickFresh, pickWeighted } from './probability.js';
-import { effects, log, chat, award, activeProject, absWeek, meetingsPerMonth, lastName, firstName, fill, labmateById, vars, activeLabmates, cadenceFor, newName, preserveStoryCast, joined } from './state.js';
+import { random, roll, clamp, pick, pickFresh, pickWeighted, shuffle } from './probability.js';
+import { effects, log, chat, award, activeProject, absWeek, meetingsPerMonth, lastName, firstName, fill, labmateById, vars, activeLabmates, cadenceFor, newName, preserveStoryCast, joined, say } from './state.js';
 import { provenanceOf } from '../i18n/index.js';
 import { eligible, freshness, pushEvent, templateById } from './events.js';
 import { processRelocation, transferCoversRemainingSummer } from './relocation.js';
@@ -23,6 +24,9 @@ export const MODES = {
   traveling: { label: 'Traveling', face: 'ok', requests: .4, cancel: .7, ask: -.5, presence: 'Away · time zone unknown' },
 };
 export const modeOf = s => MODES[s.advisorMode?.id || 'normal'];
+// A sabbatical has a named traveler and an actual return date. It follows
+// the same calendar even if the player switches to the desktop mid-semester.
+export const onSabbatical = s => !!s.flags?.sabbaticalUntil && s.month < s.flags.sabbaticalUntil;
 const cadenceSteps = ['whenever', 'monthly', 'biweekly', 'weekly'];
 
 
@@ -42,6 +46,13 @@ export function outputDrought(s) {
 export const droughtBand = s => { const d = outputDrought(s); return d >= 9 ? 'severe' : d >= 5 ? 'real' : d >= 3 ? 'noticed' : 'none'; };
 
 export function updateAdvisorMode(s) {
+  if (s.flags?.sabbaticalUntil && !onSabbatical(s)) {
+    delete s.flags.sabbaticalUntil;
+    delete s.flags.remoteAdvisor;
+    const ref = { pair: ['The out-of-office reply disappears. Six months of unanswered emails turn into a meeting at nine.',
+      '自动回复消失了。半年没回的邮件，合并成了明早九点的一场会。'] };
+    log(s, say(s, '', ref), false, ref);
+  }
   if (s.advisorMode && s.advisorMode.until > s.month) return;
   const a = s.advisor, m = monthOf(s.month);
   const target = s.projects.find(p => p.targetMonth !== null && p.targetMonth !== undefined && p.targetMonth >= s.month && p.targetMonth - s.month <= 2 && p.status !== 'Submitted');
@@ -120,27 +131,30 @@ export function monthlyMeetings(s, ctx) {
   const slots = count => Math.max(0, Math.floor(Math.min(4, ctx.meetingEnd ?? 4) * count / 4 + 1e-9)
     - Math.floor(Math.min(4, ctx.meetingStart ?? 0) * count / 4 + 1e-9));
   const expected = slots(meetingsPerMonth(s.cadence.oneOnOne));
-  const cancelChance = clamp((100 - a.availability) / 160 + modeOf(s).cancel * (1 - a.availability / 200), 0, .95);
+  const away = onSabbatical(s);
+  const cancelChance = away ? 1 : clamp((100 - a.availability) / 160 + modeOf(s).cancel * (1 - a.availability / 200), 0, .95);
   let held = 0, cancelled = 0;
   const lines = [];
   for (let i = 0; i < expected; i++) {
-    if (roll(s, cancelChance)) { cancelled++; lines.push(t('cancelled ({why})', { why: pickFresh(s, 'meet:cancelled', meetingDigests.cancelled) })); }
+    if (away || roll(s, cancelChance)) { cancelled++; lines.push(t('cancelled ({why})', { why: away ? t('Sabbatical') : pickFresh(s, 'meet:cancelled', meetingDigests.cancelled) })); }
     else { held++; lines.push(t('held — {how}', { how: pickFresh(s, 'meet:held', meetingDigests.held) })); }
   }
   s.meetingStats.held += held; s.meetingStats.cancelled += cancelled;
   if (s.meetingStats.cancelled >= 5) award(s, 'ghosted');
   const progressed = s.report?.before ? (activeProject(s)?.progress || 0) > (s.report.before.progress || 0) : true;
-  effects(s, { satisfaction: held * (progressed ? 1 : -1), trust: -cancelled, dependency: -cancelled });
+  effects(s, { satisfaction: held * (progressed ? 1 : -1), trust: away ? 0 : -cancelled, dependency: -cancelled });
   const groupPerMonth = slots({ weekly: 4, biweekly: 2, monthly: 1 }[s.cadence.group] || 0);
   const groupLine = groupPerMonth ? t('{n} group meeting(s) — {how}', { n: groupPerMonth, how: pickFresh(s, 'meet:group', meetingDigests.group) }) : t('no group meetings');
-  const present = groupPerMonth > 0 && roll(s, groupPerMonth / Math.max(a.labSize, 3) * .9);
+  const present = !away && groupPerMonth > 0 && roll(s, groupPerMonth / Math.max(a.labSize, 3) * .9);
   let meetingTemplate = null, cancelledScene = false;
+  if (away) return { expected, held, cancelled, lines, groupLine, present, meetingTemplate, cancelledScene };
   if (held > 0) meetingTemplate = pickMeeting(s, { ...ctx, cancelled: false });
   else if (expected > 0 && roll(s, .8)) { cancelledScene = true; meetingTemplate = pickMeeting(s, { ...ctx, cancelled: true }); }
   else if (expected === 0 && s.cadence.oneOnOne === 'whenever' && roll(s, .5 * (ctx.workWeeks ?? 4) / 4)) meetingTemplate = pickMeeting(s, { ...ctx, cancelled: false });
   return { expected, held, cancelled, lines, groupLine, present, meetingTemplate, cancelledScene };
 }
 export function weeklyMeeting(s, ctx) {
+  if (onSabbatical(s)) return { meetingTemplate: null, held: 0, cancelled: 0 };
   const chance = { weekly: .4, biweekly: .25, monthly: .12, whenever: 0 }[s.cadence.oneOnOne];
   if (!roll(s, chance * (ctx.workWeeks ?? 1))) return { meetingTemplate: null, held: 0, cancelled: 0 };
   const cancelChance = clamp((100 - s.advisor.availability) / 160 + modeOf(s).cancel * (1 - s.advisor.availability / 200), 0, .95);
@@ -157,6 +171,7 @@ function pickMeeting(s, ctx) {
 
 // Advisor requests. `weeks` is how much time this turn covers.
 export function generateRequests(s, weeks, ctx) {
+  if (onSabbatical(s)) return;
   const a = s.advisor;
   const open = s.requests.filter(r => r.status === 'open');
   if (open.length >= 3) return;
@@ -284,6 +299,7 @@ export function untargetedMonths(s) {
 }
 
 export function advisorPing(s) {
+  if (onSabbatical(s)) return;
   const mode = s.advisorMode?.id || 'normal';
   const a = s.advisor;
   let pool = advisorPings.calm;
@@ -390,8 +406,28 @@ export function ask(s, id, composed = '') {
 }
 export const askList = () => asks;
 
-// Replace the advisor with another professor at the same school (the old one left).
-export function newAdvisor(s, reason = 'reassigned') {
+// A change of groups is distinct from a new PI inheriting the existing lab.
+// Keep the names on earlier work and messages, but draw local people for
+// future lab meetings. The original cohort still exists on the same campus.
+function joinNewGroup(s, old, classmateId) {
+  for (const mate of activeLabmates(s)) {
+    mate.schoolId ||= old.schoolId;
+    mate.status = mate.schoolId === s.program.id ? 'former' : 'remote';
+  }
+  const traits = shuffle(s, labmateTraits.map(t => t.id));
+  const roles = ['senior', 'peer', ...(s.advisor.labSize >= 10 ? ['postdoc'] : [])];
+  const friend = s.contacts?.find(c => c.id === classmateId && c.kind === 'student' && c.labId === s.advisor.id);
+  for (const [i, role] of roles.entries()) {
+    const familiar = role === 'peer' && friend;
+    s.labmates.push({ id: `lab-transfer-${s.formerAdvisors.length}-${i}`, schoolId: s.program.id,
+      name: familiar ? friend.name : newName(s), role, trait: traits[i], status: 'active',
+      bond: familiar ? Math.max(50,friend.regard) : 30 + Math.floor(random(s) * 15) });
+  }
+  if (friend) friend.status = 'labmate';
+}
+
+// A successor might already be the professor who taught the player's seminar.
+export function newAdvisor(s, reason = 'reassigned', { nomineeId, changeGroup = false, classmateId } = {}) {
   endSupervision(s);
   clearAdvisorTenure(s, reason);
   preserveStoryCast(s);
@@ -399,8 +435,9 @@ export function newAdvisor(s, reason = 'reassigned') {
   s.formerAdvisors ||= [];
   const excluded = new Set([old.id, ...s.formerAdvisors.map(a => a.id)]);
   const candidates = s.advisors.filter(a => a.schoolId === s.program.id && !excluded.has(a.id));
-  const next = candidates[0] ? structuredClone(candidates[0]) : {
-    ...old, id: `${s.program.id}-successor-${s.formerAdvisors.length + 1}`, name: newName(s),
+  const nominee = candidates.find(a => a.id === nomineeId) || candidates[0];
+  const next = nominee ? structuredClone(nominee) : {
+    ...old, schoolId: s.program.id, id: `${s.program.id}-successor-${s.formerAdvisors.length + 1}`, name: newName(s),
     archetype: 'parent', stage: 'mid_career', caring: 80, toxicity: 15, availability: 70, ambition: 50, management: 60,
   };
   s.formerAdvisors.push({ ...old, departedMonth: s.month, reason, relationship: { ...s.relationship },
@@ -423,13 +460,18 @@ export function newAdvisor(s, reason = 'reassigned') {
   s.eventQueue = s.eventQueue.filter(id => !oldAppointment(id));
   s.scheduled = s.scheduled.filter(x => !oldAppointment(x.id));
   s.askCooldowns = Object.fromEntries(Object.entries(s.askCooldowns || {}).filter(([id]) => id.startsWith('soc:')));
-  for (const key of ['remoteAdvisor', 'coadvised', 'labInheritor', 'tenureDenied', 'followingAdvisor', 'racingClock', 'letterDrag']) delete s.flags[key];
+  for (const key of ['remoteAdvisor', 'sabbaticalUntil', 'sabbatical', 'coadvised', 'labInheritor', 'tenureDenied', 'followingAdvisor', 'racingClock', 'letterDrag', 'postdocOffered']) delete s.flags[key];
   delete s.advisorDeparture;
   s.letterDrag = 0;
   s.mutators = s.mutators.filter(id => !['tenure', 'sabbatical'].includes(id));
   if (s.jobs?.secret) s.jobs.secret = { disclosed: false, discovered: false };
   s.doorScene = null;
   s.advisor = { ...next, known: [] };
+  if (changeGroup) joinNewGroup(s, old, classmateId);
+  // A seminar instructor promoted to PI cannot also be an outside reference.
+  for (const c of s.contacts || []) if (c.kind === 'prof' && c.name === next.name) c.status = 'advisor';
+  if (s.committee?.includes(`Prof. ${next.name}`))
+    s.committee = s.committee.map(name => name === `Prof. ${next.name}` ? `Prof. ${newName(s)}` : name);
   processRelocation(s); // A transfer signed with the former PI is refunded immediately.
   s.relationship = { trust: 40, satisfaction: 55, dependency: 5, conflict: 0 };
   s.advisorMode = { id: 'attentive', until: s.month + 2, since: s.month };

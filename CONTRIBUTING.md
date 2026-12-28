@@ -6,6 +6,22 @@ This is a satirical game about doing a CS PhD. The most valuable contributions a
 code: they are **things that ring true**. If you did a PhD and something in here is wrong, or
 something real is missing, that is worth an issue.
 
+## Writing for the main story
+
+The opening screen goes straight to the applicant draw. A reader should be able to
+finish the story by answering the question on screen. Leave the phone, the file
+and the weekly desktop optional. You can try the old desktop at `/?classic=1`.
+
+For a small story, follow the grocery trip in `src/engine/block.js`,
+`src/ui/block-scenes.js` and `tests/block.test.js`. Give the choice a consequence
+and the person a reason to remember you. Keep a person's ID, the relevant month and
+the outcome on the page. A callback should survive a reload and a language switch.
+Check what happens if the student moves away or the professor leaves.
+
+`journeyMoment` selects the current decision. Looking at it must leave the run and its
+random stream untouched. `playPage` applies the choice and advances routine work on a
+private draft. Keep its saved choices reproducible so the yearbook can replay them.
+
 ## Good first contributions
 
 - **Content.** A new event, a chat line, an insider note about a program, an achievement. These
@@ -20,23 +36,35 @@ something real is missing, that is worth an issue.
 ```bash
 git clone https://github.com/RexZChen/PhD-Simulator.git
 cd PhD-Simulator
-npm install
+npm ci
 npm run dev
 ```
 
 No framework, no build step to learn: vanilla ES modules served by Vite. `npm run dev` opens on
 127.0.0.1 and reloads on save.
 
-## The three commands that gate every change
+## Testing changes
 
-Run all three before opening a PR. They are not redundant; each catches something the others
-cannot see.
+Run the three checks below before opening a PR.
 
 ```bash
-npm test          # 118 engine tests, ~12s. Rules, catalogs, endings, saves.
-npm run test:e2e  # 45 browser tests. Needs Google Chrome; starts its own dev server on :4173.
+npm test          # Rules, catalogs, stories, endings, saves and replay.
+npm run test:e2e  # Playwright in Chrome. Starts its own dev server on port 4173.
 npm run i18n      # translation audit. Both counts it prints must be 0.
 ```
+
+For work on the story, play both speeds in both languages and check the yearbooks,
+optional phone interactions and one-choice replays. The second command explores
+other answers, including decisions to leave.
+
+```bash
+npm run test:journey -- 12 all --bilingual --extras --phone
+npm run test:journey -- 12 all --bilingual --extras --phone --varied --start=191
+```
+
+For the production build and offline installation use `npm run test:offline`.
+For WebKit, install it with `npx playwright install webkit` and prefix the browser
+command with `PHD_WEBKIT=1`.
 
 **`npm run reach`** is the one that catches the failure this project keeps having. A unit test asks
 whether a function works; this plays whole runs and asks whether a player will ever call it. It
@@ -47,15 +75,13 @@ answer should be a sentence you can say out loud. It is how we found that the wh
 fired zero times across twelve international runs, and that the patent process could never reach a
 decision because it outlasts a PhD.
 
-**`npm test`** is `node --test` over `tests/game.test.js`. It runs the engine headlessly — no DOM,
-no rendering — and asserts on outcomes: that a diligent player can graduate, that the twelve
-endings are reachable, that every achievement the engine awards exists in the catalog. It is the
-one CI runs, and the live site does not deploy if it fails.
+**`npm test`** runs `node --test` over `tests/*.test.js`. The Pages workflow runs these
+checks before building the site. They include headless play, bilingual rendering and
+saved runs that cross between the story and the desktop.
 
 **`npm run test:e2e`** is Playwright against the real page. It is the only thing that catches a
 click that goes nowhere, a window that will not close, or a minigame that dies on re-render.
-Playwright is pinned to the `chrome` channel, so you need Google Chrome installed, not just
-Chromium.
+The default browser is the installed Google Chrome.
 
 **`npm run i18n`** plays twelve real runs with the language set to Chinese and records every string
 `t()` could not translate, then statically sweeps every `t('literal')` in `src/ui` and looks each
@@ -63,7 +89,7 @@ one up. It prints two numbers and **both must be 0**:
 
 ```
 untranslated strings reached in 12 played run(s): 0
-untranslated t() literals in src/ui (1489 scanned): 0
+untranslated t() literals in src/ui (1816 scanned): 0
 ```
 
 Two more, situational:
@@ -75,9 +101,7 @@ npm run balance   # only if you touched anything the simulation reads
 
 ## How it is put together
 
-Ten lines, and then you can read the rest:
-
-- **`src/data/`** is content: events, schools, venues, employers, achievements. Plain data, no logic.
+- **`src/data/`** holds events, schools, venues, employers, achievements and selectors for the current run.
 - **`src/engine/`** is rules: pure functions over a run object. No DOM, no `document`, no timers.
 - **`src/ui/`** is rendering: functions that return HTML strings. No rules, no state mutation.
 - **Randomness is seeded.** Every draw goes through `random(s)`, `roll(s, p)`, `pick(s, arr)`,
@@ -105,7 +129,9 @@ real person. Real city names are fine as travel settings and nothing more.
 see `boardHash` in `src/engine/jobsearch.js` for how to get a stable shuffle without consuming
 randomness.
 
-**3. Every player-visible string goes through `t()`.** If you concatenate two translated strings,
+**3. Write for both languages.** New story scenes use `tr(en, zh)` and saved dialogue
+can use a bilingual pair via `narrate`. The desktop and catalogs use `t()`.
+If you concatenate two translated strings,
 use `joined()` from `src/engine/state.js` — a plain template literal produces a string no catalog
 knows, and it freezes in whatever language it was built in.
 
@@ -117,7 +143,7 @@ to call anyone a failure; keep that.
 
 ## The i18n rule, which is the one that bites
 
-**English source strings are the translation keys.** There is no `welcome.title`; the key for
+**English source strings passed to `t()` are translation keys.** The key for
 "Seed {seed}" is the literal text `Seed {seed}`.
 
 The consequence catches everybody once: **editing an English string silently deletes its Chinese

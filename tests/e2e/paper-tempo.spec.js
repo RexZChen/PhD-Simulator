@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 for (const lang of ['en', 'zh']) test(`submitting midweek restores meaningful plans without restoring spent time (${lang})`, async ({ page }) => {
   await page.setViewportSize({ width: lang === 'zh' ? 320 : 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/?classic=1');
   await page.evaluate(async lang => {
     const { createRun } = await import('/src/engine/state.js');
     const { dispatch } = await import('/src/engine/game.js');

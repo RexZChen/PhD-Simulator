@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, activePeers, fill, peerAffiliation, effects } from '../src/engine/state.js';
+import { createRun, activePeers, fill, peerAffiliation, effects, chat } from '../src/engine/state.js';
 import { dispatch } from '../src/engine/game.js';
-import { dmPeople, dmOptions, sendDm, roomReacts } from '../src/engine/slack.js';
+import { dmPeople, dmOptions, sendDm, roomReacts, react, replyTo, archivedMessage } from '../src/engine/slack.js';
 import { createProject } from '../src/engine/paper.js';
 import { startTrip, spendTripDay } from '../src/engine/trip.js';
 import { schools } from '../src/data/catalog.js';
@@ -46,6 +46,21 @@ test('remote peers remain messageable and a DM strengthens only the addressed re
   assert.deepEqual(s.peers.slice(1).map(p => p.bond), before.slice(1));
   assert.equal(s.chatMessages.at(-1).sender, 'Former Friend');
   assert.throws(() => sendDm(s, 'departed', opener.id), /cannot message/);
+});
+
+test('a remote classmate can still answer in private without the new lab joining the conversation', () => {
+  const s = moved(), [remote, departed] = s.peers;
+  const bonds = s.labmates.map(p => p.bond);
+  chat(s, `dm:${remote.id}`, remote.name, 'the printer broke');
+  const msg = s.chatMessages.at(-1);
+  assert.equal(archivedMessage(s, msg), false);
+  react(s, msg.id, 'heart');
+  assert.deepEqual(msg.reacts, [{ id: 'heart', mine: true }]);
+  assert.equal(replyTo(s, msg.id, 'joke').reacts, 0);
+  assert.equal(remote.bond, 47);
+  assert.deepEqual(s.labmates.map(p => p.bond), bonds);
+  chat(s, 'cohort', departed.name, 'the printer broke', { senderId: departed.id });
+  assert.equal(archivedMessage(s, s.chatMessages.at(-1)), true);
 });
 
 test('physical cohort effects change local bonds without reaching remote or departed peers', () => {

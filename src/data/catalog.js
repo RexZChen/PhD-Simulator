@@ -40,9 +40,9 @@ export const schools = [
   ['nyuniverse', 'NYUniverse', 'Rent is the research problem.', 85, 0.108, 2700, 3700, 70, ['ml', 'nlp'], 'project', 'cold', { symbol: 'torch', motto: 'Perstare et Pay Rent', c1: 'slate', c2: 'gold' }],
   ['cornhell', 'Cornhell', 'A beautiful place to be indoors.', 84, 0.114, 1400, 3000, 70, ['theory', 'nlp'], 'exam', 'cold', { symbol: 'tower', motto: 'Any Person, Any Study, No Sun', c1: 'red', c2: 'cream' }],
   ['uclost', 'UC Lost Angeles', 'Traffic is a distributed systems problem.', 84, 0.114, 2300, 3400, 70, ['ml', 'systems'], 'project', 'warm', { symbol: 'palm', motto: 'Fiat Lux, Fiat Freeway', c1: 'navy', c2: 'gold' }],
-  ['ucsandiego', 'UC Sandiego', 'Sunny, funded, forty minutes from anything.', 82, 0.127, 2100, 3300, 69, ['systems', 'ml'], 'project', 'warm', { symbol: 'anchor', motto: 'Fiat Lux, Fiat Surf', c1: 'navy', c2: 'gold' }],
+  ['ucsandiego', 'UC San Delaygo', 'Sunny, funded, forty minutes from anything.', 82, 0.127, 2100, 3300, 69, ['systems', 'ml'], 'project', 'warm', { symbol: 'tideClock', motto: 'Fiat Lux, Fiat Surf', c1: 'teal', c2: 'cream' }],
   ['utawesome', 'UT Awesome', 'Everything is bigger, including the cluster queue.', 80, 0.140, 1500, 2950, 68, ['ml', 'robotics'], 'project', 'warm', { symbol: 'horn', motto: 'Disciplina Praesidium Queueus', c1: 'gold', c2: 'cream' }],
-  ['ricearoni', 'Rice-A-Roni University', 'Small, humid, and quietly excellent.', 80, 0.140, 1300, 3050, 68, ['systems', 'ml'], 'project', 'warm', { symbol: 'owl', motto: 'Letters, Science, Humidity', c1: 'navy', c2: 'cream' }],
+  ['ricearoni', 'Thrice University', 'Small, humid, and quietly excellent.', 80, 0.140, 1300, 3050, 68, ['systems', 'ml'], 'project', 'warm', { symbol: 'plumes', motto: 'Letters, Science, Humidity', c1: 'slate', c2: 'gold' }],
   ['michigoon', 'Michigoon', 'Go Blue. Go home, eventually.', 79, 0.26, 1300, 2900, 70, ['robotics', 'hci'], 'project', 'cold', { symbol: 'block', motto: 'Artes, Scientia, Snow', c1: 'navy', c2: 'gold' }],
   ['uscry', 'USCry', 'Palm trees, tuition, and film students asking about your GPU.', 78, 0.274, 2200, 3300, 66, ['robotics', 'hci'], 'project', 'warm', { symbol: 'palm', motto: 'Fight On, Pay More', c1: 'red', c2: 'gold' }],
   ['twerk', 'Georgia Twerk', 'High throughput. Occasional sunlight.', 78, 0.274, 1350, 2850, 66, ['systems', 'robotics'], 'project', 'warm', { symbol: 'bee', motto: 'Progress, Service, Throughput', c1: 'gold', c2: 'slate' }],
@@ -58,7 +58,7 @@ export const schools = [
   ['buffalonely', 'University at Buffalonely', 'Cheapest rent in the rankings. Ninety inches of snow.', 62, 0.501, 700, 2400, 55, ['nlp', 'theory'], 'exam', 'cold', { symbol: 'bison', motto: 'Fiat Nix', c1: 'navy', c2: 'cream' }],
   ['newyikes', 'City University of New Yikes', 'No campus. Nine campuses. Both are true.', 60, 0.529, 2400, 2900, 56, ['hci', 'nlp'], 'project', 'cold', { symbol: 'skyline', motto: 'Ad Astra Per Subway', c1: 'slate', c2: 'gold' }],
   ['alohastate', 'University of Aloha State', 'Nine time zones from your co-authors.', 58, 0.557, 2000, 2500, 54, ['hci', 'ml'], 'project', 'warm', { symbol: 'wave', motto: 'Above All Nations, Behind All Deadlines', c1: 'teal', c2: 'cream' }],
-  ['state', 'Midwestern State', 'Good science. Reasonable parking.', 55, 0.6, 900, 2450, 57, ['hci', 'systems'], 'project', 'cold', { symbol: 'star', motto: 'Parking Available', c1: 'teal', c2: 'cream' }],
+  ['state', 'Midwestish State', 'Good science. Reasonable parking.', 55, 0.6, 900, 2450, 57, ['hci', 'systems'], 'project', 'cold', { symbol: 'parking', motto: 'Parking Available', c1: 'teal', c2: 'cream' }],
 ].map(([id, name, tagline, prestige, baseline, rent, stipend, difficulty, topics, structure, climate, crest]) => ({ id, name, tagline, prestige, baseline, rent, stipend, difficulty, topics, topic: topics[0], structure, climate, crest, fee: 75, tax: TAX[id] ?? TAX.default }));
 
 

@@ -8,12 +8,37 @@ import { isConversationNote, isAutomaticReply } from './conversation.js';
 
 export const REACT_COST = 0;
 
+const canDm = (s, p) => p && (p.status === 'active' || p.status === 'remote' && (s.peers || []).some(x => x.id === p.id));
+function messageSender(s, m) {
+  // Early saves and the original welcome posts have names only.
+  const id = m.senderId || (m.channel?.startsWith('dm:') && m.channel.slice(3));
+  if (id) return labmateById(s, id);
+  return s.labmates?.find(p => p.name === m.sender) || s.peers?.find(p => p.name === m.sender);
+}
+
+function audience(s, channel) {
+  if (channel === 'general') return activeLabmates(s);
+  if (channel === 'cohort') return (s.peers || []).filter(p => canDm(s, p));
+  return []; // A private conversation has no onlookers.
+}
+
+function messageEffects(s, m, { labBond, ...rest }) {
+  if (labBond && m.channel === 'general') rest.labBond = labBond;
+  if (labBond && m.channel === 'cohort') rest.peerBond = labBond;
+  if (labBond && m.channel?.startsWith('dm:')) {
+    const recipient = messageSender(s, m);
+    if (recipient) recipient.bond = clamp(recipient.bond + labBond);
+  }
+  effects(s, rest);
+}
+
 // React to one message. Free, quick, and the smallest real thing you can do for someone.
 export function react(s, messageId, reactionId) {
   const m = s.chatMessages.find(x => x.id === messageId);
   const r = reactionById(reactionId);
   if (!m || !r) throw new Error(t('That message is gone.'));
   if (isConversationNote(m) || isAutomaticReply(m)) throw new Error(t('This is a conversation note, not a message to answer.'));
+  if (archivedMessage(s, m)) throw new Error(t('Archived message · replies closed'));
   if (m.mine) throw new Error(t('Reacting to your own message is a choice, and not one this game supports.'));
   m.reacts = m.reacts || [];
   if (m.reacts.some(x => x.id === reactionId && x.mine)) {
@@ -21,16 +46,12 @@ export function react(s, messageId, reactionId) {
     return { removed: true };
   }
   m.reacts.push({ id: reactionId, mine: true });
-  const who = s.labmates.find(l => l.name === m.sender) || s.peers.find(p => p.name === m.sender);
-  const key = m.channel === 'cohort' ? 'peerBond' : 'labBond';
-  const { labBond, ...rest } = r.effects;
-  effects(s, { ...rest, ...(labBond ? { [key]: labBond } : {}) });
+  const who = messageSender(s, m);
+  messageEffects(s, m, r.effects);
   if (r.personality) s.player.personality[r.personality]++;
   // Sometimes someone piles on, which is the whole social physics of a channel.
-  if (roll(s, .35)) {
-    const others = [...activeLabmates(s), ...s.peers.filter(p => ['active', 'remote'].includes(p.status))].filter(x => x.name !== m.sender);
-    if (others.length) m.reacts.push({ id: reactionId, by: firstName(pick(s, others).name) });
-  }
+  const others = audience(s, m.channel).filter(x => x !== who);
+  if (others.length && roll(s, .35)) m.reacts.push({ id: reactionId, by: firstName(pick(s, others).name) });
   s.counts.reactions = (s.counts.reactions || 0) + 1;
   if (s.counts.reactions === 25) award(s, 'reactor');
   return { added: true, who: who?.name };
@@ -39,8 +60,9 @@ export function react(s, messageId, reactionId) {
 // Answer one person. Most messages invite nothing; the ones that do are worth the energy.
 export function archivedMessage(s, m) {
   if (!m || m.mine) return false;
-  const former = (s.formerAdvisors || []).find(a => m.senderId ? a.id === m.senderId : a.name === m.sender);
-  return !!former && (m.channel === 'advisor' || former.reason === 'deceased');
+  if ((s.formerAdvisors || []).some(a => m.senderId ? a.id === m.senderId : a.name === m.sender)) return true;
+  const sender = messageSender(s, m);
+  return !!sender && !canDm(s, sender);
 }
 export const replyOptionsFor = (s, m) => (m && !m.mine && !m.repliedWith && !isConversationNote(m) && !isAutomaticReply(m) && !archivedMessage(s, m))
   ? (Array.isArray(m.allowedReplyIds) ? m.allowedReplyIds : repliesFor(readSource(m.body, m.i18n)))
@@ -55,9 +77,7 @@ export function replyTo(s, messageId, kindId, composed = '') {
   if (s.player.stats.energy < kind.energy) throw new Error(t('Not enough Energy.'));
   m.repliedWith = kindId;
 
-  const key = m.channel === 'cohort' ? 'peerBond' : 'labBond';
-  const { labBond, ...rest } = kind.effects;
-  effects(s, { ...rest, ...(labBond ? { [key]: labBond } : {}) });
+  messageEffects(s, m, kind.effects);
   if (kind.personality) s.player.personality[kind.personality]++;
   chat(s, m.channel, s.player.name, composed || t(pick(s, kind.drafts)), { mine: true, replyTo: m.id });
   const n = kind.quietReply ? 0 : roomReacts(s, kindId, m.channel);
@@ -85,7 +105,7 @@ const REACT_FOR = {
 export function roomReacts(s, kindId, channel) {
   const mine = [...s.chatMessages].reverse().find(m => m.mine && m.channel === channel);
   if (!mine) return 0;
-  const room = [...activeLabmates(s), ...(channel === 'cohort' ? (s.peers || []).filter(p => ['active', 'remote'].includes(p.status)) : [])];
+  const room = audience(s, channel);
   if (!room.length) return 0;
   const bond = room.reduce((a, x) => a + (x.bond || 50), 0) / room.length;
   // A well-liked person in a good month gets three or four; a stranger in a bad one gets nothing,
@@ -105,7 +125,6 @@ export function roomReacts(s, kindId, channel) {
 
 // ── Direct messages with people who are not your advisor ──────────────────────
 export const dmChannel = id => `dm:${id}`;
-const canDm = (s, p) => p && (p.status === 'active' || p.status === 'remote' && (s.peers || []).some(x => x.id === p.id));
 export const dmPeople = s => [...(s.labmates || []), ...(s.peers || [])]
   .filter(p => canDm(s, p) && (dmOpeners[p.role] || dmOpeners[p.fate ? 'peer' : 'peer']))
   .map(p => ({ ...p, channel: dmChannel(p.id), kind: dmOpeners[p.role] ? p.role : 'peer' }));

@@ -6,17 +6,18 @@ import { routines, highlights } from '../data/story-routines.js';
 import { questioners, talkSlots } from '../data/conference.js';
 import { efforts, portalFor } from '../data/portals.js';
 import { LETTERS_REQUIRED } from '../data/letters.js';
-import { availableWriters, letterCount, needsLetters, lettersReady, hasAdvisorLetter } from './letters.js';
+import { availableWriters, facultyWriters, letterCount, needsLetters, lettersReady, hasAdvisorLetter } from './letters.js';
 import { listingsFor, portalOpen } from './jobsearch.js';
 import { clamp, roll } from './probability.js';
 import { requestById } from '../data/requests.js';
 import { choiceUnavailable, templateById } from './events.js';
-import { dispatch } from './game.js';
+import { applyToDraft as dispatch } from './game.js';
+import { isReading } from '../data/journey.js';
 import { tableChat } from './buddy.js';
 import { applicationCost, emergencyLetter, interviewStep, unopenedDecisions } from './apply.js';
 import { canDecideThesis, canStartThesis, focusOptions } from './time.js';
 import { canStartMain, canSubmitNow, venuesForTopic } from './paper.js';
-import { canDeposit, defenseScheduleUnavailable } from './thesis.js';
+import { canDeposit, defensePaperGap, defenseScheduleUnavailable, degreeTransferPending } from './thesis.js';
 import { activeProject, editable, effects, log, say } from './state.js';
 import { t } from '../i18n/index.js';
 
@@ -39,7 +40,9 @@ export function shortlist(s, route = s.story?.route || 'topic') {
     return { school, poi, fit, margin, score, i };
   }).sort((a,b) => b.score - a.score || a.i - b.i);
   const band = (low, high, size) => rank.filter(x => x.school.prestige >= low && x.school.prestige < high).slice(0,size);
-  return [...band(0,70,3), ...band(70,80,2), ...band(80,101,1)];
+  return isReading(s)
+    ? [...band(0,70,2), ...band(70,79,2), ...band(79,101,2)]
+    : [...band(0,70,3), ...band(70,80,2), ...band(80,101,1)];
 }
 
 export function remainingFiles(s) {
@@ -65,7 +68,9 @@ function prepare(s, route) {
     if (!s.prep.sopSteps.includes(id) && enough(n)) prep('sop_'+id);
   };
   step('draft',6);
-  for (const l of s.prep.letters) {
+  const chosen=isReading(s) && s.journey.pages.find(p=>p.kind==='writer')?.choice;
+  const letters=chosen ? [chosen,'rec-1','rec-2'].map(id=>s.prep.letters.find(l=>l.id===id)).filter(Boolean) : [];
+  for (const l of [...letters,...s.prep.letters]) {
     if (s.prep.letters.filter(r => r.asked).length >= 3) break;
     if (!l.asked && (enough(2) || emergencyLetter(s))) prep('letter_ask',l.id);
   }
@@ -73,8 +78,13 @@ function prepare(s, route) {
     if (enough(1) && !s.prep.researched[school.id]) prep('research',school.id);
   }
   if (s.prep.sopSteps.includes('draft')) {
-    step('specific',5);
-    step('mentor',3);
+    const opening=isReading(s) && s.journey.pages.find(p=>p.kind==='statement')?.choice;
+    if (opening==='friend') step('friend',4);
+    else step('specific',5);
+    if (opening==='reread') {
+      step('reread',3);
+      if (chosen && enough(2) && s.prep.letters.some(l=>l.id===chosen && l.asked && !l.reminded)) prep('letter_remind',chosen);
+    } else step('mentor',3);
     step('cut',4);
   }
   if (!s.prep.waiverRolled && enough(3)) prep('waiver');
@@ -97,6 +107,7 @@ export function openVenues(s,p) {
 export function careerBeat(s) {
   const track = s.jobs?.track;
   if (!track || (s.story?.searchAfter || 0) > s.month || s.milestones.graduated ||
+      (isReading(s) && track==='tenure_track' && s.jobs.faculty?.packet) ||
       s.jobs.apps?.some(a=>a.track===track)) return null;
   const portal = portalFor(track);
   if (!portal) return null;
@@ -106,16 +117,34 @@ export function careerBeat(s) {
   const view = {...s,jobs:structuredClone(s.jobs),letters:structuredClone(s.letters)};
   if (needsLetters(track) && !lettersReady(view)) {
     if (energy < 4 || view.letters?.closed) return null;
-    const writers = availableWriters(view);
-    if (!writers.length || (!hasAdvisorLetter(view) && !writers.some(w=>w.kind==='advisor'))) return null;
+    const all=availableWriters(view);
+    const faculty=isReading(s) && track==='tenure_track';
+    const writers = faculty ? facultyWriters(view,all) : all;
+    if (!writers.length || (!hasAdvisorLetter(view) && !writers.some(w=>w.kind==='advisor') &&
+        (!faculty || letterCount(view)>=LETTERS_REQUIRED))) return null;
     const n = Math.min(Math.floor(energy/4),Math.max(1,LETTERS_REQUIRED-letterCount(view)));
     return {id:'references',writers:writers.slice(0,n),count:letterCount(view)};
   }
+  // The reader has its own shortlisting, video and campus interviews.
+  // A second automatic application on the old job board would bypass them.
+  if(isReading(s) && track==='tenure_track') return null;
   if (!portalOpen(s,portal.id) || energy < efforts.standard.energy) return null;
   const listings = listingsFor(view,portal.id)
     .filter(e=>e.track===track && !e.gate.blocked && !e.sponsorBlocked)
     .slice(0,Math.min(3,Math.floor(energy/efforts.standard.energy)));
   return listings.length ? {id:'postings',listings} : null;
+}
+
+// Starting the dissertation closes the main-project slot. Keep it open for
+// missing manuscripts until month 54, allowing time to write and revise.
+function readyToWriteThesis(s, gap) {
+  if (!canStartThesis(s) || degreeTransferPending(s)) return false;
+  if (!gap || s.month >= 54) return true;
+  const manuscripts = s.projects.filter(p => !p.prior && ['main', 'side'].includes(p.kind) &&
+    !['Accepted', 'Abandoned'].includes(p.status) &&
+    (p.submissionHistory?.length || ['Submitted', 'Rebuttal', 'Advisor Review', 'Ready'].includes(p.status)
+      || (p.draft >= 55 && p.progress >= 40)));
+  return manuscripts.length >= gap;
 }
 
 // Both the view and fast forward consult this function. Never cross a decision
@@ -135,8 +164,12 @@ export function storyBeat(s) {
   if (search) return search;
   const request = s.requests.find(r => r.status === 'open');
   if (request) return {id:'request',request};
-  if (canDecideThesis(s)) return {id:'decide-thesis'};
-  if (canStartThesis(s)) return {id:'start-thesis'};
+  if (canDecideThesis(s)) {
+    const later=isReading(s) ? s.journey.pages.filter(p=>p.key==='thesis_decide' && p.choice==='later') : [];
+    if (!later.length || (later.length===1 && s.month>=later[0].month+5)) return {id:'decide-thesis'};
+  }
+  const gap = defensePaperGap(s);
+  if (readyToWriteThesis(s, gap)) return {id:'start-thesis'};
   const th = s.projects.find(p => p.kind === 'thesis');
   if (th?.status === 'Ready' && s.milestones.defenseMonth == null && (s.month >= 54 || s.grad?.settled)
       && !defenseScheduleUnavailable(s)) return {id:'schedule-defense'};
@@ -150,7 +183,7 @@ export function storyBeat(s) {
   const rejected = s.projects.find(p => p.status === 'Rejected');
   if (rejected) return {id:'recycle',project:rejected};
   if (canStartMain(s) && !s.thesis) return {id:'start-project'};
-  if (!editable(active) || (th?.status === 'Drafting' && th !== active)) {
+  if (!editable(active) || (gap && active?.status === 'Ready') || (th?.status === 'Drafting' && th !== active)) {
     const p = th?.status === 'Drafting' ? th : s.projects.find(p => editable(p) && p.status !== 'Ready');
     if (p && p !== active) return {id:'select-project',project:p};
   }
@@ -420,13 +453,23 @@ export function collectDecisions(before,s) {
 }
 
 export function storyDispatch(state, action) {
-  if (sealedPaper(state)) {
+  return applyStoryDraft(structuredClone(state),action);
+}
+
+// Only the prior verdicts and the position in the log are needed to identify
+// new mail and its scope. Keep them separate from the caller-owned draft.
+export function applyStoryDraft(draft, action) {
+  if (sealedPaper(draft)) {
     if (action.type !== 'STORY' || action.id !== 'read-paper') return unavailable();
-    const copy=structuredClone(state);
-    copy.story.mail.open=true;
-    return copy;
+    draft.story.mail.open=true;
+    return draft;
   }
-  let s = action.type === 'STORY' ? shortcut(enterStory(structuredClone(state)),action) : dispatch(state,action);
+  const state = {
+    phase:draft.phase, stage:draft.stage, month:draft.month, counts:{...draft.counts},
+    history:{length:draft.history.length}, projects:draft.projects.map(p=>({id:p.id,
+      submissionHistory:p.submissionHistory?.map(h=>({outcome:h.outcome}))})),
+  };
+  let s = action.type === 'STORY' ? shortcut(enterStory(draft),action) : dispatch(draft,action);
   if (s.story && !(action.type === 'STORY' && action.id === 'speed')) {
     s.story.automatic = 0;
     if (s.story.fast && state.phase === 'playing' && !verdictChanged(state,s) && !['trip','commencement','epilogue'].includes(state.stage)
