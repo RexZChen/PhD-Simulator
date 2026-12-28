@@ -23,15 +23,17 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const older = await previous();
-    for (const key of older) {
-      if (key === older.at(-1)) {
+    let retained = false;
+    for (const key of (await previous()).reverse()) {
+      if (!retained) {
         // An open story can still request its own Chinese catalog or desktop.
-        // Keep only those unique lazy imports, for one release.
+        // A worker-only refresh has no unique imports. Keep the last distinct
+        // set instead, without retaining its old HTML or the entire game.
         const cache = await caches.open(key);
         const files = await cache.keys();
         const keep = files.filter(r => optionalFile(r.url) && !urls.includes(r.url));
         if (keep.length) {
+          retained = true;
           await Promise.all(files.filter(r => !keep.includes(r)).map(r => cache.delete(r)));
           continue;
         }
@@ -48,9 +50,11 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   url.search = '';
   if (request.mode === 'navigate' && (url.href === root || url.href === entry)) {
-    // Ask for updates while online. A failed connection can still start a full,
-    // consistent copy of the installed release, including its hashed JS and CSS.
-    event.respondWith(fetch(request).catch(async () => (await caches.open(CACHE)).match(entry)));
+    // A normal launch may otherwise reuse Pages' fresh HTTP cache even after a
+    // new worker is active. Revalidate only the navigation, keeping the installed
+    // entry and its matching hashed files intact for disconnected launches.
+    event.respondWith(fetch(request, { cache: 'no-cache' })
+      .catch(async () => (await caches.open(CACHE)).match(entry)));
   } else if (urls.includes(request.url) && request.url !== entry) {
     // The precache used a same-origin URL. Match it the same way even if
     // a module tag sent an Origin header and the server varies on Origin.

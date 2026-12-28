@@ -20,6 +20,7 @@ new systems or content and a PATCH means fixes and balance.
 ### Fixed
 - Decisions arriving together stay sealed until opened. Exam dates, venue warnings and retakes now use the same calendar as the story.
 - If a browser rejects a long save for lack of space, the game retries with repeated text stored once. Exported backups still contain every record in full.
+- Reopening an installed game online checks for a newer homepage, even when the browser still considers the old page fresh. Open tabs stay on their current scene.
 
 ## [2.0.0] — 2026-12-28
 
