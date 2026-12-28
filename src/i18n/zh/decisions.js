@@ -29,6 +29,8 @@ export const decisionZh = {
   "You arrive with one paper. It is a workshop paper, you were third author, and for the next six years it will be the top entry on your Scholar page and you will be quietly tired of it.": "你带着一篇论文来。那是一篇 workshop 论文，你是三作，而在接下来的六年里它会一直是你 Scholar 页面上的第一条，而你会对它悄悄地感到厌倦。",
 
   // 第二轮：一轮空白代价是一年，不是存档。
+  "It’s October again. You still have the statement and letters. This time you know which schools are a reach.": "又到十月了。文书和推荐信还在。哪几所学校算冲刺，这回心里有数了。",
+  "You, last spring": "今年春天的你",
   "A year passes. You have the statement, the letters, and now you know what a long shot looks like.": "一年过去了。你有那份自述，有推荐信，而现在你知道「够不着」长什么样了。",
   "You, a year ago": "一年前的你",
   "Notes for next time": "给下一次的笔记",

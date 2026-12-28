@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun } from '../src/engine/state.js';
 import { dispatch } from '../src/engine/game.js';
+import { requirement } from '../src/data/degree.js';
 import { milestoneOf, crunchOf, seasonEligible } from '../src/engine/time.js';
 
 function defenseRun(month = 60) {
@@ -15,6 +16,7 @@ function defenseRun(month = 60) {
   s.stage = 'milestone';
   s.milestoneKind = 'defense';
   Object.assign(s.milestones, { prelim: 'pass', proposal: 'pass', defenseMonth: month });
+  s.counts.accepted=requirement(s,'defense').need;
   s = dispatch(s, { type: 'MILESTONE', id: 'balanced' });
   // A fixed failed first defense, through the same result action the room sends.
   s.rng = 43;

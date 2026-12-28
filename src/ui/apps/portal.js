@@ -5,6 +5,8 @@ import { asks } from '../../data/asks.js';
 import { mutators } from '../../data/catalog.js';
 import { absWeek } from '../../engine/state.js';
 import { monthlyBudget } from '../../engine/life.js';
+import { thesisFloor } from '../../engine/time.js';
+import { defenseRecord } from '../defense.js';
 import { t } from '../../i18n/index.js';
 export function portalApp(s, ui) {
   const best = s.projects.filter(p => p.kind !== 'thesis').reduce((m, p) => Math.max(m, p.progress), 0);
@@ -13,7 +15,8 @@ export function portalApp(s, ui) {
   const ms = s.milestones || {};
   const mark = v => v === 'pass' ? '✓' : v === 'conditional' ? '◐' : v === 'retake' || v === 'revisions' ? '↻' : '○';
   const word = v => v ? t(v) : t('pending');
-  const audit = `<table class="grid"><tr><th>${t('Milestone')}</th><th>${t('Status')}</th><th>${t('When')}</th></tr><tr><td>${t('Coursework (MS exit at 55)')}</td><td>${Math.round(s.coursework)}/100</td><td>${t('years 1–2')}</td></tr><tr><td>${t('Preliminary examination')}</td><td>${mark(ms.prelim)} ${word(ms.prelim)}</td><td>${dateLabel(ms.prelimMonth ?? 23, s)}</td></tr><tr><td>${t('Thesis proposal (candidacy)')}</td><td>${mark(ms.proposal)} ${word(ms.proposal)}</td><td>${dateLabel(ms.proposalMonth ?? 44, s)}</td></tr><tr><td>${t('Dissertation')}</td><td>${ms.thesisStarted ? t(s.projects.find(p => p.kind === 'thesis')?.status || 'Drafting') : t('not started')}</td><td>${t('from {month}', { month: dateLabel(54, s) })}</td></tr><tr><td>${t('Defense')}</td><td>${mark(ms.defense)} ${ms.defense ? t(ms.defense) : (ms.defenseMonth !== null && ms.defenseMonth !== undefined ? t('scheduled') : t('unscheduled'))}</td><td>${ms.defenseMonth !== null && ms.defenseMonth !== undefined ? dateLabel(ms.defenseMonth, s) : t('by {month}', { month: dateLabel(71, s) })}</td></tr></table>`;
+  const record = defenseRecord(s);
+  const audit = `<table class="grid"><tr><th>${t('Milestone')}</th><th>${t('Status')}</th><th>${t('When')}</th></tr><tr><td>${t('Coursework (MS exit at 55)')}</td><td>${Math.round(s.coursework)}/100</td><td>${t('years 1–2')}</td></tr><tr><td>${t('Preliminary examination')}</td><td>${mark(ms.prelim)} ${word(ms.prelim)}</td><td>${dateLabel(ms.prelimMonth ?? 23, s)}</td></tr><tr><td>${t('Thesis proposal (candidacy)')}</td><td>${mark(ms.proposal)} ${word(ms.proposal)}</td><td>${dateLabel(ms.proposalMonth ?? 44, s)}</td></tr><tr><td>${t('Dissertation')}</td><td>${ms.thesisStarted ? t(s.projects.find(p => p.kind === 'thesis')?.status || 'Drafting') : t('not started')}</td><td>${t('from {month}', { month: dateLabel(thesisFloor(s), s) })}</td></tr><tr><td>${t('Defense')}</td><td>${mark(ms.defense)} ${ms.defense ? t(ms.defense) : (ms.defenseMonth !== null && ms.defenseMonth !== undefined ? t('scheduled') : t('unscheduled'))}</td><td>${ms.defenseMonth !== null && ms.defenseMonth !== undefined ? dateLabel(ms.defenseMonth, s) : t('by {month}', { month: dateLabel(71, s) })}</td></tr></table>${record ? `<p class="small">${esc(record)}</p>` : ''}`;
   const settled = s.ledger?.month === s.month;
   const budget = settled ? s.ledger : monthlyBudget(s);
   const bills = ['rent', 'food', 'premium', 'fees', 'visa', 'remit', 'other', 'interest'].reduce((sum, key) => sum + (budget[key] || 0), 0);

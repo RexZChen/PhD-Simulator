@@ -21,9 +21,12 @@ import { endingCopy } from './ending-copy.js';
 import { esc, money } from './helpers.js';
 import { statementPages } from './statement.js';
 import { reviewNotes } from './paper-mail.js';
+import { spanText } from './passage.js';
 import { instruments, dossier, drawer } from './dossier.js';
 import { unlockedPhones } from '../data/phone.js';
-import { dateButton, notifications, feedTitle } from './phone.js';
+import { dateButton, notifications, feedTitle, phoneTour } from './phone.js';
+import { shortcuts, agenda, agendaSwitch, panelName, planSummary } from './agenda.js';
+import { pocket } from './student-store.js';
 
 const glyph=path=>`<svg role="presentation" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 const chevron=glyph('<path d="M9 5l7 7-7 7"/>');
@@ -109,6 +112,7 @@ function choices(s,scene,view) {
 
 function changes(p) {
   if(!p?.accepted && !p?.rejected) return '';
+  if(p.kind==='paper' && (p.accepted||0)+(p.rejected||0)===1) return '';
   const results=[];
   if(p.accepted) results.push(tr(p.accepted+' accepted',p.accepted+' 篇录用'));
   if(p.rejected) results.push(tr(p.rejected+' rejected',p.rejected+' 篇被拒'));
@@ -119,8 +123,8 @@ function changes(p) {
 // actions also live in those gaps, but have their own journal entries.
 function deskEntries(s,start,end=s.history.length) {
   if(start>=end) return [];
-  const actions=s.journey.phone?.actions;
-  return s.history.slice(start,end).filter((_,i)=>!actions?.some(a=>a.note===start+i));
+  const actions=[...(s.journey.phone?.actions||[]),...(s.journey.purchases||[])];
+  return s.history.slice(start,end).filter((_,i)=>!actions.some(a=>a.note===start+i));
 }
 
 // Keep the previous outcome on screen until the player chooses again.
@@ -135,8 +139,9 @@ function receipt(s) {
     note=first.length<=max?first:note.slice(0,max-1).trimEnd()+'…';
   }
   const results=changes(page);
-  if(!note && !results) return '';
-  return action('journey-journal',`${history}<span>${esc(note)}${results?`<strong>${results}</strong>`:''}</span>`,'j-receipt',
+  const report=[planSummary(s),results].filter(Boolean).join(' · ');
+  if(!note && !report) return '';
+  return action('journey-journal',`${history}<span>${esc(note)}${report?`<strong>${report}</strong>`:''}</span>`,'j-receipt',
     `title="${tr('Story so far','回顾故事')}"`);
 }
 
@@ -157,6 +162,7 @@ function reading(s,ui,scene,view) {
     <div class="j-prose">${lines(view.body)}</div>
     ${advance?`<small class="j-note">${advance}</small>`:''}
     ${echo?`<small class="j-note">${tr('Last time','上一次')} · ${esc(echo)}</small>`:''}
+    ${view.letter?fold(tr('Read the forwarded email','展开转发的原邮件'),lines(view.letter)):''}
     ${extraDetails(s,scene)}
     ${choices(s,scene,view)}
   </article>`;
@@ -166,7 +172,7 @@ function journal(s,meta) {
   const end=s.phase==='ending';
   const gift=meta.nextNote?.from===s.player.name?meta.nextNote.id:-1;
   const pages=s.journey.pages;
-  const phone=page=>s.journey.phone?.actions.filter(a=>a.page===page).map(a=>
+  const phone=page=>[...(s.journey.phone?.actions||[]),...(s.journey.purchases||[])].filter(a=>a.page===page).sort((a,b)=>a.note-b.note).map(a=>
     `<blockquote>${esc(entryText(s,s.history[a.note]))}</blockquote>`).join('') || '';
   const desktop=(start,finish,title)=>{
     if(sealedPaper(s)) return '';
@@ -176,12 +182,14 @@ function journal(s,meta) {
   const rows=pages.map((p,i)=>{
     const text=consequence(s,p);
     const mail=changes(p);
+    const span=spanText(p,true,pages[i+1]?.month??s.month);
     const records=s.history.slice(p.start,sealedPaper(s)&&i===pages.length-1?p.direct:p.end)
       .filter(e=>!e.routine).map(e=>entryText(s,e)).filter(x=>x && x!==text);
     const note=p.kind==='friday' && s.chatMessages.find(m=>m.friday && m.month===p.month);
     const gap=desktop(p.end,pages[i+1]?.start,tr('From the desktop','完整桌面的记录'));
     return `${gap?`<li>${gap}</li>`:''}<li><small>${esc(chapterDate(s,p))}</small><h3>${esc(historyTitle(s,p))}</h3>
       ${text?lines(text):''}${mail?`<p>${mail}</p>`:''}
+      ${span?`<small class="j-elapsed">${esc(span)}</small>`:''}
       ${note?`<blockquote>${esc(note.sender)} · ${esc(chatBody(s,note))}</blockquote>`:''}
       ${phone(i+1)}
       ${records.length?fold(tr('What happened in between','这段时间发生了什么'),records.map(e=>`<p>${esc(e)}</p>`).join('')):''}
@@ -237,17 +245,19 @@ function sheet(s,ui,meta) {
   const id=ui.readerPanel;
   if (!id) return '';
   const review=id==='journal',replay=id==='replay',fork=id==='rewind' && s.journey.pages[forkIndex(s)];
-  const title=id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
+  const tool=id==='agenda' || id==='wallet';
+  const title=tool?panelName(id):id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
     fork?tr('Make that choice again?','再选一次？'):replay?tr('Reopen the same file?','重开这份档案？'):tr('Start a new life?','重新开始？');
-  const body=id==='feed'?warning(ui,[])+notifications(s,meta.settings.buddy!==false)+item('journey-journal',tr('Story so far','回顾故事')):
+  const body=tool?warning(ui,[])+(id==='agenda'?agenda(s,ui):pocket(s)):
+    id==='feed'?warning(ui,[])+notifications(s,meta.settings.buddy!==false)+item('journey-journal',tr('Story so far','回顾故事')):
     id==='letters'?referenceReview(s):id==='file'?dossier(s):review?journal(s,meta):id==='menu'?menu(s,ui,meta):
     `${fork?`<h3>${esc(chapterDate(s,fork))}</h3><blockquote>${esc(historyTitle(s,fork))}</blockquote><p>${tr('Everything up to this moment stays the same.','这一刻之前的事，都会原样保留。')}</p>`:''}
       <p>${replay?tr('Same applicant. You’ll see what you chose last time. ','同一个人。重逢的地方会标出你上一次的选择。'):''}
       ${tr('This replaces your autosave. Save this run in a slot to keep it.','这会覆盖自动存档。想留住这一局，可以先另存到存档位。')}</p>
       ${item('saves',t('Saved runs'))}
       ${action('journey-confirm',(fork?tr('Go back','回到这一天'):tr('Start again','确认重开'))+arrow,'j-go')}`;
-  return `<div class="modal j-overlay${id==='feed'?' j-shade':''}"><section class="j-sheet" role="dialog" aria-modal="true" aria-labelledby="j-panel-${id}">
-    <header><h2 id="j-panel-${id}">${title}</h2>${control('journey-close',t('Close'),close)}</header>
+  return `<div class="modal j-overlay${id==='feed'?' j-shade':tool?' j-organize':''}"><section class="j-sheet" role="dialog" aria-modal="true" aria-labelledby="j-panel-${id}">
+    <header><h2 id="j-panel-${id}">${title}</h2>${id==='agenda'?agendaSwitch(s,ui):''}${control('journey-close',t('Close'),close)}</header>
     <div class="j-sheet-body">${body}</div>
     ${id==='feed'?action('journey-fold','','j-grip',`aria-label="${tr('Dismiss notifications','收起通知')}"`):''}
   </section></div>`;
@@ -271,13 +281,14 @@ export function journeyScreen(s,ui,meta,notices) {
   return `<main class="reader ${home?'j-home':'j-life'} ${meta.settings.quiet?'j-still':''}" aria-labelledby="j-title">
     <div class="j-stage">
     <header class="j-bar">${head}${control('journey-menu',label,dots)}</header>
+    ${home?'':phoneTour(s,scene,ui)}
     <div class="j-picture" data-paint="${art}" data-subject="${stage||'home'}" tabindex="0" role="button"
-      aria-label="${['lastBus','transferBus','market'].includes(art)?tr('Ring the bus bell','按一下下车铃'):['lab','home','chat'].includes(art)?
+      aria-label="${art==='labSlide'?tr('Inspect the outlier','放大那个点'):['lastBus','transferBus','market'].includes(art)?tr('Ring the bus bell','按一下下车铃'):['lab','home','chat'].includes(art)?
         !home && s?.flags.dog?tr('Play with the dog or the desk','摸摸小狗，碰一碰书桌上的东西'):
         tr('Play with the cat or the desk','摸摸猫，碰一碰书桌上的东西'):tr('Play with the picture','戳一戳插画')}">
       <canvas width="360" height="240" aria-hidden="true"></canvas><canvas width="360" height="240" aria-hidden="true"></canvas>
     </div>
-    ${home?'':instruments(s)}
+    ${home?'':shortcuts(s)+instruments(s,scene)}
     <div class="j-content" aria-live="polite" aria-atomic="true">${home?cover(s,ui,notices):reading(s,ui,scene,view)}</div>
     </div>
     ${sheet(s,ui,meta)}

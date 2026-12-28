@@ -14,7 +14,7 @@ import { talkSlots } from '../src/data/conference.js';
 import { candidate } from './timeline-fixtures.js';
 
 const first=scene=>scene.options.find(o=>!o.detail?.ending && !o.detail?.endingOnFail) || scene.options[0];
-function reach(kind,seed=52,choices={}) {
+function reach(kind,seed=221,choices={}) {
   let s=enterJourney(prepareRun(drawApplicant(seed)),'story');
   for(let turn=0;turn<115 && s.phase!=='ending';turn++) {
     const m=journeyMoment(s);
@@ -59,15 +59,15 @@ function restOnDesktop(s) {
 }
 
 test('switching to the desktop before booking cannot erase a six-month extension with the same PI',()=>{
-  const s=reach('life_ongoing_hobby_return',39,{retention:'stay'});
+  const s=reach('cage_dean_ratio',124,{retention:'stay'});
   const agreement=s.journey.pages.find(p=>p.kind==='retention');
   assert.equal(agreement.ref,s.advisor.id);
   assert.equal(agreement.value,6);
   assert.equal(pendingTransition(s),false);
-  const reader=choosePage(s,'join');
+  const reader=choosePage(s,'mentor');
   assert.equal(reader.milestones.defenseMonth,66);
   leaveJourney(s);
-  let desk=restOnDesktop(dispatch(s,{type:'CHOICE',id:'join'}));
+  let desk=restOnDesktop(dispatch(s,{type:'CHOICE',id:'mentor'}));
   while(desk.month<54) desk=restOnDesktop(desk);
   assert.equal(desk.advisor.id,agreement.ref);
   const booked=dispatch(desk,{type:'SCHEDULE_DEFENSE'});
@@ -176,7 +176,7 @@ test('a legacy faculty search skips new region and referral promises but can sho
 });
 
 test('a PI refusal stays open and declining the disputed job also works after a legacy calendar detour',()=>{
-  const pending=reach('refusal',35);
+  const pending=reach('refusal',34);
   const {employerId,deadlineMonth,startBy}=pending.jobs.regional;
   assert.ok(pendingTransition(pending));
   assert.equal(choosePage(pending,'leave').jobs.regional.stage,'withdrawn');

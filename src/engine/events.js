@@ -22,6 +22,7 @@ import { recordFamilyPlan } from './family-visit.js';
 import { currentHousehold } from './state.js';
 
 export const templateById = { ...eventById, ...meetingById };
+export const proposedQualMonth = s => Math.max(32,s.milestones.proposalMonth - clamp(Math.round((44 - s.month) * .7), 0, 10));
 setTemplateLookup(id => templateById[id]);
 // Events that do not wait for a probability roll: when their conditions are met the turn stops.
 // Derived from the data rather than listed here, so a new one cannot be silently left out.
@@ -558,10 +559,10 @@ export function resolveChoice(s, id) {
     s.thesisIdea = { kind: c.decidesThesis, month: s.month };
     // How much earlier depends on how early. Deciding in month 26 buys most of it; deciding in
     // month 40 buys almost nothing, because by then the papers have already decided for you.
-    const earned = clamp(Math.round((44 - s.month) * .7), 0, 10);
-    s.milestones.proposalMonth = Math.max(32, s.milestones.proposalMonth - earned);
+    const was = s.milestones.proposalMonth;
+    s.milestones.proposalMonth = proposedQualMonth(s);
     for (const p of s.projects) if (!['Accepted', 'Abandoned'].includes(p.status)) p.aimed = p.topic === s.player.profile.topic;
-    log(s, t('The proposal is a sentence now rather than a folder. {month} instead of {was}.', { month: dateLabel(s.milestones.proposalMonth, s), was: dateLabel(s.milestones.proposalMonth + earned, s) }));
+    log(s, t('The proposal is a sentence now rather than a folder. {month} instead of {was}.', { month: dateLabel(s.milestones.proposalMonth, s), was: dateLabel(was, s) }));
   }
   if (c.hardTa && !s.raLost) {
     s.raLost = { since: s.month, until: s.month + HARD_TA.semesters * 5, years: 1 };

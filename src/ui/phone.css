@@ -1,10 +1,7 @@
 /* One date button opens a pull-down. Per-service controls live inside it. */
 .reader .j-date.j-bell { text-align:left; position:relative; min-width:0; }
 .reader .j-bell .j-ding+span { min-width:0; overflow-wrap:normal; }
-.reader .j-bell small {
-  color:var(--wax); display:block; white-space:nowrap; text-overflow:ellipsis;
-  max-width:min(38vw,14rem); overflow:hidden; font:550 .77rem/1.26 var(--sans); margin-top:1px;
-}
+.reader .j-bell .j-elapsed { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 .j-ding { position:relative; display:grid; place-items:center; flex:none; }
 .reader .j-bell .j-ding svg { display:block; width:19px; height:19px; }
 .j-bell.has-news .j-ding::after {
@@ -20,12 +17,39 @@
 .reader .j-shade .j-sheet { transform:translateY(var(--pull,0)); }
 .reader .j-bell { transform:translateY(var(--pull,0)); }
 @keyframes j-pull { from { opacity:.6; transform:translateY(-13px); } }
-.j-feed { --hue:#97befe; font-size:1rem; line-height:1.46; }
+.j-feed,.j-phone-tour { --hue:#97befe; }
+.j-feed { font-size:1rem; line-height:1.46; }
 .j-feed-card { border-bottom:1px solid var(--rule); scroll-margin-top:.4rem; }
-.j-feed-card[data-service=slack] { --hue:#99e5d3; }
-.j-feed-card[data-service=openreview] { --hue:#ffa99e; }
-.j-feed-card[data-service=scholar] { --hue:#cfbaff; }
-.j-feed-card[data-service=linkedin] { --hue:#99daf9; }
+:is(.j-feed-card,.j-phone-tour)[data-service=slack] { --hue:#99e5d3; }
+:is(.j-feed-card,.j-phone-tour)[data-service=openreview] { --hue:#ffa99e; }
+:is(.j-feed-card,.j-phone-tour)[data-service=scholar] { --hue:#cfbaff; }
+:is(.j-feed-card,.j-phone-tour)[data-service=linkedin] { --hue:#99daf9; }
+/* First appearance only. On the wide layout the transcript already sits
+   below the bell, so leave that space clear and use the gap in the top bar. */
+.reader .j-phone-tour {
+  position:absolute; z-index:3; top:max(env(safe-area-inset-top),18px); left:max(244px,15rem);
+  display:flex; align-items:center; gap:9px; width:max-content; max-width:min(19rem,100% - 28rem);
+  box-sizing:border-box; min-height:44px; padding:4px 11px 4px 7px; text-align:left;
+  background:#141a35f5; color:#f7f5ff; border:1px solid #818fae99; border-radius:14px;
+  box-shadow:0 3px 11px #1013275c; touch-action:pan-x pinch-zoom;
+}
+.j-tour-face { position:relative; flex:none; display:grid; place-items:center; width:30px; height:30px; }
+.j-tour-face .avatar { border-radius:50%; overflow:hidden; }
+.j-tour-face i {
+  display:grid; place-items:center; width:17px; height:17px; position:absolute;
+  right:-4px; bottom:-2px; background:#141a35; border-radius:5px;
+}
+.j-tour-face i svg { width:14px; height:14px; }
+.j-tour-copy { min-width:0; font:500 .89rem/1.2 var(--sans); }
+.j-tour-copy>span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.j-tour-copy>span:first-child { display:flex; gap:.25rem; font-size:.78rem; color:var(--hue); margin-bottom:1px; }
+.j-tour-copy b { min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
+.j-tour-copy b+span { flex:none; }
+.reader .j-phone-tour::after {
+  content:''; flex:none; margin:0 2px 3px 1px; width:6px; height:6px;
+  border:solid var(--hue); border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.j-feed-info blockquote strong { color:var(--hue); }
 .j-feed-mark {
   display:grid; flex:none; place-items:center; width:2.45rem; height:2.45rem; color:var(--hue);
   background:#11152c; border-radius:.72rem;
@@ -78,9 +102,15 @@
 .j-feed-info .j-fold { margin-top:.45rem; }
 @media (hover:hover) {
   .reader .j-feed-do:hover { border-color:var(--hue); }
+  .reader .j-phone-tour:hover { background:#252c4d; border-color:var(--hue); }
   .reader .j-feed-card>summary:hover .j-feed-mark { background:#353d61; }
 }
 @media (max-width:820px) and (orientation:portrait), (max-width:680px) {
+  /* The two 44px corner buttons stay tappable even with the shortest art. */
+  .reader .j-phone-tour {
+    left:14px; top:calc(max(env(safe-area-inset-top),10px) + 49px);
+    max-width:min(18rem,100% - 130px);
+  }
   .reader .j-shade { padding:0; }
   .reader .j-shade .j-sheet {
     border-radius:0 0 20px 20px; padding-top:env(safe-area-inset-top); padding-bottom:0;
@@ -91,12 +121,20 @@
   .reader .j-grip::after { content:''; width:40px; height:5px; border-radius:5px; background:#868eaf; }
 }
 @media (max-width:370px), (max-height:490px) {
-  .reader .j-bell small { max-width:min(33vw,8rem); font-size:.7rem; }
   .reader .j-bell .j-ding svg { width:15px; height:15px; }
   .reader .j-shade .j-sheet-body { padding-inline:.86rem; }
 }
-@media (max-height:480px) and (orientation:landscape) {
-  .reader .j-bell small { max-width:12vw; }
+@media (max-width:360px) {
+  .reader .j-phone-tour { left:9px; padding-right:7px; max-width:calc(100% - 122px); }
+  .j-tour-copy { font-size:.82rem; }
+  .j-tour-copy>span:first-child { font-size:.75rem; }
+}
+@media (max-height:580px) and (orientation:landscape) {
+  .reader .j-phone-tour { top:58px; left:9px; max-width:min(18rem,37% - 18px); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .reader:not(.j-still) .j-phone-tour { animation:j-introduce .22s ease-out; }
+  @keyframes j-introduce { from { opacity:.58; transform:translateY(-3px); } }
 }
 @media (prefers-reduced-motion: reduce) {
   .reader .j-shade *, .reader .j-shade *::before { animation:none; }

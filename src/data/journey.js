@@ -14,7 +14,7 @@ export const kinds = [
   'route','interview','letters','offer','again','friday','event','night','buddy','review','paper',
   'revise','exam','policy','meeting','crisis','visa','trip','caught','job','after','resume','submit',
   'gift','request','defense','approval','deposit','activity','end','statement','writer','reuse',
-  'petition','course','term','interrupt','fund','gap','joint',
+  'petition','course','term','interrupt','fund','gap','joint','labLoop',
   'illness','sickDay','nextPaper','againPlease','key',
   'direction','portfolio','internSearch','practice','internOffer','summerTalk','package',
   'region','referral','clock','refusal','letterHome','alumni',
@@ -33,7 +33,12 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
   && typeof p.again === 'boolean' && index(p.start,s) && index(p.direct,s) && index(p.end,s)
   && p.start <= p.direct && p.direct <= p.end && natural(p.auto)
-  && [p.accepted,p.rejected].every(v=>v===undefined || natural(v))
+  && [p.accepted,p.rejected,p.papers,p.target,p.meet,p.cancelled,p.sent,p.drafts,p.week,p.elapsed].every(v=>v===undefined || natural(v))
+  && (p.week==null || p.week<=4) && (p.elapsed==null || p.elapsed<=288)
+  && (p.nextExam===undefined || natural(p.nextExam) && p.nextExam>=p.month && p.nextExam<80)
+  && (p.batch===undefined || p.kind==='paper' && Array.isArray(p.batch) && p.batch.length<s.projects.length &&
+    p.batch.every(x=>x && code(x.id) && natural(x.attempt) && x.attempt>0 &&
+      s.projects.find(q=>q.id===x.id)?.submissionHistory?.[x.attempt-1]))
   && (p.grade===undefined || Number.isFinite(p.grade) && p.grade>=0 && p.grade<=4)
   && (p.paid===undefined || Number.isFinite(p.paid))
   && (p.result===undefined || code(p.result))

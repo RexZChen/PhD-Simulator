@@ -27,6 +27,9 @@ import { supervisionStatus } from '../supervision.js';
 import { tenureNotice } from '../tenure.js';
 import { ventureStatus } from '../venture.js';
 import { t } from '../../i18n/index.js';
+import { newCohort, requirement } from '../../data/degree.js';
+import { defenseRecord } from '../defense.js';
+import { tr } from '../reader-text.js';
 
 // The crunch banner is composed here so every part of it goes through t().
 export function crunchLabel(c) {
@@ -356,11 +359,45 @@ export function managerNextStep(s) {
   if (p?.status === 'Rebuttal') return { title: t('The rebuttal window is open'), detail: t('Reviews are in. The window closes at the end of this month.'), cta: openApp(t('Open OpenRegret'), 'browser', 'openregret') };
   if (open.length) return { title: t('Your advisor asked for something'), detail: t('{n} open request(s). Do them, push back, or decline — ignoring them is also a choice, with a cost.', { n: open.length }), cta: openApp(t('Open LabChat'), 'chat', 'advisor') };
   const dissertation = s.projects.find(x => x.kind === 'thesis');
-  if (dissertation?.status === 'Ready' && s.milestones.defenseMonth == null) {
-    const blocked = defenseScheduleUnavailable(s);
-    return { title: t('Schedule the defense'), detail: blocked || t('The dissertation is approved. Book the defense before the funding window closes.'), cta: blocked ? '' : go(t('Schedule the defense'), 'schedule-defense') };
+  if (dissertation?.status === 'Ready') {
+    const booked = s.milestones.defenseMonth != null;
+    const blocked = !booked && defenseScheduleUnavailable(s);
+    const g = newCohort(s) && requirement(s, 'defense');
+    const short = g && g.have < g.need;
+    if (short && (booked || blocked)) {
+      const live = s.projects.filter(x => !x.prior && ['main', 'side'].includes(x.kind) && (editable(x) || x.status === 'Rebuttal'));
+      const paper = live.find(x => x.status === 'Rebuttal') || live.find(x => x === p) || live[0];
+      const detail = booked ? tr(`The registrar checks the file again in ${dateLabel(s.milestones.defenseMonth, s)}.`,
+        `教务处会在${dateLabel(s.milestones.defenseMonth, s)}复核录用信。`) : blocked;
+      const title = tr(`Accepted lead papers · ${g.have}/${g.need}`, `主导论文录用进度 · ${g.have}/${g.need}`);
+      if (paper && paper !== p) return { title, detail, cta: go(tr('Select paper', '选中论文'), 'select-project', { id: paper.id }) };
+      if (!paper && canStartMain(s) && s.milestones.defenseMonth !== s.month)
+        return { title, detail, cta: go(t('Start main project'), 'start-project') };
+      if (!paper) return { title, detail, cta: '' };
+      if (['Ready', 'Rejected'].includes(paper.status) || (paper.draft >= 60 && paper.progress >= 40))
+        return { title, detail, cta: openApp(t('Open OpenRegret'), 'browser', 'openregret') };
+      // The approved dissertation can wait. A stale focus left over from
+      // writing it must not send the student straight back to that project.
+      const needsData=paper.progress<40;
+      const options=focusOptions(s).filter(o=>!o.disabled);
+      const focus=(needsData?['research','experiments']:['write','writing'])
+        .map(id=>options.find(o=>o.id===id)).find(Boolean);
+      const work=needsData?tr('Experiments','实验进度')+' '+Math.floor(paper.progress)+'/40':
+        tr('Draft','初稿进度')+' '+Math.floor(paper.draft)+'/60';
+      if(focus) {
+        const selected=s.focus===focus.id;
+        const plan=needsData?tr('Plan research','安排研究'):tr('Plan writing','安排写作');
+        return {title,detail:work+' · '+detail,continueOnly:selected,
+          cta:selected?go(t('Continue →'),'continue'):go(plan,'plan',{id:focus.id})};
+      }
+    } else if (!booked) {
+      const detail = short ? tr(`The room can be held. You need ${g.need - g.have} more accepted lead paper${g.need - g.have === 1 ? '' : 's'} by the hearing.`,
+        `可以先订教室。答辩当天还得补齐 ${g.need - g.have} 封主导论文录用信。`)
+        : t('The dissertation is approved. Book the defense before the funding window closes.');
+      return { title: t('Schedule the defense'), detail: blocked || detail, cta: blocked ? '' : go(t('Schedule the defense'), 'schedule-defense') };
+    }
   }
-  if (dissertation && editable(dissertation) && dissertation.id !== p?.id && !['deadline', 'rebuttal'].includes(s.crunch?.type))
+  if (dissertation?.status === 'Drafting' && dissertation.id !== p?.id && !['deadline', 'rebuttal'].includes(s.crunch?.type))
     return { title: t('Return to the dissertation'), detail: t('Another project is selected. Select the dissertation to put your writing time into it.'), cta: go(t('Return to the dissertation'), 'select-project', { id: dissertation.id }) };
   if (p?.kind === 'thesis' && p.status === 'Drafting' && !['deadline', 'rebuttal'].includes(s.crunch?.type))
     return { title: t('Work on the dissertation'), detail: t('The committee needs a 90% draft before the advisor review. Writing goes into the selected project.'), cta: openApp(t('Open Overgrief'), 'browser', 'overgrief') };
@@ -467,9 +504,12 @@ export function readinessWidget(s) {
   const ms = milestoneOf(s);
   const best = s.projects.filter(p => p.kind !== 'thesis').reduce((m, p) => Math.max(m, p.progress), 0);
   const thesis = s.projects.find(p => p.kind === 'thesis');
-  if (!ms) return '';
-  const rows = ms.kind === 'defense' ? [[t('Dissertation'), thesis?.draft || 0, 'gold'], [t('Papers'), Math.min(100, s.counts.accepted * 34), 'green'], [t('Presentation'), s.readiness, '']] : [[t('Coursework'), s.coursework, ''], [t('Presentation'), s.readiness, 'gold'], [ms.kind === 'proposal' ? t('Papers') : t('Research'), ms.kind === 'proposal' ? Math.min(100, s.counts.accepted * 40 + best * .3) : best, 'green']];
-  return `<div class="readiness"><div class="row between"><b>${{ prelim: t('Prelim readiness'), proposal: t('Proposal readiness'), defense: t('Defense readiness') }[ms.kind]}</b><span class="tiny muted">${inTheMiddle(s) ? t('when you are ready') : dateLabel(ms.month, s)}</span></div>${rows.map(([l, v, c]) => gaugeRow(l, v, c)).join('')}</div>`;
+  const record = s.milestones?.proposal === 'pass' && defenseRecord(s);
+  const note = record ? `<p class="small">${esc(record)}</p>` : '';
+  if (!ms) return note;
+  const papers = record ? 100 * s.counts.accepted / requirement(s, 'defense').need : s.counts.accepted * 34;
+  const rows = ms.kind === 'defense' ? [[t('Dissertation'), thesis?.draft || 0, 'gold'], [t('Papers'), Math.min(100, papers), 'green'], [t('Presentation'), s.readiness, '']] : [[t('Coursework'), s.coursework, ''], [t('Presentation'), s.readiness, 'gold'], [ms.kind === 'proposal' ? t('Papers') : t('Research'), ms.kind === 'proposal' ? Math.min(100, s.counts.accepted * 40 + best * .3) : best, 'green']];
+  return `<div class="readiness"><div class="row between"><b>${{ prelim: t('Prelim readiness'), proposal: t('Proposal readiness'), defense: t('Defense readiness') }[ms.kind]}</b><span class="tiny muted">${inTheMiddle(s) ? t('when you are ready') : dateLabel(ms.month, s)}</span></div>${rows.map(([l, v, c]) => gaugeRow(l, v, c)).join('')}${note}</div>`;
 }
 
 export function agenda(s) {
@@ -482,6 +522,7 @@ export function agenda(s) {
     if (p.targetMonth !== null && p.targetMonth !== undefined && p.targetMonth >= s.month && !['Submitted', 'Rebuttal', 'Accepted', 'Abandoned'].includes(p.status)) items.push(`<li>${icon('flag', 14)} ${t('Target')}: <b>${esc(p.targetVenue)}</b> ${dateLabel(p.targetMonth, s)} (${monthsAway(p.targetMonth - s.month)}) — “${esc(p.title)}”</li>`);
     if (p.status === 'Submitted' && p.timeline) items.push(`<li>${icon('clock', 14)} ${t('“{title}” under review at {venue} — {next}', { title: p.title, venue: venueById[p.venueId]?.name, next: p.timeline.rebuttal !== null && s.month < p.timeline.rebuttal ? t('reviews {month}', { month: dateLabel(p.timeline.rebuttal, s) }) : t('decision {month}', { month: dateLabel(p.timeline.decision, s) }) })}</li>`);
     if (p.status === 'Rebuttal') items.push(`<li>${icon('warn', 14)} ${t('Rebuttal for “{title}” due this month — open OpenRegret', { title: p.title })}</li>`);
+    if (p.status === 'Rejected') items.push(`<li>${icon('warn',14)} ${tr('Revise or shelve in OpenRegret','在 OpenRegret 返修或封存')} · ${esc(p.title)}</li>`);
     if (p.status === 'Advisor Review') items.push(`<li>${icon('doc', 14)} ${t('Draft with {name} — reply in ~{n} wk', { name: lastName(s.advisor.name), n: Math.max(0, p.reviewDueWeek - absWeek(s)) })}</li>`);
     if (p.status === 'Ready' && p.kind !== 'thesis') items.push(`<li>${icon('send', 14)} ${t('“{title}” is approved — submit when a venue is open', { title: p.title })}</li>`);
     if (p.status === 'Accepted' && p.timeline?.conference !== null && p.timeline?.conference >= s.month) items.push(`<li>${icon('plane', 14)} ${t('Conference for “{title}”: {month}', { title: p.title, month: dateLabel(p.timeline.conference, s) })}</li>`);

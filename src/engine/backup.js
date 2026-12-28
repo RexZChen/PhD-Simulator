@@ -1,6 +1,6 @@
 import { validNightItems, validDeskNote } from './nightline.js';
 import { VERSION } from './state.js';
-import { SAVE_KEY, SAVE_MAX_BYTES, SLOTS, emptyMeta, readSaveEnvelope, saveRun, slotSummary, validRun } from './save.js';
+import { SAVE_MAX_BYTES, SLOTS, emptyMeta, readSaveEnvelope, saveRun, slotSummary, validRun, writeSaveText } from './save.js';
 import { skillNames } from '../data/catalog.js';
 
 export const BACKUP_MAX_BYTES = SAVE_MAX_BYTES;
@@ -149,10 +149,10 @@ export function importBackup(storage, text) {
     const raw = JSON.stringify(data);
     // Leave room for a later full-backup wrapper, including preserved originals.
     if (bytes(raw) > BACKUP_MAX_BYTES - 1024) return failed('rescue-large');
-    try { storage.setItem(SAVE_KEY, raw); return { error: null }; }
+    try { writeSaveText(storage, raw); return { error: null }; }
     catch { return failed('write'); }
   }
-  try { storage.setItem(SAVE_KEY, JSON.stringify(parsed.backup.data)); return { error: null }; }
+  try { writeSaveText(storage, JSON.stringify(parsed.backup.data)); return { error: null }; }
   catch { return failed('write'); }
 }
 

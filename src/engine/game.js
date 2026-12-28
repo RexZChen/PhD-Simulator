@@ -3,6 +3,7 @@ import { sendBuddy, answerBuddy } from './buddy.js';
 import { schools, focuses } from '../data/catalog.js';
 import { examOdds, workRate, rhythm, funded, past } from '../data/degree.js';
 import { isReading } from '../data/journey.js';
+import { useTime, closeTime } from './agenda.js';
 import { blockBudget } from '../data/transport.js';
 import { retentionSettled,retentionDelay } from './retention.js';
 import { otherEnding } from '../data/elsewhere.js';
@@ -35,7 +36,8 @@ import { buildCV, generateOffers, offerFor, startEpilogue, answerBeat, currentBe
 import { trackEndings } from '../data/endings.js';
 import { trackById, ACADEMIC } from '../data/tracks.js';
 import { drawWeather, weatherLine, openBoard } from './market.js';
-import { beginRevisions, revise, deposit, canDeposit, revisionMonth, revisionsLeft, defenseScheduleUnavailable } from './thesis.js';
+import { beginRevisions, revise, deposit, canDeposit, revisionMonth, revisionsLeft, defenseScheduleUnavailable, defensePetition } from './thesis.js';
+import { playTerm } from './terms.js';
 import { openTimeline, playTimelineMove, canAskTimeline, timelineDrift, reviewTimelineCondition, checkCondition, documentTimelineHandover } from './timeline.js';
 import { crunchOf, tempoOf, focusOptions, focusById, focusScale, crunchSnapshot, milestoneOf, seasonEligible, dayEligible, paceOptions, setPace, DAYS_PER_WEEK, turnWeeks, canDecideThesis, thesisFloor } from './time.js';
 import { applyInternships, canApplyIntern, openInternTalk, playInternMove, endInternship, ensureIntern, internWindow } from './internship.js';
@@ -327,6 +329,7 @@ function applyTurn(s, { seasonChunk = false, deferEvents = false } = {}) {
     delete delta[key];
   }
   effects(s, delta);
+  useTime(s,weeks,leave);
   clearSummons(s);
   s.turnBite = 0;
   if (leave) { effects(s, { energy: 12 * leave, stress: -10 * leave, hope: 4 * leave }); log(s, t('Leave used: {n} week(s). Work resumes only in the remaining time.', { n: Math.round(leave * 100) / 100 })); }
@@ -567,6 +570,7 @@ function advanceMonths(s, n) {
   // so every one of those landed in no report at all. At season pace it was three months of them.
   const opening = snapshot(s);
   for (let i = 0; i < n; i++) {
+    closeTime(s);
     s.month++; s.week = 0;
     if (s.month >= TOTAL_MONTHS) {
       s.month = TOTAL_MONTHS - 1;
@@ -635,6 +639,18 @@ export function vivaModifier(viva) {
 function milestone(s, kind, strategy) {
   const m = s.milestones;
   const continueAt = () => { s.stage = 'plan'; advanceMonths(s, 1); };
+  const petition = kind === 'defense' && defensePetition(s);
+  if (petition) {
+    // Fast play and an already-open viva may supply a presentation style.
+    // Take the extension if one is available. Neither route earns an attempt.
+    const choice = ['balanced', 'honest', 'bold'].includes(strategy) ? petition.options[0].id : strategy;
+    if (!petition.options.some(o => o.id === choice)) throw new Error(t('Choose an approach.'));
+    s.viva = null;
+    playTerm(s, { kind: 'petition', key: kind, choice });
+    if (choice === 'extend') { m.defensePetitionUsed = true; continueAt(); }
+    return;
+  }
+  if (kind === 'defense' && !['balanced', 'honest', 'bold'].includes(strategy)) throw new Error(t('Choose an approach.'));
   // Three of the most consequential days of a PhD used to be one click. The room comes first.
   if (['prelim', 'proposal', 'defense'].includes(kind) && strategy !== 'master' && !s.viva) {
     s.viva = { kind, strategy, tally: null };
@@ -675,7 +691,6 @@ function milestone(s, kind, strategy) {
     finish(s, s.coursework >= 55 ? 'master' : 'fail', s.coursework >= 55 ? t('Mastered Out') : t('Proposal Not Accepted'), t('The committee could not see the thesis. You leave with a master’s degree and, eventually, perspective.')); return;
   }
   if (kind === 'defense') {
-    if (!['balanced', 'honest', 'bold'].includes(strategy)) throw new Error(t('Choose an approach.'));
     m.defenseAttempts++;
     const style=isReading(s)?0:strategy==='honest'?.03:strategy==='bold'?(s.player.stats.confidence-55)*.002:0;
     const chance=examOdds(s,kind,strategy,defenseChance(s)+style,room), r=random(s);

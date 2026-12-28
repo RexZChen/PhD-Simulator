@@ -33,7 +33,7 @@ test('the opening event queue returns to the visa screen in the conference month
 });
 
 test('a queued interruption neither swallows a paid flight nor charges for it twice',()=>{
-  const s=readUntil(9,'trip');
+  const s=readUntil(320,'trip');
   assert.equal(s.month,41);
   assert.equal(s.trip.cityId,'philadelphia');
   assert.ok(s.trip.yours>0);
@@ -68,7 +68,7 @@ test('a queued interruption neither swallows a paid flight nor charges for it tw
 });
 
 test('a visa refusal and its receipt agree about who gives the remote talk in both languages',()=>{
-  const s=readUntil(28,'visa');
+  const s=readUntil(103,'visa');
   const remote=pick(s,'normal');
   const p=remote.journey.pages.at(-1);
   assert.equal(remote.visaCase.outcome,'denied');

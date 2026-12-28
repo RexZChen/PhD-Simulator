@@ -15,7 +15,13 @@ const piOnCV = s => (s.cv || buildCV(s)).lines.some(l=>l.section==='people' &&
   l.text.includes('Prof. '+lastName(s.advisor.name)));
 
 test('four outside signatures cannot replace the withheld supervisor letter in the inbox, CV or yearbook',async()=>{
-  const s=readUntil(16,'end',{retention:'chair'});
+  const before=readUntil(170,'retention');
+  assert.equal(letterCount(before),0);
+  const handover=readUntil(before,'end',{retention:'handover'});
+  assert.equal(letterCount(handover),4);
+  assert.ok(lettersReady(handover));
+  assert.equal(complete(handover).length,1);
+  const s=readUntil(before,'end',{retention:'chair'});
   assert.equal(s.flags.withheldBy,s.advisor.id);
   assert.equal(letterCount(s),4);
   assert.equal(lettersReady(s),false);
@@ -43,7 +49,7 @@ test('four outside signatures cannot replace the withheld supervisor letter in t
 });
 
 test('a later dispute over the defense chair does not revoke a signed letter',()=>{
-  const before=readUntil(19,'retention');
+  const before=readUntil(124,'retention');
   assert.ok(lettersReady(before));
   assert.ok(before.letters.closed);
   const s=readUntil(before,'end',{retention:'chair'});

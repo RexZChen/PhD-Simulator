@@ -177,8 +177,8 @@ export function admissionView(s,{kind,info}) {
         tr('You close the last tab. For the first time in months, your laptop fan stops.',
           '你关掉最后一个网页。几个月来，电脑风扇第一次安静下来。');
     return chapter('letter',title,body+(s.flags.secondCycle?'':tr(
-      '\nYou can keep your statement and letters for next year.','\n文书和推荐信可以留到下一轮。')),
-      {next:s.flags.secondCycle?tr('Read the ending','读完这段故事'):tr('Try again next year','明年再申请')});
+      '\nYour statement and letters carry over to the next round.','\n文书和推荐信可以留到下一轮。')),
+      {next:s.flags.secondCycle?tr('Read the ending','读完这段故事'):tr('Apply again in October','十月再申请')});
   }
   if(kind!=='correction') return;
   const {advisor,reason,school}=info;
@@ -194,7 +194,7 @@ export function admissionView(s,{kind,info}) {
   }[reason];
   const elsewhere=s.offers.length?tr('Keep my other offers','保留其他录取'):
     s.applications.some(a=>a.waitlisted && !a.resolved)?tr('Stay on the waitlist','继续等候补'):
-    s.flags.secondCycle?tr('End my search','结束申请'):tr('Try again next year','明年再申请');
+    s.flags.secondCycle?tr('End my search','结束申请'):tr('Apply again in October','十月再申请');
   return chapter('letter',seatTitle(reason),body,{
     chair:tr('Ask the chair for a teaching position','找系主任争取一个助教岗'),
     lab:tr(`Ask ${prof(advisor)} about another grant`,`问问 ${prof(advisor)} 有没有其他项目经费`),

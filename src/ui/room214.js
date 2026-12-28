@@ -88,6 +88,11 @@ function room(p,s,portrait) {
       line(x,y,x+14,y-7,'#328b85',2);r(x-2,y-2,5,5,'#2c6e7c');
       line(x,109-j*4,x+14,105-j*4,'#df805a',2);
     }
+    if(s.journey?.pages.some(a=>a.kind==='labLoop')) {
+      light(237,55,12,'#f35a494f');
+      oval(237,55,5,5,'#b52e4a');oval(237,54,4,4,'#ed4355');
+      r(235,52,2,1,'#fff0b7');
+    }
   }
   for(const x of [112,248]){r(x,-94,1,103,ink);slope(x,8,56,28,9,night);r(x-25,16,50,2,vellum);light(x,25,48,'#ffe9b530');}
   // A lectern, a table, the exact people who signed up to examine this file.

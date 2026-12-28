@@ -107,7 +107,7 @@ test('an unfinished TA obligation can be corrected before the prelim. A filed GP
 });
 
 test('a job offer can be refused, surrendered or taken to the committee. The minutes cost months',()=>{
-  const hr=reach(35,'clock');
+  const hr=reach(359,'clock');
   const no=pick(hr,'show');
   assert.equal(now(no).kind,'refusal');
   assert.equal(past(no,'clock').result,'refused');
@@ -115,15 +115,17 @@ test('a job offer can be refused, surrendered or taken to the committee. The min
   assert.equal(pick(no,'leave').jobs.regional.stage,'withdrawn');
   const record=pick(no,'committee');
   assert.ok(record.flags.committeeBacking && record.grad.settled);
-  const signature=reach(record,'signature',{boarding:'video'});
+  const signature=reach(record,'signature',{boarding:'fly'});
+  assert.equal(past(signature,'boarding').choice,'fly');
   assert.equal(evidence(signature),'record');
   const nowBooked=pick(signature,'record');
   const delayed=pick(signature,'agree');
   assert.equal(nowBooked.milestones.defenseMonth,record.grad.targetMonth);
   assert.equal(delayed.milestones.defenseMonth,record.grad.targetMonth+6);
-  // On the in-person branch the papers arrive later. The same minutes
+  // On this applicant's video branch the papers arrive later. The same minutes
   // secure the next available date, not the one already in the past.
-  const later=reach(record,'signature',{boarding:'fly'});
+  const later=reach(record,'signature',{boarding:'video'});
+  assert.equal(past(later,'boarding').choice,'video');
   assert.ok(later.month>record.grad.targetMonth);
   assert.equal(pick(later,'record').milestones.defenseMonth,later.month+2);
 });
@@ -209,7 +211,7 @@ test('a private internship is private until the offer. Accepting it over an obje
 });
 
 test('a referral is conditional and its favor follows the actual employer into year three',()=>{
-  const call=reach(52,'referral');
+  const call=reach(221,'referral');
   assert.ok(canRefer(call));
   const declined=pick(call,'own');
   assert.ok(!hasReferral(declined));
@@ -238,7 +240,7 @@ test('a referral is conditional and its favor follows the actual employer into y
 });
 
 test('geography is a separate choice. Study abroad opens a home market and no invented offer',()=>{
-  const domestic=reach(1,'region'),abroad=reach(11,'region');
+  const domestic=reach(1,'region'),abroad=reach(9,'region');
   assert.deepEqual(ids(domestic),['us','canada','europe','asia','pacific']);
   assert.deepEqual(ids(abroad),regionsFor(abroad));
   assert.ok(ids(abroad).includes('home'));
@@ -312,7 +314,7 @@ test('a refusal at the border can close the file or cost a remote term with a re
   const records=end.history.filter(h=>h.i18n?.pair?.[0]?.includes('watered your plant'));
   assert.equal(records.length,1);
   assert.ok(records[0].month>gate.month);
-  const delayed=reach(110,'returning');
+  const delayed=reach(9,'returning');
   assert.equal(now(delayed).key,'stamp');
   assert.deepEqual(ids(delayed),['remote','leave']);
 });

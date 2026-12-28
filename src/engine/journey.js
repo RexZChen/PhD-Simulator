@@ -13,7 +13,10 @@ import { facultyKinds,playFaculty,facultyResult,nextRound } from './faculty.js';
 import { careerPath,disputedOffer } from '../data/placements.js';
 import { retentionScene,playRetention } from './retention.js';
 import { blockKinds,blockScene,playBlock } from './block.js';
-import { readings, requirement, transcript, examConcerns } from '../data/degree.js';
+import { readings, requirement, transcript, examConcerns, newCohort } from '../data/degree.js';
+import { labLoop, startManuscript } from './lab-loop.js';
+import { submissions, draftsSent } from '../data/manuscripts.js';
+import { interruptedTask, invitationTime } from '../data/agenda.js';
 import { fileCheck, prepareRoom, returnToRoom, firstSunday, playRite, riteKinds } from './rites.js';
 import { promiseScene, signatureScene, playPromise, promiseKinds } from './promises.js';
 import { successionScene, successionKinds, playSuccession } from './succession.js';
@@ -53,6 +56,7 @@ export function enterJourney(s,pace) {
   s.journey ??= {active:true,pace:'story',pages:[],rhythm:'balanced',lastExtra:-7,conference:'learn',
     replayable:s.phase==='prep' && !s.flags.secondCycle && !s.prep?.sopSteps.length && !s.prep?.letters.some(l=>l.asked)};
   s.journey.active=true;
+  if(s.summons?.from==='advisor' && !s.summons.answered) s.summons.block??=invitationTime(s);
   if(fromDesk) introducePhone(s,true);
   if (pace) s.journey.pace=pace;
   return s;
@@ -206,10 +210,11 @@ function research(s,b) {
       if (s.player.stats.energy>=cost+reserve || (r.pushed && enough)) return onward(act('REQUEST_DO',r.id));
       return onward(act(r.pushed?'REQUEST_DECLINE':'REQUEST_PUSH',r.id));
     }
+    case 'start-project': return labLoop(s) || onward({type:'START_PROJECT'});
     case 'schedule-defense': return signatureScene(s) || onward({type:'SCHEDULE_DEFENSE'});
     case 'submit-now': {
       const venues=openVenues(s,p);
-      return submissionScene(s,p,venues,quick || hasPlayed(s,'submit') || venues.length===1);
+      return submissionScene(s,p,venues,quick || (!newCohort(s) && hasPlayed(s,'submit')) || venues.length===1);
     }
     case 'rebut':
     case 'recycle': {
@@ -219,7 +224,7 @@ function research(s,b) {
       const extras=[];
       if (note && s.player.stats.energy>=note.cost) extras.push(option('note',story('use-note',p.id),note));
       const first=revision?act('RECYCLE','revise'):act('REBUT','careful');
-      if (!extras.length && (quick || hasPlayed(s,kind))) return onward(first);
+      if (!extras.length && (quick || (hasPlayed(s,kind) && (!revision || !newCohort(s))))) return onward(first);
       return stop(kind,[...extras,option(first.id,first),
         revision?option('reframe',act('RECYCLE','reframe')):option('experiments',act('REBUT','experiments')),
         ...(revision?[option('abandon',act('RECYCLE','abandon'))]:[])],p);
@@ -259,7 +264,8 @@ function playing(s,allowBuddy) {
   switch(s.stage) {
     case 'report': return onward({type:'DISMISS_REPORT'});
     case 'summons':
-      if (s.summons.hard && !quickRead(s) && !hasPlayed(s,'meeting'))
+      if ((s.summons.from==='advisor' && interruptedTask(s)) ||
+         (s.summons.hard && !quickRead(s) && !hasPlayed(s,'meeting')))
         return stop('meeting',summonsMoveList().map(c=>option(c.id,act('SUMMONS',c.id),c)),s.summons,s.summons.id);
       return onward(act('SUMMONS','late'));
     case 'crisis':
@@ -339,7 +345,7 @@ function next(s,allowBuddy=true) {
   if(photo) return photo;
   if (sealedPaper(s)) {
     const read=story('read-paper');
-    if (hasPlayed(s,'paper') || quickRead(s)) return onward(read);
+    if ((!newCohort(s) && hasPlayed(s,'paper')) || quickRead(s)) return onward(read);
     return stop('paper',[option('open',read)],paperLetters(s));
   }
   if (s.stage==='pushback') {
@@ -379,15 +385,30 @@ export function journeyMoment(s) {
   return {...scene,token:[s.seed,s.journey.pages.length,scene.kind,scene.key].join('.')};
 }
 
+const invisible=(s,key)=>sealedPaper(s)?paperLetters(s)
+  .filter(({file})=>file.outcome.endsWith('Reject')===(key==='rejected')).length:0;
+const visible=(s,key)=>s.counts[key]-invisible(s,key);
+
 function bookmark(s,scene,choice) {
   const {kind,key,info}=scene;
   const page={kind,key,choice:choice.id,month:s.month,phase:s.phase,again:!!s.flags.secondCycle,start:s.history.length};
   if(s.phase==='admissions' && s.april) page.april=true;
-  if(s.phase==='playing') page.before=sealedPaper(s) && s.journey.pages.at(-1)?.before || readings(s);
+  if(s.phase==='playing') {
+    page.before=sealedPaper(s) && s.journey.pages.at(-1)?.before || readings(s);
+    if(newCohort(s)) {
+      page.papers=visible(s,'accepted');
+      page.target=requirement(s,'defense').need;
+      page.week=s.week;
+    }
+  }
   if (kind==='paper') {
     page.ref=info[0].project.id;
     page.value=info[0].attempt;
-  } else if (['review','revise','submit'].includes(kind)) page.ref=info.id;
+    if(info.length>1) page.batch=info.slice(1).map(({project,attempt})=>({id:project.id,attempt}));
+  } else if (['review','revise','submit'].includes(kind)) {
+    page.ref=info.id;
+    page.value=info.submissionHistory.length+Number(kind==='submit');
+  }
   else if (kind==='reuse') {
     page.ref=info.app.schoolId;
     page.value=info.repeated.length;
@@ -414,6 +435,12 @@ function bookmark(s,scene,choice) {
 // an opportunity for the browser to paint, never a partial save or a timer.
 function advance(s,action,page) {
   if (action.type==='PAGE') {
+    if(page.kind==='labLoop') {
+      const {info}=labLoop(s,true);
+      const draft=applyStoryDraft(s,{type:'START_PROJECT'});
+      startManuscript(draft,page,info);
+      return draft;
+    }
     if (['deadline','submit'].includes(page.kind)) return playDeadline(s,page);
     if(riteKinds.includes(page.kind)) {
       playRite(s,page);
@@ -478,6 +505,8 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true}={}) {
   if (page.key==='friday0') s.journey.rhythm=id==='0'?'people':'work';
   if (page.kind==='trip') s.journey.conference=id;
   if (choice.action) s=advance(s,choice.action,page);
+  if(page.kind==='event' && page.key==='thesis_decide' && newCohort(s))
+    page.value=s.milestones.proposalMonth;
   if(page.kind==='event' && page.key==='job_market' && page.choice==='blank') {
     s.jobs.noSearch=true;
     s.scheduled=s.scheduled.filter(x=>x.id!=='job_market_late');
@@ -485,6 +514,10 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true}={}) {
   page.direct=s.history.length;
   if (page.kind==='exam') page.ref=!choice.action?'waiting':s.phase==='ending'?s.ending.id:s.milestones[page.key] || 'fail';
   if (page.kind==='corridor') page.ref=s.milestones.defense || 'fail';
+  if(['exam','corridor'].includes(page.kind) && ['retake','revisions','conditional'].includes(page.ref)) {
+    const gate=page.kind==='corridor'?'defense':page.key;
+    if(!(gate==='prelim' && page.ref==='conditional')) page.nextExam=s.milestones[gate+'Month'];
+  }
   if (page.kind==='letters') recordLetters(s,page,scene.info);
   s.journey.pages.push(page);
   let auto=0;
@@ -498,11 +531,17 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true}={}) {
   s.story.fast=state.story.fast;
   Object.assign(s.journey.pages.at(-1),{end:s.history.length,auto});
   if (page.phase==='prep' && s.applications.length) Object.assign(page,{value:s.applications.length,paid:state.player.stats.money-s.player.stats.money});
-  const opened=sealedPaper(s)?paperLetters(s):[];
+  const completed=s.journey.pages.at(-1);
+  if (newCohort(state) && page.phase==='playing') {
+    const elapsed=(s.month-state.month)*4+s.week-state.week;
+    const work={elapsed,meet:s.meetingStats.held-state.meetingStats.held,
+      cancelled:s.meetingStats.cancelled-state.meetingStats.cancelled,
+      sent:submissions(s)-submissions(state),drafts:draftsSent(s)-draftsSent(state)};
+    for (const [k,v] of Object.entries(work)) if(v>0) completed[k]=v;
+  }
   for (const key of ['accepted','rejected']) {
-    const hidden=opened.filter(({file})=>file.outcome.endsWith('Reject')===(key==='rejected')).length;
-    const delta=s.counts[key]-state.counts[key]-hidden;
-    if(delta>0) s.journey.pages.at(-1)[key]=delta;
+    const delta=visible(s,key)-(newCohort(state)?visible(state,key):state.counts[key]);
+    if(delta>0) completed[key]=delta;
   }
   introducePhone(s);
   return s;

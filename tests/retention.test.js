@@ -23,7 +23,7 @@ function candidate(role='reader') {
   s.program={...s.program,difficulty:68,structure:'project'};
   Object.assign(s.advisor,{archetype:'warlord',ambition:90,caring:22,management:70,toxicity:80,funding:90});
   Object.assign(s.relationship,{trust:80,satisfaction:74,dependency:80});
-  s.counts.accepted=4;
+  s.counts.accepted=6; // The school requires five, this PI requires six.
   if(role) s.journey.pages.push({kind:'committee',choice:role,month:24,ref:s.committee[0]});
   s.rng=1;
   return s;
@@ -51,13 +51,13 @@ test('retention is a stable, one-time request from a funded PI after the program
   const old=structuredClone(s);
   const m=retentionScene(s);
   assert.equal(m.kind,'retention');
-  assert.equal(m.info.need,4);
+  assert.equal(m.info.need,6);
   assert.equal(retentionView(s,m).art,'office');
   assert.deepEqual(retentionScene(s),m);
   assert.deepEqual(s,old);
   for(const block of [
     x=>x.month=35, x=>x.month=56, x=>x.milestones.proposal='conditional',
-    x=>x.counts.accepted=3, x=>x.advisor.funding=35, x=>x.advisor.caring=95,
+    x=>x.counts.accepted=5, x=>x.advisor.funding=35, x=>x.advisor.caring=95,
     x=>x.flags.fundingGap=true, x=>x.pendingRelocation={moveMonth:39},
     x=>x.leaveWeeks=1, x=>x.raLost={until:47}, x=>x.milestones.defenseMonth=54,
     x=>x.journey.pages.push({kind:'signature'}), leaveJourney,
@@ -68,6 +68,15 @@ test('retention is a stable, one-time request from a funded PI after the program
   }
   s.month=54;
   assert.equal(retentionScene(s).kind,'retention');
+});
+
+test('a bookmark from before the new cohort still uses its four-paper minimum',()=>{
+  const s=candidate();
+  delete s.degreeEdition;
+  s.counts.accepted=3;
+  assert.equal(retentionScene(s),undefined);
+  s.counts.accepted=4;
+  assert.equal(retentionScene(s).info.need,4);
 });
 
 test('the same PI cannot demand both an extra term and another signature',()=>{
@@ -164,7 +173,7 @@ function read(s,stop) {
 }
 
 test('one live bookmark yields three dates and the delayed student loses the postdoc offer',()=>{
-  const before=read(enterJourney(prepareRun(drawApplicant(65))),'retention');
+  const before=read(enterJourney(prepareRun(drawApplicant(3))),'retention');
   assert.equal(journeyMoment(before).kind,'retention');
   for(const [choice,date] of [['chair',57],['handover',58],['stay',63]]) {
     const next=choosePage(before,choice);

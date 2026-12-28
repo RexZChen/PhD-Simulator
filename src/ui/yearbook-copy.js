@@ -5,7 +5,7 @@ import { fridayEnding } from '../data/story.js';
 import { companion } from '../data/pets.js';
 import { kitchenMemory } from '../data/kitchen.js';
 import { kitchenCopy } from './kitchen-copy.js';
-import { shortLabel } from '../data/calendar.js';
+import { shortLabel, SHORT } from '../data/calendar.js';
 import { applicantReply } from '../data/ordinary.js';
 import { schools } from '../data/catalog.js';
 import { reflection } from './last-page.js';
@@ -32,7 +32,19 @@ function mail(s,k) {
 }
 function work(s,k) {
   const revisions=k.again;
-  const note=revisions?
+  const studies=s.journey.pages.filter(p=>p.kind==='labLoop');
+  const pin=s.journey.purchases?.some(o=>o.id==='pin');
+  const note=pin?tr('The little red dot followed you out of the building. For six dollars, they made it a pin.',
+      '那个红点跟着你走出了这栋楼。花了六美元，做成了一枚徽章。'):
+    studies.length>1 && s.milestones.graduated?
+      studies.some(x=>x.choice==='rush')?tr('Slide twelve. The red dot you put under “Future Work.” For once, the future is yours.',
+        '第十二页。那个被你塞进「未来工作」的红点。往后的日子，倒真归你了。'):
+      tr('There it was on the last slide, the red dot from your first lab meeting. Nobody asked you about it.',
+        '答辩那天，第一次组会上的红点还在。散会了，居然没人问。'):
+    studies.length>1 && !s.milestones.graduated?
+      tr('The red dot is still in the top right corner. Someone else will get the pointer on Wednesday.',
+        '红点还在右上角。下个星期三，翻页笔会递到别人手里。'):
+    revisions?
     tr(`${revisions===1?'One of them took':revisions+' of them took'} more than one try. On your CV each gets exactly one line.`,
        `其中有 ${revisions} 篇投了不止一次。写进简历，每篇刚好一行。`):
     k.accepted && k.rejected?tr('Both kinds of emails start by thanking you for your submission.',
@@ -50,15 +62,30 @@ function work(s,k) {
       ['cite',k.cites,tr('Citations','总引用')],
     ]};
 }
+function unspent({id,month,day,time}) {
+  const date=tr(`${SHORT[month-1]} ${day}, ${time}. `,`${month} 月 ${day} 日，${time}。`);
+  if(id==='friend') return date+tr('The walk is still on the calendar. You copy it to your personal account.',
+    '约好的散步还在日历里。你把它转到了私人邮箱。');
+  if(id==='break') return date+tr('Your last appointment says “Time off.” You delete the end time.',
+    '日历上还留了一格「留给自己」。你把结束时间删了。');
+  if(id==='practice') return date+tr('“Send progress update.” You let the reminder ring all the way through.',
+    '「写进度邮件」。第一次听完了整段提示音。');
+  return date+tr('Your file closed before the next reminder. The calendar gave you two hours back.',
+    '档案先一步关了。日历还给你两个小时。');
+}
 function meetings(k) {
-  const note=k.cancelled>k.meetings?
+  const note=k.unspent?unspent(k.unspent):k.lost?tr(`“Five minutes?” You lost ${k.lost*2} hours you’d already put your name on.`,
+      `“就五分钟。”你在日历上写了自己名字的时间，被划走了 ${k.lost*2} 小时。`):
+    k.free?tr(`You kept ${k.free*2} hours for walks and time off. The calendar recorded them as busy.`,
+      `你给散步和休息留住了 ${k.free*2} 小时。日历把这几格标成了「忙碌」。`):
+    k.cancelled>k.meetings?
     tr('Your most reliable meeting was the one that got canceled.', '日历上最稳定的一项是“本周例会取消”。'):
     k.summons?tr('“Got a minute?” didn’t always make it onto the calendar.', '日历还没算上那句“现在方便吗”。'):
     tr('In the end you could tell the day of the week by the room number.', '后来，光听会议室的门牌号，就知道星期几。');
   return {kind:'time',label:tr('Your calendar','你的日历'),big:k.meetings,
     title:tr(k.meetings===1?'meeting held':'meetings held','次例会照常召开'),body:note,
     stats:[['cancel',k.cancelled,tr('Canceled','取消例会')],['bolt',k.summons,tr('Short notice','临时召唤')],
-      ['cup',k.requests,tr('Tasks done','完成交办')]]};
+      k.blocks?['cup',k.keptHours,tr('Hours kept','守住的小时')]:['cup',k.requests,tr('Tasks done','完成交办')]]};
 }
 function life(s,k) {
   const pet=companion(s);
@@ -76,7 +103,7 @@ function life(s,k) {
     body:home?.body || (pet?petText:local(table).replace(/^Friday, 12:04\. |^周五 12:04，/,'')||tr('Your keys wore a hole in the lining of your coat pocket.', '那串钥匙，把外套口袋磨出了一个洞。')),
     stats:[['moon',k.sprints,tr('Terms in overdrive','爆肝学期')],
       k.weekends?['heart',k.kept+'/'+k.weekends,tr('Plans kept','守住的周末')]:['ticket',k.trips,tr('Conference trips','出门参会')],
-      ['together',people,tr('Invites accepted','答应赴约')]]};
+      k.dinners>=3?['cup',k.dinners,tr('Bowls of noodles','加蛋热汤面')]:['together',people,tr('Invites accepted','答应赴约')]]};
 }
 
 // Keep just enough dates to tell this particular story. Invitations, failed
@@ -151,7 +178,7 @@ export function bookPages(s) {
   }];
   if(k.schools) cards.push(mail(s,k));
   if(s.program && (k.files.length || k.months>=10)) cards.push(work(s,k));
-  if(s.program && (k.meetings || k.cancelled)) cards.push(meetings(k));
+  if(s.program && (k.meetings || k.cancelled || k.blocks || k.unspent)) cards.push(meetings(k));
   const search=applicationReview(s);
   if(search) cards.push(search);
   if(s.program && (k.fridays || companion(s) || k.months)) cards.push(life(s,k));

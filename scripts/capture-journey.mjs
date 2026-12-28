@@ -46,6 +46,17 @@ async function play(seed,locale,stops,spreads) {
     const key=await page.locator('[data-scene]').getAttribute('data-key');
     if(key==='end') break;
     if(stops[key]) await shot(page,stops[key]);
+    if(key==='lab1' && locale==='zh-CN') {
+      await control('agenda').tap();
+      await page.locator('.j-day[data-day="6"]').tap();
+      await expect(page.locator('.j-times button').first()).toBeDisabled();
+      await shot(page,'calendar');
+      await control('close').tap();
+      await control('wallet').tap();
+      await expect(page.locator('.j-pocket')).toBeVisible();
+      await shot(page,'wallet');
+      await control('close').tap();
+    }
     if(key==='target' && locale==='zh-CN') {
       await control('feed').tap();
       await expect(page.locator('.j-feed-card')).toHaveCount(5);
@@ -88,8 +99,9 @@ try {
     .j-home .j-kicker {font-size:16px}
   `});
   await title.close();
-  await play(23,'en-US',{letters:'letters',friday0:'friday',zoom:'interview'},{work:'papers',time:'time'});
+  await play(83,'en-US',{letters:'letters',friday0:'friday',lab1:'lab',zoom:'interview'},{work:'papers',time:'time'});
   await play(1,'zh-CN',{loop:'bus',shop:'rice'},{market:'market',life:'life'});
+  for(const name of ['phone','references','calendar','wallet']) expect(captured.has(name),name).toBe(true);
   expect(errors).toEqual([]);
   console.log(`Captured ${captured.size} screens and the link preview.`);
 } finally {

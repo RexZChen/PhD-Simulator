@@ -80,10 +80,10 @@ export const interviewQuestions = [
     { id: 'asset', label: 'Make the years the argument', check: { skill: 'communication', difficulty: 52 }, good: .09, bad: -.04, goodReply: '“You will be the only person in the lab who has shipped anything.” They mean it as a compliment and it is one.', badReply: 'It sounds defensive, which is the one register this question is designed to produce.' },
     { id: 'flat', label: '“No.”', check: { stat: 'confidence', difficulty: 58 }, good: .07, bad: -.03, goodReply: 'One syllable, no follow-up offered. It is the best possible answer and they know it.', badReply: 'The silence afterwards is longer than you intended and you fill it.' },
     { id: 'concern', label: 'Admit the concern you actually have', check: null, good: .02, goodReply: 'They are kinder about it than you expected, and slightly evasive about the stipend.' } ] },
-  { id: 'first_gen', them: 'Does anyone in your family have a doctorate? I ask because it changes what nobody has told you yet.', options: [
-    { id: 'no', label: '“No. Nobody.”', check: null, good: .04, reveal: 'caring', goodReply: 'They stop the interview for four minutes and explain three things that everyone else in your cohort already knows: {hint}.' },
-    { id: 'yes', label: '“Yes, and it is the reason I know what I am walking into.”', check: { skill: 'communication', difficulty: 48 }, good: .06, bad: -.02, goodReply: '“Then you know what to ask me.” You do. You ask it.', badReply: 'It comes out as pedigree rather than preparation.' },
-    { id: 'why_ask', label: 'Ask why that would change anything', check: null, good: .05, goodReply: '“Because the rules are not written down and I would rather tell you than let you find out.”' } ] },
+  { id: 'first_gen', them: 'Has anyone in your family done a PhD? I’m curious what you’ve heard about day-to-day life in a lab.', options: [
+    { id: 'no', label: '“No. I’d be the first.”', check: null, good: .04, reveal: 'caring', goodReply: 'You talk for four more minutes. Beside their name you jot down “{hint}.”' },
+    { id: 'yes', label: '“Yes. I’ve heard some stories.”', check: { skill: 'communication', difficulty: 48 }, good: .06, bad: -.02, goodReply: '“Did they tell you what to ask me?” You turn to page two of your notes.', badReply: 'You lead with the name of their school. “And what do you want to work on?”' },
+    { id: 'why_ask', label: 'Ask why that matters', check: null, good: .05, goodReply: '“Well, nobody told me to ask about summer funding. I found out in June.”' } ] },
 
   // ── The ones a particular kind of person asks ──────────────────────────────────────────────
   { id: 'speed', them: 'The deadline is in eleven weeks. Could you have something in it?', archetypes: ['star', 'empire', 'warlord'], options: [

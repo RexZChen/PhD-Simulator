@@ -4,6 +4,7 @@
 // the turn produces. That ordering is the whole point: everything else in the game happens around
 // your decision, and this happens to it.
 import { summonsKinds, summonsMoves, summonsDeclined, SUMMONS } from '../data/summons.js';
+import { invitationTime } from '../data/agenda.js';
 import { t } from '../i18n/index.js';
 import { random, roll, clamp, pick, pickWeighted } from './probability.js';
 import { effects, log, chat, award, lastName, firstName, fill } from './state.js';
@@ -37,6 +38,7 @@ export function maybeSummons(s, { crunch } = {}) {
     variant: Math.floor(random(s) * kind.text.length),
     hard: urgent, answered: false, move: null,
   };
+  if (kind.from === 'advisor') s.summons.block = invitationTime(s);
   return s.summons;
 }
 

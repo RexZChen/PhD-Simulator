@@ -1,5 +1,6 @@
 import { venues, venueById, nextDeadline, acceptsThisMonth, timelineFor, topicFit, venuesForTopic } from '../data/venues.js';
 import { t } from '../i18n/index.js';
+import { newCohort, requirement } from '../data/degree.js';
 import { BENCH_ENERGY, benchGrades } from '../data/bench.js';
 import { acceptMail, acceptChat, restMonths, restNote } from '../data/sisyphus.js';
 import { CLUSTER_ENERGY, clusterGrades } from '../data/cluster.js';
@@ -20,7 +21,25 @@ const TITLES = {
 };
 const SIDE_TITLES = ['A Small Note on a Large Problem', 'Preliminary Results, Permanent Caveats', 'What We Found While Looking for Something Else', 'A Negative Result, Positively Framed'];
 
-export function projectTitle(s, topic, kind) { return pick(s, kind === 'side' ? SIDE_TITLES : TITLES[topic] || TITLES.ml); }
+const SEQUELS = {
+  ml: ['What the Baseline Knew', 'The Last Three Decimal Places', 'Ablating the Intern', 'A Small Change to the Random Seed'],
+  nlp: ['The Annotators Disagree', 'A Theory of the Missing Comma', 'Gold Labels in Pencil', 'A Very Short History of Long Context'],
+  systems: ['Five Nines on a Tuesday', 'A Queue of Length One', 'Please Do Not Unplug Node Three', 'Rebooting at Scale'],
+  theory: ['The Constant We Hid', 'A Counterexample in the Margin', 'The Last Case of Lemma Four', 'Almost Everywhere Except Here'],
+  hci: ['Where the Back Button Went', 'The Checkbox Nobody Checked', 'In Search of Participant Thirteen', 'Are You Still There?'],
+  robotics: ['One Step Per Charge', 'On the Transferability of Carpet', 'Picking Up the Same Cup Twice', 'Generalization to Other Tables'],
+  side: ['A Footnote With Its Own Appendix', 'The Part We Left Out', 'An Unexpected Control Group'],
+};
+
+export function projectTitle(s, topic, kind) {
+  const titles=kind==='side'?SIDE_TITLES:TITLES[topic] || TITLES.ml;
+  const first=pick(s,titles);
+  if(!newCohort(s)) return first;
+  const used=new Set(s.projects.map(p=>p.title));
+  // One random draw per project, even in a lab with a crowded bookshelf.
+  const pool=[first,...titles,...(SEQUELS[kind==='side'?'side':topic] || [])];
+  return pool.find(name=>!used.has(name)) || `${first} · Study ${s.projects.length+1}`;
+}
 
 export function createProject(s, { kind = 'main', collaborator = null, topic = null } = {}) {
   const projectTopic = topic || s.player.profile.topic;
@@ -45,8 +64,9 @@ export function createProject(s, { kind = 'main', collaborator = null, topic = n
   return p;
 }
 export function createThesis(s) {
-  const accepted = s.projects.filter(p => p.status === 'Accepted');
-  const strong = s.projects.filter(p => p.status !== 'Accepted' && p.kind !== 'thesis' && p.progress >= 70);
+  const work = newCohort(s)?s.projects.filter(p=>!p.prior && p.kind!=='prior' && p.status!=='Abandoned'):s.projects;
+  const accepted = work.filter(p => p.status === 'Accepted');
+  const strong = work.filter(p => p.status !== 'Accepted' && p.kind !== 'thesis' && p.progress >= 70);
   // A paper written after you decided what the thesis was, on the thing you decided, is a chapter.
   // A paper written before, or beside, is a paper. That difference is the whole reward for having
   // made the decision at all, and it is why deciding in month 26 is worth so much more than
@@ -70,7 +90,14 @@ export function createThesis(s) {
 // characteristic rhythm of CS publishing and capped the degree at a median of one accepted paper,
 // against a real four to six. Rejected still blocks: deciding what a rejected paper becomes before
 // starting something else is true, and it is a real decision.
-export const canStartMain = s => !s.projects.some(p => p.kind === 'main' && !['Accepted', 'Abandoned', 'Submitted', 'Rebuttal'].includes(p.status)) && !s.projects.some(p => p.kind === 'thesis');
+export function canStartMain(s) {
+  if (s.projects.some(p=>p.kind==='main' && !['Accepted','Abandoned','Submitted','Rebuttal'].includes(p.status))) return false;
+  if (!s.projects.some(p=>p.kind==='thesis')) return true;
+  // A submitted paper can still be rejected after the dissertation was
+  // started. Leave the slot open until the student actually clears the bar.
+  const g=newCohort(s) && !s.thesis && requirement(s,'defense');
+  return !!g && g.have<g.need;
+}
 export const canStartSide = s => s.month >= 4 && !s.projects.some(p => p.kind === 'side' && !['Accepted', 'Abandoned'].includes(p.status)) && s.projects.some(p => p.kind === 'main' && p.progress >= 40);
 
 export const paperQuality = p => p.novelty * .18 + p.technicalDepth * .15 + p.evidence * .29 + p.writingQuality * .23 + p.reproducibility * .15;
@@ -187,6 +214,7 @@ export function sendAdvisor(s, latencyWeeks) {
   else if (p.draft < 60 || p.progress < 40)
     throw new Error(t('Reach 40% research and 60% draft progress first. You are at {r}% and {d}%.', { r: Math.round(p.progress), d: Math.round(p.draft) }));
   p.status = 'Advisor Review'; p.reviewCycle++;
+  if(newCohort(s)) p.draftsSent=(p.draftsSent||0)+1;
   p.reviewDueWeek = absWeek(s) + latencyWeeks;
   log(s, t('Sent the draft to {advisor}. Estimated reply: {n} week(s). Estimates are a genre.', { advisor: lastName(s.advisor.name), n: latencyWeeks }));
   chat(s, 'advisor', s.player.name, t('Draft attached. Comments welcome (a normal amount).'), { mine: true });

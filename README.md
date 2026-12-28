@@ -29,10 +29,22 @@ Tap **Draw a life**. Pick a column for the spreadsheet, decide what to cut from 
 | While you read | 随时可以做的事 |
 | --- | --- |
 | **Speed up** skips more routine work. A new interview question still waits for you. | **快进** 会略过更多日常。面试遇到老题可以沿用上次的回答，新题会停下来。 |
+| **Plan** a free afternoon. The calendar shows today and next month, lab meetings and deadlines. Repeat on the free dates it suggests. The story checks things off as time passes. | **日程** 里可以给自己留个下午。看看本月和下个月的组会、考核，选个空档，每周还能重复。故事往前走，待办就有了下文。 |
+| **Spend** some of your stipend. One purchase per month. Your rent has its own plans. | **花钱** 买顿热饭，或者把衣服送洗。每月可以消费一次，别忘了银行卡还得付房租。 |
 | **Tap the picture** to bother the cat. Pull down on it or tap the **bell** when a classmate introduces an app. | **点插画** 看看猫理不理你。有人介绍过应用以后，下拉画面或点 **铃铛** 就能看通知。 |
 | **Tap the numbers** to see deadlines, expenses, your committee and the things you’ve brought home. | **点状态栏** 看学院要求、导师的期待、每月开销、委员名单和纪念品。 |
 | **Tap the previous reply** to see what happened between decisions. | **点上一句回音**，翻看这几个月发生的事。 |
 | **… → Saved runs & backups** has three spare slots and a downloadable backup. | **… → 存档与备份** 有三个手动存档位，可以把这一局带到另一台设备。 |
+
+<p align="center">
+<img src="docs/screens/journey-lab.png" width="31%" alt="A lab meeting about one data point, with three ways to start the study.">
+<img src="docs/screens/journey-calendar.png" width="31%" alt="Wednesday. The lab has claimed 10 a.m. Two hours after lunch are still yours.">
+<img src="docs/screens/journey-wallet.png" width="31%" alt="A few ways to spend a stipend, down to the last dollar.">
+</p>
+
+The dot on the first slide has a longer career than some of your labmates. Each time it comes back, you can rerun the experiment, cut the scope and work late, or ask someone to share the setup. New students in this fictional program need **five accepted papers they led**, sometimes six. Tap the goal under the window for the exact agreement. Earlier saves keep their original requirements.
+
+开题组会上，导师圈了一个点。几年后，投影仪换了，那个点还在。你可以重做实验、熬夜缩小范围，也可以找人合作。游戏里新入学的学生要有 **五篇主导论文被录用**，部分学院或课题组要求六篇。点开窗下的目标，就能分清哪些是硬门槛，哪些是导师的愿望。旧档沿用原来的要求。
 
 <div align="center">
 <img src="docs/screens/journey-bus.png" width="31%" alt="Waiting for the last 6C bus on campus.">
@@ -171,7 +183,7 @@ npm run dev
 | `npm run test:e2e` | browser gameplay and usability checks |
 | `npm run test:offline` | build the Pages version, install the offline cache in Chrome and replay while disconnected |
 | `PHD_WEBKIT=1 npm run test:offline` | run the same checks in WebKit by shutting down the local preview server after installation |
-| `npm run test:journey -- 12 all --bilingual --extras --phone` | play both reading speeds, compare languages, check the phone, yearbook and one-choice replays |
+| `npm run test:journey -- 12 all --bilingual --extras --phone --agenda` | play both reading speeds, compare languages, check the phone, calendar, receipts, yearbook and one-choice replays |
 | `npm run test:journey -- 12 all --varied` | try other answers, including early exits |
 | `node scripts/compare-faculty.mjs 24` | try all three faculty searches from the same point in each applicant’s life |
 | `npm run test:stories -- 6 all` | play each of six applicants at all four reading speeds |
@@ -185,7 +197,7 @@ Vanilla ES modules and Vite. No framework or backend. Data in `src/data/`, rules
 
 Browser tests use installed Chrome by default. To run locally with WebKit, first run `npx playwright install webkit` and prefix the test command with `PHD_WEBKIT=1`. For a deployed release, run `PHD_PAGES=1 npx playwright test --config playwright.production.config.js` in Chrome.
 
-For the story screenshots and social preview, use `npm run build` followed by `node scripts/capture-journey.mjs`. The two applicants in the photos use draws 23 and 1. Only the time of the draw is fixed. Each choice is made through the live interface.
+For the story screenshots and social preview, use `npm run build` followed by `node scripts/capture-journey.mjs`. The two applicants in the photos use draws 83 and 1. Only the time of the draw is fixed. Each choice is made through the live interface.
 
 To refresh the classic desktop screenshots, run `npm run build` and `npm run preview -- --port 4174`. In another terminal, run `node scripts/capture-readme.mjs http://127.0.0.1:4174/PhD-Simulator/`. The script opens prepared checkpoints in Chrome and captures the actual interface. Stop the preview server before capturing the phone screens with `STORY_SCREENS=1 npm run test:offline`.
 

@@ -273,7 +273,7 @@ test.describe('One screen on a phone',()=>{
     test.setTimeout(80000);
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
-    await open(page,{seed:23});
+    await open(page,{seed:83});
     const applicant=await page.locator('#j-title').innerText();
     const keys=[];
     for(let i=0;i<144;i++) {

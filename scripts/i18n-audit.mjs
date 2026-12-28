@@ -4,15 +4,13 @@
 // the ones that are already Chinese (those come from the by-id catalogs, which t() sees after the
 // fact). What is left is genuinely untranslated and is printed grouped by where it came from.
 //
-// Playing is only half the picture. A t() literal inside src/ui runs when a component renders, and
-// this script renders nothing, so no amount of simulated gameplay will ever reach it. The second
-// half is therefore a static sweep: pull every single-line t('literal') out of the UI layer and
-// look it up in the same flat dictionary the running game would.
+// Play the desktop, render a set of reader paths, and also sweep the UI layer for literal
+// t() keys. A given set of lives can only reach a fraction of the available scenes.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { setAppLanguage } from '../src/i18n/apply.js';
-import { createRun, activeProject } from '../src/engine/state.js';
-import { dispatch, focusOptions } from '../src/engine/game.js';
+import { createRun, drawApplicant, activeProject, editable } from '../src/engine/state.js';
+import { dispatch, focusOptions, prepareRun } from '../src/engine/game.js';
 import { schools } from '../src/data/catalog.js';
 import { templateById, choiceUnavailable } from '../src/engine/events.js';
 import { pushbacks } from '../src/data/minigames.js';
@@ -25,8 +23,13 @@ import { canAskTimeline } from '../src/engine/timeline.js';
 import { canApplyIntern } from '../src/engine/internship.js';
 import { availableWriters, letterCount } from '../src/engine/letters.js';
 import { openPortals, listingsFor } from '../src/engine/jobsearch.js';
-import { venuesForTopic, acceptsThisMonth } from '../src/data/venues.js';
-import { monthOf } from '../src/data/calendar.js';
+import { venuesForTopic } from '../src/data/venues.js';
+import { canStartMain, canSubmitNow, writeBudget } from '../src/engine/paper.js';
+import { defensePaperGap } from '../src/engine/thesis.js';
+import { choosePage, enterJourney, journeyMoment } from '../src/engine/journey.js';
+import { emptyMeta } from '../src/engine/save.js';
+import { journeyScreen } from '../src/ui/journey.js';
+import { bookPages } from '../src/ui/yearbook-copy.js';
 import { zh } from '../src/i18n/zh/index.js';
 import { t } from '../src/i18n/index.js';
 
@@ -69,6 +72,46 @@ function advance(s) {
 const progress = s => [s.stage, s.phase, s.month, s.week, s.dayIndex, s.event, s.minigame,
   s.epilogue?.index, s.trip?.phase, s.trip?.day, s.trip?.qaIndex, s.trip?.caughtScene?.id,
   s.trip?.activities?.length, s.history?.length, s.inbox?.length].join('|');
+
+// A new lead paper can start while another is under review. Older projects can
+// still need answers, even when the most recent draft is the active window.
+const selectProject = (s, id) => s.activeProjectId === id ? s : act(s, { type: 'SELECT_PROJECT', id });
+function chooseManuscript(s) {
+  for (const p of s.projects) {
+    if (!['Rebuttal', 'Rejected'].includes(p.status)) continue;
+    s = selectProject(s, p.id);
+    s = act(s, p.status === 'Rejected' ? { type: 'RECYCLE', id: 'revise' } : { type: 'REBUT', id: 'careful' });
+  }
+  if (defensePaperGap(s) && canStartMain(s)) s = act(s, { type: 'START_PROJECT' });
+  const draft = s.projects.find(p => p.kind === 'thesis' && p.status === 'Drafting')
+    || s.projects.find(p => !p.prior && p.kind !== 'thesis' && editable(p));
+  return draft ? selectProject(s, draft.id) : s;
+}
+
+function advanceManuscript(s) {
+  let p = activeProject(s);
+  if (!editable(p)) return s;
+  if (['Drafting', 'Experiments', 'Prototype'].includes(p.status) &&
+      (p.kind === 'thesis' || p.progress >= 35) && p.draft < 100 && (s.typed || 0) < writeBudget(s)) {
+    s = act(s, { type: 'WRITE_SESSION' });
+    p = activeProject(s);
+  }
+  if (p.kind === 'thesis') return s; // Committee draft and defense booking below.
+  const venues = venuesForTopic(p.topic);
+  if (p.status === 'Ready') {
+    const venue = venues.find(v => canSubmitNow(s, v));
+    if (!venue) return s;
+    // The four checks belong to this manuscript. Do them before the window closes.
+    for (let step = p.wizardStep; step < 4; step++) s = act(s, { type: 'WIZARD', venueId: venue.id });
+    return act(s, { type: 'SUBMIT' });
+  }
+  const target = venues.find(v => !v.rolling && v.tier === 1);
+  if (target && !p.targetVenueId && p.progress >= 45) s = try_(s, { type: 'SET_TARGET', id: target.id });
+  // Setting a target can bring a different deadline to the foreground.
+  if (p.status === 'Drafting' && p.draft >= 60 && p.progress >= 40)
+    s = act(selectProject(s, p.id), { type: 'SEND_ADVISOR' });
+  return s;
+}
 
 // ── The played half ───────────────────────────────────────────────────────────
 function playSeed(seed) {
@@ -156,6 +199,7 @@ function playSeed(seed) {
         if (s.player.stats.health < 55 && s.conditions?.length && s.player.stats.money > 900) s = try_(s, { type: 'CLINIC', id: 'primary' });
         if (s.tempo === 'day' && s.player.stats.energy < 45) s = try_(s, { type: 'COFFEE' });
         if (s.stage !== 'plan') { s = resolveAll(advance(s)); continue; }
+        s = chooseManuscript(s);
         if (!s.focus) {
           const opts = focusOptions(s).filter(f => !f.disabled);
           const p = activeProject(s);
@@ -168,20 +212,7 @@ function playSeed(seed) {
           const o = opts.find(f => f.id === want) || opts[0];
           if (o) s = try_(s, { type: 'PLAN', id: o.id });
         }
-        // The paper pipeline, in the order the game expects it: draft, target, advisor, submit,
-        // then whatever the reviewers did to you.
-        if (!s.projects.length) s = try_(s, { type: 'START_PROJECT' });
-        for (let i = 0; i < 12 && s.stage === 'plan'; i++) { const p = activeProject(s); if (!p || !['Drafting', 'Experiments', 'Prototype'].includes(p.status) || p.progress < 35) break; const d = p.draft; s = try_(s, { type: 'WRITE', amount: 5 }); if (activeProject(s)?.draft === d) break; }
-        { const p = activeProject(s);
-          if (p && !p.targetVenueId && p.progress >= 45 && p.status !== 'Accepted') s = try_(s, { type: 'SET_TARGET', id: 'neuripsy' });
-          if (p && p.status === 'Rejected') s = try_(s, { type: 'RECYCLE', id: 'revise' });
-          if (p && p.status === 'Rebuttal') s = try_(s, { type: 'REBUT', id: 'careful' });
-          if (p && p.status === 'Drafting' && p.draft >= 60 && p.progress >= 40) s = try_(s, { type: 'SEND_ADVISOR' }); }
-        { const p = activeProject(s);
-          if (p && p.status === 'Ready' && p.kind !== 'thesis' && s.stage === 'plan') {
-            const open = venuesForTopic(p.topic).filter(v => acceptsThisMonth(v, s.month, monthOf));
-            if (open.length) { for (let i = 0; i < 5; i++) { const before = s.wizard?.step; s = try_(s, { type: 'WIZARD', venueId: open[0].id }); if (s.wizard?.step === before) break; } s = try_(s, { type: 'SUBMIT' }); }
-          } }
+        s = advanceManuscript(s);
         if (s.milestones.proposal === 'pass' && !s.milestones.thesisStarted && s.month >= 54) s = try_(s, { type: 'START_THESIS' });
         { const th = s.projects.find(p => p.kind === 'thesis');
           if (th && th.status === 'Drafting' && th.draft >= 90) { s = try_(s, { type: 'SELECT_PROJECT', id: th.id }); s = try_(s, { type: 'SEND_ADVISOR' }); }
@@ -207,6 +238,41 @@ function playSeed(seed) {
     row.month = Math.max(row.month, s.month);
   } catch (e) { row.died = `@ ${s?.phase}/${s?.stage} m${s?.month}: ${e && e.message}`; }
   return row;
+}
+
+// Sample full reader runs independently. A reader graduation cannot count
+// towards desktop coverage. Render the choice, mail and final archive too.
+function playReader(seed, pace) {
+  const meta = emptyMeta();
+  let s = enterJourney(prepareRun(drawApplicant(seed)), pace);
+  const render = (ui = {}) => {
+    const html = journeyScreen(s, { screen: 'game', ...ui }, meta, []);
+    if (!cjk.test(html) || /\b(?:undefined|NaN)\b|\{(?:hint|month|name)\}/.test(html))
+      throw new Error(`Reader ${seed}, page ${s.journey.pages.length}: invalid Chinese screen`);
+  };
+  const kinds = new Set();
+  let after = 0;
+  for (let pages = 0; pages < 250; pages++) {
+    const scene = journeyMoment(s);
+    kinds.add(scene.kind);
+    if (scene.kind === 'end') {
+      const cards = bookPages(s);
+      if (!cards.length) throw new Error(`Reader ${seed} did not get a yearbook`);
+      for (let yearPage = 0; yearPage < cards.length; yearPage++) render({ yearPage });
+      render({ readerPanel: 'journal' });
+      return { seed, pages, after, kinds, cards: cards.length, degree: s.milestones.graduated };
+    }
+    render();
+    if (s.phase === 'epilogue') after++;
+    if (s.phase === 'playing') {
+      render({ readerPanel: 'feed' });
+      if (pages % 5 === 0) render({ readerPanel: 'file' });
+    }
+    const choice = scene.options.find(o => !o.detail?.ending && !o.detail?.endingOnFail) || scene.options[0];
+    if (!choice) throw new Error(`Reader ${seed} stopped at ${scene.key}`);
+    s = choosePage(s, choice.id);
+  }
+  throw new Error(`Reader ${seed} did not reach an ending`);
 }
 
 // ── The rendered half ─────────────────────────────────────────────────────────
@@ -249,6 +315,10 @@ const SEEDS = Number(process.argv[2] || 12);
 const rows = [];
 for (let seed = 1; seed <= SEEDS; seed++) rows.push(playSeed(seed));
 
+// Missed proposal, mixed decisions, second cycle, revisions and a fast run.
+const readers = [[4, 'story'], [9, 'story'], [16, 'story'], [117, 'story'], [14, 'quick']]
+  .map(([seed, pace]) => playReader(seed, pace));
+const readerGrads = readers.filter(r => r.degree && r.after > 0).length;
 const misses = [...globalThis.__I18N_MISS].filter(x => x && x.trim() && !cjk.test(x) && !PUNCT.test(x) && !PROPER.has(x));
 const ui = scanUi();
 
@@ -261,7 +331,9 @@ const died = rows.filter(r => r.died);
 console.log(`coverage: ${enrolled}/${SEEDS} enrolled, ${finished} reached an ending, ${graduated} graduated, ${deep} got past month 40, ${rows.reduce((a, r) => a + r.plan, 0)} planning turns`);
 console.log('per seed: ' + rows.map(r => `${r.seed}:m${r.month}/${r.plan}t/${r.died ? 'DIED' : r.ending || r.stopped || 'open'}`).join('  '));
 for (const d of died.slice(0, 6)) console.log(`  died: seed ${d.seed} ${d.died}`);
-console.log(`untranslated strings reached in ${SEEDS} played run(s): ${misses.length}`);
+console.log(`reader coverage: ${readerGrads}/${readers.length} graduated with epilogues`);
+console.log('reader seeds: ' + readers.map(r => `${r.seed}:${r.pages} pages/${r.after} postgrad/${r.cards} yearbook`).join('  '));
+console.log(`untranslated strings reached in ${SEEDS} desktop + ${readers.length} reader run(s): ${misses.length}`);
 console.log(`untranslated t() literals in src/ui (${ui.total} scanned): ${ui.missing.size}`);
 
 // Per-seed floors. One deep seed must not be able to stand in for the rest, so these count seeds,
@@ -274,10 +346,15 @@ if (deep < FLOOR.deep) fail.push(`only ${deep} seeds reached month 40 (need ${FL
 if (finished < FLOOR.finished) fail.push(`only ${finished} seeds reached an ending (need ${FLOOR.finished})`);
 if (graduated < FLOOR.graduated) fail.push(`only ${graduated} seeds graduated (need ${FLOOR.graduated}) — the endgame prose is unaudited`);
 if (early > SEEDS / 4) fail.push(`${early} enrolled seeds never got past month 24`);
+if (readerGrads < 2) fail.push('fewer than two reader runs reached the post-graduation scenes');
+for (const kind of ['again', 'labLoop', 'submit', 'paper', 'revise']) {
+  if (!readers.some(r => r.kinds.has(kind))) fail.push(`reader never reached ${kind}`);
+}
 if (fail.length) {
   console.log('COVERAGE TOO LOW — ' + fail.join('; ') + '. The zero above means nothing.');
   process.exitCode = 1;
 }
+if (misses.length) process.exitCode = 1;
 if (ui.missing.size) { console.log('UI LITERALS UNTRANSLATED — listed below with the file and line that renders them.'); process.exitCode = 1; }
 for (const m of misses.sort((a, b) => b.length - a.length)) console.log('  ' + JSON.stringify(m));
 for (const [lit, where] of [...ui.missing].sort((a, b) => a[1].localeCompare(b[1]))) console.log(`  ui ${where}  ${JSON.stringify(lit)}`);

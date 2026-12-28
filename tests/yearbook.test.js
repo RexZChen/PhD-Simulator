@@ -39,7 +39,10 @@ test('the yearbook counts choices and attempts using the actual submission and d
 
 test('mastering out while a faculty file is pending keeps the signatures without inventing a ranking',async()=>{
   await loadLanguage('zh');
-  const s=readUntil(151,'end');
+  const filed=pick(readUntil(62,'target'),'research');
+  const resit=readUntil(filed,'proposal');
+  assert.equal(resit.jobs.faculty.stage,'sent');
+  const s=pick(resit,'master');
   assert.equal(s.ending.id,'master');
   assert.equal(s.jobs.faculty.stage,'sent');
   assert.ok(s.month<s.jobs.faculty.due);
@@ -58,7 +61,7 @@ test('mastering out while a faculty file is pending keeps the signatures without
 
 test('each five-year answer survives the final page and a language switch',async()=>{
   await loadLanguage('zh');
-  const before=readUntil(23,'student_email');
+  const before=readUntil(221,'student_email');
   assert.equal(applicationReview(before),undefined,'no peeking at the letters early');
   const options=scene(before).options;
   assert.ok(options.length>=3);
@@ -94,7 +97,7 @@ test('no offers leaves an application story, with no fabricated degree or academ
   assert.equal(s.phase,'ending');
 });
 
-for (const [seed,round,fork] of [[2,'file','target'],[3,'video','zoom'],[7,'campus','visit'],[20,'letters','committee']]) {
+for (const [seed,round,fork] of [[1,'file','target'],[14,'video','zoom'],[9,'campus','visit'],[117,'letters','committee']]) {
   test(`missing the ${round} round lets the player revisit ${fork} with the same applicant`,()=>{
     const s=readUntil(seed,'end');
     assert.equal(s.jobs.faculty.round,round);
@@ -132,7 +135,7 @@ test('a tampered or mixed-mode history cannot silently overwrite the ending',()=
 });
 
 test('opening the envelopes recalls only work this writer witnessed before signing',()=>{
-  const warm=readUntil(23,'end',{fund:'help'}),cool=readUntil(1,'end',{fund:'help'});
+  const warm=readUntil(14,'end',{fund:'help'}),cool=readUntil(1,'end',{fund:'help'});
   const letter=warm.letters.asked.find(w=>w.kind==='advisor');
   const sent=warm.journey.pages.findIndex(p=>p.kind==='fund');
   assert.ok(sent>=0 && sent<letter.pageCount);

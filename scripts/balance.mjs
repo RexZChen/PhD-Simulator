@@ -8,7 +8,8 @@
 // several seed counts is a real one. Plays 40 runs in each of three styles and reports the
 // distribution of endings and the state of the player at the end.
 //   node scripts/balance.mjs
-// diligent: answers the advisor, rests, sees a doctor.  lazy: declines everything.
+// diligent: follows up on each paper, answers the advisor, rests, sees a doctor.
+// lazy: declines everything.
 // grinder: never rests, four coffees a day, skips meals.
 // Healthy targets: diligent mostly graduates across a dozen distinct endings; lazy is mostly
 // fired; grinder bottoms out around 35-45 health with a condition or two and is fired more often
@@ -26,6 +27,11 @@ import { currentBeat } from '../src/engine/epilogue.js';
 import { canAskTimeline } from '../src/engine/timeline.js';
 import { canApplyIntern } from '../src/engine/internship.js';
 import { canDecideThesis, canStartThesis } from '../src/engine/time.js';
+import { defenseScheduleUnavailable } from '../src/engine/thesis.js';
+import { openVenues, storyPlans } from '../src/engine/story.js';
+import { writeBudget } from '../src/engine/paper.js';
+import { venuesForTopic, acceptsThisMonth, nextDeadline } from '../src/data/venues.js';
+import { monthOf } from '../src/data/calendar.js';
 import { availableWriters, letterCount, packetStrength } from '../src/engine/letters.js';
 import { openPortals, listingsFor, funnel, heatBand } from '../src/engine/jobsearch.js';
 import { outputDrought, droughtBand } from '../src/engine/advisor.js';
@@ -57,6 +63,62 @@ function finishRevisions(s) {
 }
 
 
+// Setting/clearing a deadline can automatically select a different paper with
+// an urgent rebuttal. Always address each action to the intended manuscript.
+const selectProject = (s, p) => s.activeProjectId === p.id ? s : act(s, { type: 'SELECT_PROJECT', id: p.id });
+
+function checkManuscripts(s) {
+  if (s.thesis) return s; // already defended, work the committee's list
+  for (const p of s.projects) {
+    if (p.status === 'Rebuttal') s = act(selectProject(s, p), { type: 'REBUT', id: 'careful' });
+    else if (p.status === 'Rejected') s = act(selectProject(s, p), { type: 'RECYCLE', id: 'revise' });
+    else if (p.status === 'Drafting' && (p.kind === 'thesis' ? p.draft >= 90 : p.draft >= 60 && p.progress >= 40)) {
+      // Allow two months for the advisor's first pass and possible revisions.
+      // In year six, take an open window rather than waiting on a new target.
+      if (p.kind !== 'thesis' && !p.targetVenueId && !p.reviewCycle && s.month < 60) {
+        const target = venuesForTopic(p.topic).find(v => !v.rolling && nextDeadline(v, s.month, monthOf) === s.month + 2);
+        if (target) s = act(selectProject(s, p), { type: 'SET_TARGET', id: target.id });
+      }
+      s = act(selectProject(s, p), { type: 'SEND_ADVISOR' });
+    } else if (p.status === 'Ready' && p.kind !== 'thesis') {
+      const open = openVenues(s, p);
+      const target = open.find(v => v.id === p.targetVenueId);
+      if (!open.length || (!target && p.targetMonth === s.month + 1 && s.month < 60)) continue;
+      const venue = target || open[0];
+      if (p.targetVenueId && !target) s = act(selectProject(s, p), { type: 'CLEAR_TARGET' });
+      s = selectProject(s, p);
+      for (let step = p.wizardStep; step < 4; step++) s = act(s, { type: 'WIZARD', venueId: venue.id });
+      s = act(s, { type: 'SUBMIT' });
+    }
+  }
+  return s;
+}
+
+function diligentPlan(s) {
+  if (!s.thesis) {
+    if (canStartMain(s)) s = act(s, { type: 'START_PROJECT' });
+    if (canStartThesis(s)) s = act(s, { type: 'START_THESIS' });
+    const th = s.projects.find(p => p.kind === 'thesis');
+    if (th?.status === 'Ready' && s.milestones.defenseMonth == null && !defenseScheduleUnavailable(s)) {
+      s = act(s, { type: 'SCHEDULE_DEFENSE' });
+      if (s.stage !== 'plan') return s;
+    }
+  }
+  // Return from a trip or a round of comments to actual work. The desktop
+  // remembers the last focus, including Rest long after Energy has recovered.
+  const work = s.projects.filter(p => ['Idea', 'Prototype', 'Experiments', 'Drafting'].includes(p.status));
+  const paper = work.find(p => p.id === s.crunch?.projectId) || work.find(p => p.kind === 'thesis') || work[0];
+  if (paper) s = selectProject(s, paper);
+  const plans = storyPlans(s);
+  const plan = plans.find(f => paper || !['write', 'research'].includes(f.id)) || plans[0];
+  if (plan && s.focus !== plan.id) s = act(s, { type: 'PLAN', id: plan.id });
+  // Spend only the chosen plan's typing allowance. Send the resulting draft
+  // on the next visit, so this turn still pays for the writing session.
+  if (!s.thesis && !plan?.locked && paper && (paper.kind === 'thesis' || paper.progress >= 35)
+      && paper.draft < 100 && (s.typed || 0) < writeBudget(s)) s = act(s, { type: 'WRITE_SESSION' });
+  return s;
+}
+
 function advance(s) {
   // A crisis interrupts the turn and must be answered. Diligent does what it is told; the
   // grinder does the minimum; lazy ignores it and pays for that later.
@@ -87,8 +149,6 @@ function advance(s) {
   return s;
 }
 
-const venuesMod = import('../src/data/venues.js');
-const calMod = import('../src/data/calendar.js');
 export async function run(seed, style) {
   // The optional questionnaire answers gate whole storylines — the two-cities partner, the nursery
   // that closes at six, the parent who needs you, the question you came here with. A harness that
@@ -127,6 +187,7 @@ export async function run(seed, style) {
       if (style === 'diligent') {
         s = finishRevisions(s);
         if (s.stage !== 'plan') { s = resolveAll(advance(s)); continue; }
+        s = checkManuscripts(s);
       }
       // The people outside the lab. Diligent keeps in touch and delivers; the grinder takes the
       // work and never writes; lazy lets every one of them fade.
@@ -136,7 +197,11 @@ export async function run(seed, style) {
         else {
           // Diligent keeps in touch and takes on one collaboration at a time, and only when their
           // own project is not the thing that is behind. That is the balance the system is about.
-          if (style === 'diligent') for (const c of activeContacts(s)) { if (s.stage !== 'plan') break; try { s = act(s, { type: 'NET_TALK', id: c.id }); } catch { /* spoke already */ } }
+          // A check-in costs 3. Keep the same 30 Energy reserve used to plan work.
+          if (style === 'diligent') for (const c of activeContacts(s)) {
+            if (s.stage !== 'plan' || s.player.stats.energy < 33) break;
+            if (c.lastTalk !== s.month) s = act(s, { type: 'NET_TALK', id: c.id });
+          }
           const mine = activeProject(s);
           const room = s.player.stats.energy > 55 && (!mine || mine.progress > 45) && s.month - (s.lastCollab || -9) >= 6;
           if (room) {
@@ -241,45 +306,42 @@ export async function run(seed, style) {
       if (style === 'diligent' && s.player.stats.health < 55 && s.conditions?.length && s.player.stats.money > 900) { try { s = act(s, { type: 'CLINIC', id: 'primary' }); clinics++; } catch {} }
       if (s.tempo === 'day' && s.player.stats.energy < 45) { const cups = style === 'grinder' ? 4 : 1; for (let i = 0; i < cups; i++) { try { s = act(s, { type: 'COFFEE' }); coffees++; } catch { break; } } }
       if (style === 'grinder' && s.tempo === 'day') { try { s = act(s, { type: 'SKIP_MEAL' }); } catch {} }
-      // Deadline/rebuttal scenes temporarily select their paper. A diligent player returns
-      // to the dissertation during calm work periods instead of forgetting it until draft90.
-      // Other styles retain their existing policy; this is not an automatic engine selection.
-      if (style === 'diligent' && !s.crunch && !(s.internship && s.month >= s.internship.start && s.month <= s.internship.end)) {
-        const dissertation = s.projects.find(p => p.kind === 'thesis' && p.status === 'Drafting');
-        if (dissertation && s.activeProjectId !== dissertation.id) s = act(s, { type: 'SELECT_PROJECT', id: dissertation.id });
+      if (style === 'diligent') {
+        s = diligentPlan(s);
+        if (s.stage !== 'plan') { s = resolveAll(advance(s)); continue; }
+      } else {
+        // Keep the other two baselines on their existing active-project routine.
+        if (!s.focus) {
+          const opts = focusOptions(s).filter(f => !f.disabled);
+          const p0 = s.projects.find(x => x.id === s.activeProjectId);
+          let want = 'research';
+          if (style !== 'grinder' && s.player.stats.energy < 30) want = 'rest';
+          else if (style !== 'grinder' && s.player.stats.health < 45) want = 'life';
+          else if (s.month < 10 && s.coursework < 55) want = 'coursework';
+          else if (p0 && p0.progress >= 40 && p0.draft < 100) want = 'write';
+          else if (s.crunch) want = p0 && p0.draft < 90 ? 'writing' : 'experiments';
+          const o = opts.find(f => f.id === want) || opts[0];
+          if (o) s = act(s, { type: 'PLAN', id: o.id });
+        }
+        { const pw = s.projects.find(x => x.id === s.activeProjectId); if (pw && ['Drafting','Experiments','Prototype'].includes(pw.status) && pw.progress >= 35) { for (let i = 0; i < 12; i++) { try { s = act(s, { type: 'WRITE', amount: 5 }); } catch { break; } } } }
+        { const pt = s.projects.find(x => x.id === s.activeProjectId); if (pt && !pt.targetVenueId && pt.progress >= 45 && pt.status !== 'Accepted') { try { s = act(s, { type: 'SET_TARGET', id: 'neuripsy' }); } catch {} } }
+        { const pr = s.projects.find(x => x.id === s.activeProjectId); if (pr && pr.status === 'Rejected') { try { s = act(s, { type: 'RECYCLE', id: 'revise' }); } catch {} } }
+        { const pb2 = s.projects.find(x => x.id === s.activeProjectId); if (pb2 && pb2.status === 'Rebuttal') { try { s = act(s, { type: 'REBUT', id: 'careful' }); } catch {} } }
+        // The same wrong condition the game had: an Accepted paper stays in s.projects forever, so
+        // `!s.projects.length` is only ever true before the first one and the harness measured a
+        // player who publishes once and then spends four years on nothing.
+        if (canStartMain(s)) { try { s = act(s, { type: 'START_PROJECT' }); } catch {} }
+        if (canStartThesis(s)) { try { s = act(s, { type: 'START_THESIS' }); } catch {} }
+        const p = s.projects.find(x => x.id === s.activeProjectId);
+        if (p && p.status === 'Drafting' && p.draft >= 60 && p.progress >= 40) { try { s = act(s, { type: 'SEND_ADVISOR' }); } catch {} }
+        if (p && p.status === 'Ready' && p.kind !== 'thesis') {
+          const open = venuesForTopic(p.topic).filter(v => acceptsThisMonth(v, s.month, monthOf));
+          if (open.length) { for (let i = 0; i < 5; i++) { try { s = act(s, { type: 'WIZARD', venueId: open[0].id }); } catch { break; } } try { s = act(s, { type: 'SUBMIT' }); } catch {} }
+        }
+        { const th = s.projects.find(x => x.kind === 'thesis');
+          if (th && th.status === 'Drafting' && th.draft >= 90) { try { s = act(s, { type: 'SELECT_PROJECT', id: th.id }); s = act(s, { type: 'SEND_ADVISOR' }); } catch {} }
+          if (th && th.status === 'Ready' && (s.milestones.defenseMonth === null || s.milestones.defenseMonth === undefined)) { try { s = act(s, { type: 'SCHEDULE_DEFENSE' }); } catch {} } }
       }
-      if (!s.focus) {
-        const opts = focusOptions(s).filter(f => !f.disabled);
-        const p0 = s.projects.find(x => x.id === s.activeProjectId);
-        let want = 'research';
-        if (style !== 'grinder' && s.player.stats.energy < 30) want = 'rest';
-        else if (style !== 'grinder' && s.player.stats.health < 45) want = 'life';
-        else if (s.month < 10 && s.coursework < 55) want = 'coursework';
-        else if (p0 && p0.progress >= 40 && p0.draft < 100) want = 'write';
-        else if (s.crunch) want = p0 && p0.draft < 90 ? 'writing' : 'experiments';
-        const o = opts.find(f => f.id === want) || opts[0];
-        if (o) s = act(s, { type: 'PLAN', id: o.id });
-      }
-      { const pw = s.projects.find(x => x.id === s.activeProjectId); if (pw && ['Drafting','Experiments','Prototype'].includes(pw.status) && pw.progress >= 35) { for (let i = 0; i < 12; i++) { try { s = act(s, { type: 'WRITE', amount: 5 }); } catch { break; } } } }
-      { const pt = s.projects.find(x => x.id === s.activeProjectId); if (pt && !pt.targetVenueId && pt.progress >= 45 && pt.status !== 'Accepted') { try { s = act(s, { type: 'SET_TARGET', id: 'neuripsy' }); } catch {} } }
-      { const pr = s.projects.find(x => x.id === s.activeProjectId); if (pr && pr.status === 'Rejected') { try { s = act(s, { type: 'RECYCLE', id: 'revise' }); } catch {} } }
-      { const pb2 = s.projects.find(x => x.id === s.activeProjectId); if (pb2 && pb2.status === 'Rebuttal') { try { s = act(s, { type: 'REBUT', id: 'careful' }); } catch {} } }
-      // The same wrong condition the game had: an Accepted paper stays in s.projects forever, so
-      // `!s.projects.length` is only ever true before the first one and the harness measured a
-      // player who publishes once and then spends four years on nothing.
-      if (canStartMain(s)) { try { s = act(s, { type: 'START_PROJECT' }); } catch {} }
-      if (canStartThesis(s)) { try { s = act(s, { type: 'START_THESIS' }); } catch {} }
-      const p = s.projects.find(x => x.id === s.activeProjectId);
-      if (p && p.status === 'Drafting' && p.draft >= 60 && p.progress >= 40) { try { s = act(s, { type: 'SEND_ADVISOR' }); } catch {} }
-      if (p && p.status === 'Ready' && p.kind !== 'thesis') {
-        const { venuesForTopic, acceptsThisMonth } = await venuesMod;
-        const { monthOf } = await calMod;
-        const open = venuesForTopic(p.topic).filter(v => acceptsThisMonth(v, s.month, monthOf));
-        if (open.length) { for (let i = 0; i < 5; i++) { try { s = act(s, { type: 'WIZARD', venueId: open[0].id }); } catch { break; } } try { s = act(s, { type: 'SUBMIT' }); } catch {} }
-      }
-      { const th = s.projects.find(x => x.kind === 'thesis');
-        if (th && th.status === 'Drafting' && th.draft >= 90) { try { s = act(s, { type: 'SELECT_PROJECT', id: th.id }); s = act(s, { type: 'SEND_ADVISOR' }); } catch {} }
-        if (th && th.status === 'Ready' && (s.milestones.defenseMonth === null || s.milestones.defenseMonth === undefined)) { try { s = act(s, { type: 'SCHEDULE_DEFENSE' }); } catch {} } }
       // Sending a draft or a rebuttal above can invalidate the plan chosen earlier this turn.
       // Follow the same enabled choices the player sees instead of abandoning the run here.
       const legalPlans = focusOptions(s).filter(f => !f.disabled);

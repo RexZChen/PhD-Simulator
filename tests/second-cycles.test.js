@@ -93,7 +93,7 @@ test('a language switch during replay preserves the previous title, including cu
   try {
     setAppLanguage('zh');
     const old=until(start(131),'end');
-    const job=until(start(2),'end');
+    const job=until(start(64),'end');
     setAppLanguage('en');
     const it=rewind(old);
     let result=it.next();

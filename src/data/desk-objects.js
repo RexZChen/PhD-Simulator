@@ -10,7 +10,9 @@ export function deskObjects(s) {
   const film=plans.some(p=>p.choice==='movie' && kept(p));
   const train=plans.some(p=>['train','coast','hike'].includes(p.choice) && kept(p));
   const holiday=past(s,'holiday');
+  const bought=id=>s.journey.purchases?.some(p=>p.id===id)||false;
   return {
+    pin:bought('pin'),print:bought('print'),
     map:!!past(s,'course'),
     frog:!!past(s,'photoExit'),
     note:s.deskNote?.kept || s.story.choices[0]===0,

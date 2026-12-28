@@ -1,0 +1,112 @@
+/* A short list of price tags, then a thermal-paper receipt in the same sheet. */
+.j-pocket {
+  font-size:1rem;
+  line-height:1.42;
+  font-variant-numeric:tabular-nums;
+}
+.j-pocket-balance,.j-pocket-ticket>div {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.25rem .75rem;
+}
+.j-pocket-balance {
+  color:var(--warm);
+  font-weight:550;
+}
+.j-pocket-balance>b {
+  color:#90efcc;
+  font-size:1.6rem;
+  font-weight:650;
+  letter-spacing:-.03em;
+}
+.j-pocket small,.reader .j-pocket-limit {
+  display:block;
+  color:#bec6e1;
+  font-size:.88rem;
+  font-weight:400;
+  line-height:1.45;
+}
+.reader .j-pocket-limit { margin:.25rem 0 .58rem; }
+.reader .j-pocket-stock {
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+.j-pocket-row {
+  display:grid;
+  grid-template-columns:2.1rem minmax(0,1fr) max-content;
+  align-items:center;
+  gap:.75rem;
+  padding:.78rem 0;
+  border-top:1px dashed #495373;
+}
+.j-pocket-row svg { width:100%; height:auto; }
+.j-pocket-row strong {
+  display:block;
+  font-weight:600;
+  color:var(--warm);
+}
+.j-pocket-row small { margin-top:.12rem; }
+.j-pocket small span { display:inline-block; max-width:100%; }
+.reader .j-pocket-tag {
+  min-height:44px;
+  min-width:4.15rem;
+  text-align:center;
+  padding:.42rem .65rem;
+  border-radius:9px;
+  color:#202035;
+  font-size:1rem;
+  font-weight:700;
+  background:#ffd388;
+  box-shadow:inset 0 -3px #d59356;
+}
+.reader .j-pocket-tag:disabled {
+  color:#aab2ce;
+  box-shadow:none;
+  background:#282f4f;
+  border:1px solid #495373;
+}
+@media (hover:hover) {
+  .reader .j-pocket-tag:enabled:hover { background:#ffeac4; }
+}
+.reader .j-pocket-tag:enabled:active { background:#efb46f; box-shadow:none; }
+.j-pocket-ticket {
+  margin:1rem 0;
+  padding:1.2rem 1rem 1.4rem;
+  background:
+    linear-gradient(-45deg,#f9e9c9 5px,transparent 0) 0 0/10px 6px repeat-x,
+    linear-gradient(45deg,#f9e9c9 5px,transparent 0) 0 0/10px 6px repeat-x,
+    linear-gradient(135deg,#f9e9c9 5px,transparent 0) 0 100%/10px 6px repeat-x,
+    linear-gradient(-135deg,#f9e9c9 5px,transparent 0) 0 100%/10px 6px repeat-x,
+    linear-gradient(#f9e9c9,#f9e9c9) center/100% calc(100% - 12px) no-repeat;
+  color:#372840;
+}
+.j-pocket-ticket small { color:#6b4c53; margin-top:.3rem; }
+.j-pocket-ticket b { color:#87394b; }
+.reader .j-pocket-ticket p {
+  margin-top:.7rem;
+  padding-top:.7rem;
+  border-top:1px dashed #98766a;
+  color:#44303e;
+  font-size:1rem;
+  line-height:1.55;
+}
+.j-pocket-kept { display:flex; flex-wrap:wrap; gap:.3rem 1rem; margin:.6rem 0 1rem; }
+.j-pocket-kept small { width:100%; }
+.j-pocket-kept span { display:inline-flex; align-items:center; gap:.4rem; font-size:.91rem; }
+.j-pocket-kept svg { width:1.5rem; height:1.5rem; }
+.reader .j-pocket-past>summary {
+  color:#bcd8ec;
+  cursor:pointer;
+  line-height:1.5;
+  padding:.7rem 0;
+  min-height:44px;
+  border-top:1px solid var(--rule);
+}
+@media (max-width:380px) {
+  .j-pocket-row { grid-template-columns:1.7rem minmax(0,1fr) max-content; gap:.58rem; }
+  .reader .j-pocket-tag { min-width:3.55rem; padding:.3rem .44rem; }
+  .j-pocket-ticket { padding-inline:.82rem; }
+}

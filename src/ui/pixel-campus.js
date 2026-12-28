@@ -1,6 +1,8 @@
 // Pixel scenery for the reader. A private paint stream picks which windows
 // are awake. Resizing, animating and repainting cannot change the run.
 import { appearance } from './avatars.js';
+import { paintStudent } from './student-mood.js';
+import { paintLabSlide, animateLabSlide } from './lab-slide.js';
 import { yearbookArt } from './yearbook-art.js';
 import { printArt } from './yearbook-print.js';
 import { recordOf } from '../data/yearbook.js';
@@ -368,6 +370,20 @@ function pinboard(p,s,objects) {
 
 function keepsakes(p,objects,count) {
   const {r,box,line,type,oval}=p;
+  if(objects.print) {
+    box(216,191,34,32,'#56364b',2);
+    box(215,187,34,33,'#f3d9af',2);
+    r(215,187,4,33,'#257887');r(216,187,1,31,'#83cabe');
+    type(223,190,'01','#5f3b4b');
+    r(223,198,21,2,'#30304c');r(223,202,15,1,'#67658c');
+    r(223,205,13,1,'#d67859');r(223,211,20,1,'#9b7371');r(223,214,11,1,'#9b7371');
+  }
+  if(objects.pin) {
+    oval(115,127,10,10,'#59344b');oval(114,125,10,10,'#735071');
+    oval(114,125,9,9,'#ebb663');oval(114,125,7,7,paper);
+    r(109,125,2,2,shadow);r(112,126,2,2,shadow);r(115,125,2,2,shadow);
+    oval(117,122,3,3,'#ea3350');r(116,120,2,1,'#fff5bf');
+  }
   if(objects.note) {
     r(118,178,15,17,'#b06a5d');r(117,177,15,16,'#ffe486');
     type(119,179,'FRI',deep);r(119,186,10,1,'#905549');r(119,188,7,1,'#905549');
@@ -864,13 +880,14 @@ export function paintReader(s,{quiet=false}={}) {
   let reveal=page && page!==lastDraw && !s?.flags.secondCycle;
   lastDraw=page;
   const canvas=slot.querySelector('canvas'),layer=slot.querySelector('canvas:last-child');
+  const face=slot.parentElement.querySelector('canvas[data-mood]');
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const rite=rites.includes(scene),desk=rooms.includes(scene),paper=papers.includes(scene);
   const street=streets.includes(scene);
-  const campus=!!s?.program && !rite && !['elsewhere','office','travel','vroom'].includes(scene);
+  const campus=!!s?.program && !rite && !['elsewhere','office','travel','vroom','labSlide'].includes(scene);
   const time=campusTime(s,scene,subject);
   const seed=(s?.seed||4834)+(s?.month||0)*17;
-  const animate=scene==='vroom'?animateVroom:street?animateStreet:scene==='elsewhere'?animateAfterDesk:rite?animateRite:
+  const animate=scene==='labSlide'?animateLabSlide:scene==='vroom'?animateVroom:street?animateStreet:scene==='elsewhere'?animateAfterDesk:rite?animateRite:
     desk?animateRoom:paper?animatePapers:animateCampus;
   const blocked=!!document.querySelector('.modal');
   let timer=0,frame=0,animation=0,interact,taps=0,visible=true,size='';
@@ -889,6 +906,7 @@ export function paintReader(s,{quiet=false}={}) {
     const p=paint(canvas,seed);
     p.ctx.translate(0,top);
     if(scene==='elsewhere') paintAfterDesk(p,s,portrait,{windowFrame,tabletop,lamp,cat:s.flags?.dog?dog:cat,mug,plant});
+    else if(scene==='labSlide') paintLabSlide(p,s,top,height);
     else if(scene==='vroom') paintVroom(p,s,height);
     else if(rite) paintRite(p,s,scene,portrait);
     else if(scene==='office') lecture(p,s);
@@ -904,6 +922,7 @@ export function paintReader(s,{quiet=false}={}) {
     }
     atmosphere(p,scene,time,campus);
     const still=quiet || media.matches;
+    if(face) paintStudent(face,s,face.dataset.mood);
     if(street && (blocked || still)) animateStreet(p,s,scene,0,null);
     if(blocked) return;
     const m=paint(layer,seed);
@@ -928,7 +947,8 @@ export function paintReader(s,{quiet=false}={}) {
       scene==='lunch'?[144,161]:scene==='office'?[237,166]:null;
     function tick() {
       clear();
-      if (['night','evening'].includes(time) && !rite && !['office','travel','vroom'].includes(scene)) {
+      if(face) paintStudent(face,s,face.dataset.mood,frame);
+      if (['night','evening'].includes(time) && !rite && !['office','travel','vroom','labSlide'].includes(scene)) {
         m.ctx.save();
         if(campus) clipCampusSky(m.ctx,scene);
         for(const [x,y,a] of stars) {

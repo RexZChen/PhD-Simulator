@@ -4,6 +4,23 @@ Notable changes to Academic OS. Format follows [Keep a Changelog](https://keepac
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), where a MINOR bump means
 new systems or content and a PATCH means fixes and balance.
 
+## [2.1.0] — 2026-12-28
+
+### Added
+- **Spend your time.** Put two hours on the calendar, repeat a free afternoon or move it around an exam. The to-do list remembers which plans survived a last-minute meeting. Regular work continues if you never open the calendar.
+- **Spend your money.** Buy an evening off laundry duty, a hot meal or time on a compute cluster. The balance accounts for outstanding debt. Look for receipts and souvenirs in the room.
+- The group meeting comes around again. The outlier from your first plot comes with it. Run the study, lose sleep over a smaller one or bring someone in on the work. Manuscript numbers follow each paper through revisions and resubmissions.
+- A classmate, professor or labmate introduces each phone app as it unlocks. Tap the preview to open their message, or keep reading.
+
+### Changed
+- The window shows the next task, time left until review, and a separate count of accepted papers. Turn the calendar, watch a student's face change and see the cost of a decision in the numbers. Reduced motion keeps the written record.
+- New applicants need five lead acceptances during the PhD. Some schools and labs require six. An advisor can want more. Both play modes use the same agreement, and old saves keep theirs.
+- Reading at regular speed lets you choose where to send later papers. Speed up to skip repeat planning. The yearbook counts the hours you kept, the ones you lost and the meals you paid for.
+
+### Fixed
+- Decisions arriving together stay sealed until opened. Exam dates, venue warnings and retakes now use the same calendar as the story.
+- If a browser rejects a long save for lack of space, the game retries with repeated text stored once. Exported backups still contain every record in full.
+
 ## [2.0.0] — 2026-12-28
 
 ### Added

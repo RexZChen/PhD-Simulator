@@ -135,8 +135,8 @@ export function careerBeat(s) {
   return listings.length ? {id:'postings',listings} : null;
 }
 
-// Starting the dissertation closes the main-project slot. Keep it open for
-// missing manuscripts until month 54, allowing time to write and revise.
+// Avoid competing with the remaining manuscripts until month 54, leaving
+// enough time to finish the dissertation and get the draft approved.
 function readyToWriteThesis(s, gap) {
   if (!canStartThesis(s) || degreeTransferPending(s)) return false;
   if (!gap || s.month >= 54) return true;

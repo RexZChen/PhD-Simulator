@@ -2,6 +2,8 @@
 // but a player assigning individual weeks supplies their own workload.
 import { isReading } from './journey.js';
 
+// An existing save keeps the contract it started with, including on rewind.
+export const newCohort = s => s?.degreeEdition===21;
 export const past = (s,kind) => s.journey?.pages.findLast(p=>p.kind===kind);
 export const took = (s,kind,choice) => !!s.journey?.pages.some(p=>p.kind===kind && p.choice===choice);
 export const funded = s => past(s,'fund')?.choice==='apply' && past(s,'fund').result==='won';
@@ -29,6 +31,10 @@ export function workRate(s) {
   const r=rhythm(s);
   if (!r) return 1;
   const healthy=s.player.stats.health>=40;
+  // Past the coursework years the lab has code, figures and a writing routine.
+  // Keep the health penalty even for a student who already knows the ropes.
+  if (newCohort(s) && s.month>=21)
+    return (r==='sprint'?1.5:r==='free'?.76:1.04)*(healthy?1:.74);
   return (r==='sprint'?1.17:r==='free'?.56:.74)*(healthy?1:.74);
 }
 
@@ -55,13 +61,23 @@ export function requirement(s,kind) {
       desired:ambitious?'submitted':'draft',advisorMet:ambitious?
         current.some(p=>p.submissionHistory?.length || ['Submitted','Rebuttal','Accepted'].includes(p.status)):draft};
   }
+  if(kind==='defense' && newCohort(s)) {
+    // The college and the lab can each insist on six. The same sixth
+    // acceptance satisfies both. The PI's stretch goal only affects support.
+    const school=s.program.difficulty>=80?6:5;
+    const lab=s.advisor.ambition>=90?6:5;
+    const need=Math.max(school,lab);
+    const desired=need+Number(ambitious);
+    return {kind,date,metric:'papers',have:n,need,school,lab,desired,advisorMet:n>=desired};
+  }
   const need=kind==='proposal'?(!exam && demanding?2:1):(exam?2:3)+Number(demanding)+Number(s.program.difficulty>=78);
   const desired=need+Number(ambitious);
   return {kind,date,metric:'papers',have:n,need,desired,advisorMet:n>=desired};
 }
 
 export function extension(s,g) {
-  const used=s.journey.pages.some(p=>p.kind==='petition' && p.choice==='extend' && p.key===g.kind);
+  const used=(g.kind==='defense' && s.milestones.defensePetitionUsed) ||
+    s.journey?.pages.some(p=>p.kind==='petition' && p.choice==='extend' && p.key===g.kind);
   if (used || g.date>=69) return 0;
   const support=connection(s)+(s.advisor.caring-50)*.24+(funded(s)?25:0)+
     Math.min(7,s.player.skills.communication/12)+Math.min(7,s.readiness/13);

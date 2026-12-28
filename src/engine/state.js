@@ -121,7 +121,7 @@ export function drawApplicant(seed) {
 
 export function createRun(seed = Date.now() >>> 0, answers = {}) {
   const s = {
-    version: VERSION, seed: seed >>> 0, rng: seed >>> 0, phase: 'prep', month: 0, week: 0, stage: 'plan', tempo: 'month',
+    version: VERSION, degreeEdition: 21, seed: seed >>> 0, rng: seed >>> 0, phase: 'prep', month: 0, week: 0, stage: 'plan', tempo: 'month',
     focus: null, actions: {}, typed: 0, applications: [], offers: [], advisors: [], program: null, advisor: null,
     labmates: [], peers: [], projects: [], activeProjectId: null, requests: [], askCooldowns: {}, pressure: 20,
     flags: {}, scheduled: [], cooldowns: {}, seen: {}, persistedSeen: {}, event: null, eventActor: null, eventReturn: null, eventQueue: [],

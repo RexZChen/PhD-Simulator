@@ -7,6 +7,7 @@ import { meetContact } from './network.js';
 import { random, roll, clamp, pick, shuffle, exactly } from './probability.js';
 import { effects, log, message, chat, award, activeProject, lastName, firstName, fill, say } from './state.js';
 import { isReading } from '../data/journey.js';
+import { travelTime } from './agenda.js';
 import { charge } from './life.js';
 
 export const TRIP_DAYS = 4;
@@ -188,6 +189,7 @@ export function startTrip(s, project, forcedCity = null) {
   };
   s.citiesVisited = [...(s.citiesVisited || []), cityId];
   s.stage = 'trip';
+  travelTime(s);
   log(s, t('Flew to {city} for {venue}. {flight} {hotel} You paid ${yours} of ${total}.', { city: t(city.name), venue: venue.name, flight: t(flights[flightId].blurb), hotel: t(hotels[hotelId].blurb), yours, total }));
   if (!funded && yours > 900) log(s, t('The lab covered ${covered} of it. The rest is yours, because the grant ended in March and nobody said so out loud.', { covered }));
   message(s, venue.name, t('Your presentation slot'), t('You are scheduled to present “{title}” on day {n}, in a room whose name is a number. Please arrive fifteen minutes early and bring your slides on a device that has an HDMI port, which yours does not.', { title: project.title, n: s.trip.talkDay + 1 }), 'trip', 'inbox', null);
@@ -408,6 +410,8 @@ export function upgradeTrip(s, id) {
 }
 
 export function endTrip(s) {
+  // A save from before the planner can resume halfway through the trip.
+  travelTime(s);
   const trip = s.trip;
   const p = tripProject(s);
   const city = tripCity(s);

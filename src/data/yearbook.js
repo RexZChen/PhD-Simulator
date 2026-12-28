@@ -1,6 +1,7 @@
 import { calendarOf, START } from './calendar.js';
 import { past, totalCites, weekends } from './degree.js';
 import { verdicts } from './story.js';
+import { monthFor, plans, slots } from './agenda.js';
 
 // The yearbook counts entries, never extrapolates days or assigns a score to
 // a relationship. A second submission is an attempt, not a second paper.
@@ -22,6 +23,10 @@ export function recordOf(s) {
   const closing=calendarOf(s.program?s.month:s.april?-5:-6,s);
   const firstYear=pages.length && pages[0].phase!=='prep' && s.program?calendarOf(0,s).year:START.year-1;
   const meeting=s.meetingStats||{};
+  const calendar=plans(s);
+  const agenda=calendar.filter(a=>a.result && a.result!=='closed');
+  const left=calendar.find(a=>!a.result || a.result==='closed');
+  const kept=agenda.filter(a=>['done','short'].includes(a.result));
   return {
     year:closing.year,span:firstYear===closing.year?String(firstYear):firstYear+' — '+closing.year,
     months:s.program?s.month:0,choices:pages.filter(p=>p.mode===undefined || (p.mode&8)).length,
@@ -34,6 +39,10 @@ export function recordOf(s) {
     cites:totalCites(s),collaborations:s.counts.collabPapers||0,
     meetings:meeting.held||0,cancelled:meeting.cancelled||0,summons:s.counts.summons||0,
     requests:s.counts.requestsDone||0,people:mentorIds.size,weekends:weekendsPlanned.length,
+    blocks:agenda.length,keptHours:kept.length*2,lost:agenda.filter(a=>a.result==='lost').length,
+    unspent:left?{id:left.id,month:calendarOf(monthFor(left.week),s).month,day:left.day,time:slots[left.slot]}:null,
+    free:kept.filter(a=>['break','friend'].includes(a.id)).length,
+    dinners:s.journey?.purchases?.filter(o=>o.id==='bowl').length||0,
     sprints:terms.filter(p=>p.choice==='sprint').length,kept:completed.length,
     trips:s.journey?.trips?.length||0,fridays:s.story?.choices?.length||0,
     notices:by('deadline').length,extensions:by('petition').filter(p=>p.choice==='extend').length,

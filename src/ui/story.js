@@ -1,5 +1,6 @@
 import { getLanguage, t } from '../i18n/index.js';
 import { schools, topics } from '../data/catalog.js';
+import { interviewQuestions } from '../data/threads.js';
 import { requestById } from '../data/requests.js';
 import { trackById } from '../data/tracks.js';
 import { efforts } from '../data/portals.js';
@@ -108,16 +109,18 @@ function applications(s) {
 
 function interview(s) {
   const app = pendingInterview(s);
-  if (!app) return question(tr('The calls are over','通话结束'),
-    tr('The inbox has been quiet for a month. At 2 a.m. every portal updates at once.', '邮箱安静了一个月。凌晨两点，所有系统同时更新。'),
+  if (!app) return question(s.applications.some(a=>a.interview?.done)?
+    tr('The calls are over','通话结束'):tr('No interviews this cycle','这轮没有面试'),
+    tr('In March every portal updates at once. At 2 a.m.', '三月，所有申请系统约好了一起更新。凌晨两点。'),
     action(tr('Refresh my inbox →','刷新邮箱 →'),'decisions'));
   const q = interviewStep(app);
+  const number = app.interview.step+1, total = app.interview.qs?.length ?? interviewQuestions.length;
   const faculty = s.advisors.find(a=>a.id===app.poiId);
   const last = app.interview.questions.at(-1);
   return question(faculty.name + ' · ' + schoolOf(app).name, q.them,
     q.options.map(o => action(o.label,'interview',o.id,`data-target="${esc(app.schoolId)}"`)).join('') +
     shortcut(tr('Skip this call · use the first answers', '跳过这通面试 · 余下问题选第一项'),'skip-interview','','subtle'),
-    `<div class="story-call">${avatar(faculty.id,36)}<div><b>MeetMe</b> · ${app.interview.step + 1} / ${app.interview.qs?.length || 3}</div></div>` +
+    `<div class="story-call">${avatar(faculty.id,36)}<div><b>MeetMe</b> · ${tr(`Question ${number}/${total}`,`第${number}题（共${total}题）`)}</div></div>` +
     (last ? `<blockquote>${esc(say(s,last.reply,last.i18nReply))}</blockquote>` : ''));
 }
 
@@ -139,8 +142,8 @@ function decisions(s) {
   }
   if (cycleComplete(s)) return question(tr('No seat this fall','秋天没有等到你的位置'),
     s.flags.secondCycle ? tr('Two Decembers. The file is complete.', '两个十二月。档案齐全。')
-      : tr('You keep the letters and the draft. You lose a year.', '推荐信和文书能留下。要搭进去的是一年。'),
-    action(s.flags.secondCycle ? tr('Read the last page','读完最后一页') : tr('Try again next year','明年再申请'),'close-cycle') + mail);
+      : tr('Your letters and draft stay on file. The next class starts a year later.', '推荐信和文书都留档。想赶下一届入学，得多等一年。'),
+    action(s.flags.secondCycle ? tr('Read the last page','读完最后一页') : tr('Apply again in October','十月再申请'),'close-cycle') + mail);
   const waiting = s.applications.filter(a=>a.waitlisted && !a.resolved);
   const offers = opened.filter(a=>s.offers.includes(a.schoolId));
   return question(offers.length ? tr('Where would you live?', '接下来几年，你想住在哪儿？') : tr('On the list','等候名单'),

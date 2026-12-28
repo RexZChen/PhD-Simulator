@@ -24,9 +24,9 @@ function candidate(month=54) {
   s.program={...s.program,difficulty:68,structure:'project'};
   s.advisor.ambition=90;
   s.relationship.dependency=12;
-  s.counts.accepted=3;
+  s.counts.accepted=5;
   s.counts.collabPapers=8;
-  for(let i=0;i<3;i++) createProject(s).status='Accepted';
+  for(let i=0;i<5;i++) createProject(s).status='Accepted';
   return s;
 }
 
@@ -46,10 +46,13 @@ test('the program minimum is binding in the reader, even with an approved draft 
   const legacy=structuredClone(s);
   leaveJourney(legacy);
   legacy.relationship.dependency=10;
+  assert.throws(()=>schedule(legacy),/1 more accepted lead paper/);
+  delete legacy.degreeEdition; // Pre-2.1 desktop saves still use their original agreement.
+  legacy.counts.accepted=3;
   assert.ok(schedule(legacy).milestones.defenseMonth);
   paper.status='Accepted';
   s.counts.accepted++;
-  assert.equal(requirement(s,'defense').desired,5);
+  assert.equal(requirement(s,'defense').desired,7);
   assert.equal(storyBeat(s).id,'schedule-defense');
   assert.equal(signatureScene(s).kind,'signature');
   s.flags.defenseCleared=true;
@@ -61,18 +64,19 @@ test('the program minimum is binding in the reader, even with an approved draft 
 
 test('minutes quote the actual program minimum even when the student has already exceeded it',()=>{
   const s=candidate(40);
-  s.counts.accepted=5;
+  s.counts.accepted=7;
   s.counts.taSemesters=0;
-  assert.equal(promiseScene(s).info.need,4);
+  assert.equal(promiseScene(s).info.need,6);
   const page={kind:'minutes',choice:'copy'};
   playPromise(s,page);
-  assert.equal(page.value,4);
+  assert.equal(page.value,6);
 });
 
 test('the old registrar cannot book during a permanent transfer, but visitors still defend at home',()=>{
   const s=candidate(49);
   Object.assign(s.program,{difficulty:65,structure:'exam'});
-  assert.equal(requirement(s,'defense').need,2);
+  s.advisor.ambition=74;
+  assert.equal(requirement(s,'defense').need,5);
   s.relationship.dependency=90;
   s.pendingRelocation={moveMonth:50};
   assert.notEqual(storyBeat(s)?.id,'start-thesis');
@@ -99,7 +103,7 @@ test('reserve the main-project slot until enough manuscripts exist, then finish 
   createThesis(s).status='Ready';
   assert.equal(storyBeat(s).project.id,paper.id);
   assert.equal(storyBeat(s).id,'select-project');
-  assert.equal(s.counts.accepted,3);
+  assert.equal(s.counts.accepted,5);
   assert.equal(storyBeat(candidate(54)).id,'start-thesis');
 });
 
@@ -120,7 +124,7 @@ test('the last funding year has a real petition even without the missing accepta
   assert.equal(petition.kind,'petition');
   assert.deepEqual(petition.options.map(o=>o.id),['extend','master']);
   assert.equal(petition.info.months,4);
-  assert.equal(hearing.counts.accepted,3);
+  assert.equal(hearing.counts.accepted,5);
 });
 
 const prefer={course:'office',joint:'paper',portfolio:'peer',package:'delay',rupture:'file',
@@ -143,7 +147,7 @@ function readUntil(seed,stop) {
 // Start with an actual file, reviewers and signed minutes before recruitment.
 // Isolate the same final paper from the unrelated job-market random stream.
 const underReview=p=>['Rebuttal','Submitted'].includes(p.status) && p.reviewers?.length;
-for(const seed of [5,28]) test('only an acceptance releases the room request, seed '+seed,()=>{
+for(const seed of [4,7]) test('only an acceptance releases the room request, seed '+seed,()=>{
   const before=readUntil(seed,s=>past(s,'minutes') && s.counts.accepted===requirement(s,'defense').need-1 &&
     s.projects.some(underReview));
   assert.equal(past(before,'minutes').value,requirement(before,'defense').need);
@@ -177,9 +181,13 @@ for(const seed of [5,28]) test('only an acceptance releases the room request, se
 
 test('after transfer the old minutes remain intact and the active receipt explains the new minimum',()=>{
   const s=readUntil(25,s=>s.relocationHistory?.some(r=>r.status==='completed'));
-  assert.equal(past(s,'minutes').value,4);
-  assert.equal(requirement(s,'defense').need,3);
+  assert.equal(past(s,'minutes').value,6);
+  assert.equal(requirement(s,'defense').need,5);
   const note=s.history[s.journey.pages.at(-1).aside];
-  assert.match(entryText(s,note),/3 accepted lead papers.*4/);
-  assert.match(note.i18n.pair[1],/3 篇.*原校是 4 篇/);
+  assert.match(entryText(s,note),/5 accepted lead papers.*6/);
+  assert.match(note.i18n.pair[1],/5 篇.*原校是 6 篇/);
+  const raised=readUntil(26,s=>s.relocationHistory?.some(r=>r.status==='completed'));
+  assert.equal(past(raised,'minutes').value,5);
+  assert.equal(requirement(raised,'defense').need,6);
+  assert.match(entryText(raised,raised.history[raised.journey.pages.at(-1).aside]),/6 accepted lead papers.*5/);
 });

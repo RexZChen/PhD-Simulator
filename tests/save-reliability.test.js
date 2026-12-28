@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, TOTAL_MONTHS } from '../src/engine/state.js';
-import { validRun, emptyMeta, loadSave, saveRun, listSlots, readSlot, writeSlot, deleteSlot, resetSave } from '../src/engine/save.js';
+import { validRun, emptyMeta, loadSave, saveRun, listSlots, readSlot, writeSlot, deleteSlot, resetSave, readSaveEnvelope } from '../src/engine/save.js';
+import { exportBackup, importBackup, exportRunRescue } from '../src/engine/backup.js';
 
 const KEY = 'phdsim.academic-os.v2';
 function memory() {
@@ -190,4 +191,59 @@ test('repeated incompatibility keeps one exact snapshot chain, without duplicati
   const restored = JSON.parse(storage.getItem(KEY));
   assert.deepEqual(restored.recovery, [second]);
   assert.deepEqual(JSON.parse(restored.recovery[0]).recovery, [first]);
+});
+
+test('a late calendar can share local space with three independent slots and portable exports', () => {
+  const storage = memory();
+  const live = createRun(510);
+  const original = 'Wed 10:00 · "归档","收件箱" 🥡\n\\';
+  for (let i=0; i<900; i++) live.history.push({month:i%72, week:i%4, text:original, i18n:{s:original}});
+  const size=JSON.stringify(live).length;
+  const write=storage.setItem.bind(storage);
+  let quota=size*2;
+  storage.setItem=(key,value)=>{
+    if (value.length>quota) throw new DOMException('Not enough space', 'QuotaExceededError');
+    write(key,value);
+  };
+  assert.equal(saveRun(storage,live,emptyMeta()).error,null);
+  for (let i=1; i<=3; i++) {
+    live.history.at(-1).text=original+i;
+    assert.equal(writeSlot(storage,i,live),null);
+  }
+  assert.ok(storage.getItem(KEY).length<quota);
+  const loaded=readSaveEnvelope(storage);
+  for (let i=1; i<=3; i++) {
+    assert.equal(loaded.slots[i].history.at(-1).text,original+i);
+    loaded.slots[i].history.at(-2).i18n.s='changed';
+  }
+  assert.equal(loaded.run.history.at(-2).i18n.s,original);
+  const backup=exportBackup(storage, live, emptyMeta());
+  assert.equal(backup.error,null);
+  assert.deepEqual(JSON.parse(backup.text).data.run.history,live.history);
+  assert.equal(resetSave(storage),null);
+  assert.equal(importBackup(storage,backup.text).error,null);
+  assert.deepEqual(loadSave(storage).run.history,live.history);
+  assert.equal(importBackup(storage,exportRunRescue(live).text).error,null);
+  assert.equal(readSlot(storage,1).history.at(-1).text,original+1);
+  // A second quota failure must leave the entire prior snapshot in place.
+  const before=storage.getItem(KEY);
+  quota=0;
+  live.seen.orientation=2;
+  assert.ok(saveRun(storage,live,emptyMeta()).error);
+  assert.equal(storage.getItem(KEY),before);
+  assert.notEqual(live.persistedSeen.orientation,2);
+  quota=size*2;
+  assert.equal(saveRun(storage,live,emptyMeta()).error,null);
+  assert.equal(loadSave(storage).meta.eventCounts.orientation,2);
+});
+
+test('a damaged or over-expanding local field table cannot be silently replaced', () => {
+  const storage=memory();
+  for (const change of [{order:[-1]}, {order:[1]}, {length:99999999}, {length:1}, {fields:[false]}]) {
+    const raw=JSON.stringify({version:'phdsim.fields.1',fields:['{}'],length:2,order:[0],...change});
+    storage.setItem(KEY,raw);
+    assert.ok(loadSave(storage).error);
+    assert.ok(saveRun(storage,createRun(24),emptyMeta()).error);
+    assert.equal(storage.getItem(KEY),raw);
+  }
 });

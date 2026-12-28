@@ -423,19 +423,40 @@ test('a conference trip: a real city, a talk you perform, questions, and a bill'
   expect(st.yours).toBeGreaterThanOrEqual(0);
 });
 
+test('a late defense booking without enough acceptances can end in a master’s without opening the exam', async ({ page }) => {
+  await seedPlay(page, `s.month = 69; s.coursework = 72;
+    s.program = { ...s.program, difficulty: 68 }; s.advisor.ambition = 70;
+    s.counts.accepted = 4; s.counts.collabPapers = 7; s.ta = true;
+    s.milestones.prelim = 'pass'; s.milestones.proposal = 'pass'; s.milestones.thesisStarted = true;
+    const th = paper.createThesis(s); th.draft = 96; th.status = 'Ready';
+    s.milestones.defenseMonth = 69; s.stage = 'milestone'; s.milestoneKind = 'defense';`);
+  await expect(page.locator('.scene-text')).toContainText('4 of the 5 required acceptances');
+  await expect(page.locator('[data-action="milestone"][data-id="balanced"]')).toHaveCount(0);
+  await page.locator('[data-action="milestone"][data-id="master"]').click();
+  await expect(page.locator('[data-vv]')).toHaveCount(0);
+  const file = await page.evaluate(async () => {
+    const { loadSave } = await import('/src/engine/save.js');
+    const run = loadSave(localStorage).run;
+    return [run.ending?.id, run.milestones.defenseAttempts, run.milestones.graduated];
+  });
+  expect(file).toEqual(['master', 0, false]);
+});
+
 test('defending is not finishing: revisions, format review, then commencement', async ({ page }) => {
   test.setTimeout(300_000);   // a defense is six segments and about two minutes of real wall clock
   await seedPlay(page, `s.month = 62;
     p.status = 'Accepted'; p.venueId = 'neuripsy'; p.progress = 95; p.draft = 100;
     p.submissionHistory = [{ venueId: 'neuripsy', venue: 'NeurIPSy', month: 20, outcome: 'Accept', reviewers: [], quality: 76, diamonds: 4 }];
-    s.counts.accepted = 1; s.citations = { [p.id]: 30 }; s.ta = true;
+    s.counts.accepted = 6; s.citations = { [p.id]: 30 }; s.ta = true;
     s.relationship.trust = 74; s.relationship.satisfaction = 68;
     s.milestones.prelim = 'pass'; s.milestones.proposal = 'pass'; s.milestones.thesisStarted = true;
     s.milestones.targetGradYear = 6; s.grad = { settled: true, targetYear: 6, asked: true, rounds: 1 };
     s.jobs.track = 'industry';
     const th = paper.createThesis(s); th.draft = 96; th.status = 'Ready';
     s.milestones.defenseMonth = 62; s.stage = 'milestone'; s.milestoneKind = 'defense';`);
-  await page.locator('[data-action="milestone"][data-id="balanced"]').click();
+  const present = page.locator('[data-action="milestone"][data-id="balanced"]');
+  await expect(present).toBeVisible();
+  await present.click();
   await sitTheExam(page);
 
   // You passed, and you are not done.

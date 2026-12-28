@@ -1,6 +1,13 @@
 import './styles.css';
 import './ui/journey.css';
 import './ui/phone.css';
+import './ui/passage.css';
+import './ui/agenda.css';
+import './ui/student-store.css';
+import { selectDay } from './ui/agenda.js';
+import { setPlan, repeatPlan } from './engine/agenda.js';
+import { purchase } from './engine/pocket.js';
+import { showPassage } from './ui/passage.js';
 import './ui/yearbook.css';
 import { journeyScreen } from './ui/journey.js';
 import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
@@ -585,6 +592,7 @@ async function advanceReader(target) {
     console.error(error);
   } finally {ui.readerBusy=false;}
   render({preserveScroll:false,fresh:true});
+  if(!ui.readerError) showPassage(root,before,run,meta.settings);
   root.querySelector('#j-title')?.focus({preventScroll:true});
 }
 function wizardNext() {
@@ -688,7 +696,7 @@ root.addEventListener('touchstart',event=>{
     return;
   }
   const close=ui.readerPanel==='feed' && event.target.closest('.j-shade header,.j-grip');
-  if(!close && (ui.readerPanel || !event.target.closest('.j-picture') ||
+  if(!close && (ui.readerPanel || !event.target.closest('.j-picture,.j-phone-tour,.j-bell') ||
     !root.querySelector('.j-bell') || root.querySelector('.reader').scrollTop>1)) return;
   const {clientX:x,clientY:y}=event.touches[0];
   const surface=close?close.closest('.j-sheet'):root.querySelector('.j-bell');
@@ -759,6 +767,71 @@ root.addEventListener('click', event => {
     case 'journey-last': setPresentation(true,true); return;
     case 'journey-home': setPresentation(true,false); return;
     case 'journey-choose': void advanceReader(target); return;
+    case 'journey-wallet':
+    case 'journey-agenda':
+      ui.readerError=null;
+      ui.calendar=null;
+      ui.calendarList=false;
+      ui.readerPanel=action.slice('journey-'.length);
+      render({preserveScroll:false,fresh:true});
+      return;
+    case 'journey-agenda-switch':
+      if(ui.readerPanel!=='agenda' || !target.isConnected) return;
+      ui.calendarList=!ui.calendarList;
+      render({preserveScroll:false});
+      return;
+    case 'journey-month':
+    case 'journey-today':
+    case 'journey-day':
+    case 'journey-hour': {
+      if(ui.readerPanel!=='agenda' || !target.isConnected) return;
+      const {month,day,slot}=target.dataset;
+      const fromList=ui.calendarList;
+      ui.calendarList=false;
+      ui.calendar=selectDay(run,Number(month),Number(day),Number(slot));
+      ui.readerError=null;
+      render({preserveScroll:!fromList});
+      if(fromList) root.querySelector('.j-day[aria-pressed=true]')?.focus({preventScroll:true});
+      if(action==='journey-day' || action==='journey-hour') {
+        const lower=root.querySelector('.j-planner .j-tasks, .j-planner .j-held, .j-planner .j-plan-note');
+        lower?.scrollIntoView({block:'nearest'});
+      }
+      return;
+    }
+    case 'journey-repeat':
+    case 'journey-schedule':
+    case 'journey-buy': {
+      const buy=action==='journey-buy';
+      if(ui.readerPanel!==(buy?'wallet':'agenda') || !target.isConnected) return;
+      const {week,day,slot,turn}=target.dataset;
+      try {
+        if(buy) run=purchase(run,{turn,id});
+        else {
+          const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot)};
+          if(action==='journey-repeat') {
+            const result=repeatPlan(run,block,ui.calendar?.added);
+            run=result.run;
+            ui.calendar={...ui.calendar,added:result.added};
+          } else {
+            run=setPlan(run,block);
+            if(ui.calendar) delete ui.calendar.added;
+          }
+        }
+        ui.readerError=null;
+        persist();
+      } catch(error) {
+        ui.readerError=error.message||t('That action is unavailable.');
+      }
+      render({preserveScroll:!buy && !ui.readerError});
+      const result=root.querySelector(buy?'.j-pocket-ticket':'.j-set');
+      if(result) {
+        result.tabIndex=-1;
+        result.focus({preventScroll:true});
+        result.scrollIntoView({block:'nearest'});
+      }
+      return;
+    }
+    case 'journey-tour':
     case 'journey-feed':
       ui.phoneRead=journeyMoment(run).token;
       ui.readerPanel='feed';

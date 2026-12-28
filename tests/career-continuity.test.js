@@ -13,6 +13,7 @@ import { loadLanguage } from '../src/i18n/index.js';
 import { setAppLanguage } from '../src/i18n/apply.js';
 import { careerView } from '../src/ui/career-scenes.js';
 import { dossier } from '../src/ui/dossier.js';
+import { requirement } from '../src/data/degree.js';
 
 function student(seed=1) {
   const s=candidate(seed);
@@ -232,6 +233,6 @@ test('an approved dissertation and alternative qualifications display their real
   s.projects.push({kind:'thesis',status:'Ready'});
   s.counts.accepted=1;
   assert.match(dossier(s),/Dissertation approved. The lead paper requirement is still open/);
-  s.counts.accepted=5;
+  s.counts.accepted=requirement(s,'defense').need;
   assert.match(dossier(s),/Dissertation approved. A defense date still needs to be booked/);
 });

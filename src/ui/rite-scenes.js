@@ -45,7 +45,9 @@ function qualify(s,again) {
     '导师画了一条下划线。“这句话他们要是再问第二遍，就没第三次了。”'):
     tr('The chair waves you past '+(n===1?'your paper':n+' publications')+'. “We’ve read that.” At Future Work, three pens come out.',
       '“这部分我们都看过了。”主席示意你跳过那 '+n+' 篇论文。翻到「下一步」，三个人同时拔了笔帽。');
-  const ask=hardQuestion(s,'proposal')?tr('“You call this a contribution? What would anyone learn if your next experiment failed?”',
+  const ask=again?tr('“Last time you promised a control. Suppose it contradicts your first paper. Which one goes in the thesis?”',
+    '“上回说要补对照。假如和你的第一篇论文打架，毕业论文里放哪个？”'):
+    hardQuestion(s,'proposal')?tr('“You call this a contribution? What would anyone learn if your next experiment failed?”',
     '“这也算贡献？下一组实验要是失败了，别人能学到什么？”'):
     prior==='artefact'?tr('“If nobody installs your system, what will you have proved?”','“要是没人装这套系统，你到底证明了什么？”'):
     prior==='method'?tr('“Where does your method break? How would you know?”','“你的方法到哪儿会失效？怎么知道它失效了？”'):

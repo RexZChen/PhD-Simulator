@@ -1,21 +1,31 @@
 // Defending is not finishing. This is the part between.
 import { t } from '../i18n/index.js';
-import { requirement } from '../data/degree.js';
+import { newCohort, requirement } from '../data/degree.js';
 import { isReading } from '../data/journey.js';
 import { revisionItems, formatFaults, postDefensePings, hooding } from '../data/thesis.js';
 import { monthOf, nextIndexFor, dateLabel } from '../data/calendar.js';
 import { random, roll, clamp, pick, pickWeighted, shuffle } from './probability.js';
 import { effects, log, message, chat, award, lastName, vars, joined, say, TOTAL_MONTHS } from './state.js';
 import { familyDefense } from './family-visit.js';
+import { requirementScene } from './terms.js';
 
+const checksRecord = s => newCohort(s) || isReading(s);
 export function defensePaperGap(s) {
-  const rule = isReading(s) && requirement(s, 'defense');
+  if (s.thesis || s.milestones?.defense === 'pass') return 0;
+  const rule = checksRecord(s) && requirement(s, 'defense');
   return rule ? Math.max(0, rule.need - rule.have) : 0;
+}
+
+// A reservation in the last year still needs a hearing-day audit. Use the
+// same petition, options and funding clock as the reader, even mid-viva.
+export function defensePetition(s) {
+  if (!newCohort(s) || s.thesis || s.milestones?.defense === 'pass') return;
+  return requirementScene({ ...s, milestoneKind: 'defense' });
 }
 
 // Visitors still defend at home. A permanent transfer changes the rules
 // next month, before a room booked with the old registrar could be used.
-export const degreeTransferPending = s => isReading(s) && !!s.pendingRelocation && !s.pendingRelocation.visitor;
+export const degreeTransferPending = s => checksRecord(s) && !!s.pendingRelocation && !s.pendingRelocation.visitor;
 
 export function defenseScheduleUnavailable(s) {
   if (s.month + 1 >= TOTAL_MONTHS)
@@ -31,6 +41,8 @@ export function defenseScheduleUnavailable(s) {
     `The program needs ${gap} more accepted lead paper${gap===1?'':'s'} before you can book the room.`,
     `还差 ${gap} 篇主导论文的录用通知，学院暂时不给订答辩室。`,
   ]});
+  if (newCohort(s) && !s.grad?.settled && s.month < 54)
+    return t('Agree a finishing year with your advisor first. Ask them in the PhD Manager.');
   return null;
 }
 

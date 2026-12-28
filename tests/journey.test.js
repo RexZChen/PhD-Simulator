@@ -176,7 +176,7 @@ test('deferring a dissertation question moves time forward and can only prompt o
 });
 
 test('both speeds reach outcomes without desktop chores and keep milestones and exits in the player’s hands',()=>{
-  const play=pace=>reach(start(2,pace),'end');
+  const play=pace=>reach(start(64,pace),'end');
   const full=play('story'),quick=play('quick');
   assert.ok(full.journey.pages.length>quick.journey.pages.length);
   for (const run of [full,quick]) {

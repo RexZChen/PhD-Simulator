@@ -1,6 +1,6 @@
 // Play the reader with real decisions only. No injected progress or recovered
 // energy. Usage: npm run test:journey -- 12 [story|quick|all] [--bilingual]
-// [--varied] [--extras] [--phone] [--start=300]
+// [--varied] [--extras] [--phone] [--agenda] [--start=300]
 import assert from 'node:assert/strict';
 import { drawApplicant } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
@@ -14,9 +14,18 @@ import { emptyMeta } from '../src/engine/save.js';
 import { notifications,respond } from '../src/ui/phone.js';
 import { bookPages } from '../src/ui/yearbook-copy.js';
 import { rewind,forkIndex } from '../src/ui/rewind.js';
+import { canPlan, firstDay, lastDay, lastMonth, lockedAt, monthFor, nowTick, periodOf,
+  planAt, plans, planToken, slots, tickFor } from '../src/data/agenda.js';
+import { setPlan } from '../src/engine/agenda.js';
+import { agenda as planner, selectDay } from '../src/ui/agenda.js';
+import { purchase, shelf } from '../src/engine/pocket.js';
+import { pocket } from '../src/ui/student-store.js';
+import { newCohort, requirement } from '../src/data/degree.js';
 
-const count=Number(process.argv[2]||4);
-const mode=process.argv[3]||'all';
+const agenda=process.argv.includes('--agenda');
+const args=process.argv.slice(2).filter(arg=>!agenda || !arg.startsWith('--'));
+const count=Number(args[0]||4);
+const mode=args[1]||'all';
 const bilingual=process.argv.includes('--bilingual');
 const randomize=process.argv.includes('--varied');
 const extras=process.argv.includes('--extras');
@@ -41,13 +50,125 @@ function decide(s,scene) {
   return options[0].id;
 }
 
+// Exercise only controls the player can actually press. Use a separate,
+// deterministic rotation so checking the calendar never rolls a game die.
+const rotate=s=>(Math.imul(s.seed+17,0x9e3779b1)^Math.imul(s.journey.pages.length+13,0x85ebca77))>>>0;
+const receipts=s=>[...s.journey.phone.actions,...(s.journey.purchases||[])].sort((a,b)=>a.note-b.note);
+function checked(s,draft,scene) {
+  assert.ok(validRun(draft),'Invalid autosave after an optional action');
+  for(const k of ['rng','month','week','day','dayIndex','phase','stage']) assert.equal(draft[k],s[k],k);
+  assert.equal(journeyMoment(draft).token,scene.token);
+  return draft;
+}
+
+function schedule(s,scene,stats) {
+  if(!canPlan(s)) return s;
+  const n=rotate(s),free=[],pending=[];
+  for(let week=periodOf(s);week<4*(lastMonth(s)+1);week++) {
+    const old=planAt(s,week);
+    if(!old) free.push(week);
+    else if(!old.result && !lockedAt(s,week,old.day,old.slot)) pending.push(week);
+  }
+  const edit=pending.length && (!free.length || (s.seed+s.journey.pages.length)%3===0);
+  const pool=edit?pending:free;
+  if(!pool.length) return s;
+  const week=pool[n%pool.length];
+  const change=(state,remove=false)=>{
+    const old=planAt(state,week);
+    if(old && lockedAt(state,week,old.day,old.slot)) return state;
+    const choices=[];
+    for(let d=firstDay(week);d<=lastDay(state,week);d++) {
+      for(let i=0;i<slots.length;i++) {
+        if(lockedAt(state,week,d,i) || (old?.day===d && old.slot===i)) continue;
+        choices.push({day:d,slot:i});
+      }
+    }
+    if(!remove && !choices.length) return state;
+    const target=remove?old:choices[n%choices.length];
+    const {day,slot}=target;
+    const calendar=selectDay(state,monthFor(week),day,slot);
+    assert.deepEqual(calendar,{month:monthFor(week),day,slot});
+    const html=planner(state,{calendar});
+    assert.doesNotMatch(html,unresolvedText);
+    const buttons=[...html.matchAll(/<button [^>]*data-action="journey-schedule"[^>]*>/g)]
+      .filter(([tag])=>!tag.includes('disabled') && tag.includes('data-id="clear"')===remove);
+    assert.ok(buttons.length,'No enabled calendar control');
+    const [tag]=buttons[n%buttons.length];
+    const turn=planToken(state),id=tag.match(/data-id="(\w+)"/)[1];
+    assert.ok(tag.includes(`data-turn="${turn}" data-week="${week}" data-day="${day}" data-slot="${slot}"`));
+    const draft=checked(state,setPlan(state,{turn,week,day,slot,id}),scene);
+    assert.equal(draft.history.length,state.history.length);
+    assert.equal(planAt(draft,week)?.id,remove?undefined:id);
+    stats[remove?'canceled':old?'moved':'booked']++;
+    return draft;
+  };
+  const draft=change(s,!!edit && (stats.moved+stats.canceled+s.seed)%2===0);
+  // Same-page edits coalesce. A later page can still revise the saved slot.
+  return !edit && draft!==s && (s.seed+s.journey.pages.length)%5===0?change(draft):draft;
+}
+
+function shop(s,scene) {
+  const offers=shelf(s)?.items.filter(o=>!o.reason);
+  if(!offers?.length) return s;
+  const {item}=offers[rotate(s)%offers.length];
+  const html=pocket(s);
+  assert.doesNotMatch(html,unresolvedText);
+  assert.ok(html.includes(`data-action="journey-buy" data-turn="${scene.token}" data-id="${item.id}"`));
+  const draft=checked(s,purchase(s,{turn:scene.token,id:item.id}),scene);
+  assert.equal(draft.player.stats.money,s.player.stats.money-item.price);
+  assert.equal(draft.journey.purchases.at(-1).note,s.history.length);
+  assert.match(pocket(draft),/j-pocket-ticket/);
+  return draft;
+}
+
+function verifyProgress(s) {
+  // Only the latest assignment for each week is live. A replaced task has
+  // no result, but a live task in elapsed time must have been accounted for.
+  if(s.phase==='playing') for(const a of plans(s)) {
+    if(!a.result) assert.ok(tickFor(s,a.week,a.day)>=nowTick(s),`Overdue task ${JSON.stringify(a)}`);
+  }
+  if(!newCohort(s) || !(s.milestones.defense==='pass' || s.milestones.graduated || s.ending?.id.startsWith('phd_'))) return;
+  const g=requirement(s,'defense');
+  const led=s.projects.filter(p=>!p.prior && ['main','side'].includes(p.kind) && p.status==='Accepted');
+  assert.equal(g.need,s.program.difficulty>=80 || s.advisor.ambition>=90?6:5);
+  assert.equal(led.length,g.have,'Lead-paper total differs from accepted manuscripts');
+  assert.ok(led.length>=g.need,`Defended with ${led.length}/${g.need} accepted lead papers`);
+}
+
 // A funding panel can update the result on a much earlier application.
 // Compare the fork with the actual state before the original decision.
 function snapshot(s) {
   const {player,flags,counts,relationship,stage,jobs}=s;
   return structuredClone({player,flags,counts,relationship,stage,jobs,
     pending:s.journey.pages.map(p=>[p.choice,p.key,p.ref,p.result,p.aside,p.mode]),
-    projects:s.projects.map(p=>[p.id,p.progress,p.status,p.draft]),phone:s.journey.phone.actions});
+    projects:s.projects.map(p=>[p.id,p.progress,p.status,p.draft]),phone:s.journey.phone.actions,
+    ...(agenda?{agenda:s.journey.agenda||[],receipts:receipts(s).map(a=>[a,s.history[a.note].i18n.pair]),
+      outcomes:plans(s).filter(a=>a.result).map(a=>s.history[a.note].i18n.pair)}:{})});
+}
+
+// The game's rewind checks the prefix. Continue the same branch from that
+// bookmark as well, so errands after the turning point are covered too.
+function replay(s,draft,at,states) {
+  const orders=receipts(s);
+  assert.deepEqual(draft.journey.phone.threads,s.journey.phone.threads.filter(a=>a.page<=at));
+  for(let i=Math.max(0,at);i<s.journey.pages.length;i++) {
+    const p=s.journey.pages[i];
+    assert.equal(draft.rng,p.rng);
+    if(i>at) {
+      const {token:turn}=journeyMoment(draft);
+      for(const item of s.journey.agenda||[]) if(item.page===i)
+        draft=setPlan(draft,{...item,turn:planToken(draft)});
+      for(const a of orders) if(a.page===i) {
+        assert.equal(a.note,draft.history.length,'Receipt order changed during replay');
+        draft=a.service?respond(draft,{...a,turn}):purchase(draft,{...a,turn});
+      }
+      assert.deepEqual(snapshot(draft),states[i],`Replay diverged on page ${i} (${p.kind})`);
+    }
+    draft=choosePage(draft,p.choice);
+    assert.ok(validRun(draft),'Invalid replay bookmark');
+  }
+  assert.deepEqual(snapshot(draft),snapshot(s));
+  assert.equal(draft.ending.id,s.ending.id);
 }
 function audit(s,states) {
   const cards=bookPages(s);
@@ -57,7 +178,10 @@ function audit(s,states) {
     assert.doesNotMatch(body,unresolvedText);
   }
   const at=forkIndex(s);
-  if(at<0) return;
+  if(at<0) {
+    if(agenda) replay(s,enterJourney(prepareRun(drawApplicant(s.seed)),s.journey.pace),at,states);
+    return;
+  }
   const flow=rewind(s);
   let step;
   do step=flow.next(); while(!step.done);
@@ -68,6 +192,7 @@ function audit(s,states) {
   assert.equal(draft.history.length,s.journey.pages[at].start);
   const another=journeyMoment(draft).options.find(o=>o.id!==draft.journey.prior.choice);
   assert.ok(another && validRun(choosePage(draft,another.id)));
+  if(agenda) replay(s,draft,at,states);
 }
 
 function visit(s,scene) {
@@ -78,8 +203,12 @@ function visit(s,scene) {
   if(!phone) return s;
   const actions=[...feed.matchAll(/data-service="(\w+)" data-id="(\w+)" data-turn=/g)];
   if(!actions.length) return s;
-  const [,service,id]=actions[(s.journey.pages.length+s.seed)%actions.length];
+  const [,service,id]=(agenda && actions.find(a=>a[2]!=='ask')) || actions[(s.journey.pages.length+s.seed)%actions.length];
   const draft=respond(s,{service,id,turn:scene.token});
+  if(agenda) {
+    if(id!=='ask') assert.equal(draft.journey.phone.actions.at(-1).note,s.history.length);
+    return checked(s,draft,scene);
+  }
   assert.ok(validRun(draft));
   assert.equal(journeyMoment(draft).token,scene.token);
   return draft;
@@ -89,6 +218,7 @@ function play(seed,pace,lang,trace) {
   setAppLanguage(lang);
   let s=enterJourney(prepareRun(drawApplicant(seed)),pace);
   const pages=[],states=[];
+  const stats={booked:0,moved:0,canceled:0};
   let scene;
   try {
     while (true) {
@@ -103,13 +233,19 @@ function play(seed,pace,lang,trace) {
       if (s.phase==='ending') break;
       assert.ok(pages.length<140,'Did not finish');
       assert.ok(scene.kind!=='resume' && scene.options.length,'Empty scene');
-      if(extras || phone) s=visit(s,scene);
-      if(extras) states.push(snapshot(s));
+      const buyFirst=(s.seed+s.journey.pages.length)%2;
+      if(agenda && buyFirst) s=shop(s,scene);
+      if(agenda) s=schedule(s,scene,stats);
+      if(extras || phone || agenda) s=visit(s,scene);
+      if(agenda && !buyFirst) s=shop(s,scene);
+      if(extras || agenda) states.push(snapshot(s));
       const id=decide(s,scene);
       pages.push([s.month,scene.key,id]);
       s=choosePage(s,id);
+      if(agenda) verifyProgress(s);
       if (trace) {
         const snap=[s.rng,s.month,s.week,s.player.stats,s.counts,s.stage,scene.key,id];
+        if(agenda) snap.push(s.journey.agenda,receipts(s),s.journey.phone.threads);
         if (lang==='en') trace.push(snap);
         else assert.deepEqual(snap,trace[pages.length-1],'Language changed play');
       }
@@ -118,9 +254,10 @@ function play(seed,pace,lang,trace) {
     const journal=journeyScreen(s,{screen:'game',readerPanel:'journal'},emptyMeta(),[]);
     const unresolved=journal.match(/.{0,60}(?:undefined|NaN|\{\w+\}).{0,60}/);
     assert.ok(!unresolved,unresolved?.[0]);
-    if(extras) audit(s,states);
+    if(extras || agenda) audit(s,states);
     if (process.argv.includes('--trace')) console.log(seed,pace,pages.map(p=>p[1]).join(' '));
-    return {seed,pace,stops:pages.length,decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id};
+    return {seed,pace,stops:pages.length,decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id,
+      ...(agenda?{...stats,bought:s.journey.purchases?.length||0,phone:s.journey.phone.actions.length,lead:s.counts.accepted}:{})};
   } catch(e) {
     console.error({seed,pace,lang,stage:s.stage,event:s.event,kind:scene?.kind,pages:pages.slice(-5),last:s.journey.pages.at(-1)});
     throw e;

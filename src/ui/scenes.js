@@ -15,6 +15,8 @@ import { schools } from '../data/catalog.js';
 import { templateById, eventText, choiceUnavailable } from '../engine/events.js';
 import { fill, lastName, labmateById, activeProject } from '../engine/state.js';
 import { prelimChance, proposalChance, defenseChance } from '../engine/game.js';
+import { defensePetition } from '../engine/thesis.js';
+import { petitionCopy } from './defense.js';
 import { pushbacks, lectureLines } from '../data/minigames.js';
 import { benchNote } from '../data/bench.js';
 import { vivaMoves, examiners } from '../data/viva.js';
@@ -186,20 +188,23 @@ const pick2 = (s, arr) => arr[(s.seed + s.month) % arr.length];
 
 export function milestoneDialog(s, pace='') {
   const kind = s.milestoneKind || 'prelim';
+  const petition = kind === 'defense' && defensePetition(s);
+  const review = petition && petitionCopy(s, petition);
+  if (review) pace = '';
   const best = s.projects.filter(p => p.kind !== 'thesis').reduce((m, p) => (p.progress > (m?.progress || 0) ? p : m), null);
   const thesis = s.projects.find(p => p.kind === 'thesis');
   const odds = { prelim: prelimChance(s), proposal: proposalChance(s), defense: defenseChance(s), graduation: 1 }[kind];
   const oddsWord = odds > .7 ? t('good') : odds > .45 ? t('even') : t('uphill');
   const title = { prelim: t('Preliminary examination — Room 214'), proposal: t('Thesis proposal — Room 214'), defense: t('Dissertation defense — Room 214'), graduation: t('Commencement') }[kind];
-  const heading = { prelim: t('“Tell us about your contribution.”'), proposal: t('“Tell us what the next two years are.”'), defense: t('“Tell us what you did, and why it matters.”'), graduation: t('“Doctor.”') }[kind];
+  const heading = review?.heading || { prelim: t('“Tell us about your contribution.”'), proposal: t('“Tell us what the next two years are.”'), defense: t('“Tell us what you did, and why it matters.”'), graduation: t('“Doctor.”') }[kind];
   const emphasis = s.program.structure === 'exam' ? t('This program weighs coursework and the talk.') : t('This program weighs the research.');
-  const body = {
+  const body = review?.body || {
     prelim: t('Three professors. One presentation. The projector works, which feels like an omen. Coursework {c} · Presentation {r} · Best project {p} · Papers accepted {a}. {emph} Rough odds: <b>{odds}</b>.', { c: Math.round(s.coursework), r: Math.round(s.readiness), p: Math.round(best?.progress || 0), a: s.counts.accepted, emph: emphasis, odds: oddsWord }),
     proposal: t('Three professors and a document. They want to see a thesis where you see a pile of projects. Papers accepted {a} · Presentation {r} · Best project {p} · Advisor support {sup}. Rough odds: <b>{odds}</b>.', { a: s.counts.accepted, r: Math.round(s.readiness), p: Math.round(best?.progress || 0), sup: s.relationship.trust > 60 ? t('solid') : t('thin'), odds: oddsWord }),
     defense: t('Four professors, two hours, one dissertation at {d}% draft quality and {a} chapter(s) that were once papers. Someone will ask about Chapter 4. Rough odds: <b>{odds}</b>.', { d: thesis ? Math.round(thesis.draft) : 0, a: s.counts.accepted, odds: oddsWord }),
     graduation: t('You passed. The committee shook your hand in an order that meant something. Now the question that has been waiting since year one: what next? Offers on the table: {offers}.', { offers: s.jobs.offers.length ? s.jobs.offers.map(o => esc(t(o))).join(', ') : t('none yet (they arrive later; they always do)') }),
   }[kind];
-  const choices = kind === 'graduation'
+  const choices = review ? review.choices : kind === 'graduation'
     ? (s.jobs.market || []).map(o => [o.kind, t('Take it: {name}', { name: t(o.name) }), `${esc(o.org)} · ${o.salary ? money(o.salary) : t('no salary, yet')}`])
     : kind === 'defense'
       ? [['balanced', t('Present the work carefully'), t('Let six years speak.')], ['honest', t('Be honest about the limitations'), t('Committees respect it, mostly.')], ['bold', s.player.stats.confidence > 65 ? t('Defend the big claim') : t('Try to sound certain'), t('Confidence can help; overconfidence can hurt.')]]

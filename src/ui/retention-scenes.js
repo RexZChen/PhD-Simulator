@@ -16,24 +16,23 @@ const ties={
 
 export function retentionView(s,{info}) {
   const {chair,grant,signed,have,need}=info;
-  const count=tr(`${have} lead papers accepted. The program requires ${need}.`,
-    `学院要求 ${need} 篇主导论文，你已经中了 ${have} 篇。`);
+  const count=tr(`Lead papers accepted · ${have}/${need}`,`主导论文录用 · ${have}/${need} 篇`);
   const reason=grant?tr(
-    'Your advisor opens the grant you helped win. “We budgeted for you. Could you stay one more term? Otherwise we’ll have to explain the savings.”',
+    'Your advisor opens the grant you helped win. “Stay another term? Otherwise we’ll have to explain the savings.”',
     '导师翻出你帮忙申请到的经费。“预算里有你。再留一学期吧，不然这笔钱为什么省下来了，还得写说明。”'):
-    tr('“They need to learn to get by without you. Could you stay one more term?” On the training rota, you’re listed as your own backup.',
+    tr('“They need to learn to get by without you. Stay one more term?” Your backup on the training roster is you.',
       '“得让新人学会不靠你。再留一学期吧？”\n你看了看培训排班表。主讲是你，替补也是你。');
   const labels={
-    handover:signed?[tr('Attach the signed minutes. Offer a handover.','附上签过字的纪要，只留时间交接'),
-      tr('One month later · You train the new student','答辩晚 1 个月，你带新人')]:
-      [tr('Negotiate a handover date','把交接期限写下来'),tr('Three months later · You train the new student','答辩晚 3 个月，你带新人')],
+    handover:signed?[tr('Send the signed minutes','附上签过字的纪要，只留时间交接'),
+      tr('One month to train your replacement','答辩晚 1 个月，你带新人')]:
+      [tr('Set a handover date','把交接期限写下来'),tr('Three months to train your replacement','答辩晚 3 个月，你带新人')],
     stay:[tr('Stay for the extra term','答应再留一学期'),
       tr('Six months later · A job may not wait','答辩晚 6 个月，入职未必等得起')],
   };
   if(chair) {
     const name=lastName(chair.name);
     labels.chair=[tr(`Ask Prof. ${name} to chair instead`,`绕过导师，请 ${name} 老师主持答辩`),
-      local(ties[chair.tie])+tr(' · Risk a six-month delay and losing your PI’s support','。不成就晚半年，导师可能拒写新推荐信')];
+      local(ties[chair.tie])+tr(' · Risk six months and your PI’s letter','。不成就晚半年，导师可能拒写新推荐信')];
   }
   return chapter('office',retentionName(),count+'\n'+reason,labels,prof(s.advisor));
 }

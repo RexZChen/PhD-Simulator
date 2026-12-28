@@ -259,7 +259,7 @@
    remain in their normal positions whether a goal is open or already met. */
 .reader .j-hud {
   position:absolute; bottom:max(26px,5vh); left:3.3%;
-  width:min(45%,37rem); min-height:44px; z-index:1; padding:.78rem 1rem .5rem;
+  width:min(45%,37rem); min-height:44px; z-index:3; padding:.78rem 1rem .5rem;
   background:#101327e8; border:1px solid #676e9566; border-radius:17px;
   box-shadow:0 10px 24px #090e2021; color:#ececf7;
 }
@@ -276,10 +276,30 @@
 .j-stat i { position:absolute; left:calc(100% + 3px); border:3.7px solid transparent; }
 .j-stat .up { border-bottom-color:#94e7d0; transform:translateY(-1px); }
 .j-stat .down { border-top-color:#f9937a; transform:translateY(2px); }
-.j-goal { display:flex; align-items:center; margin-top:.68rem; padding:.5rem .3rem 0;
-  gap:.52rem; border-top:1px solid #aeb1cd38; font:500 .92rem/1.35 var(--sans); }
-.j-goal b { margin-left:auto; color:var(--wax); }
-.j-goal i { color:#ddd7db; font:500 1.26rem/1.25 var(--sans); }
+.j-goal { display:flex; align-items:center; margin-top:.68rem; padding:.5rem .18rem 0;
+  gap:.56rem; text-align:left; border-top:1px solid #aeb1cd38; font:500 .92rem/1.35 var(--sans); }
+.j-goal canvas { image-rendering:pixelated; height:40px; width:40px; flex:none; }
+.j-mission { display:grid; gap:.1rem; color:#c6cae3; min-width:0; }
+.j-mission strong { font-weight:700; color:#fff1cf; }
+.j-urgent strong { color:#ff9e92; }
+.j-vitals { flex:none; margin-left:auto; text-align:right; display:grid; gap:5px; }
+.j-vitals b { font-weight:700; font-variant-numeric:tabular-nums; color:var(--wax); }
+.j-track { display:flex; gap:3px; align-items:center; }
+.j-track i { height:6px; border-radius:1.5px; flex:1 0 7px; background:#434964; }
+.j-track .full { background:var(--wax); }
+.j-track .active { background:var(--warm); box-shadow:0 0 7px #fcbd6666; }
+.j-more-file { color:#ddd7db; font:500 1.26rem/1.25 var(--sans); }
+.j-files { margin-top:.85rem; }
+.j-files section { padding:.76rem 0; border-top:1px solid #727fa152; }
+.j-files section>b { color:var(--warm); }
+.j-files section small { font-size:.86rem; color:#c5c6e2; }
+.j-files section p { margin:.28rem 0; }
+.reader .j-application { text-align:left; font-size:.94rem; line-height:1.4; color:#ced3ec; padding-block:.8rem; }
+.j-application>div:first-child { display:flex; align-items:center; gap:.58rem; margin-bottom:3px; font-size:.92em; }
+.j-application b { color:#fff3d4; }
+.j-application .j-track { width:32%; margin-left:auto; }
+.j-application .j-track i { height:4px; }
+.j-application .j-track .full { background:#80d8cf; }
 .j-file,.j-things { line-height:1.45; }
 .j-file h3,.j-things h3 { margin:1.2em 0 .45rem; color:var(--warm); font-size:1.1rem; }
 .j-file p,.j-things p { font-size:.98rem; color:#c2cae4; margin:.42rem 0; }
@@ -306,6 +326,8 @@
   .j-stat b { font-size:.98rem; }
   .j-stat svg { width:.75rem; height:.75rem; }
   .j-goal { margin-top:.48rem; padding-top:.35rem; font-size:.86rem; }
+  .reader .j-application { padding-block:0 .45rem; }
+  .reader .j-application::after { display:block; content:""; border-top:1px solid #aeb1cd38; margin-top:.74rem; }
   .j-life:has(.j-hud) .j-picture { height:min(33svh,72vw); min-height:clamp(128px,22svh,204px); flex-grow:0; }
   .j-life:has(.j-hud) .j-picture canvas { object-position:50% 70%; }
   .j-life:has(.j-hud) .j-content { padding-top:.65rem; padding-bottom:.4rem; }
@@ -321,14 +343,22 @@
   .j-stat>span { font-size:.7rem; }
   .j-stat svg { width:10px; height:10px; }
   .j-goal { font-size:.79rem; }
+  .j-goal { gap:.36rem; }
+  .j-goal canvas { width:34px; height:34px; }
   .j-stats { grid-template-columns:repeat(4,1fr) minmax(4rem,1.3fr); }
 }
 @media (orientation:landscape) and (max-height:580px) {
   .reader .j-hud { position:absolute; left:0; bottom:0; width:37%; padding:.45rem; background:#101327e0; }
+  .j-life:has(.j-hud) .j-picture { height:100dvh; max-height:none; }
   .j-hud .j-stat svg { display:none; }
   .j-stat>span { font-size:.65rem; }
   .j-stat b { font-size:.78rem; }
   .j-goal { font-size:.76rem; }
+  .j-goal { gap:.24rem; flex-wrap:wrap; }
+  .j-goal canvas { width:32px; height:32px; }
+  .j-mission { flex:1 1 5.2rem; }
+  .reader .j-application { width:35%; left:1%; font-size:.8rem; }
+  .j-application>div:first-child { flex-wrap:wrap; }
 }
 
 @media (min-width:821px) and (min-height:581px), (min-width:681px) and (orientation:landscape) and (min-height:581px) {
@@ -336,7 +366,7 @@
 }
 @media (orientation:portrait) and (max-height:730px) {
   .reader.j-life .j-content { padding:.65rem 1.05rem .45rem; }
-  .j-life:has(.j-hud) .j-picture { min-height:124px; }
+  .j-life:has(.j-hud) .j-picture { min-height:calc(114px + max(10px,env(safe-area-inset-top))); }
   .reader.j-life .j-prose { font-size:1rem; line-height:1.5; margin-top:.4rem; }
   .reader.j-life h1 { font-size:1.56rem; }
   .reader.j-life .j-choices { gap:.45rem; margin-top:.72rem; }
@@ -347,7 +377,8 @@
   .j-goal { margin-top:.28rem; padding-top:.17rem; }
 }
 @media (orientation:portrait) and (max-height:600px) {
-  .j-life .j-picture, .j-life:has(.j-hud) .j-picture { height:26svh; min-height:109px; }
+  .j-life .j-picture { height:26svh; min-height:109px; }
+  .j-life:has(.j-hud) .j-picture { height:26svh; min-height:calc(110px + max(10px,env(safe-area-inset-top))); }
   .j-life .j-picture canvas { object-position:50% 70%; }
   .reader.j-life .j-receipt span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .reader.j-life .j-receipt { align-items:center; }
@@ -371,7 +402,7 @@
   .reader.j-life .j-prose p+p { margin-top:.34em; }
   .reader.j-life .j-kicker { margin-bottom:.18rem; }
 }
-@media (orientation:landscape) and (max-height:480px) and (min-width:681px) {
+@media (orientation:landscape) and (max-height:480px) {
   .reader.j-life .j-bar { width:calc(37% - 14px); left:7px; gap:.18rem; }
   .reader.j-life .j-date svg, .reader.j-life .j-speed svg { display:none; }
   .reader.j-life .j-speed,.reader.j-life .j-date { font-size:.86rem; padding:0 .4rem; }
@@ -381,4 +412,27 @@
   .reader.j-life .j-receipt { min-height:44px; }
   .reader.j-life .j-prose { margin-top:.46rem; }
   .reader.j-life .j-receipt span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+}
+@media (orientation:landscape) and (max-width:680px) and (max-height:480px) {
+  .j-life .j-stage { --side:max(224px,37%); grid-template-columns:var(--side) minmax(0,1fr); }
+  .reader.j-life .j-bar { width:calc(var(--side) - 12px); left:6px; gap:4px; }
+  .reader.j-life .j-speed { font-size:0; padding:0; gap:0; width:44px; flex:none; }
+  .reader.j-life .j-speed svg { display:block; width:20px; height:20px; }
+  .reader.j-life .j-date { font-size:.8rem; padding:0 4px; }
+  .reader.j-life .j-date .j-ding svg { display:block; width:14px; height:14px; }
+  .reader.j-life .j-hud { width:var(--side); padding:.42rem; }
+  .reader.j-life .j-stats { grid-template-columns:auto auto auto auto minmax(3.55rem,1fr); }
+  .reader.j-life .j-goal { flex-wrap:nowrap; margin-top:.38rem; padding:.34rem 0 0; gap:.3rem; }
+  .reader.j-life .j-goal canvas { height:28px; width:28px; }
+  .reader.j-life .j-content { padding:.48rem .7rem .48rem .56rem; }
+  .reader.j-life .j-receipt { font-size:.86rem; padding:.1rem 0; margin-bottom:.32rem; line-height:1.28; }
+  .reader.j-life .j-kicker { font-size:.8rem; margin-bottom:.2rem; }
+  .reader.j-life .j-prose { margin-top:.25rem; font-size:.94rem; line-height:1.34; }
+  .reader.j-life .j-prose p+p { margin-top:.28rem; }
+  .reader.j-life :is(.j-go,.j-choice) { padding:.3rem .6rem; font-size:.95rem; line-height:1.26; }
+  .reader.j-life .j-choice small { font-size:.82rem; margin-top:.14rem; }
+}
+@media (orientation:portrait) and (max-height:600px) {
+  .reader.j-life .j-choice { padding-block:.36rem; }
+  .reader.j-life .j-choice small { margin-top:.1rem; }
 }

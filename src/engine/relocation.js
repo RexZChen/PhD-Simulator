@@ -65,10 +65,8 @@ export const transferSupportActive = s => !!s.transferSupport
 
 // Keep the signed minutes in the journal. A new registrar can change the
 // publication minimum even when the same people sit on the committee.
-function transferReceipt(s) {
+function transferReceipt(s,before) {
   if (!isReading(s)) return;
-  const { previousProgram } = s.relocationHistory.at(-1);
-  const before = requirement({ ...s, program: previousProgram }, 'defense').need;
   const after = requirement(s, 'defense').need;
   const ref = { pair: before === after ? [
     `Your committee comes with you. ${s.program.name} also requires ${after} accepted lead papers to defend.`,
@@ -98,6 +96,7 @@ export function processRelocation(s) {
     return false;
   }
   if (s.month < pending.moveMonth) return false;
+  const previousMinimum = requirement(s,'defense').need;
   completeTenureDeparture(s, pending.independent ? 'reassigned' : 'relocated');
   if (s.supervision?.kind === 'handover') endSupervision(s, 'relocated');
   preserveStoryCast(s);
@@ -145,7 +144,7 @@ export function processRelocation(s) {
     const ref={pair:[`You arrive at ${destination.name}. Prof. ${name} hands you a key. The old lab still has your name on its door.`,
       `你到了 ${destination.name}。${name} 老师递来新钥匙。原来那间实验室的门上还贴着你的名字。`]};
     log(s,say(s,'',ref),false,ref);
-    transferReceipt(s);
+    transferReceipt(s,previousMinimum);
     return true;
   }
   s.flags.movedWithAdvisor = true;
@@ -158,6 +157,6 @@ export function processRelocation(s) {
     return true;
   }
   log(s, t('Arrived at {school} with your advisor and lab. The new housing starts at ${rent} a month, with a ${stipend} gross monthly stipend and {months} months of RA support. Completed academic work and your continuing committee are preserved; your former cohort stays in touch remotely.', { school: destination.name, rent: destination.rent, stipend: destination.stipend, months: pending.supportMonths }));
-  transferReceipt(s);
+  transferReceipt(s,previousMinimum);
   return true;
 }

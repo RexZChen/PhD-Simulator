@@ -75,7 +75,7 @@ test('one application competes with the same fictional pool when reloaded, witho
 
 test('no file, no call, no visit and a lost vote lead to four distinct exits without a graduation reroll',async()=>{
   await loadLanguage('zh');
-  for(const [seed,stage,n] of [[20,'letters',0],[1,'file',0],[3,'video',1],[7,'campus',2]]) {
+  for(const [seed,stage,n] of [[117,'letters',0],[1,'file',0],[14,'video',1],[9,'campus',2]]) {
     const no=readUntil(seed,'shortlist');
     const f=no.jobs.faculty;
     assert.equal(f.round,stage);
@@ -113,7 +113,7 @@ test('no file, no call, no visit and a lost vote lead to four distinct exits wit
 });
 
 test('the first screening, video and visit share the same shortlist and require a vote to get the named offer',()=>{
-  const interview=readUntil(23,'zoom');
+  const interview=readUntil(221,'zoom');
   const f=interview.jobs.faculty;
   assert.ok(f.pool.rank<=f.interviews);
   assert.equal(interview.jobs.regional,undefined);
@@ -145,7 +145,7 @@ test('the first screening, video and visit share the same shortlist and require 
 });
 
 test('a condition on a defense date names the right evidence. A real handover can satisfy it.',()=>{
-  const refusal=pick(readUntil(35,'clock'),'show');
+  const refusal=pick(readUntil(34,'clock'),'show');
   assert.equal(refusal.grad.condition,'handover');
   assert.match(chapterView(refusal,scene(refusal)).body,/run your code/);
   const notes=pick(refusal,'notes');

@@ -5,6 +5,9 @@ import { validRun } from '../engine/save.js';
 import { previousDraft } from '../data/story.js';
 import { turningPoint } from '../data/yearbook.js';
 import { respond } from './phone.js';
+import { purchase } from '../engine/pocket.js';
+import { setPlan } from '../engine/agenda.js';
+import { planToken } from '../data/agenda.js';
 import { tr } from './reader-text.js';
 
 const mismatch=()=>{throw new Error(tr(
@@ -28,8 +31,10 @@ export function* rewind(s,edition=0) {
   const at=forkIndex(s);
   if(at<0) return mismatch();
   const {pages,phone}=s.journey;
+  const extras=[...phone.actions,...(s.journey.purchases||[])].sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
   let draft=enterJourney(prepareRun(form?createRun(s.seed,form):drawApplicant(s.seed)));
+  if(s.degreeEdition==null) delete draft.degreeEdition;
   if(form) draft.originalForm={...form};
   draft.seenBefore={...s.seenBefore};
   if(s.deskNote) draft.deskNote={...s.deskNote,kept:false};
@@ -39,10 +44,14 @@ export function* rewind(s,edition=0) {
     const scene=journeyMoment(draft);
     if(draft.rng!==p.rng || scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase ||
         !scene.options.some(o=>o.id===p.choice)) return mismatch();
-    for(const action of phone.actions) {
+    for(const item of s.journey.agenda||[]) {
+      if(item.page===i) draft=setPlan(draft,{...item,turn:planToken(draft)});
+    }
+    for(const action of extras) {
       if(action.page!==i) continue;
       if(action.note!==draft.history.length || action.month!==draft.month) return mismatch();
-      draft=respond(draft,{turn:scene.token,service:action.service,id:action.id});
+      draft=action.service?respond(draft,{turn:scene.token,service:action.service,id:action.id}):
+        purchase(draft,{turn:scene.token,id:action.id});
     }
     if(draft.history.length!==p.start) return mismatch();
     if(i===at) break;

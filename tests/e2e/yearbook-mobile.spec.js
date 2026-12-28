@@ -89,7 +89,7 @@ test.describe('A phone yearbook',()=>{
   test.use({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 
   test('an incomplete packet shows declines without inventing a rank or a score',async({page})=>{
-    const {pages}=await open(page,{seed:20,lang:'zh'});
+    const {pages}=await open(page,{seed:117,lang:'zh'});
     const end=await saved(page);
     for(let i=0;i<pages.findIndex(p=>p.kind==='market');i++) await page.locator('.b-next').tap();
     await expect(page.locator('.b-number')).toHaveText('3/4');

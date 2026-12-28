@@ -1,7 +1,7 @@
 import { shortLabel } from '../data/calendar.js';
 import { personalFile } from '../data/nightline.js';
 import { deskObjects } from '../data/desk-objects.js';
-import { requirement,readings,past,totalCites,transcript } from '../data/degree.js';
+import { requirement,past,totalCites,transcript } from '../data/degree.js';
 import { careerPath,placementGoals,roles,destinations,boardSearch } from '../data/placements.js';
 import { sealedPaper } from '../data/story.js';
 import { lastPage } from '../data/journey.js';
@@ -13,6 +13,9 @@ import { companion } from '../data/pets.js';
 import { blockBudget } from '../data/transport.js';
 import { prof,examName,tr,local } from './reader-text.js';
 import { esc,money } from './helpers.js';
+import { applicantTrack, goalTrack, researchRecord } from './reader-progress.js';
+import { defenseRecord } from './defense.js';
+import { marks } from './passage.js';
 
 const labels=()=>({
   hope:tr('Hope','希望'),health:tr('Health','健康'),advisor:tr('Advisor','导师'),
@@ -52,7 +55,6 @@ const glyphs={
   money:'M3 0h6v1h2v2h1v6h-1v2H9v1H3v-1H1V9H0V3h1V1h2zm2 2v1H3v3h4v1H3v2h2v1h2V9h2V5H5V4h4V3H7V2z',
 };
 const statIcon=id=>`<svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="${glyphs[id]}"/></svg>`;
-const marks=s=>sealedPaper(s)?lastPage(s)?.before:readings(s);
 const field=(key,value)=>`<div class="j-field"><span>${esc(key)}</span><b>${esc(value)}</b></div>`;
 const check=(met,label,value='')=>`<li class="${met?'j-met':''}"><span>${met?'✓':'○'}</span>${esc(label)} <b>${esc(value)}</b></li>`;
 const status=v=>v<30?'j-low':'';
@@ -68,25 +70,24 @@ function strip(s,full=false) {
     if(full) return field(name,`${value}${change?'   ('+delta+')':''}`);
     const warn=k==='visibility'?'':k==='money'?v<0?'j-low':'':status(v);
     const mark=change?`<i aria-hidden="true" class="${change>0?'up':'down'}"></i>`:'';
-    return `<span class="j-stat ${warn}" data-stat="${k}" title="${name} ${value} ${delta}"><span>${statIcon(k)}${name}</span><b>${value}${mark}</b></span>`;
+    const label=name+' '+value+(change?' ('+delta+')':'');
+    return `<span class="j-stat ${warn}" data-stat="${k}" title="${label}" aria-label="${label}"><span>${statIcon(k)}${name}</span><b>${value}${mark}</b></span>`;
   }).join('');
 }
-export function instruments(s) {
+export function instruments(s,scene) {
+  if(scene && !s.program) return applicantTrack(s,scene);
   if(!s.program || s.phase!=='playing' || s.milestones.graduated) return '';
-  const g=requirement(s);
-  const hidden=sealedPaper(s);
-  const title=hidden?tr('Open the decision to update your record','拆信后更新进度'):deadline(s,g);
-  const line=hidden?'':metric(g)+' '+g.have+'/'+g.need;
   return `<button type="button" class="j-hud" data-action="journey-file" aria-haspopup="dialog">
     <span class="j-stats">${strip(s)}</span>
-    <span class="j-goal"><span>${esc(title)}</span><b>${esc(line)}</b><i aria-hidden="true">›</i></span>
+    ${goalTrack(s,scene)}
   </button>`;
 }
 
 function targets(s) {
   if (s.milestones.graduated || s.phase!=='playing') return '';
   const g=requirement(s);
-  const goal=check(g.have>=g.need,tr('Department · ','学院 · ')+metric(g),g.have+'/'+g.need);
+  const goal=check(g.have>=g.need,(g.lab>g.school?tr('Lab · ','课题组 · '):tr('Department · ','学院 · '))+metric(g),g.have+'/'+g.need);
+  const contract=defenseRecord(s);
   const marks=transcript(s);
   const record=g.kind!=='prelim'?'':check(marks.gpa>=3,tr('Course GPA','在读 GPA'),marks.gpa.toFixed(2)+' / 3.00')+
     check(marks.example,tr('Work sample','代表作或实验报告'))+
@@ -126,6 +127,10 @@ function targets(s) {
     return item.need>1 && item.met===(item.have>=item.need)?item.have+'/'+item.need:'';
   };
   return `<h3>${esc(deadline(s,g))}</h3><ul>${goal}${advisor}${record}</ul><p>${esc(note)}</p>
+    ${contract?`<h3>${tr('Before the defense','答辩门槛')}</h3><p>${esc(contract)}</p>
+      <p>${tr('Work you joined as a coauthor and papers you arrived with stay on the CV. They don’t fill these slots.',
+      '参与合写的论文和入学前的成果都写进简历，但不占主导论文的名额。')}</p>`:''}
+    ${researchRecord(s)}
     ${signed?`<h3>${tr('Offer on file','收到的录用')}</h3><p>${esc(signed)}</p>`:''}
     ${list.length?`<h3>${esc([label,dest].filter(Boolean).join(' · '))}</h3>${search?`<p>${esc(search)}</p>`:''}<ul>${list.map(g=>check(g.met,roleGoals()[g.id],progress(g))).join('')}</ul>`:''}`;
 }
@@ -189,6 +194,8 @@ const itemText=s=>({
   photo:tr('A photograph of people I can still call','一张合照，有些人现在还能打电话'),
   key:tr('A spare key and a late-night favor','备用钥匙和半夜的人情'),
   diploma:tr('A diploma in a cheap frame','装在廉价相框里的博士证书'),
+  pin:tr('A pin with a small red dot, just off center','一枚红点徽章，点偏在右上角'),
+  print:tr('A bound copy of my first paper. The other one went home.','第一篇论文印了两本，留在这儿的是其中一本'),
 });
 export function drawer(s) {
   if(!s?.program) return '';

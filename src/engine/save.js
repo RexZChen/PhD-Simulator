@@ -2,6 +2,8 @@ import { validNightLine, nightIndex, validNightItems, validDeskNote, validMoment
 import { validBuddy } from './buddy.js';
 import { validStory } from '../data/story.js';
 import { validJourney } from '../data/journey.js';
+import { validAgenda } from '../data/agenda.js';
+import { validPurchases } from '../data/pocket.js';
 import { validPlacement } from '../data/placements.js';
 import { validFaculty } from '../data/faculty.js';
 import { validOtherLife } from '../data/elsewhere.js';
@@ -103,6 +105,7 @@ function normalizeRun(s) {
 }
 export function validRun(s) {
   return !!(record(s) && s.version === VERSION && RUN_STAGES.has(s.stage) && ['prep', 'application', 'interviews', 'admissions', 'playing', 'epilogue', 'ending'].includes(s.phase)
+    && (s.degreeEdition===undefined || s.degreeEdition===21)
     && Number.isInteger(s.rng) && Number.isInteger(s.month) && s.month >= 0
     && (s.month < TOTAL_MONTHS || (s.phase === 'ending' && s.month === TOTAL_MONTHS))
     && Number.isInteger(s.week) && s.week >= 0 && s.week <= WEEKS
@@ -115,18 +118,54 @@ export function validRun(s) {
     && ['flags', 'actions', 'cooldowns', 'relationship', 'housing', 'counts', 'cadence', 'milestones', 'jobs'].every(k => record(s[k]))
     && (s.drawn === undefined || s.drawn === true) && (s.originalForm === undefined || (!s.drawn && validForm(s.originalForm)))
     && validNightLine(s.nightLine) && validDeskNote(s.deskNote) && validMoments(s) && s.chatMessages.every(validBuddy) && validStory(s) && validJourney(s)
-    && validPlacement(s) && validOtherLife(s) && validFaculty(s)
+    && validAgenda(s) && validPurchases(s) && validPlacement(s) && validOtherLife(s) && validFaculty(s)
     && validAgreement(s.supervision) && validTenure(s.advisorTenure) && validVenture(s.venture)
     && validPayrollDelay(s.payrollDelay) && validFamilyVisit(s.familyVisit) && validPatentProvenance(s.patent)
     && ['supervisionHistory', 'advisorTenureHistory'].every(k => s[k] === undefined || (Array.isArray(s[k]) && s[k].every(record)))
     && (!['playing', 'epilogue'].includes(s.phase) || (record(s.program) && record(s.advisor))));
 }
+// Three late-game slots plus the live calendar can exceed WebKit's localStorage allowance.
+// Only retry on a real quota failure. Intern repeated JSON fragments across all four logs
+// without dropping a single entry or changing the format of portable backups.
+const PACKED = 'phdsim.fields.1';
+const separator = ',"';
+export function writeSaveText(storage, raw) {
+  try { storage.setItem(KEY, raw); }
+  catch (error) {
+    if (error?.name !== 'QuotaExceededError' || raw.length > SAVE_MAX_BYTES) throw error;
+    const fields = new Map();
+    const order = raw.split(separator).map(field => {
+      if (!fields.has(field)) fields.set(field, fields.size);
+      return fields.get(field);
+    });
+    const packed = JSON.stringify({ version: PACKED, length: raw.length, fields: [...fields.keys()], order });
+    if (packed.length >= raw.length) throw error;
+    storage.setItem(KEY, packed);
+  }
+}
+
+function decodeLocal(raw) {
+  const data = JSON.parse(raw);
+  if (data?.version !== PACKED) return data;
+  const { fields, order, length } = data;
+  if (!Array.isArray(fields) || !Array.isArray(order) || !Number.isInteger(length) ||
+      length < 1 || length > SAVE_MAX_BYTES) throw new Error('invalid packed save');
+  // Bound expansion before joining. Only the local envelope may be packed, never recursively.
+  let size = (order.length - 1) * separator.length;
+  for (const id of order) {
+    if (!Number.isInteger(id) || typeof fields[id] !== 'string' || (size += fields[id].length) > length)
+      throw new Error('invalid save field');
+  }
+  if (size !== length) throw new Error('incomplete packed save');
+  return JSON.parse(order.map(id => fields[id]).join(separator));
+}
+
 // A failed read must never be treated as an empty save by a later write: it may contain the
 // player's only copy of an autosave and three slots. Only an explicit reset can discard it.
 export const readSaveEnvelope = storage => {
   const raw = storage.getItem(KEY);
   if (!raw) return {};
-  const data = JSON.parse(raw);
+  const data = decodeLocal(raw);
   // An unknown envelope has an unknown schema, including its collection and slots. Preserve
   // it wholesale rather than interpreting selected fields as if a migration had taken place.
   if (record(data) && data.version !== undefined && data.version !== VERSION) {
@@ -202,7 +241,7 @@ export function saveRun(storage, run, meta) {
     }
     const persistedSeen = structuredClone(run?.seen || {});
     const savedRun = run ? { ...run, persistedSeen } : null;
-    storage.setItem(KEY, serialize({ version: VERSION, run: savedRun, meta: next, ...(data.slots ? { slots: data.slots } : {}), ...(data.recovery?.length ? { recovery: data.recovery } : {}) }));
+    writeSaveText(storage, serialize({ version: VERSION, run: savedRun, meta: next, ...(data.slots ? { slots: data.slots } : {}), ...(data.recovery?.length ? { recovery: data.recovery } : {}) }));
     // Commit encounter accounting only after the write succeeds. A retry after a quota failure
     // must count those encounters exactly once, regardless of whether the caller kept meta.
     if (run) run.persistedSeen = persistedSeen;
@@ -226,7 +265,7 @@ export function resetSave(storage) {
 export const SLOTS = 3;
 
 const writeAll = (storage, data) => {
-  try { storage.setItem(KEY, serialize(data)); return null; }
+  try { writeSaveText(storage, serialize(data)); return null; }
   catch { return 'Save storage is unavailable or full. Your saved runs are unchanged.'; }
 };
 

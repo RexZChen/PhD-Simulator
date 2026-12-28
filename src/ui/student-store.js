@@ -1,0 +1,117 @@
+import { counter } from '../data/pocket.js';
+import { sealedPaper } from '../data/story.js';
+import { shortLabel } from '../data/calendar.js';
+import { spendable,shelf } from '../engine/pocket.js';
+import { entryText } from '../engine/state.js';
+import { esc,money } from './helpers.js';
+import { local,tr } from './reader-text.js';
+
+// A tiny counter display. Each row is one pixel high, including the steam.
+const dyes={k:'#101329',a:'#b07861',r:'#ed6666',p:'#f197ad',w:'#ffebc5',l:'#ffe190',
+  y:'#f4ab55',b:'#6085bd',t:'#72dbce',d:'#345677',m:'#c1a6fa',g:'#61847b',s:'#a8bad2'};
+const icons={
+  bowl:[
+    '    a   a   a','   a   a   a','    w   w   w','       lll',
+    '   gglwwwwll','  gtywwyywwwyg',' wwylwwyywwylaw','wwwwwwwwwwwwwww',
+    ' rrrwwwwwwrrrr',' rrrrrrrrrrrra','  rrwrwrwrwra','   rrrrrrrra',
+    '    wwwwwwa','     rrrra','    wwwwwwa',
+  ],
+  wash:[
+    '  wwwwwwwwwww',' wwwwwwwwwwwws',' wbbbdwwwrrgws',' wssssssssssss',
+    ' wwwddddddwwws',' wwdbbbbbbdwws',' wdbskkkkbbdws',' wdbwkkkkkbsws',
+    ' wdbkkktttbdws',' wdbtttggtbdws',' wwdbttttbdwws',' wwwddddddwwws',
+    ' wwwwwwwwwwwws',' sssssssssssss','  dd       dd',
+  ],
+  pool:[
+    '       www  www','      w   ww','      w   ww','      wwwwsw','      s   ws',
+    '      wwwwsw','  w   s   ws w','ttwwttwwttwwttw','bbttbbbttbbbttb','ddddbbdddbbdddd',
+    '  lll    lll',' ldddlttldddl',' lwsdlyylwsdl','  lll    lll',
+  ],
+  compute:[
+    '     wwwwww','   wwttttttw','  wtttttttttww',' wtttwwtttttttw',
+    'wtttwtttttttttw','wtttttttttttttw',' ttttttttttttt','   kkwwwwkk',
+    '  bbbbbbbbbbb','  dlydkkkktkd','  sssssssssss','  kkkkkkkkkkk','  bbbbbbbbbbb',
+    '  dttdkkkktkd','  sssssssssss',
+  ],
+  mock:[
+    '      www','     wmmmp','    wmmmmpm','    wmmdmmm','    wmmdmmm',
+    '  w wmmmmpm w','  w wmmmmpm w','  s  mmmmp  s','  s   ppp   s','   s       s',
+    '    wwwwwww','       w','       s','    wwwwwww','   sssssssss',
+  ],
+  pin:[
+    '     yyyyy','   yylllllly','  ylwwwwwwlly',' ywlllllllrrly',' ywlllllllrrly',
+    'ywlllllllllllla','ywlllllllkkklla','ylllllkkkllllla','ylllkklllllllla',' ylkllllllllla',
+    ' yllllllllllla','  yylllllllaa','   yayyyyyaa','     aaaaa',
+  ],
+  print:[
+    '   ssssssssss','   swwwwwwwwwd','  mmmmmmmmmmwd',' mmwwwwwwwwwmd',' mmwkkkkkkwwmd',
+    ' mmwkkkkwwwwmd',' mmwwwwwwwwwmd',' mmwdddwdddwmd',' mmwdddwdddwmd',' mmwwwwwwwwwmd',
+    ' mmwdddwdddwmd',' mmwwwwwwwwwmd',' mmwwwwrrwwwm',' mmmmmmmmmmmm','  ssssssssss',
+  ],
+};
+function icon(id) {
+  const paths={};
+  icons[id].forEach((row,y)=>{
+    for(const run of row.matchAll(/([a-z])\1*/g)) {
+      paths[run[1]]=(paths[run[1]]||'')+`M${run.index} ${y}h${run[0].length}v1H${run.index}z`;
+    }
+  });
+  return `<svg viewBox="0 0 15 15" width="32" height="32" aria-hidden="true" shape-rendering="crispEdges">
+    ${Object.entries(paths).map(([k,d])=>`<path fill="${dyes[k]}" d="${d}"/>`).join('')}</svg>`;
+}
+
+const amounts=parts=>parts.map(value=>`<span>${esc(value)}</span>`).join(' · ');
+function offerRow(s,{item,reason,hint,restock},turn) {
+  const messages={
+    busy:tr('After this decision','先答完眼前这题'),
+    later:reason==='later'?tr('Back in ','下次可买 · ')+shortLabel(restock,s):'',
+    energy:tr('Too tired tonight','精力不够'),
+    funds:reason==='funds'?tr('Short by ','还差 ')+money(item.price-spendable(s)):'',
+    full:tr('Already at full strength','已经恢复满了'),
+  };
+  const detail=messages[reason]||local(hint)||tr('Keepsake','留作纪念');
+  const label=tr('Buy ','购买')+local(item.name)+' · '+money(item.price)+' · '+detail;
+  return `<li class="j-pocket-row">
+    ${icon(item.id)}
+    <div><strong>${esc(local(item.name))}</strong><small>${amounts(detail.split(' · '))}</small></div>
+    <button type="button" class="j-pocket-tag" data-action="journey-buy" data-turn="${esc(turn)}" data-id="${item.id}"
+      aria-label="${esc(label)}"${reason?' disabled':''}>${money(item.price)}</button>
+  </li>`;
+}
+
+function ticket(s,o) {
+  const [stamp,story]=entryText(s,s.history[o.note]).split('\n');
+  const [name,price,...changes]=stamp.split(' · ');
+  return `<article class="j-pocket-ticket">
+    <div><strong>${esc(name)}</strong><b>${esc(price)}</b></div>
+    <small>${amounts([shortLabel(o.month,s),...changes])}</small>
+    <p>${esc(story)}</p>
+  </article>`;
+}
+
+export function pocket(s) {
+  // A sealed letter may already have changed the balance and the stock.
+  if(sealedPaper(s)) return `<p>${tr('Open the envelope first.','先拆开那封信吧。')}</p>`;
+  const store=shelf(s);
+  if(!store) return `<p>${tr('The counter is closed.','柜台暂时歇业。')}</p>`;
+  const all=s.journey.purchases||[];
+  const fresh=all.at(-1)?.month===s.month;
+  const prior=fresh?all.slice(0,-1):all;
+  const kept=counter.filter(item=>item.keep && all.some(o=>o.id===item.id));
+  const balance=spendable(s);
+  const title=fresh?tr('Paid · One order per month','已付款 · 每月限一单'):
+    tr('One order per month. Tap a price to buy.','每月限一单，点价签直接购买。');
+  const debt=s.debt>0?`<small>${esc(tr('Cash ','现金 ')+money(s.player.stats.money)+' − '+tr('debt ','欠款 ')+money(s.debt))}</small>`:'';
+  const display=fresh?`<div role="status">${ticket(s,all.at(-1))}</div>`:
+    store.items.length?`<ul class="j-pocket-stock">${store.items.map(o=>offerRow(s,o,store.turn)).join('')}</ul>`:
+      `<p>${tr('Nothing left on the shelf today.','今天货架空了。')}</p>`;
+  return `<div class="j-pocket">
+    <div class="j-pocket-balance"><div>${tr('Available','可花余额')}${debt}</div><b>${esc(money(balance))}</b></div>
+    <p class="j-pocket-limit">${esc(title)}</p>
+    ${display}
+    ${kept.length?`<div class="j-pocket-kept"><small>${tr('Kept','留下的纪念')}</small>
+      ${kept.map(item=>`<span>${icon(item.id)}${esc(local(item.name))}</span>`).join('')}</div>`:''}
+    ${prior.length?`<details class="j-pocket-past"><summary>${tr('Previous receipts','以前的小票')} · ${prior.length}</summary>
+      ${[...prior].reverse().map(o=>ticket(s,o)).join('')}</details>`:''}
+  </div>`;
+}
