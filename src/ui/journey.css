@@ -314,12 +314,12 @@
 .j-file ul { margin:.6rem 0; padding:0; list-style:none; }
 .j-file li,.j-field { display:flex; gap:.65rem; margin:.4rem 0; align-items:baseline; font-size:1rem; }
 .j-field { border-bottom:1px solid var(--rule); padding:.3rem 0 .55rem; flex-wrap:wrap; row-gap:.23rem; }
-.j-field span { color:#c1c6df; }
+.j-field>span:first-child { color:#c1c6df; }
 .j-field.j-roster { display:block; }
 .j-field.j-roster b { display:block; text-align:left; padding-top:.22rem; }
-.j-file li b,.j-field b { margin-left:auto; text-align:right; font-weight:550; }
-.j-file li span { flex:0 0 .9rem; color:#ffc379; }
-.j-file li.j-met span { color:#83d9cd; }
+.j-file li>b,.j-field>b { margin-left:auto; text-align:right; font-weight:550; }
+.j-file li>span:first-child { flex:0 0 .9rem; color:#ffc379; }
+.j-file li.j-met>span:first-child { color:#83d9cd; }
 .j-things p { display:flex; align-items:baseline; gap:.5rem; }
 .j-things p::before { content:'◆'; color:var(--wax); font-size:.6rem; }
 @media (max-width:1080px) {

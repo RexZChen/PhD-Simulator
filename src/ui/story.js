@@ -1,3 +1,4 @@
+import { playerName } from '../i18n/people.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { schools, topics } from '../data/catalog.js';
 import { interviewQuestions } from '../data/threads.js';
@@ -10,6 +11,7 @@ import { activeProject, dateLabel, entryText, requestText, say, fill } from '../
 import { templateById } from '../engine/events.js';
 import { buddy } from '../engine/buddy.js';
 import { cycleComplete, interviewStep, unopenedDecisions } from '../engine/apply.js';
+import { interviewTurn } from '../engine/interview-story.js';
 import { openVenues, pendingInterview, remainingFiles, shortlist, storyBeat, storyPlans, skipReply, fridayNote } from '../engine/story.js';
 import { campusSky, fridayTable } from './window.js';
 import { reviewNotes, paperReceipt } from './paper-mail.js';
@@ -33,7 +35,7 @@ export function storyStart(saved) {
   const resume = saved && saved.phase !== 'ending';
   return `<div class="story-start">${btn(
     resume ? tr('Continue my story →','继续这段人生 →') : tr('Draw a life & play →','抽一份人生，开始 →'),'story-start')}
-    <small>${resume ? esc(saved.player.name) + ' · ' + esc(dateLabel(saved))
+    <small>${resume ? esc(playerName(saved)) + ' · ' + esc(dateLabel(saved))
       : tr('Random applicant · fictional people and schools · autosaved here', '随机身份 · 人物和学校均为虚构 · 自动存档在本机')}</small></div>`;
 }
 
@@ -113,15 +115,19 @@ function interview(s) {
     tr('The calls are over','通话结束'):tr('No interviews this cycle','这轮没有面试'),
     tr('In March every portal updates at once. At 2 a.m.', '三月，所有申请系统约好了一起更新。凌晨两点。'),
     action(tr('Refresh my inbox →','刷新邮箱 →'),'decisions'));
-  const q = interviewStep(app);
-  const number = app.interview.step+1, total = app.interview.qs?.length ?? interviewQuestions.length;
-  const faculty = s.advisors.find(a=>a.id===app.poiId);
-  const last = app.interview.questions.at(-1);
-  return question(faculty.name + ' · ' + schoolOf(app).name, q.them,
-    q.options.map(o => action(o.label,'interview',o.id,`data-target="${esc(app.schoolId)}"`)).join('') +
-    shortcut(tr('Skip this call · use the first answers', '跳过这通面试 · 余下问题选第一项'),'skip-interview','','subtle'),
-    `<div class="story-call">${avatar(faculty.id,36)}<div><b>MeetMe</b> · ${tr(`Question ${number}/${total}`,`第${number}题（共${total}题）`)}</div></div>` +
-    (last ? `<blockquote>${esc(say(s,last.reply,last.i18nReply))}</blockquote>` : ''));
+  const q=interviewStep(app);
+  const turn=interviewTurn(s,app);
+  const number=app.interview.step+1,total=app.interview.qs?.length ?? interviewQuestions.length;
+  const faculty=s.advisors.find(a=>a.id===app.poiId);
+  const last=app.interview.questions.at(-1);
+  const stage=turn?.heading || tr(`Question ${number}/${total}`,`第${number}题（共${total}题）`);
+  const skip=turn?tr('Skip this school · use the first choices','跳过这所学校的面试 · 余下都选第一项'):
+    tr('Skip this call · use the first answers', '跳过这通面试 · 余下问题选第一项');
+  return question((turn?.byline || faculty.name)+' · '+schoolOf(app).name,q.them,
+    q.options.map(o=>action(o.hint?o.label+' · '+o.hint:o.label,'interview',o.id,`data-target="${esc(app.schoolId)}"`)).join('')+
+    shortcut(skip,'skip-interview','','subtle'),
+    `<div class="story-call">${avatar(turn?.seed || faculty.id,36)}<div><b>MeetMe</b> · ${esc(stage)}</div></div>`+
+    (last?`<blockquote>${esc(say(s,last.reply,last.i18nReply))}</blockquote>`:''));
 }
 
 function decisions(s) {
@@ -138,7 +144,7 @@ function decisions(s) {
       tr('One at a time, or all at once? The portal remembers where you stopped.', '一封一封拆，还是一口气读完？读到哪封，系统就存到哪封。'),
       action(tr('Open · ','拆开 · ')+schoolOf(next).name,'decision-open',next.schoolId,'','prominent') +
       (sealed.length > 1 ? shortcut(tr('Read all at once','一次读完'),'read-rest') : '') + mail,
-      `<div class="story-envelope" aria-hidden="true">${icon('mail',42)}<span>${esc(s.player.name)}<br>c/o Graduate Admissions</span></div>`);
+      `<div class="story-envelope" aria-hidden="true">${icon('mail',42)}<span>${esc(playerName(s))}<br>c/o Graduate Admissions</span></div>`);
   }
   if (cycleComplete(s)) return question(tr('No seat this fall','秋天没有等到你的位置'),
     s.flags.secondCycle ? tr('Two Decembers. The file is complete.', '两个十二月。档案齐全。')
@@ -229,7 +235,7 @@ function chapter(s) {
         one + pause + more(tr('Other options','其他选择'), open(tr('All job boards','全部招聘网站'),'browser','jobs')+manual));
     }
     case 'friday':
-      return question(tr('Friday, 12:04','周五，12:04'),local(friday.text(s.story.choices,s.story.route==='rent')),
+      return question(tr('Friday, 12:04','周五，12:04'),local(friday.text(s.story.choices,s.story.route==='rent',s)),
         friday.options.map((o,i) => shortcut(local(o.label),'friday',i)).join(''),
         fridayTable(s)+inMargin(s,'friday'));
     case 'request': {
@@ -331,7 +337,7 @@ export function storyApp(s, ui) {
     (peer ? open(tr('Buddy','搭子')+(ping?' ●':''),'pocket','buddy') : '') +
     open(tr('Desktop ↗','桌面 ↗'),playing ? 'dashboard':'gradapply');
   const header = s.phase === 'prep' ? identity(s) : `<div class="story-hero night-sky">${campusSky(s)}
-    <div><small>${esc(dateLabel(s))}<span> · ${esc(s.player.name)}</span></small><h2>${esc(s.program?.name || 'GradApply 98')}</h2></div></div>
+    <div><small>${esc(dateLabel(s))}<span> · ${esc(playerName(s))}</span></small><h2>${esc(s.program?.name || 'GradApply 98')}</h2></div></div>
     <div class="story-vitals"><span>${t('Hope')} <b>${Math.round(stats.hope)}</b></span><span>${t('Energy')} <b>${Math.round(stats.energy)}</b></span><span>${money(stats.money)}</span></div>`;
   return `<article class="story" data-phase="${s.phase}">
     <header class="story-tools">${btn(pace,'story-speed',{attrs:`aria-expanded="${!!ui.storySpeed}"`,title:tr('Choose speed','选择速度')})}${tools}</header>

@@ -69,7 +69,13 @@ export const transferSupportActive = s => !!s.transferSupport
 function transferReceipt(s,before) {
   if (!isReading(s)) return;
   const after = requirement(s, 'defense').need;
-  const ref = { pair: negotiating(s) ? openQuestion(s) ? [
+  const ref = { pair: s.journey?.objectives ? (openQuestion(s)?[
+    'You move. The committee stays. Your question about graduation is still on the agenda.',
+    '学籍转了，委员会照旧。毕业条件还在议程上。',
+  ]:[
+    `The committee carries over the signed terms for all ${after} proposed studies.`,
+    `委员会把开题的 ${after} 项工作和谈好的认定方式原样转了过去。`,
+  ]) : negotiating(s) ? openQuestion(s) ? [
     'New address, same committee. How many papers? Still up for discussion.',
     '学籍转了，委员会照旧。几篇能毕业？还得接着谈。',
   ] : [

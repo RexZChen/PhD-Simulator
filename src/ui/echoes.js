@@ -63,6 +63,8 @@ export function decisionEcho(s,scene) {
   if(!old) return '';
   const f=old.facts;
   const kind=scene.kind;
+  if(kind==='motivation') return tr('“'+t(old.title)+'”. What brings you back?',
+    '「'+t(old.title)+'」。这趟打算图点什么？');
   if(kind==='route') {
     const route=s.flags.secondCycle?(f?.again && old.route):f?f.first:old.route;
     if(!route || !selectable(scene,route)) return '';

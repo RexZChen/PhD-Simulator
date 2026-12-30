@@ -1,0 +1,12 @@
+.j-trait-card { border:1px solid #485b84; border-radius:.72rem; color:#bcd3fa; padding:.54rem .8rem;
+  background:linear-gradient(115deg,#182847,#222043); margin:.38rem 0 .58rem; line-height:1.38; }
+.j-trait-card span { font-weight:750; color:#ffe09f; }
+.j-trait-card small { margin-top:.13rem; display:block; font-size:.86rem }
+.j-copy[data-scene="temper"] .j-choices button[data-id="skip"] {
+  margin:0; color:#adb9d2; font-size:.88rem; font-weight:500; background:none; box-shadow:none; border:none;
+}
+.j-copy .j-choices button[data-id="instinct"] { background:#312947; color:#ffe2ae; border-color:#72557e }
+@media (max-height:680px) and (orientation:portrait) {
+  .j-trait-card { font-size:.91rem; margin:.1rem 0 .2rem; padding:.3rem .6rem }
+  .j-trait-card small { font-size:.82rem }
+}

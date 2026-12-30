@@ -1,3 +1,6 @@
+import { workStep } from '../engine/quick-actions.js';
+import { objectiveRun } from '../data/objectives.js';
+import { currentObjective } from './defense.js';
 import { openQuestion, talks } from '../data/defense-talk.js';
 import { requirement, transcript } from '../data/degree.js';
 import { sealedPaper } from '../data/story.js';
@@ -5,7 +8,7 @@ import { lastPage } from '../data/journey.js';
 import { manuscripts, manuscriptNo, folio, underway, waiting } from '../data/manuscripts.js';
 import { shortLabel } from '../data/calendar.js';
 import { applicationProgress } from './application-progress.js';
-import { delegateButton } from './application-pass.js';
+import { applicationChecklist, delegateButton } from './application-pass.js';
 import { paperTitle, tr } from './reader-text.js';
 import { esc } from './helpers.js';
 import { studentMood } from './student-mood.js';
@@ -14,6 +17,17 @@ const marks=(n,max,active=false)=>Array.from({length:max},(_,i)=>
   `<i class="${i+1===n && active?'active':i<n?'full':''}"></i>`).join('');
 
 export function applicantTrack(s,scene) {
+  if(objectiveRun(s) && s.phase==='prep' && scene.kind!=='gift') return applicationChecklist(s,scene);
+  if(scene.info?.app?.interview?.story && ['interviewPrep','interview'].includes(scene.kind)) {
+    const calls=s.applications.filter(a=>a.interview);
+    const index=calls.filter(a=>a.interview.done).length+1;
+    const count=calls.length>1?index+'/'+calls.length:index;
+    const stage=scene.info.q.round===2?tr('Callback','复试'):tr('First call','初面');
+    return `<div class="j-hud j-application j-call-progress">
+      <span>${tr('School '+count,'第 '+count+' 所')} · <b>${stage}</b></span>
+      ${delegateButton(s,scene,true)}
+    </div>`;
+  }
   const x=applicationProgress(s,scene);
   if(!x) return '';
   const count=x.current+' / '+x.total;
@@ -113,7 +127,85 @@ function task(s,scene,g) {
   return research(s,g);
 }
 
+function firstSubmission(s,scene) {
+  if(scene?.kind==='submit') return tr('Pick a venue','选个去处，投出第一篇');
+  if(scene?.kind==='course') return tr('Choose your courses','先把 GPA 稳住');
+  const work=manuscripts(s).filter(underway);
+  const p=work.find(x=>x.id===s.activeProjectId)||work[0];
+  if(!p) return tr('Start your first study','从第一组实验开始');
+  if(p.status==='Ready') return tr('Ready to submit','第一篇可以投了');
+  if(p.status==='Advisor Review') return tr('Draft with advisor','初稿在导师手里');
+  if(p.progress<40) return tr('Running experiments','先跑完这组实验');
+  if(p.draft>=60) return tr('Show your advisor','把初稿交给导师');
+  return tr('Writing the first draft','正在写第一版');
+}
+
+function stageProgress(s,scene) {
+  // Hide even the current count while there is an unopened envelope.
+  if(sealedPaper(s)) {
+    const letters=s.story.mail.letters,letter=letters[0];
+    const p=s.projects.find(p=>p.id===letter.id);
+    return {kind:'sealed',name:tr('Decision mail','决定信到了'),hidden:true,
+      task:letters.length>1?tr(`${letters.length} unopened letters`,`有 ${letters.length} 封信没拆`):
+        folder(s,p)+tr(` · Try ${letter.attempt}`,` · 第 ${letter.attempt} 投`),
+      count:tr('Sealed','待拆'),detail:tr('Open the letter to update progress','拆信后更新进度')};
+  }
+  const g=currentObjective(s);
+  if(!g) return {kind:'complete',name:tr('Defense passed','答辩通过'),task:tr('Check your file','看看档案'),
+    count:'✓',detail:tr('Defense passed','答辩通过')};
+  const due=g.date!=null?' · '+remaining(g.date-s.month):'';
+  const urgent=g.date!=null && g.date-s.month<4 && !(g.eligible??(g.have>=g.need));
+  const result=(name,task,label)=>({...g,name,task,urgent,count:label+' '+Math.min(g.need,g.have)+'/'+g.need});
+  if(g.kind==='prelim') {
+    const task=scene?.kind==='classwork'?tr('Protect your GPA','课业撞期，保住 GPA'):
+      g.status==='missing'?firstSubmission(s,scene):
+      g.gpa<3.5?g.caption+tr(' · Raise GPA',' · 先补 GPA'):
+      g.status==='rejected'?tr('Rejected · Regroup','被拒也算，一起复盘'):
+      g.status==='accepted'?tr('Accepted · Rehearse','已录用，练问答'):
+      tr('In review · Prep Q&A','在审，准备被追问');
+    return result(gateName('prelim')+due,task,tr('Sent','投稿'));
+  }
+  if(g.kind==='proposal') {
+    const left=g.need-g.have;
+    const task=g.condition?tr('Get one acceptance','先中一篇，补齐条件'):
+      g.booked?tr('Rehearse your proposal','练习讲开题计划'):
+      scene?.kind==='proposalTalk' && scene.key==='plan'?tr('Agree on a plan','敲定开题计划'):
+      g.eligible?tr('Ask for a date','找导师约资格考'):
+      scene?.kind==='review'?tr('Reply to the reviewers','给审稿人回信'):
+      scene?.kind==='revise'?tr('Revise and resubmit','改稿，争取下一投'):
+      tr(`${left} more to book the qual`,`再中 ${left} 篇就能约考`);
+    return result(gateName(g.condition?'condition':'proposal')+due,task,tr('1st author','一作录用'));
+  }
+  if(g.kind==='deposit') return result(gateName('deposit')+due,
+    g.have>=g.need?tr('Upload the final copy','上传最终版'):tr('Finish revisions','按意见改稿'),tr('Edits','修改'));
+  const ready=g.have>=g.need;
+  const approved=s.projects.some(p=>p.kind==='thesis' && p.status==='Ready');
+  const phase=!g.agreed?tr('Terms open','标准待谈'):!ready?tr('Agreed','已谈妥'):
+    approved?tr('Get a date','等签字定日期'):tr('Thesis','准备毕业论文');
+  const label=gateName('defense')+(due||' · '+phase);
+  const papers=tr(`${g.accepted} accepted · ${g.review} pending`,`录用 ${g.accepted} · 在审 ${g.review}`);
+  const credited=tr(`${g.accepted} accepted + ${g.credited} pending`,`录用 ${g.accepted} + 在审抵 ${g.credited}`);
+  const task=!g.agreed?papers:g.credited?credited:ready?research(s,g):
+    g.accepted<g.minAccepted?tr(`Need ${g.minAccepted-g.accepted} more accepted`,`还得录用 ${g.minAccepted-g.accepted} 篇`):
+      tr(`Submit ${g.need-g.have} more`,`再投 ${g.need-g.have} 篇，在审也算`);
+  return result(label,task,tr('New work','开题后'));
+}
+
+function stageVitals(g) {
+  const count=esc(g.count);
+  if(g.kind==='prelim') return `<b class="${g.submitted?'done':''}">${count}</b>
+    <button type="button" class="j-stat-gpa" data-action="journey-stat" data-id="gpa" data-stat="gpa"
+      aria-expanded="false" title="${tr('See actions for your GPA','查看提升 GPA 的办法')}"><b class="${g.gpa>=3.5?'done':'low'}">GPA ${g.gpa.toFixed(2)} ${g.gpa>=3.5?'≥':'&lt;'} 3.5</b></button>`;
+  if(!g.need) return '<b>'+count+'</b>';
+  const slots=Math.min(g.need,5);
+  const filled=g.kind==='deposit'?Math.floor(slots*g.have/g.need):g.have;
+  const track=Array.from({length:slots},(_,i)=>
+    `<i class="${i>=filled?'':g.credited && i>=g.accepted?'full credit':'full'}"></i>`).join('');
+  return `<b class="${g.have>=g.need?'done':''}">${count}</b><span class="j-track" aria-hidden="true">${track}</span>`;
+}
+
 export function progressOf(s,scene) {
+  if(objectiveRun(s)) return stageProgress(s,scene);
   const end=requirement(s,'defense');
   const need=openQuestion(s)?null:end.need;
   if(sealedPaper(s)) {
@@ -132,29 +224,46 @@ export function progressOf(s,scene) {
   return {name,task:task(s,scene,g),have:end.have,need,urgent:(g.kind!=='defense' || need!=null) && g.date-s.month<4 && g.have<g.need};
 }
 
-export function goalTrack(s,scene) {
-  const g=progressOf(s,scene),mood=studentMood(s);
-  const label=tr(...moodNames[mood]);
+function legacyVitals(s,g) {
   const pending=g.need==null;
   const count=g.have==null?'':pending?tr(`Papers ${g.have} / ?`,`主导 ${g.have} / ? 篇`):tr(`Papers ${g.have}/${g.need}`,`主导 ${g.have}/${g.need} 篇`);
   const n=pending?talks(s).length:0;
   const hint=pending?(n?tr(`Talk ${n} · open`,`已谈 ${n} 轮`):tr('Ask advisor','等导师松口')):'';
   const detail=pending?tr('Graduation target under discussion','答辩篇数尚未谈定'):tr('Lead papers accepted for defense','答辩所需的主导论文录用数');
-  return `<span class="j-goal${g.urgent?' j-urgent':''}">
+  return `<span class="j-vitals" title="${detail}">${count?`<b aria-label="${detail} · ${count}">${count}</b>${pending?'<small class="j-undecided">'+hint+'</small>':'<span class="j-track" aria-hidden="true">'+marks(g.have,g.need)+'</span>'}`:''}</span>`;
+}
+
+export function goalTrack(s,scene) {
+  const g=progressOf(s,scene),mood=studentMood(s);
+  const label=tr(...moodNames[mood]);
+  const stage=objectiveRun(s);
+  const evidence=stage?`<span class="j-vitals" title="${esc(g.detail)}">${stageVitals(g)}</span>`:legacyVitals(s,g);
+  return `<span class="j-goal${g.urgent?' j-urgent':''}"${stage?` data-objective="${g.kind}"`:''}>
     <canvas width="40" height="40" data-mood="${mood}" role="img" aria-label="${label}" title="${label}"></canvas>
-    <span class="j-mission"><strong>${esc(g.name)}</strong><span>${esc(g.task)}</span></span>
-    <span class="j-vitals" title="${detail}">${count?`<b aria-label="${detail} · ${count}">${count}</b>${pending?'<small class="j-undecided">'+hint+'</small>':'<span class="j-track" aria-hidden="true">'+marks(g.have,g.need)+'</span>'}`:''}</span>
+    <button type="button" class="j-show-goal j-mission" data-action="journey-file" aria-haspopup="dialog">
+      <strong>${esc(g.name)}</strong><span>${esc(g.task)}</span>
+    </button>
+    ${evidence}
     <span class="j-more-file" aria-hidden="true">›</span>
   </span>`;
+}
+
+// Link only the work the player can actually advance. Past publications
+// and other people's manuscripts are records, never instant rewards.
+export function statLink(value,stat,origin) {
+  if(!stat || value==='') return '<b>'+esc(value)+'</b>';
+  return `<button type="button" class="j-stat-ref" data-action="journey-stat" data-id="${stat}" data-stat="${stat}"
+    data-stat-origin="${origin}" aria-expanded="false" title="${tr('See actions','看看能做什么')}">${esc(value)}</button>`;
 }
 
 export function researchRecord(s) {
   const work=manuscripts(s);
   if(!work.length) return '';
-  return `<details class="j-files"><summary>${tr('My manuscripts','我的稿件')} · ${work.length}</summary>${work.map(p=>{
+  return `<details class="j-files" data-disclosure="reader-manuscripts"><summary>${tr('My manuscripts','我的稿件')} · ${work.length}</summary>${work.map(p=>{
     const rounds=(p.submissionHistory||[]).map((a,i)=>`<li><b>${i+1}</b> ${esc(a.venue)} · ${esc(shortLabel(a.month,s))} · ${esc(a.outcome==='Under review'?tr('In review','在审'):
       a.outcome?.endsWith('Reject')?tr('Rejected','被拒'):tr('Accepted','录用'))}</li>`);
-    return `<section><b>${esc(folder(s,p))} · ${esc(manuscriptStatus(s,p))}</b>
+    const key=p.id===s.activeProjectId?workStep(s):undefined;
+    return `<section>${statLink(folder(s,p)+' · '+manuscriptStatus(s,p),key,'manuscript')}
       <p>${esc(paperTitle(p.title))}</p><small>${esc(shortLabel(p.startedMonth??0,s))} · ${esc((p.collaborators||[]).join(', '))}</small>
       ${rounds.length?`<ul>${rounds.join('')}</ul>`:''}</section>`;
   }).join('')}</details>`;

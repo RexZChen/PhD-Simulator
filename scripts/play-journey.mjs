@@ -149,8 +149,16 @@ function verifyProgress(s) {
   const led=s.projects.filter(p=>!p.prior && ['main','side'].includes(p.kind) && p.status==='Accepted');
   if(legacy) assert.equal(g.need,s.program.difficulty>=80 || s.advisor.ambition>=90?6:5);
   else {
-    assert.ok(talks(s).length>=2 && talks(s).length<=4);
-    assert.equal(g.need,agreement(s)?.value);
+    const scope=s.milestones.scope;
+    assert.ok(talks(s).length>=2 && talks(s).length<=5);
+    assert.ok(s.milestones.prelimGrade>=3.5 && scope.baseline>=3);
+    assert.ok(scope.need===3 || scope.need===4);
+    assert.equal(g.need,scope.need);
+    assert.equal(g.have,g.accepted+g.credited);
+    assert.ok(g.have>=scope.need && g.accepted>=agreement(s).value);
+    assert.ok(g.credited<=g.review && g.credited<=g.need-agreement(s).value);
+    assert.ok(led.length>=scope.baseline+g.accepted,'Missing accepted manuscripts on the signed transcript');
+    return;
   }
   assert.equal(led.length,g.have,'Lead-paper total differs from accepted manuscripts');
   assert.ok(led.length>=g.need,`Defended with ${led.length}/${g.need} accepted lead papers`);

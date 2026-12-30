@@ -33,7 +33,7 @@ export function recordOf(s) {
     year:closing.year,span:firstYear===closing.year?String(firstYear):firstYear+' — '+closing.year,
     months:s.program?s.month:0,choices:pages.filter(p=>p.mode===undefined || (p.mode&8)).length,
     fees:sum(receipts,'paid'),schools:sum(receipts,'value')||s.applications.length,
-    interviews:new Set([...by('interview'),...by('reuse')].map(p=>p.again+'-'+p.ref)).size,
+    interviews:new Set([...by('interview'),...by('reuse')].map(p=>p.again+'-'+p.ref+'-'+(p.round||1))).size,
     questions:by('interview').length,reused:sum(by('reuse').filter(p=>p.choice==='same'),'value'),
     mail:sum(by('letters'),'value'),corrected:by('correction').length,
     files,accepted:s.counts.accepted||0,rejected:s.counts.rejected||0,reported:reports.length,

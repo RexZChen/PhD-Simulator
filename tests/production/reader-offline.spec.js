@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { personName } from '../../src/i18n/people.js';
 import { test, expect } from './offline-fixture.js';
 
 const action=(p,name,id)=>p.locator(`[data-action="${name}"]${id?'[data-id="'+id+'"]':''}`);
@@ -21,7 +22,7 @@ async function bookmark(page,slot) {
     const s=slot?data.slots[slot]:data.run;
     return {
       seed:s.seed,name:s.player.name,phase:s.phase,month:s.month,week:s.week,rng:s.rng,
-      program:s.program?.id,advisor:s.advisor?.id,route:s.story.route,pace:s.journey.pace,
+      program:s.program?.id,advisor:s.advisor?.id,route:s.story.route,pace:s.journey.pace,coursework:s.coursework,
       pages:s.journey.pages,phone:s.journey.phone,
       decisions:s.applications.map(a=>[a.schoolId,a.status,a.funding]),
       opened:s.applications.filter(a=>a.opened).map(a=>a.schoolId),
@@ -62,15 +63,28 @@ async function relaunch(page,path) {
 
 async function apply(page) {
   await tap(page,'journey-start');
-  await scene(page,'route');
-  await choose(page,'topic');
+  await scene(page,'motivation');
+  await choose(page,'question');
+  await scene(page,'temper');
+  await choose(page,'rerun');
+  await scene(page,'temper');
+  await choose(page,'correction');
+  await scene(page,'cv');
+  await choose(page,'record');
   await scene(page,'statement');
   await choose(page,'specific');
   await scene(page,'writer');
   await choose(page,'rec-0');
-  for(let turn=0;turn<30;turn++) {
+  await scene(page,'route');
+  await expect(action(page,'journey-auto-apply')).toHaveCount(0);
+  await choose(page,'topic');
+  await scene(page,'filing');
+  await expect(page.locator('.j-folder-list li.complete')).toHaveCount(4);
+  await expect(action(page,'journey-auto-apply')).toBeVisible();
+  await choose(page,'send');
+  for(let turn=0;turn<48;turn++) {
     const kind=await page.locator('[data-scene]').getAttribute('data-scene');
-    if(!['interview','reuse'].includes(kind)) break;
+    if(!['interviewPrep','interview','reuse'].includes(kind)) break;
     await choose(page);
   }
   await scene(page,'letters');
@@ -149,7 +163,7 @@ test('the installed reader opens cold, switches language and resumes a partly op
     const question=await first.locator('.j-prose').innerText();
 
     const next=await relaunch(first,'./index.html?launch=home');
-    await expect(next.locator('.j-intro')).toContainText(one.name);
+    await expect(next.locator('.j-intro')).toContainText(personName(one.name,'zh'));
     await expect(action(next,'journey-start')).toContainText('继续这段人生');
     await tap(next,'journey-start');
     await scene(next,'letters');
@@ -241,8 +255,8 @@ test('a calendar, one meal and a weekly repeat survive a cold offline launch',as
   await scene(page,'labLoop');
   await disconnect();
   const before=await bookmark(page);
-  await expect(page.locator('.j-vitals')).toContainText('Papers 0 / ?');
-  await expect(page.locator('.j-vitals')).toContainText('Ask advisor');
+  await expect(page.locator('[data-objective="prelim"] .j-vitals')).toContainText('Sent 0/1');
+  await expect(page.locator('.j-vitals')).toContainText(/GPA \d\.\d\d < 3\.5/);
   await tap(page,'journey-agenda');
   await tap(page,'journey-today');
   await page.locator('.j-times button[data-slot="1"]').tap();
@@ -257,7 +271,10 @@ test('a calendar, one meal and a weekly repeat survive a cold offline launch',as
   await tap(next,'journey-start');
   await scene(next,'labLoop');
   expect(await bookmark(next)).toEqual(before);
-  await expect(action(next,'journey-wallet')).toBeDisabled();
+  await tap(next,'journey-wallet');
+  await expect(next.locator('.j-pocket-ticket')).toContainText('14');
+  await expect(action(next,'journey-buy')).toHaveCount(0);
+  await tap(next,'journey-close');
   await tap(next,'journey-agenda');
   await tap(next,'journey-agenda-switch');
   await expect(next.locator('.j-pending')).toHaveCount(3);
@@ -265,7 +282,8 @@ test('a calendar, one meal and a weekly repeat survive a cold offline launch',as
   await choose(next,'check');
   await scene(next,'course');
   await expect(next.locator('.j-receipt')).toContainText('3/3 done');
-  await expect(next.locator('.j-mission')).toContainText('22/65');
+  await expect(next.locator('.j-mission')).toContainText('Choose your courses');
+  expect((await bookmark(next)).coursework).toBe(22);
   await tap(next,'journey-agenda');
   await tap(next,'journey-agenda-switch');
   await expect(next.locator('.j-archive[data-result="done"]')).toHaveCount(3);
@@ -285,7 +303,8 @@ test('Room 214 works offline, including an unfinished sitting and a translated t
   await tap(page,'oral-pace');
   await tap(page,'oral-start');
   await tap(page,'oral-answer','h');
-  await expect(page.locator('#j-title')).toContainText('A short answer');
+  // The submitted paper was accepted. The chair asks about credit instead of attacking the claim.
+  await expect(page.locator('#j-title')).toContainText('Who else should I thank?');
   expect(await bookmark(page)).toEqual(before);
   const next=await relaunch(page,'./');
   await tap(next,'journey-start');
@@ -312,7 +331,7 @@ test('the offline score needs no network and the speaker remembers a silent laun
   const errors=await install(page,baseURL);
   await tap(page,'journey-mute');
   await tap(page,'journey-start');
-  await scene(page,'route');
+  await scene(page,'motivation');
   const before=await bookmark(page);
   await disconnect();
   await page.context().addInitScript(()=>{
@@ -331,7 +350,7 @@ test('the offline score needs no network and the speaker remembers a silent laun
   const next=await relaunch(page,'./');
   await expect(action(next,'journey-mute')).toHaveAttribute('aria-pressed','false');
   await tap(next,'journey-start');
-  await scene(next,'route');
+  await scene(next,'motivation');
   expect(await next.evaluate(()=>window.bars)).toBe(0);
   await tap(next,'journey-mute');
   await expect.poll(()=>next.evaluate(()=>window.bars)).toBeGreaterThan(1);

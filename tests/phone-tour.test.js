@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { givenName } from '../src/i18n/people.js';
 import { enterJourney, journeyMoment, choosePage } from '../src/engine/journey.js';
 import { drawApplicant, firstName, activeLabmates } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
@@ -26,7 +27,7 @@ function* read(seed=1,pace='story') {
   }
 }
 
-const firstCard=(s,enabled=true)=>notifications(s,enabled).split('</details>')[0];
+const firstCard=(s,enabled=true,focus)=>notifications(s,enabled,focus).split('</details>')[0];
 const introductions=seed=>Object.fromEntries([...read(seed)].filter(x=>x.k).map(x=>[x.k,x]));
 
 test('one optional notification per unlock, at both paces, without spending a decision or a random draw',()=>{
@@ -67,11 +68,11 @@ test('the guide points to live actions in either language, including a disabled 
   await loadLanguage('zh');
   const all=introductions(1);
   const {s:lab}=all.slack;
-  const peer=firstName(buddy(lab).name);
   try {
     for(const lang of ['en','zh']) {
       setAppLanguage(lang);
       const zh=lang==='zh';
+      const peer=givenName(buddy(lab));
       assert.match(firstCard(all.outlook.s),zh?/往下拉/:/pull down/);
       assert.ok(firstCard(lab).includes((zh?'私聊 ':'DM ')+peer));
       assert.doesNotMatch(firstCard(lab,false),/私聊 |DM |data-id="ask"/);
@@ -88,8 +89,9 @@ test('the guide points to live actions in either language, including a disabled 
         assert.deepEqual(after.journey.pages,s.journey.pages);
         assert.equal(journeyMoment(after).token,m.token);
         assert.equal(phoneTour(after,m),'');
-        assert.doesNotMatch(firstCard(after),/<blockquote>/);
-        assert.match(firstCard(after),/j-feed-(receipt|reply)/);
+        const reply=firstCard(after,true,k);
+        assert.doesNotMatch(reply,/<blockquote>/);
+        assert.match(reply,/j-feed-(receipt|reply)/);
       }
     }
   } finally { setAppLanguage('en'); }

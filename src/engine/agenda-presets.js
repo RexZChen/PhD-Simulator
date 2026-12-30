@@ -1,7 +1,7 @@
 // Suggestions are built from real calendar blocks, not another progression
 // system. Looking, shuffling and changing months never draw a random number.
-// The save and replay only see the same individual edits as manual planning.
-import { canPlan, firstDay, lastDay, lastMonth, lockedAt, monthFor, periodOf,
+// Replays see the same individual edits as manual planning.
+import { canPlan, currentPresets, firstDay, frozenPlan, lastDay, lastMonth, lockedAt, monthFor, monthVersion, periodOf,
   planAt, plans, planToken } from '../data/agenda.js';
 import { seasonalActivities } from '../data/agenda-activities.js';
 import { connection, requirement } from '../data/degree.js';
@@ -74,7 +74,21 @@ function suggest(s,theme,free,offset,first,already,recent) {
   return {id:theme,blocks,changes,turn:seriesToken(s,blocks)};
 }
 
-export function presetMenu(s,{month=monthFor(periodOf(s)),mix=0}={}) {
+// Store week numbers, never another copy of a booking to replay. Old saves
+// without a receipt still have their editable blocks, but no inferred undo.
+export function presetState(s,{month,mix}={}) {
+  const saved=currentPresets(s).findLast(p=>month==null || p.month===month);
+  const fallback={month:month??monthFor(periodOf(s)),mix:mix??0};
+  if(!saved || typeof saved.id!=='string' || !Object.hasOwn(themes,saved.id) ||
+      !Array.isArray(saved.weeks) || !saved.weeks.length || saved.weeks.length>4 ||
+      !saved.weeks.every((w,i)=>Number.isInteger(w) && monthFor(w)===saved.month &&
+        (!i || w>saved.weeks[i-1]))) return fallback;
+  const added=saved.weeks.map(w=>planAt(s,w));
+  if(added.some(a=>!a || a.page!==s.journey.pages.length || a.result || frozenPlan(s,a))) return fallback;
+  return {id:saved.id,month:saved.month,mix:Number.isSafeInteger(saved.mix)?saved.mix:0,added};
+}
+
+export function presetMenu(s,{month=monthFor(periodOf(s)),mix=0}=presetState(s)) {
   if(!canPlan(s) || !Number.isInteger(month) || month<monthFor(periodOf(s)) || month>lastMonth(s))
     return {options:[],free:[]};
   const free=vacancies(s,month);
@@ -105,8 +119,9 @@ export function presetMenu(s,{month=monthFor(periodOf(s)),mix=0}={}) {
   return {month,mix,free,options,booked};
 }
 
-export function applyPreset(s,{id,turn},preset={}) {
+export function applyPreset(s,{id,turn},view) {
   if(!canPlan(s)) return blocked();
+  const preset=presetState(s,view);
   if(id==='undo') {
     const run=undoWeeks(s,turn,preset.added);
     return {run,preset:{month:preset.month,mix:preset.mix}};
@@ -114,11 +129,10 @@ export function applyPreset(s,{id,turn},preset={}) {
   if(['back','shuffle','previous','next'].includes(id)) {
     if(turn!==planToken(s)) return blocked();
     const start=monthFor(periodOf(s));
-    if(id==='back') return {run:s,preset:{month:start}};
-    const month=(preset.month??start)+(id==='next'?1:id==='previous'?-1:0);
+    const month=preset.month+(id==='next'?1:id==='previous'?-1:0);
     if(month<start || month>lastMonth(s)) return blocked();
     const mix=id==='shuffle'?(preset.mix||0)+1:0;
-    return {run:s,preset:{...preset,month,mix}};
+    return {run:s,preset:presetState(s,{month,mix})};
   }
   const {options,month,mix}=presetMenu(s,preset);
   const choice=options.find(o=>o.id===id && o.turn===turn);
@@ -127,5 +141,6 @@ export function applyPreset(s,{id,turn},preset={}) {
   for(const block of choice.blocks) run=setPlan(run,{...block,turn:planToken(run)});
   // Keep the bound paper and correspondent from setPlan for strict undo.
   const added=choice.blocks.map(a=>planAt(run,a.week));
+  (run.journey.presetUndo??=[]).push({id,month,mix,weeks:added.map(a=>a.week),version:monthVersion(run,month)});
   return {run,preset:{id,month,mix,added}};
 }

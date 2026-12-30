@@ -21,6 +21,9 @@ import { animatePapers } from './paper-motion.js';
 import { animateRoom } from './room-motion.js';
 import { animateCampus } from './campus-motion.js';
 import { paintStreet,animateStreet } from './six-c.js';
+import { tableArt,paintTable,animateTable } from './table-art.js';
+import { dormArt,paintDorm,animateDorm } from './dorm-art.js';
+import { sideArt,paintSideStory,animateSideStory } from './side-art.js';
 import { paintVroom,animateVroom } from './vroom.js';
 import { dog } from './pet-art.js';
 import { campusMap, tinyDoctor, admissionsScreen, caseCover } from './reader-props.js';
@@ -913,7 +916,7 @@ export function paintReader(s,{quiet=false,headwear}={}) {
   if (!slot) return;
   const scene=slot.dataset.paint;
   const subject=slot.dataset.subject;
-  const page=subject==='route'?s?.seed+'.'+s?.journey?.pages.length:null;
+  const page=subject==='motivation' || subject==='route' && !s?.journey?.objectives?s?.seed+'.'+s?.journey?.pages.length:null;
   let reveal=page && page!==lastDraw && !s?.flags.secondCycle;
   lastDraw=page;
   const canvas=slot.querySelector('canvas'),layer=slot.querySelector('canvas:last-child');
@@ -923,11 +926,14 @@ export function paintReader(s,{quiet=false,headwear}={}) {
   const street=streets.includes(scene);
   const field=fieldArt.includes(scene);
   const personal=personalArt.includes(scene);
-  const special=field || personal;
+  const side=sideArt.includes(scene);
+  const dorm=dormArt.includes(scene);
+  const table=tableArt.includes(scene);
+  const special=field || personal || side || dorm || table;
   const campus=!!s?.program && !special && !rite && !['elsewhere','office','travel','vroom','labSlide'].includes(scene);
   const time=campusTime(s,scene,subject);
   const seed=(s?.seed||4834)+(s?.month||0)*17;
-  const animate=personal?animatePersonal:field?animateField:scene==='labSlide'?animateLabSlide:scene==='vroom'?animateVroom:street?animateStreet:scene==='elsewhere'?animateAfterDesk:rite?animateRite:
+  const animate=table?animateTable:dorm?animateDorm:side?animateSideStory:personal?animatePersonal:field?animateField:scene==='labSlide'?animateLabSlide:scene==='vroom'?animateVroom:street?animateStreet:scene==='elsewhere'?animateAfterDesk:rite?animateRite:
     desk?animateRoom:paper?animatePapers:animateCampus;
   const blocked=!!document.querySelector('.modal');
   let timer=0,frame=0,animation=0,interact,taps=0,visible=true,size='';
@@ -945,7 +951,9 @@ export function paintReader(s,{quiet=false,headwear}={}) {
     canvas.height=layer.height=240+top;
     const p=paint(canvas,seed);
     p.ctx.translate(0,top);
-    if(personal) paintPersonal(p,s,scene,slot.dataset.person,portrait,{tabletop,mug,lamp,plant});
+    if(dorm || table) (dorm?paintDorm:paintTable)(p,s,scene,{skyline,windowFrame,tabletop,lamp,mug,books,plant,portrait});
+    else if(side) paintSideStory(p,s,scene,portrait,height);
+    else if(personal) paintPersonal(p,s,scene,slot.dataset.person,portrait,{tabletop,mug,lamp,plant});
     else if(field) paintField(p,s,scene,slot.dataset.person,portrait);
     else if(scene==='elsewhere') paintAfterDesk(p,s,portrait,{windowFrame,tabletop,lamp,cat:s.flags?.dog?dog:cat,mug,plant});
     else if(scene==='labSlide') paintLabSlide(p,s,top,height);
@@ -977,7 +985,7 @@ export function paintReader(s,{quiet=false,headwear}={}) {
         desk?{x:287,y:161}:{x:180,y:140};
       tap={...point,count:++taps,age:still?5:0,still};
       play(({busStop:'bus',transferBus:'bus',market:'bus',postcard:'shutter',encounter:'shutter',photoExit:'shutter',
-        noodles:'bowl',teaBreak:'bowl',paycheck:'parcel',moving:'tap',chat:'send',office:'door',labSlide:'pencil'})[scene]||'tap');
+        noodles:'bowl',teaBreak:'bowl',paycheck:'parcel',moving:'tap',chat:'send',office:'door',labSlide:'pencil',nightTape:'bus',paperBot:'pencil'})[scene]||'tap');
       if(still) {
         clear();
         animate(m,s,scene,frame,tap,height);

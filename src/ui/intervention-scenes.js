@@ -1,4 +1,5 @@
 import { shortLabel } from '../data/calendar.js';
+import { creditedPapers } from '../data/objectives.js';
 import { negotiating, openQuestion } from '../data/defense-talk.js';
 import { folio,manuscriptNo } from '../data/manuscripts.js';
 import { activeProject,firstName } from '../engine/state.js';
@@ -37,10 +38,12 @@ export function registrarSlip(s,scene) {
     g.kind==='defense' && negotiating(s) && !openQuestion(s)?tr('Agreed with advisor','与导师约好'):tr('Accepted','主导录用');
   const count=vote?tr('Attempt ','第 ')+s.milestones[g.kind+'Attempts']+tr('',' 次'):
     g.kind==='defense' && openQuestion(s)?g.have:g.have+' / '+g.need;
+  const credited=creditedPapers(s,g,pending);
   const rows=pending.slice(0,2).map(p=>{
-    const late=p.timeline.decision>g.date;
+    const counted=credited.has(p.id);
+    const late=!counted && p.timeline.decision>g.date;
     return '<div class="i-row"><span>'+esc(pendingLine(s,p))+'</span><b class="'+(late?'i-late':'')+'">'+
-      (late?tr('Too late','晚于截止'):tr('In review','仍在审'))+'</b></div>';
+      (counted?tr('Counted','在审已抵'):late?tr('Too late','晚于截止'):tr('In review','仍在审'))+'</b></div>';
   }).join('');
   return '<div class="i-slip" role="group" aria-label="'+tr('Registrar’s copy','教务处存根')+'">'+
     '<div class="i-line"><span>'+esc(mark)+' <b>'+esc(count)+'</b></span><span>'+tr('Due ','截止 ')+esc(date)+'</span></div>'+

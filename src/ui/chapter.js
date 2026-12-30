@@ -1,6 +1,9 @@
+import { temperTitle,temperReceipt,temperView } from './temperament.js';
+import { dreamSchool } from '../data/school-list.js';
 // The reader only names the decision on the table. All the effects, odds,
 // eligibility rules and dates still come from the simulation.
-import { t } from '../i18n/index.js';
+import { getLanguage,t } from '../i18n/index.js';
+import { castText,castTranslator } from '../i18n/people.js';
 import { tr, local, prof, chapter, examName } from './reader-text.js';
 import { nextMeetingTarget } from '../engine/deadline-meeting.js';
 import { negotiationView, negotiationName, negotiationReceipt } from './negotiation-scenes.js';
@@ -8,6 +11,11 @@ import { interventionView, interventionName, intervalReceipt } from './intervent
 import { supportName,supportView } from './support-scenes.js';
 import { labView, submissionView, fileName, envelopeView, venueHint, openedMail, reviewScene, responseLine } from './lab-scenes.js';
 import { talkView,talkTitle } from './defense-talk.js';
+import { classTitle,classView } from './course-load.js';
+import { tableView, homecomingView, tableTitle } from './roots.js';
+import { sideStoryView,sideStoryTitle } from './side-stories.js';
+import { prelimView,prelimTitle } from './prelim.js';
+import { proposalView,proposalTitle } from './proposal.js';
 import { clashCopy } from './agenda.js';
 import { admissionView, admissionName, letterReceipt, preparationView, preparationReceipt } from './admission-scenes.js';
 import { deadlineView, deadlineName } from './deadline-scenes.js';
@@ -37,6 +45,7 @@ import { lifeAfter } from '../data/elsewhere.js';
 export { tr };
 import { fridays, fridayEnding } from '../data/story.js';
 import { schools, topics } from '../data/catalog.js';
+import { interviewEntry,interviewTurn } from '../engine/interview-story.js';
 import { interviewQuestions } from '../data/threads.js';
 import { deskNotes } from '../data/nightline.js';
 import { epilogueBeats } from '../data/epilogue.js';
@@ -66,7 +75,7 @@ const previews=[
 // Each lunch follows the choice at the previous table. Only read that
 // earlier choice, so the journal keeps the same headline later in the run.
 const lunches=[
-  [['A seat at the table','有人拉开一把椅子'],['Half a slice','最后半块披萨']],
+  [['Lunch is on me','这顿算我的'],['Half a slice','最后半块披萨']],
   [['Zoom in again','还能再放大点吗？'],['The question on the napkin','餐巾纸上的问题']],
   [['Credit to “Lab archive”','署名叫“组内资料”'],['A month on one problem','卡住的那一个月']],
   [['One headshot for forty authors','四十位作者，一张近照'],['Friday, filmed on Tuesday','周二来拍周五']],
@@ -99,7 +108,7 @@ const campus=(s,detail)=>{
   const info=same?t(topics[advisor.topic]):tr('Lab in ','方向为')+t(topics[advisor.topic]);
   const net=money(sc.stipend-sc.rent);
   const aid=app.funding==='fellowship'?tr('Fellowship','首年奖学金'):app.funding==='TA'?tr('TA','助教'):tr('RA','助研');
-  return [sc.name,prof(advisor)+' · '+info+' · '+aid+' · '+tr(net+' after rent', '扣房租剩 '+net)];
+  return [(sc.id===dreamSchool(s)?'★ ':'')+sc.name,prof(advisor)+' · '+info+' · '+aid+' · '+tr(net+' after rent', '扣房租剩 '+net)];
 };
 function event(s,e) {
   const edit=anecdote(s,e);
@@ -211,6 +220,16 @@ function career(s,options) {
 }
 
 export function chapterView(s,scene) {
+  const view=sceneCopy(s,scene);
+  if(getLanguage()!=='zh') return view;
+  const display=castTranslator(s);
+  const labels=Object.fromEntries(Object.entries(view.labels||{}).map(([id,line])=>
+    [id,Array.isArray(line)?line.map(display):display(line)]));
+  return {...view,title:display(view.title),body:display(view.body),kicker:display(view.kicker),labels,
+    ...(typeof view.letter==='string'?{letter:display(view.letter)}:{})};
+}
+
+function sceneCopy(s,scene) {
   const {kind,key,info:b,options}=scene;
   if(fieldName(kind)) return fieldView(s,scene);
   if(['negotiate','pushback'].includes(kind)) return negotiationView(s,scene);
@@ -228,13 +247,21 @@ export function chapterView(s,scene) {
   if(kind==='committee') return committeeView(s,scene);
   if(facultyKinds.includes(kind)) return facultyView(s,scene);
   if(kind==='retention') return retentionView(s,scene);
+  if(kind==='classwork') return classView(s,scene);
   if(kind==='defenseTalk') return talkView(s,scene);
+  if(kind==='temper') return temperView(s,scene);
+  if(kind==='roots') return tableView(s,scene);
+  if(kind==='holiday' && b.plan) return homecomingView(s,b);
+  if(kind==='sideStory') return sideStoryView(s,scene);
+  if(kind==='prelimPrep') return prelimView(s,scene);
+  if(kind==='proposalTalk') return proposalView(s,scene);
   if(blockKinds.includes(kind)) return blockView(s,scene);
   if(petKinds.includes(kind)) return petView(scene);
   if(termName(kind)) return termView(s,scene);
   if(careerName(kind)) return careerView(s,scene);
   const labels=fn=>Object.fromEntries(options.map(o=>[o.id,fn(o.detail,o.id)]));
   switch(kind) {
+    case 'motivation': case 'cv': case 'filing':
     case 'route':
     case 'statement':
     case 'writer': return preparationView(s,scene);
@@ -244,7 +271,17 @@ export function chapterView(s,scene) {
         same:tr('Reuse my answers. Ask me the new ones.','照上次答，只问我新题'),
         manual:tr('Take the whole call myself','这次逐题重新答'),
       },tr('Another interview','下一场面试'));
+    case 'interviewPrep':
     case 'interview': {
+      if(b.app.interview.story) {
+        const {q,app}=b;
+        const who=interviewTurn(s,app).byline;
+        const place=(app.schoolId===dreamSchool(s)?'★ ':'')+atSchool(app.schoolId);
+        const title=q.prep?(q.round===1?tr('The night before','面试前一晚'):tr('A second meeting link','又来一个会议链接')):who;
+        const byline=q.prep?place+' · '+who:place;
+        const art=q.prep?(q.round===1?'interviewDesk':'secondLink'):'interviewLive';
+        return chapter(art,title,q.them,labels(o=>[o.label,o.hint||'']),byline);
+      }
       const {step,qs}=b.app.interview;
       const total=qs?.length ?? interviewQuestions.length;
       return chapter('chat',prof(advisor(s,b.app.poiId)),b.q.them,
@@ -274,7 +311,7 @@ export function chapterView(s,scene) {
       keep:tr('Take it with me','带在身上'),leave:tr('Leave it on the desk','留在桌上'),
     },tr('From the last occupant','上一位留下的'));
     case 'friday': return chapter('lunch',lunchTitle(s,key),
-      local(b.text(s.story.choices,s.story.route==='rent')),labels(o=>local(o.label)),fridayTime()+' · '+s.program.name);
+      local(b.text(s.story.choices,s.story.route==='rent',s)),labels(o=>local(o.label)),fridayTime()+' · '+s.program.name);
     case 'event': return event(s,b);
     case 'buddy': {
       const cost=b.a.effects.money;
@@ -447,6 +484,11 @@ function eventReceipt(s,p,records) {
 }
 
 function examReceipt(p) {
+  if(p.key==='proposal' && p.ref==='pass' && p.target) return p.target===4?
+    tr('Passed. A loose end in Q&A just became a fourth study. New work · 0/4.',
+      '开题通过。答问时没讲清的那处，成了第四项研究。新工作 0/4。'):
+    tr('Passed. The first three papers got you here. The next three are the plan. New work · 0/3.',
+      '开题通过。前三篇是入场券，刚才提的三项才是接下来的工作。新工作 0/3。');
   const title={prelim:tr('Prelim','预考'),proposal:tr('Proposal','开题'),defense:tr('Defense','答辩')}[p.key];
   if(p.ref==='waiting') return tr('The chair switches off the projector. The committee needs a few minutes.','主席关掉投影仪。委员们需要几分钟。');
   if(p.choice==='master') return tr('You chose to leave with an MS.','你选择了拿硕士学位离开。');
@@ -471,7 +513,12 @@ function examReceipt(p) {
 }
 
 export function consequence(s,p) {
+  return castText(s,pageReceipt(s,p));
+}
+
+function pageReceipt(s,p) {
   if(!p) return '';
+  if(p.kind==='temper') return temperReceipt(s,p);
   if(p.note!=null) return entryText(s,s.history[p.note]);
   if(p.kind==='floor' || p.kind==='mixer' && p.choice==='tour') return fieldReceipt(p);
   if(p.kind==='interval') return intervalReceipt(p);
@@ -483,19 +530,16 @@ export function consequence(s,p) {
   const records=s.history.slice(p.start,p.direct);
   const first=()=>entryText(s,records.find(e=>!e.routine) || records[0]);
   switch(p.kind) {
+    case 'motivation': case 'cv': case 'filing':
     case 'route':
     case 'statement':
     case 'writer': return preparationReceipt(s,p);
     case 'reuse': return p.choice==='same'?tr('You keep your previous answers for the repeats.','你决定旧题照上次答。'):
       tr('You close the page of prepared answers.','你合上了面试笔记。');
+    case 'interviewPrep':
     case 'interview': {
-      const row=s.applications.find(a=>a.schoolId===p.ref)?.interview?.questions?.[p.value];
-      if(row && p.again===!!s.flags.secondCycle) return say(s,row.reply,row.i18nReply);
-      // Reapplying clears the old calls. The bookmark still knows the
-      // question and answer, but cannot reconstruct the professor's reaction.
-      const question=interviewQuestions.find(q=>q.id===p.key);
-      const answer=question?.options.find(o=>o.id===p.choice);
-      return answer ? question.them+'\n'+tr('You: ','你：')+answer.label : tr('Interview over.','面试结束。');
+      const entry=interviewEntry(s,p);
+      return entry?.reply || tr('Interview over.','面试结束。');
     }
     case 'letters': return letterReceipt(s,p);
     case 'offer': return p.choice==='wait'?tr('You stay on the waitlist until April.','你留在候补名单上，等四月的回信。'):tr(
@@ -503,7 +547,7 @@ export function consequence(s,p) {
       `你去了 ${atSchool(p.choice)}，导师是 ${prof(advisor(s,p.ref))}。`);
     case 'again': return p.again?tr('You close the application file.','你关掉了申请文件夹。'):tr('By October you’ve saved $1,200. The portals reopen.','又到十月了。攒下 1,200 美元，申请系统也重开了。');
     case 'friday': return local(fridays[Number(p.key.slice(6))]?.options[p.choice]?.after);
-    case 'buddy': return p.choice==='yes'?first():tr('“Another day?” A heart appears under your message.','“改天吧？”消息下方多了一颗心。');
+    case 'buddy': return p.choice==='yes'?first():tr('“Another day?” A reply comes back. “Sure. Send me a time.”','你回了句“改天吧”。对方说：“行，等你约我。”');
     case 'event': return p.choice==='blank'?tr('You leave the placement survey unfinished.','你没填就业去向。'):eventReceipt(s,p,records) || first();
     case 'exam': return examReceipt(p);
     case 'corridor': return p.ref==='pass'?(p.choice==='phone'?tr('No new messages. Then the door opens.','没有新消息。门开了。'):
@@ -555,6 +599,16 @@ export function consequence(s,p) {
 }
 
 export function historyTitle(s,p) {
+  return castText(s,pageTitle(s,p));
+}
+
+function pageTitle(s,p) {
+  if(p.kind==='classwork') return classTitle(p);
+  if(p.round && ['interview','interviewPrep'].includes(p.kind)) {
+    const round=p.round===2?tr('Second interview','复试'):tr('Interview','初面');
+    const page=p.question?tr('Q'+p.question,'第 '+p.question+' 题'):tr('Prep','准备');
+    return [atSchool(p.ref),round,page,p.choice==='timeout'?tr('Time up','超时'):''].filter(Boolean).join(' · ');
+  }
   if(fieldName(p.kind)) return fieldName(p.kind);
   if(['negotiate','pushback'].includes(p.kind)) return negotiationName(p);
   if(['audit','hearing','interval'].includes(p.kind)) return interventionName(p);
@@ -568,6 +622,11 @@ export function historyTitle(s,p) {
   if(facultyKinds.includes(p.kind)) return facultyName(p);
   if(p.kind==='retention') return retentionName();
   if(p.kind==='defenseTalk') return talkTitle(p);
+  if(p.kind==='temper') return temperTitle(p);
+  if(p.kind==='roots') return tableTitle(p);
+  if(p.kind==='sideStory') return sideStoryTitle(p);
+  if(p.kind==='prelimPrep') return prelimTitle(p);
+  if(p.kind==='proposalTalk') return proposalTitle(p);
   if(blockKinds.includes(p.kind)) return blockName(p);
   if(petKinds.includes(p.kind)) return local(petTitles[p.key]);
   if(p.kind==='event') {
@@ -577,6 +636,7 @@ export function historyTitle(s,p) {
   }
   const names={
     deadline:p.kind==='deadline'?deadlineName(p):'',
+    motivation:tr('Why a PhD?','读博动机'),cv:tr('CV','学术简历'),filing:tr('Send','递交申请'),
     route:tr('Choosing schools','选校'),interview:tr('Interview','面试'),letters:tr('Decisions','来信'),
     statement:tr('Statement of purpose','个人陈述'),writer:tr('References & applications','推荐信和申请'),reuse:tr('Second call','又一场面试'),
     otherLife:tr('Graduate survey','毕业去向调查'),nextLife:local(lifeAfter[p.key]?.name),
@@ -594,5 +654,5 @@ export function historyTitle(s,p) {
 }
 
 export function lastTime(s,scene) {
-  return decisionEcho(s,scene);
+  return castText(s,decisionEcho(s,scene));
 }

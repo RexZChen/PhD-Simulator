@@ -2,9 +2,76 @@ import { negotiating, openQuestion, talks } from '../data/defense-talk.js';
 import { newCohort, requirement } from '../data/degree.js';
 import { dateLabel } from '../data/calendar.js';
 import { tr } from './reader-text.js';
+import { objectiveRun, prelimRecord, proposalRecord, defenseRecord as defenseWork } from '../data/objectives.js';
+import { sealedPaper } from '../data/story.js';
+
+// The same current goal drives the little readout, the student's file and
+// the portal. A sealed envelope must never change even a single checkmark.
+export function currentObjective(s) {
+  if(!objectiveRun(s) || !s.program || !s.advisor || sealedPaper(s)) return;
+  const g=requirement(s);
+  if(g.kind==='prelim') {
+    const p=prelimRecord(s);
+    const status={
+      missing:tr('Not submitted','还没投'),accepted:tr('Accepted','已录用'),
+      review:tr('In review','在审'),rejected:tr('Rejected','被拒'),
+    }[p.status];
+    const note={
+      missing:tr('“Send it out. You can’t take your drafts folder into the prelim.”',
+        '“得真投出去。预考要看投稿回执，草稿箱截图不行。”'),
+      accepted:tr('“Bring the acceptance letter. That usually takes the wind out of their first five questions.”',
+        '“把录用信放第一页。委员备好的头五个问题，差不多都能划掉。”'),
+      review:tr('“You’re still under review. Lucky you. You get a live preview of the reviews.”',
+        '“还在审？挺好。预考那天，提前听一遍现场版审稿意见。”'),
+      rejected:tr('“Bring the rejection. We’ll take turns drafting a reply. We can delete the first one.”',
+        '“拒信也带上。我们一起琢磨怎么回。第一版写完，记得删。”'),
+    }[p.status];
+    const detail=tr(`Prelim · One submission (${status.toLowerCase()}) and GPA ≥ 3.5. Current GPA ${p.gpa.toFixed(2)}.`,
+      `预考要投出 1 篇（${status}），GPA 至少 3.5。当前 ${p.gpa.toFixed(2)}。`);
+    return {kind:'prelim',have:Number(p.submitted),need:1,date:g.date,submitted:p.submitted,gpa:p.gpa,
+      eligible:p.eligible,status:p.status,caption:status,detail,note};
+  }
+  if(g.kind==='proposal' || g.kind==='condition') {
+    const p=proposalRecord(s);
+    const note=g.kind==='condition'?tr('“They gave you a conditional pass. Get one paper accepted before the deadline. It counts toward the three.”',
+      '“预考有条件通过。限期内得先中一篇，这篇也算在资格考要的三篇里。”'):p.booked?tr('“The room is booked. I’ve read your papers. Tell me what you’ll do next.”',
+      '“会议室订好了。那几篇我读过。来讲讲接下来准备干什么。”'):
+      p.eligible?tr('“Three letters. All with your name first. Bring your calendar.”',
+        '“三封录用信，第一作者都是你。来，咱俩对一下日历。”'):
+        tr('“Get three first-author papers accepted, then ask me for a date. A submission ID won’t reserve a room.”',
+          '“你当一作的论文，录用三篇就来找我约资格考。投稿编号订不了会议室。”');
+    const detail=tr(`Qual · ${p.have}/${p.need} accepted first-author papers. Ask your advisor for a date once you have three.`,
+      `资格考 · 一作录用 ${p.have}/${p.need} 篇，满三篇就能找导师约考。`);
+    return {...p,kind:'proposal',condition:g.kind==='condition',
+      date:g.kind==='condition'?g.date:p.booked?s.milestones.proposalMonth:null,detail,note};
+  }
+  if(g.kind==='deposit') return {...g,detail:tr('Final dissertation revisions','毕业论文最后修改'),
+    note:tr('“One more upload. It’s safe to call this file final.”','“再传一次。这次文件名可以放心写‘终稿’了。”')};
+  if(g.kind!=='defense' || s.milestones.defense==='pass') return;
+  const d=defenseWork(s);
+  const note=d.agreed?d.minAccepted<d.need?
+    tr(`“For these ${d.need} new papers, I need at least ${d.minAccepted} accepted. Show me the review receipts for the rest.”`,
+      `“开题后的 ${d.need} 篇，至少 ${d.minAccepted} 篇录用。剩下的，拿在审的回执来。”`):
+    tr(`“I’ll sign off on the papers when all ${d.need} new ones are accepted.”`,
+      `“开题后的 ${d.need} 篇，录用信收齐了我才认。”`):
+    d.extra?tr('“Remember saying ‘future work’ during the Q&A? The committee wrote it down. Now it’s paper four.”',
+      '“开题那天你说‘以后再验证’。委员记下来了。第四篇就是这么来的。”'):
+    tr('“You proposed three new papers. Bring me the latest drafts. We’ll talk about what counts as finished.”',
+      '“开题时你自己提了三篇新工作。把进展带来，咱们谈谈怎样才算做完。”');
+  const detail=tr(`After the qual · ${Math.min(d.have,d.need)}/${d.need} new papers. ${d.accepted} accepted, ${d.review} in review. `,
+    `开题后新作 ${Math.min(d.have,d.need)}/${d.need} · 录用 ${d.accepted} 篇，在审 ${d.review} 篇。`)+
+    (d.agreed?tr(`Of those in review, ${d.credited} count toward the ${d.need}.`,`在审中有 ${d.credited} 篇计入这 ${d.need} 篇。`):
+      tr('Your advisor hasn’t agreed to count work in review yet.','在审算不算，还得和导师谈。'));
+  return {...d,kind:'defense',date:s.milestones.defenseMonth,
+    minAccepted:d.agreed?d.minAccepted:null,detail,note};
+}
 
 // The portal and manager show the same contract, including after a move.
 export function defenseRecord(s) {
+  if(objectiveRun(s)) {
+    const current=currentObjective(s);
+    return current && current.kind!=='deposit'?current.detail:'';
+  }
   const g = newCohort(s) && !s.thesis && s.milestones?.defense !== 'pass' && requirement(s, 'defense');
   if (!g) return '';
   if(negotiating(s)) {
@@ -26,10 +93,11 @@ export function defenseRecord(s) {
 export function petitionCopy(s, petition) {
   const { have, need, months } = petition.info;
   const heading = tr('“We can’t open the hearing.”', '“今天开不了答辩会。”');
-  const body = tr(
+  const current=objectiveRun(s) && currentObjective(s);
+  const body = (current?.kind==='defense'?current.detail+' ':tr(
     `The room is booked. The registrar has ${have} of the ${need} required acceptances. Only papers you led during this PhD count. `,
     `会议室订好了。教务处要看 ${need} 封录用信，你有 ${have} 封。只算读博期间你主导的论文。`
-  ) + (months
+  )) + (months
     ? tr('There is one extension. Funding still ends on the original date.', '可以延期一次，经费到期日不动。')
     : tr('No extension is available.', '这次没有延期名额。'));
   const choices = petition.options.map(({id}) => {

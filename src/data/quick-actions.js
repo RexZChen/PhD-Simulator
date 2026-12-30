@@ -1,0 +1,70 @@
+import { workIdeas } from './quick-work.js';
+import { studyIdeas } from './quick-study.js';
+import { extras } from './quick-extras.js';
+import { chances,flattery } from './gambles.js';
+// One unscheduled favour per month. A quick action never spends a week,
+// buys an item, submits a manuscript, or chooses the current story answer.
+const idea=(id,effects,name,note)=>({id,effects,name,note});
+const bet=(id,energy,name)=>({
+  id,effects:{energy},name,outcomes:chances[id],
+  risk:id==='study'?['May not qualify','筛查通过才拿全款']:['Might fall flat','有可能白忙或翻车'],
+});
+const everyday={
+  hope:[
+    bet('praise',-2,['Reread one nice email','去邮箱搜一句“写得好”']),
+    idea('friend',{hope:5,stress:-3,energy:-3},['Send a friend the unedited version','给朋友发未经润色的近况'],
+      ['“Same.” No corrections, no suggested citations.','对面回了个“我也是”。没让你补引用。']),
+    idea('list',{hope:4},['Make a list of things already done','列一张已经做完的待办清单'],
+      ['You tick every box. The app plays a sound you have never heard before.','全打了勾。软件响了一声，你用了三年才知道它还有音效。']),
+  ],
+  health:[
+    idea('sleep',{health:4,energy:5},['Take a nap before checking mail','先睡二十分钟再查邮件'],
+      ['You wake up. All seven emergencies are still available.','一觉醒来，七件急事都还在，没错过一件。']),
+    idea('walk',{health:5,energy:-3},['Walk home via the long way','绕湖走一圈再回去'],
+      ['A duck follows you for half a lap. Your first regular audience.','有只鸭子跟了你半圈。这是你第一位稳定听众。']),
+    idea('stretch',{health:3,stress:-3},['Convince your shoulders to come down','把肩膀从耳朵旁边放下来'],
+      ['Your spine makes the sound of a seminar opening its snacks.','脊椎发出了一排人同时拆饼干的声音。']),
+  ],
+  advisor:[
+    idea('summary',{trust:7,satisfaction:5,energy:-4},['Send this week’s results before the lab meeting','组会前先发本周结果和下一步'],
+      ['Your advisor drops the status meeting and sends a paper that might explain the outlier.','导师取消了进度会，转来一篇可能解释异常结果的论文。']),
+    idea('question',{trust:6,satisfaction:6,energy:-5},['Check a surprising result before showing it','复核异常结果，附上排查记录'],
+      ['“Good catch. I was about to put that figure in the grant.” The proposal goes in tomorrow.','“幸好你查了，这张图我差点放进基金申请。”明天就要交。']),
+    idea('credit',{trust:4,satisfaction:4,energy:-2},['Try the suggested fix and send a comparison','按上次建议改一版，发前后对比'],
+      ['“Now I see why you did it the first way.” You keep the original and the email.','“现在我懂你原来为什么那么做了。”旧版和这封邮件你都留了。']),
+  ],
+  visibility:[
+    bet('thread',-4,['Share a useful reading note','发一条别人看得懂的读书笔记']),
+    idea('demo',{academicCapital:8,energy:-6},['Give a two-minute hallway demo','在走廊演示两分钟'],
+      ['Two people miss the elevator for your demo. A personal record.','两个人为了看完演示错过了电梯。个人纪录。']),
+    idea('slides',{academicCapital:4,energy:-2},['Share the one readable slide','公开那一页能看清的幻灯片'],
+      ['A stranger asks if there is a longer version. Unfortunately, yes.','有人问有没有长版。很不幸，有。']),
+  ],
+  money:[
+    bet('study',-5,['Try for a $64 study','报名 64 美元的校内实验']),
+    idea('tutor',{money:65,energy:-8},['Tutor a student on campus','接一节校内答疑'],
+      ['You explain recursion. They explain the reimbursement form.','你教会了对方递归，对方教会了你报销。']),
+    idea('resell',{money:18,energy:-2},['Sell a textbook you own twice','把买重的教材挂上二手群'],
+      ['The buyer wrote the book. You agree to tell no one.','买家就是作者。你们约好互相保密。']),
+  ],
+};
+
+export const shortcutsByStat={
+  ...studyIdeas,
+  ...workIdeas,
+  ...Object.fromEntries(Object.entries(everyday).map(([k,ideas])=>[k,
+    [...ideas,...extras[k],...(k==='advisor'?flattery:[])]])),
+};
+
+export function validQuickActions(s) {
+  const rows=s.journey.boosts;
+  return rows===undefined || Array.isArray(rows) && rows.length<=72 && rows.every((a,i)=>{
+    const prior=rows[i-1];
+    return a && Object.hasOwn(shortcutsByStat,a.stat) && shortcutsByStat[a.stat].some(x=>x.id===a.id) &&
+      Number.isInteger(a.month) && a.month>=0 && a.month<=s.month &&
+      Number.isInteger(a.page) && a.page>=0 && a.page<=s.journey.pages.length &&
+      Number.isInteger(a.note) && a.note>=0 && a.note<s.history.length &&
+      s.history[a.note]?.phase==='playing' && s.history[a.note]?.month===a.month &&
+      (!prior || a.month>prior.month && a.note>prior.note && a.page>=prior.page);
+  });
+}

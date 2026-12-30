@@ -5,7 +5,7 @@ import { sealedPaper } from './story.js';
 
 export const services=['outlook','slack','openreview','scholar','linkedin'];
 const actions={
-  outlook:['piano','forms'],slack:['rejections','quiet'],openreview:['pray','review'],
+  outlook:['piano','forms','keepsake','pastExam'],slack:['rejections','quiet'],openreview:['pray','review'],
   scholar:['compare','share'],linkedin:['post','reply'],
 };
 export const threadLimit=10;
@@ -70,7 +70,7 @@ export function validPhone(s) {
     return h?.month===a.month && h.phase==='playing' &&
       (!i || (log[i-1].note<a.note && log[i-1].page<=a.page && log[i-1].month<=a.month));
   };
-  return Array.isArray(log) && log.length<=10 &&
+  return Array.isArray(log) && log.length<=(s.journey.objectives?12:10) &&
     log.every(receipt) &&
     new Set(log.map(a=>a.service+'.'+a.id)).size===log.length &&
     new Set(log.map(a=>a.service+'.'+a.month)).size===log.length &&

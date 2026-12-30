@@ -2,6 +2,7 @@ import { answerNightLine, keepDeskNote, toggleMoment } from './nightline.js';
 import { sendBuddy, answerBuddy } from './buddy.js';
 import { schools, focuses } from '../data/catalog.js';
 import { examOdds, workRate, rhythm, funded, past } from '../data/degree.js';
+import { defenseRecord,objectiveRun,prelimRecord,proposalRecord,recordScope } from '../data/objectives.js';
 import { oralModifier, validAnswers } from '../data/oral.js';
 import { manuscripts } from '../data/manuscripts.js';
 import { discussAtDesk } from './defense-talk.js';
@@ -19,7 +20,7 @@ import { clamp, random, roll, pick, pickFresh } from './probability.js';
 import { effects, log, message, sentMail, chat, finish, award, populateLab, activeProject, absWeek, lastName, firstName, editable, fill, joined, say, TOTAL_MONTHS, vars, activeLabmates, seedPriorWork } from './state.js';
 import { scheduleTurnEvents, resolveChoice, hooks, pushEvent, openNext, resolvePushback, hesitate, templateById, eligible } from './events.js';
 import { lectureLines } from '../data/minigames.js';
-import { createProject, createThesis, benchSession, clusterSession, canStartMain, canStartSide, syncProject, write, writeBudget, sendAdvisor, skipApproval, submit, processPapers, closeRebuttals, rebut, recycle, preprint, paperQuality, setTarget, canSetTarget, clearTarget, venueById, venuesForTopic, canSubmitNow } from './paper.js';
+import { createProject, createThesis, benchSession, clusterSession, canStartMain, canStartSide, syncProject, write, writeBudget, sendAdvisor, skipApproval, submit, processPapers, closeRebuttals, rebut, recycle, preprint, paperQuality, setTarget, canSetTarget, clearTarget, venueById, venuesForTopic, submissionVenues, canSubmitNow } from './paper.js';
 import { patentMonth, openPatent, doPatentMeeting, answerOfficeAction, nextPatentMeeting } from './patent.js';
 import { networkMonth, netTalk, netCollab, doCollab, askNetLetter, netIntro, meetContact } from './network.js';
 import { updateAdvisorMode, monthlyMeetings, weeklyMeeting, generateRequests, expireRequests, doRequest, pushbackRequest, declineRequest, ask, updatePressure, advisorPing, shiftCadence, revealHint, reviewLatencyWeeks, advisorResponds, newAdvisor } from './advisor.js';
@@ -663,6 +664,26 @@ export function vivaModifier(viva) {
 function milestone(s, kind, strategy, answers) {
   const m = s.milestones;
   const continueAt = () => { s.stage = 'plan'; advanceMonths(s, 1); };
+  if(objectiveRun(s) && strategy!=='master') {
+    // The full desktop may have reached this date without the reader's
+    // file check. Never spend an exam attempt on an ineligible transcript.
+    if(kind==='prelim' && !prelimRecord(s).eligible) {
+      if(isReading(s)) throw new Error(t('That action is unavailable.'));
+      if(s.month>=34) {
+        const degree=s.coursework>=55;
+        finish(s,degree?'master':'fail',degree?t('Mastered Out'):t('Prelim Not Passed'),
+          say(s,'',{pair:['The final deadline passed without a submission and a 3.50 GPA.',
+            '预考补件截止了。投稿记录和 3.50 的绩点，还是没凑齐。']}));
+        return;
+      }
+      m.prelimMonth=Math.min(34,s.month+3);
+      log(s,say(s,'',{pair:['Prelim deferred. Bring a submission receipt and a GPA of 3.50.',
+        '预考延期。下次请带上投稿回执和不低于 3.50 的绩点。']}));
+      continueAt(); return;
+    }
+    if(kind==='proposal' && (!proposalRecord(s).eligible || !proposalRecord(s).booked))
+      throw new Error(t('That action is unavailable.'));
+  }
   const petition = kind === 'defense' && defensePetition(s);
   if (petition) {
     // Fast play and an already-open viva may supply a presentation style.
@@ -696,10 +717,16 @@ function milestone(s, kind, strategy, answers) {
   if (kind === 'prelim') {
     if (!['balanced', 'honest', 'bold', 'master'].includes(strategy)) throw new Error(t('Choose a presentation approach.'));
     if (strategy === 'master') { finish(s, 'master', t('Mastered Out'), t('You choose the MS exit. This is a degree, not an apology.')); return; }
+    if(objectiveRun(s)) m.prelimGrade=prelimRecord(s).gpa;
     m.prelimAttempts++;
     const chance = examOdds(s,kind,strategy,prelimChance(s,strategy),room), r = random(s);
-    if (r < chance) { m.prelim = 'pass'; award(s, 'prelim'); effects(s, { hope: 12, confidence: 10, stress: -12, academicCapital: 5 }); log(s, t(verdicts.pass.prelim)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Prelim passed. The committee agrees you can keep doing this. Years three to five are now your problem.')); message(s, t('Graduate Studies'), t('Preliminary examination: PASS'), t('Congratulations. You are advanced to candidacy pending the thesis proposal, expected by May 2032. Forms are attached in a format from 2009.'), 'portal', 'inbox', 'prelimPass'); continueAt(); return; }
-    if (r < chance + (1 - chance) * .4) { m.prelim = 'conditional'; effects(s, { hope: -4, stress: 6 }); log(s, t('Conditional pass. The committee would like “a little more research maturity,” operationalized as one accepted paper by August {year}.', {year:cohortYear(s)+3})); message(s, t('Graduate Studies'), t('Preliminary examination: CONDITIONAL PASS'), t('You may continue. Condition: at least one accepted publication by the end of August {year}. Nobody can define research maturity; the committee has decided it looks like a paper.', {year:cohortYear(s)+3}), 'portal', 'inbox', 'policies'); continueAt(); return; }
+    if (r < chance) { m.prelim = 'pass'; award(s, 'prelim'); effects(s, { hope: 12, confidence: 10, stress: -12, academicCapital: 5 }); log(s, t(verdicts.pass.prelim)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Prelim passed. The committee agrees you can keep doing this. Years three to five are now your problem.'));
+      const letter=objectiveRun(s)?t('Prelim passed. Bring three accepted first-author papers to your advisor to request the qualifying exam.'):
+        t('Congratulations. You are advanced to candidacy pending the thesis proposal, expected by May 2032. Forms are attached in a format from 2009.');
+      message(s,t('Graduate Studies'),t('Preliminary examination: PASS'),letter,'portal','inbox','prelimPass');
+      continueAt(); return;
+    }
+    if ((!objectiveRun(s) || !s.counts.accepted) && r < chance + (1 - chance) * .4) { m.prelim = 'conditional'; effects(s, { hope: -4, stress: 6 }); log(s, t('Conditional pass. The committee would like “a little more research maturity,” operationalized as one accepted paper by August {year}.', {year:cohortYear(s)+3})); message(s, t('Graduate Studies'), t('Preliminary examination: CONDITIONAL PASS'), t('You may continue. Condition: at least one accepted publication by the end of August {year}. Nobody can define research maturity; the committee has decided it looks like a paper.', {year:cohortYear(s)+3}), 'portal', 'inbox', 'policies'); continueAt(); return; }
     if (m.prelimAttempts < 2 && (s.coursework >= 45 || s.readiness >= 40)) { m.prelim = 'retake'; m.prelimMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('Retake. The committee will see you again in {month}. They say this kindly, which is worse.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
     if (agency(s)) { s.journey.vote=kind; s.stage='milestone'; return; }
     finish(s, 'fail', t('Prelim Not Passed'), t('The committee did not pass you. You leave with what you learned and a story you will tell better in ten years.')); return;
@@ -710,7 +737,10 @@ function milestone(s, kind, strategy, answers) {
     m.proposalAttempts++;
     const style=isReading(s)?0:strategy==='honest'?.03:strategy==='bold'?(s.player.stats.confidence-55)*.002:0;
     const chance=examOdds(s,kind,strategy,proposalChance(s)+style,room), r=random(s);
-    if (r < chance) { m.proposal = 'pass'; award(s, 'candidate'); effects(s, { hope: 10, confidence: 8, stress: -10, academicCapital: 6, dependency: -5 }); log(s, t(verdicts.pass.proposal)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Proposal accepted. You are a candidate. The word means “someone who has not finished,” but with a title.')); continueAt(); return; }
+    if (r < chance) {
+      m.proposal = 'pass';
+      if(objectiveRun(s)) recordScope(s,strategy,answers,room);
+      award(s, 'candidate'); effects(s, { hope: 10, confidence: 8, stress: -10, academicCapital: 6, dependency: -5 }); log(s, t(verdicts.pass.proposal)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Proposal accepted. You are a candidate. The word means “someone who has not finished,” but with a title.')); continueAt(); return; }
     if (r < chance + (1 - chance) * .45 && m.proposalAttempts < 3) { m.proposal = 'conditional'; m.proposalMonth = s.month + 4; effects(s, { hope: -5, stress: 8 }); log(s, t('Revise and re-present in {month}. The committee wants “a clearer arc.” Arcs are for stories; this is a thesis.', { month: calLabel(s.month + 4, s) })); continueAt(); return; }
     if (m.proposalAttempts < 2) { m.proposal = 'retake'; m.proposalMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('The proposal was not accepted. Again in {month}.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
     if (agency(s)) { s.journey.vote=kind; s.stage='milestone'; return; }
@@ -721,6 +751,10 @@ function milestone(s, kind, strategy, answers) {
     const style=isReading(s)?0:strategy==='honest'?.03:strategy==='bold'?(s.player.stats.confidence-55)*.002:0;
     const chance=examOdds(s,kind,strategy,defenseChance(s)+style,room), r=random(s);
     if (r < chance || m.defenseAttempts >= 2) {
+      if(objectiveRun(s)) {
+        const {accepted,review,credited}=defenseRecord(s);
+        m.defendedWith={accepted,review,credited};
+      }
       award(s, 'doctor');
       if (s.month < 60) award(s, 'express');
       if (s.month >= TOTAL_MONTHS - 1) award(s, 'sixYears');
@@ -1028,7 +1062,7 @@ function applyAction(s, a) {
     }
     case 'WIZARD': {
       if (p?.status !== 'Ready') throw new Error(t('The manuscript needs advisor approval first.'));
-      if (p.wizardStep === 0) { const v = venueById[a.venueId]; if (!v || !venuesForTopic(p.topic).includes(v)) throw new Error(t('Choose a venue that fits the project.')); if (!canSubmitNow(s, v)) throw new Error(t('{venue} is not open this month.', { venue: v.name })); p.venueId = a.venueId; }
+      if (p.wizardStep === 0) { const v = venueById[a.venueId]; if (!v || !submissionVenues(s,p).includes(v)) throw new Error(t('Choose a venue that fits the project.')); if (!canSubmitNow(s, v)) throw new Error(t('{venue} is not open this month.', { venue: v.name })); p.venueId = a.venueId; }
       if (p.wizardStep >= 4) throw new Error(t('The checks are already complete.'));
       p.wizardStep++; break;
     }

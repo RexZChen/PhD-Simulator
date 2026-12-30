@@ -4,6 +4,7 @@ import {
 } from '../data/agenda.js';
 import { seasonalActivities } from '../data/agenda-activities.js';
 import { activityWho, blockReason, visibleActivities } from '../engine/agenda.js';
+import { presetState } from '../engine/agenda-presets.js';
 import { repeatPreview } from '../engine/plan-series.js';
 import { tasks as kinds, taskName, activityIcon, prediction, blockExplanation, allWeeks, seriesCost } from './weekly.js';
 import { contactPicker,correspondents } from './circle.js';
@@ -355,10 +356,10 @@ export function agenda(s,ui,settings={}) {
   }
   const digest=latest?list(s,[latest],true,true):'';
   if(!clash && !ui.calendar?.day) {
-    const state=ui.calendar?.preset;
+    const state=presetState(s,ui.calendar?.preset);
     return `<section class="j-planner j-compact">
       ${digest}${quickPlanner(s,state,cash,clock)}
-      ${reminders(s,state?.month??selected.month)}
+      ${reminders(s,state.month)}
     </section>`;
   }
   return `<section class="j-planner">

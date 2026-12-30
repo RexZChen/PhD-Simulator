@@ -131,6 +131,7 @@ test('disabled browser audio never blocks a choice or saving',async({page})=>{
   await tap(page,'journey-choose');
   await page.reload();
   await tap(page,'journey-start');
-  await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene','statement');
+  await expect(page.locator('[data-scene]')).toHaveAttribute('data-scene','temper');
+  await expect(page.locator('[data-scene]')).toHaveAttribute('data-key','midnight');
   expect(errors).toEqual([]);
 });

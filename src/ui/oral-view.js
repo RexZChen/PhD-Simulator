@@ -1,7 +1,9 @@
+import { playerName } from '../i18n/people.js';
 import { speaker } from './soundtrack.js';
 import { tr, examName } from './reader-text.js';
 import { esc } from './helpers.js';
 import { questionCount } from '../data/oral.js';
+import { objectiveRun, prelimRecord } from '../data/objectives.js';
 import { secondsPerQuestion, examiner, oralQuestion, silence, minutes } from './oral-script.js';
 
 const icon=path=>`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
@@ -81,6 +83,19 @@ const opening=(kind,s,copy,untimed)=>{
   </div>`;
 };
 
+function credit(s,kind) {
+  if(kind==='welcome') return tr('After the vote','表决后');
+  if(objectiveRun(s)) {
+    if(kind==='proposal') return tr('Three new studies · Both answers count','开题后三篇 · 两问都算数');
+    if(kind==='prelim') return {
+      accepted:tr('Paper accepted','论文已录用'),
+      rejected:tr('Group rebuttal','集体回应审稿意见'),
+      review:tr('Under review · Pressure interview','论文在审 · 压力面'),
+    }[prelimRecord(s).status]||tr('File review','材料核对');
+  }
+  return tr('Oral examination','口试');
+}
+
 // Keep the whole reel in view. No cover crop on ultrawide or portrait phones.
 export function oralOpening(s,scene,view,settings,date,alert) {
   const kind=scene.kind==='photoExit'?'welcome':scene.key;
@@ -95,7 +110,7 @@ export function oralOpening(s,scene,view,settings,date,alert) {
       <div class="o-cinema">
         <div class="o-projection"><canvas width="360" height="270" aria-hidden="true"></canvas>
           <div class="o-track"><i></i></div></div>
-        <div class="o-credit"><span>${esc(s.player.name)}</span><i></i><span>${welcome?tr('After the vote','表决后'):tr('Oral examination','口试')}</span></div>
+        <div class="o-credit"><span>${esc(playerName(s))}</span><i></i><span>${credit(s,kind)}</span></div>
       </div>
       <div class="o-desk">${alert}${opening(kind,s,view,noClock(settings))}</div>
     </section>
@@ -112,6 +127,7 @@ function clockFace(left,untimed) {
 export function oralRound(s,key,answers,left,mode,untimed,sound=true) {
   const at=answers.length+1,of=questionCount[key];
   const {line,seat,replies}=oralQuestion(s,key,answers);
+  const voice=seat===1 && !s.flags?.independentChair?'advisor':'office';
   const title=examName(key);
   const expired=mode==='silence',paused=mode==='pause';
   const step=at===of?tr(`${at} / ${of} · Final answer sets the tone`,`第 ${at} 问 / 共 ${of} 问 · 定下策略`):
@@ -133,7 +149,7 @@ export function oralRound(s,key,answers,left,mode,untimed,sound=true) {
     <div class="o-desk">
       <div class="o-roll">
         <div class="o-question-top">
-          <div><small>${step}</small><b>${esc(examiner(s,seat))}</b></div>
+          <div><small>${step}</small><b class="ink-${voice}">${esc(examiner(s,seat))}</b></div>
           ${expired?`<strong>${tr('Time’s up','时间到')}</strong>`:clockFace(left,untimed)}
         </div>
         ${untimed?'':`<div class="o-track"><i></i></div>`}

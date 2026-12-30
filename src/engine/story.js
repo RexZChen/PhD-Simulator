@@ -1,6 +1,6 @@
 // A shorter way through the same save. Each shortcut uses the ordinary actions,
 // so arriving at a desk mid-chapter never creates a second version of a decision.
-import { schools } from '../data/catalog.js';
+import { shortlist } from './school-list.js';
 import { fridays, sealedPaper, verdicts, marginalia } from '../data/story.js';
 import { routines, highlights } from '../data/story-routines.js';
 import { questioners, talkSlots } from '../data/conference.js';
@@ -17,7 +17,7 @@ import { validAnswers } from '../data/oral.js';
 import { tableChat } from './buddy.js';
 import { applicationCost, emergencyLetter, interviewStep, unopenedDecisions } from './apply.js';
 import { canDecideThesis, canStartThesis, focusOptions } from './time.js';
-import { canStartMain, canSubmitNow, venuesForTopic } from './paper.js';
+import { canStartMain, canSubmitNow, submissionVenues } from './paper.js';
 import { submissionPromise } from './deadline-meeting.js';
 import { canDeposit, defensePaperGap, defenseScheduleUnavailable, degreeTransferPending } from './thesis.js';
 import { activeProject, editable, effects, log, say } from './state.js';
@@ -29,23 +29,7 @@ export function enterStory(s) {
   return s;
 }
 
-// Use only what an applicant could know. The same three admissions bands
-// leave room for an unlikely yes without making six long shots the default.
-export function shortlist(s, route = s.story?.route || 'topic') {
-  const field = s.player.profile.topic;
-  const rank = schools.map((school,i) => {
-    const faculty = s.advisors.filter(a => a.schoolId === school.id);
-    const poi = faculty.find(a => a.topic === field) || faculty[0];
-    const fit = poi.topic === field;
-    const margin = school.stipend - school.rent;
-    const score = route === 'rent' ? margin + 180 * fit : 100 * fit + school.prestige;
-    return { school, poi, fit, margin, score, i };
-  }).sort((a,b) => b.score - a.score || a.i - b.i);
-  const band = (low, high, size) => rank.filter(x => x.school.prestige >= low && x.school.prestige < high).slice(0,size);
-  return isReading(s)
-    ? [...band(0,70,2), ...band(70,79,2), ...band(79,101,2)]
-    : [...band(0,70,3), ...band(70,80,2), ...band(80,101,1)];
-}
+export { shortlist };
 
 export function remainingFiles(s) {
   let { energy, money } = s.player.stats;
@@ -103,7 +87,7 @@ export const currentFriday = s => s.story && s.story.lastFriday < s.month
 export function openVenues(s,p) {
   // A rolling workshop used to send a deferred paper in the same click.
   if(p.targetMonth>s.month && ['next','sprint'].includes(submissionPromise(s,p)?.choice)) return [];
-  return venuesForTopic(p.topic).filter(v => (!p.wizardStep || p.venueId === v.id) && canSubmitNow(s,v));
+  return submissionVenues(s,p).filter(v => (!p.wizardStep || p.venueId === v.id) && canSubmitNow(s,v));
 }
 
 // The job-market scene declares a track. A declaration is not an application.

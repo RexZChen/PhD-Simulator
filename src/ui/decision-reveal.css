@@ -12,6 +12,7 @@
 .reader .j-decision[data-tone=mixed] { --post:#dcc3ff; --ground:#322c56; --rim:#7e6aae; }
 .dp-stamp { display:block; width:3.85rem; height:3.85rem; }
 .dp-copy { display:grid; gap:.1rem; min-width:0; flex:1; }
+.dp-copy>span:not(.dp-head) { text-wrap:pretty; }
 .dp-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.2rem .38rem; }
 .dp-head strong { font-size:1.12rem; font-weight:800; color:var(--post); }
 .dp-action {

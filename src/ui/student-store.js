@@ -146,10 +146,11 @@ function ticket(s,o) {
 export function pocket(s) {
   // A sealed letter may already have changed the balance and the stock.
   if(sealedPaper(s)) return `<p>${tr('Open the envelope first.','先拆开那封信吧。')}</p>`;
-  const store=shelf(s);
-  if(!store) return `<p>${tr('The counter is closed.','柜台暂时歇业。')}</p>`;
   const all=s.journey.purchases||[];
   const fresh=all.at(-1)?.month===s.month;
+  // Receipts stay readable later in the month even if the shop closes.
+  const store=fresh?{items:[]}:shelf(s);
+  if(!store) return `<p>${tr('The counter is closed.','柜台暂时歇业。')}</p>`;
   const prior=fresh?all.slice(0,-1):all;
   const kept=counter.filter(item=>item.keep && all.some(o=>o.id===item.id));
   const balance=spendable(s);

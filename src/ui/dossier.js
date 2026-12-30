@@ -1,3 +1,4 @@
+import { temperBadge } from './temperament.js';
 import { openQuestion, negotiating } from '../data/defense-talk.js';
 import { contactsBook } from './circle.js';
 import { souvenirs } from './field-scenes.js';
@@ -19,10 +20,12 @@ import { companion } from '../data/pets.js';
 import { blockBudget } from '../data/transport.js';
 import { prof,examName,tr,local } from './reader-text.js';
 import { esc,money } from './helpers.js';
-import { applicantTrack, goalTrack, researchRecord } from './reader-progress.js';
+import { applicantTrack, goalTrack, researchRecord, statLink } from './reader-progress.js';
 import { meetingNotes } from './defense-talk.js';
-import { defenseRecord } from './defense.js';
+import { currentObjective, defenseRecord } from './defense.js';
+import { objectiveRun } from '../data/objectives.js';
 import { marks } from './passage.js';
+import { quickValues,workStep } from '../engine/quick-actions.js';
 
 const labels=()=>({
   hope:tr('Hope','希望'),health:tr('Health','健康'),advisor:tr('Advisor','导师'),
@@ -60,12 +63,25 @@ const glyphs={
   advisor:'M0 1h12v5h-1v1H8V6H4v1H1V6H0V4h1v1h2V4H1v5h2v1h6V9h2V4H9v1h2v4h1v1h-2v1H8v1H4v-1H2v-1H0z',
   visibility:'M0 4h2V2h2V1h4v1h2v2h2v4h-2v2H8v1H4v-1H2V8H0zm2 1v2h2v2h4V7h2V5H8V3H4v2zm3-1h2v1h1v2H7v1H5V7H4V5h1z',
   money:'M3 0h6v1h2v2h1v6h-1v2H9v1H3v-1H1V9H0V3h1V1h2zm2 2v1H3v3h4v1H3v2h2v1h2V9h2V5H5V4h4V3H7V2z',
+  energy:'M6 0h5L7 5h4L3 12l2-5H1z',
+  stress:'M3 0h2v3H3zM7 0h2v3H7zM1 4h10v2H1zM2 7h8v2H8v2H4V9H2z',
+  gpa:'M1 0h8v2h2v10H1zM3 2v2h4V2zm0 4v1h6V6zm0 3v1h6V9z',
+  career:'M4 0h4v2h4v9H0V2h4zm1 1v1h2V1zM1 4v2h4V5h2v1h4V4z',
+  research:'M2 0h6l3 3v9H2zm1 4v1h7V4zm0 2v1h5V6zm0 2v1h6V8z',
+  experiment:'M4 0h4v1H7v3l4 5v3H1V9l4-5V1H4zm2 5L4 8h4z',
+  prep:'M0 1h5v1h2V1h5v9H8v1H4v-1H0zm2 2v5h3V3zm5 0v5h3V3z',
 };
-const statIcon=id=>`<svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="${glyphs[id]}"/></svg>`;
+export const statName=id=>labels()[id]||({
+  energy:tr('Energy','精力'),stress:tr('Stress','压力'),gpa:'GPA',
+  research:tr('Draft','写稿'),prep:tr('Exam prep','备考'),
+  experiment:tr('Experiment','实验'),career:tr('Job prep','求职准备'),
+})[id];
+export const statValue=(id,n)=>n==null?'—':id==='money'?money(n):id==='gpa'?n.toFixed(2):n+(id==='research'?'%':'');
+export const statIcon=id=>`<svg viewBox="0 0 12 12" width="13" height="13" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="${glyphs[id]}"/></svg>`;
 const field=(key,value)=>`<div class="j-field"><span>${esc(key)}</span><b>${esc(value)}</b></div>`;
-const check=(met,label,value='')=>`<li class="${met?'j-met':''}"><span>${met?'✓':'○'}</span>${esc(label)} <b>${esc(value)}</b></li>`;
+const check=(met,label,value='',stat)=>`<li class="${met?'j-met':''}"><span>${met?'✓':'○'}</span>${esc(label)} ${statLink(value,stat,'placement')}</li>`;
 const status=v=>v<30?'j-low':'';
-function strip(s,full=false) {
+function strip(s,full=false,guide=false) {
   const values=marks(s);
   if(!values) return '';
   const before=lastPage(s)?.before;
@@ -74,24 +90,81 @@ function strip(s,full=false) {
     const change=!before||sealedPaper(s)?0:v-before[k];
     const delta=change?(change>0?'+':'')+(k==='money'?money(change):change):'';
     const value=k!=='money'?v:full?money(v):number(v);
-    if(full) return field(name,`${value}${change?'   ('+delta+')':''}`);
+    if(full) {
+      const current=`${value}${change?'   ('+delta+')':''}`;
+      if(s.phase!=='playing'||s.milestones.graduated) return field(name,current);
+      return `<button type="button" class="j-field j-stat-row" data-action="journey-stat" data-id="${k}" data-stat="${k}"
+        aria-expanded="false"><span>${statIcon(k)}${name}</span><b>${esc(current)}</b></button>`;
+    }
     const warn=k==='visibility'?'':k==='money'?v<0?'j-low':'':status(v);
     const mark=change?`<i aria-hidden="true" class="${change>0?'up':'down'}"></i>`:'';
     const label=name+' '+value+(change?' ('+delta+')':'');
-    return `<span class="j-stat ${warn}" data-stat="${k}" title="${label}" aria-label="${label}"><span>${statIcon(k)}${name}</span><b>${value}${mark}</b></span>`;
+    const tip=label+tr(' · See a quick action',' · 查看立即行动建议');
+    const cue=guide && k==='advisor'?`<small class="j-stat-guide" aria-hidden="true">${tr('Tap a stat · 1 move/month','点数值试一招 · 每月限一次')}</small>`:'';
+    return `<button type="button" class="j-stat ${warn}" data-stat="${k}" data-action="journey-stat" data-id="${k}" title="${esc(tip)}" aria-label="${esc(tip)}" aria-expanded="false"><span>${statIcon(k)}${name}</span><b>${value}${mark}</b>${cue}</button>`;
   }).join('');
 }
 export function instruments(s,scene) {
   if(scene && !s.program) return applicantTrack(s,scene);
   if(!s.program || s.phase!=='playing' || s.milestones.graduated) return '';
-  return `<button type="button" class="j-hud" data-action="journey-file" aria-haspopup="dialog">
-    <span class="j-stats">${strip(s)}</span>
+  return `<div class="j-hud">
+    <span class="j-stats">${strip(s,false,scene?.kind==='course' && !s.journey.boosts?.length)}</span>
     ${goalTrack(s,scene)}
-  </button>`;
+  </div>`;
 }
 
-function targets(s) {
-  if (s.milestones.graduated || s.phase!=='playing') return '';
+function objectiveFile(s) {
+  const g=currentObjective(s);
+  if(!g) return '';
+  const row=(name,value,tone='',stat)=>{
+    const mark=tone==='j-met'?'✓':tone==='j-low'?'!':tone==='j-credit'?'＋':'○';
+    return `<li class="${tone}"><span aria-hidden="true">${mark}</span>${esc(name)}${statLink(value,stat,'objective')}</li>`;
+  };
+  const yes=ok=>ok?'j-met':'';
+  const tally=Math.min(g.need,g.have)+'/'+g.need;
+  const date=g.date!=null?' · '+clock(s,g):'';
+  let title=examName(g.kind)+date;
+  let evidence,why='';
+  if(g.kind==='prelim') {
+    evidence=row(tr('One submission','投出一篇'),g.caption,yes(g.submitted),g.submitted?null:workStep(s))+
+      row(tr('GPA ≥ 3.5','GPA 至少 3.5'),g.gpa.toFixed(2),g.gpa>=3.5?'j-met':'j-low','gpa');
+    why=g.gpa<3.5?tr('Keep up with classes. A GPA below 3.5 blocks the exam, even with an acceptance.',
+      '课程先别落下。GPA 低于 3.5，有录用信也进不了考场。'):
+      g.submitted?tr('You can sit the exam. Your advisor’s vote still matters.',
+        '有资格进考场了。导师肯不肯替你说话，还得看当天。'):
+        tr('Send a real submission. You can sit the exam before the reviews come back.',
+          '先投出去。预考不用等审稿人回信。');
+  } else if(g.kind==='proposal') {
+    if(g.condition) title=tr('Conditional pass','预考补条件')+date;
+    evidence=row(tr('First-author acceptances','一作录用'),tally,yes(g.eligible),g.eligible?null:workStep(s))+
+      row(tr('Qual date','资格考排期'),g.booked?tr('Booked','已预约'):g.eligible?
+        tr('Ask your advisor','找导师约考'):tr('Not yet open','尚未开放'),yes(g.booked));
+    why=tr('Only first-author papers accepted during this PhD count. Coauthored work stays on your CV.',
+      '算读博期间录用的一作论文。参与合写的也能写进简历。');
+  } else if(g.kind==='defense') {
+    const ready=s.projects.some(p=>p.kind==='thesis' && p.status==='Ready');
+    title=tr('Defense','答辩')+date;
+    evidence=row(tr('New work after qual','开题后新作'),tally,yes(g.have>=g.need),g.have<g.need?workStep(s):null)+
+      row(g.agreed?tr(`Accepted ≥ ${g.minAccepted}`,`录用至少 ${g.minAccepted} 篇`):tr('Accepted','已录用'),
+        g.accepted,yes(g.agreed && g.accepted>=g.minAccepted))+
+      row(tr('In review','在审'),g.agreed?tr(`${g.review} · ${g.credited} count`,`${g.review} 篇 · 计入 ${g.credited} 篇`):
+        tr(`${g.review} · Terms open`,`${g.review} 篇 · 待商量`),g.credited?'j-credit':'')+
+      row(tr('Dissertation','毕业论文'),ready?tr('Approved','已获批'):tr('Needs approval','待获批'),yes(ready),
+        s.activeProjectId==='thesis'?workStep(s):null);
+    why=(g.extra?tr('Three studies proposed. The panel added one during Q&A. ','开题提了三项，问答时委员又加了一项。'):
+      tr('Your proposal promised three new studies. ','开题报告里写了三项新工作。'))+
+      tr(`The ${g.baseline} papers already accepted at the qual stay on your CV. You start this list at zero.`,
+        `当时已录用的 ${g.baseline} 篇留在履历里。新进度从零算起。`);
+  } else evidence=row(tr('Revisions','修改进度'),tally,yes(g.have>=g.need));
+  return `<section class="j-objectives" data-objective="${g.kind}">
+    <h3>${esc(title)}</h3>
+    <ul class="j-evidence">${evidence}</ul>
+    <blockquote><b>${esc(prof(s.advisor))}</b>${esc(g.note)}</blockquote>
+    ${why?`<p>${esc(why)}</p>`:''}
+  </section>`;
+}
+
+function previousGoals(s) {
   const g=requirement(s);
   const negotiated=g.kind==='defense' && negotiating(s);
   const pending=negotiated && openQuestion(s);
@@ -112,6 +185,26 @@ function targets(s) {
     g.kind==='deposit'?tr('Upload the final copy after revisions.','修改完成后提交最终版。'):
     tr('The department controls eligibility. Your advisor’s support can affect a vote or an extension.',
       '学院决定能否上会。导师的支持会影响投票和延期。');
+  return `<h3>${esc(deadline(s,g))}</h3><ul>${goal}${advisor}${record}</ul><p>${esc(note)}</p>
+    ${contract?`<h3>${tr('Before the defense','答辩门槛')}</h3><p>${esc(contract)}</p>
+      <p>${tr('Work you joined as a coauthor and papers you arrived with stay on the CV. They don’t fill these slots.',
+      '参与合写的论文和入学前的成果都写进简历，但不占主导论文的名额。')}</p>`:''}`;
+}
+
+function extraActions(s) {
+  const values=quickValues(s);
+  const chips=['energy','stress','gpa','prep','experiment','research','career'].filter(key=>values[key]!=null || key==='research');
+  const spent=s.journey.boosts?.at(-1)?.month===s.month;
+  const label=spent?tr('Extra action used · Back next month','本月已行动 · 下月再来'):
+    tr('Tap a number · One extra action per month','点数值试一招 · 每月共一次');
+  return `<p class="j-stat-caption">${label}</p><div class="j-file-actions" role="group" aria-label="${label}">
+    ${chips.map(key=>`<button type="button" class="j-stat-chip" data-stat="${key}" data-id="${key}" data-action="journey-stat"
+      aria-expanded="false"><span>${statIcon(key)}${statName(key)}</span><b>${statValue(key,values[key])}</b></button>`).join('')}
+  </div>`;
+}
+
+function targets(s) {
+  if (s.milestones.graduated || s.phase!=='playing') return '';
   const list=placementGoals(s);
   const path=careerPath(s);
   const label=local(roles[s.jobs.track]) || (path==='academic'?tr('Academic path','学术方向'):tr('Industry path','业界方向'));
@@ -135,14 +228,12 @@ function targets(s) {
       return tr('Supervisor’s letter missing','缺导师推荐信');
     return item.need>1 && item.met===(item.have>=item.need)?item.have+'/'+item.need:'';
   };
-  return `<h3>${esc(deadline(s,g))}</h3><ul>${goal}${advisor}${record}</ul><p>${esc(note)}</p>
-    ${contract?`<h3>${tr('Before the defense','答辩门槛')}</h3><p>${esc(contract)}</p>
-      <p>${tr('Work you joined as a coauthor and papers you arrived with stay on the CV. They don’t fill these slots.',
-      '参与合写的论文和入学前的成果都写进简历，但不占主导论文的名额。')}</p>`:''}
+  return `${objectiveRun(s)?objectiveFile(s):previousGoals(s)}
+    ${extraActions(s)}
     ${meetingNotes(s)}
     ${researchRecord(s)}
     ${signed?`<h3>${tr('Offer on file','收到的录用')}</h3><p>${esc(signed)}</p>`:''}
-    ${list.length?`<h3>${esc([label,dest].filter(Boolean).join(' · '))}</h3>${search?`<p>${esc(search)}</p>`:''}<ul>${list.map(g=>check(g.met,roleGoals()[g.id],progress(g))).join('')}</ul>`:''}`;
+    ${list.length?`<h3>${esc([label,dest].filter(Boolean).join(' · '))}</h3>${search?`<p>${esc(search)}</p>`:''}<ul>${list.map(g=>check(g.met,roleGoals()[g.id],progress(g),({career:'career',profile:'visibility',support:'advisor'})[g.id])).join('')}</ul>`:''}`;
 }
 
 function advisorMemory(s,p) {
@@ -229,9 +320,11 @@ export function dossier(s) {
       field(tr('Chair','答辩主席'),s.flags.independentChair):''}
     <h3>${esc(s.player.name)}</h3>
     ${strip(s,true)}
-    ${s.debt?field(tr('Of which debt','其中负债'),money(s.debt)):''}
+    ${temperBadge(s,true)}
+    ${s.debt?`<div class="j-field">${tr('Of which debt','其中负债')}${statLink(money(s.debt),s.phase==='playing' && !s.milestones.graduated?'money':null,'debt')}</div>`:''}
     ${contactsBook(s)}${monthlyStatement(s)}${householdReceipt(s)}
-    ${field(tr('Lead papers / collaborations / citations','主导论文 / 合作论文 / 被引'),[s.counts.accepted,s.counts.collabPapers||0,totalCites(s)].join(' / '))}
+    ${field(objectiveRun(s)?tr('CV totals · First author / coauthor / citations','履历累计 · 一作 / 合作 / 被引'):
+      tr('Lead papers / collaborations / citations','主导论文 / 合作论文 / 被引'),[s.counts.accepted,s.counts.collabPapers||0,totalCites(s)].join(' / '))}
     <h3>${tr('What I’ve learned','慢慢发现的事')}</h3>
     ${personal(s)}
     ${drawer(s)}${souvenirs(s)}

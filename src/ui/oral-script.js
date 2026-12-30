@@ -2,8 +2,9 @@
 // Lines are reconstructed from the file at the time of the oral, never from
 // translated save data or the committee that happens to be in office today.
 import { examConcerns } from '../data/degree.js';
+import { objectiveRun, prelimRecord } from '../data/objectives.js';
 import { hardQuestion } from '../engine/rites.js';
-import { lastName } from '../engine/state.js';
+import { familyName } from '../i18n/people.js';
 import { sideOfTable } from '../data/oral.js';
 import { tr, local } from './reader-text.js';
 
@@ -14,8 +15,8 @@ const ask=(seat,line,b,h,r)=>({seat,line:local(line),replies:{b:local(b),h:local
 export function examiner(s,seat) {
   const who=sideOfTable(s)[seat];
   if(!who || /^member-\d-/.test(who)) return tr('Committee member','委员');
-  const name=lastName(who);
-  return tr('Prof. '+name,name+' 老师');
+  const name=familyName(who);
+  return tr('Prof. '+name,name+'老师');
 }
 
 function firstWednesday(topic) {
@@ -109,6 +110,139 @@ function prelim({pages,again,concerns,topic},a) {
   ['Defend the assumption itself','坚持这个假设没问题']);
 }
 
+// The letter is closed. The committee can help write a stronger *next*
+// submission. Their first suggestion follows the lab's actual workshop.
+function workshop({pages,mood,again},a) {
+  const prep=pages.findLast(p=>p.kind==='prelimPrep' && p.key==='rejected');
+  if(!a) {
+    const prompts={
+      empirical:['“I’ll play reviewer. Is that a fair comparison?”','“我来当审稿人。这个对照公平吗？”'],
+      theory:['“I’ll play reviewer. Where did you use that assumption?”','“我来当审稿人。这个假设哪一步用到了？”'],
+      repro:['“Let me try this on my machine. What do I need?”','“换我电脑上试试。得先装什么？”'],
+      mild:['“Your abstract has three claims. Which one is new?”','“摘要里有三个结论。新的是哪个？”'],
+      desk:['“No comments. We get to play reviewer. What did I miss on page one?”','“没给评语？我们来当审稿人。第一页漏了什么？”'],
+    };
+    const line=again?['“We filled a board last time. Which idea did you keep?”','“上次写满了一块白板。后来用了哪条建议？”']:
+      prompts[prep?.result]||prompts.desk;
+    return ask(0,line,
+      ['Put the relevant steps on the board','把关键步骤画在白板上'],
+      ['“That’s the bit I should have spelled out.”','“这正是我没写清的地方。”'],
+      ['“It’s in the appendix.”','“附录里写了。”']);
+  }
+  if(a.length===1) {
+    const agree=prep?.choice==='model'?['“I like ‘We agree.’ How about we tell them what changes?”','“‘我们同意’，开头挺好。那咱们改什么？”']:
+      prep?.choice==='rewrite'?['“Hand me that red pen. What are we cutting?”','“红笔给我。咱们删哪句？”']:
+      ['“I can run that check in ten minutes. What would it prove?”','“这个检验我十分钟能做完。能说明什么？”'];
+    return ask(2,{
+      b:agree,
+      h:['“Good. I’ll take notes. Give me the line you wish they’d read.”','“好，我来记。说一句你希望他们读到的话。”'],
+      r:['“I missed it too. Let’s move it to page one. What comes out?”','“我也没看见。挪到第一页吧。腾掉哪句？”'],
+      _:['A second marker squeaks. “How about a one-line claim?”','另一支笔吱地响了。“先写一句结论，怎么样？”'],
+    }[a],
+    ['Replace the first claim with a testable one','第一句换成能验证的结论'],
+    ['“We can’t claim it works in every case.”','“还不能说所有情况都成立。”'],
+    ['“Let’s keep ‘universal’ in the title.”','“题目里还是保留‘通用’吧。”']);
+  }
+  return ask(1,{
+    backs:['“I’ll take the rewrite. What do you need from the rest of us?”','“文字我来改。还需要大家帮你做什么？”'],
+    neutral:['“Before I erase this, what goes into the next submission?”','“趁我还没擦白板，下次投稿要加什么？”'],
+    cold:['“We just spent an hour on this. Why give you another term?”','“我们已经花了一小时。凭什么再给你一学期？”'],
+  }[mood],
+  ['Ask for an independent check','请同门独立验证一次'],
+  ['Name the weak spot I’ll fix myself','点出漏洞，说明自己怎么补'],
+  ['“A better set of reviewers.”','“换一批审稿人就行。”']);
+}
+
+function accepted({mood,again,topic},a) {
+  if(!a) {
+    const example={
+      theory:['“That four-vertex example would make a lovely exam question. May I?”','“四个点的例子，正好拿来出考题。借我用用？”'],
+      ml:['“Can I borrow the plot with all twenty seeds? My class keeps showing me one.”','“二十个种子那张图借我上课用用？我的学生只给我看一个。”'],
+      systems:['“Can I use the two clocks in my lecture? I have eleven seconds to fill.”','“两只钟那个例子借我上课用用？正好还差十一秒。”'],
+      nlp:['“May I show my class the slide about ‘fine’? It’s very good.”','“‘挺好的’那页借我上课用用？确实挺好的。”'],
+      robotics:['“Could I show the cup video in class? I teach at four.”','“杯子那段视频借我上课放放？我的课正好在四点。”'],
+      hci:['“Can I show my class what happened with the Enter key?”','“回车键的故事，能借我给学生讲讲吗？”'],
+    };
+    const line=again?['“Congratulations. May I keep this copy for my class?”','“恭喜。这份能给我留着上课用吗？”']:
+      example[topic]||['“Congratulations. Can I show this figure in my class?”','“恭喜啊。这张图我能拿去上课用吗？”'];
+    return ask(0,line,
+      ['Offer to send the final version','答应发一份终稿'],
+      ['“Of course. Let me add the credits.”','“当然。我把合作者名字补上。”'],
+      ['Offer to give the whole lecture','顺便把那节课也接下来']);
+  }
+  if(a.length===1) return ask(2,{
+    b:['“Thanks. Whose names go on the slide?”','“谢谢。幻灯片上写哪几位的名字？”'],
+    h:['“Good point. Who else should I thank?”','“对了，还得谢哪几位？”'],
+    r:['“Next Tuesday at eight, then. Who’s coming with you?”','“那就下周二早八。还有谁跟你来？”'],
+    _:['“No hurry. Who should I ask?”','“不着急。这事我找谁？”'],
+  }[a],
+  ['Point to the author list','指指作者名单'],
+  ['Thank the people who helped','说说谁帮了什么忙'],
+  ['“You only need me.”','“找我一个就够了。”']);
+  return ask(1,{
+    backs:['“I’m happy to keep working with you. Monday, same time?”','“我愿意接着带你。周一，老时间？”'],
+    neutral:['“One last thing. What’s on our agenda for Monday?”','“最后一句。周一咱俩聊什么？”'],
+    cold:['“They like the paper. What would we work on next?”','“他们喜欢这篇论文。咱俩还有什么能一起做的？”'],
+  }[mood],
+  ['Set a time to plan the next study','约时间聊下一个问题'],
+  ['Bring one open question from the paper','带上论文没答完的一个问题'],
+  ['Promise another paper this term','保证这学期再出一篇']);
+}
+
+function pressure(ctx,a) {
+  if(ctx.status==='accepted') return accepted(ctx,a);
+  if(ctx.status==='rejected') return workshop(ctx,a);
+  if(!a && ctx.again) return ask(0,
+    ['“Same room. Still under review. Tell me one thing that changed.”','“还是这间屋，还是在审。说件变了的事。”'],
+    ['Show the new control','展示新加的对照'],
+    ['“I took out the word ‘always’.”','“我删掉了‘总是’两个字。”'],
+    ['“We’re closer to a decision.”','“离出结果更近了。”']);
+  if(a.length<2) return prelim(ctx,a);
+  return ask(1,{
+    backs:['“I’ve seen the rest of the work. Tell them what happens if it’s rejected.”','“剩下的活我都看过了。告诉他们，被拒了你怎么办？”'],
+    neutral:['“We vote today. The reviewers can take months. Why should I vote yes?”','“审稿人能拖几个月，我今天就得投票。凭什么投你过？”'],
+    cold:['“Under review buys you a seat here. Why keep a desk for you next year?”','“在审够你坐在这儿。明年凭什么还给你留工位？”'],
+  }[ctx.mood],
+  ['Lay out the next experiment','画出下一组实验'],
+  ['Name the biggest risk and a fallback','讲清最大的风险和退路'],
+  ['“It won’t be rejected.”','“这篇不会被拒。”']);
+}
+
+function newStudies({again,pages,hard},a) {
+  if(!a) {
+    const plan=pages.findLast(p=>p.kind==='proposalTalk' && p.key==='plan')?.choice;
+    const study={
+      test:['“What if you find no counterexample? Can you still map the limits and build a fix?”',
+        '“要是找不到反例呢？怎么画边界、补漏洞？”'],
+      bridge:['“You take out a step and the method works better. What do you replicate?”',
+        '“删掉一个步骤，效果反而好了。那你跨领域复现什么？”'],
+      field:['“The prototype survives the stress test. Nobody uses it. What’s study three?”',
+        '“原型扛住了压测。没人肯用。第三项追踪谁？”'],
+    };
+    const line=again?['“You’ve had time to redraw the plan. Where do the three studies end?”','“方案重新画过了。这三项研究，做完什么就停？”']:
+      study[plan]||(hard?['“Suppose study two fails. Where does that leave study three?”','“第二项做砸了。第三项怎么办？”']:
+        ['“Three new papers. Convince me the last two can stand on their own.”','“再做三篇。要是第一篇没做成，后两篇还能成立吗？”']);
+    const fallback={
+      test:['Map the cases we can rule out, then test the boundary','画出能排除的区域，再验证边界'],
+      bridge:['Test both versions in a new setting','换个领域，对照验证两个版本'],
+      field:['Interview the people who declined','访谈拒绝使用的人，查明原因'],
+    };
+    return ask(0,line,
+      !again && fallback[plan]||['Give each study its own test and endpoint','逐项写下独立的验证办法和终点'],
+      ['Narrow the last study and explain why','把最后一项收窄，解释原因'],
+      ['“I’m sure we can do all three this year.”','“三篇今年肯定都能做完。”']);
+  }
+  return ask(2,{
+    b:['“The third test is a tie. Do we need a fourth study?”','“第三项打了个平手。要不要加第四项？”'],
+    h:['“The part you just cut sounds promising. A fourth paper?”','“刚砍掉那部分不错啊。单独写第四篇？”'],
+    r:['“A whole year to spare, then. Shall we add a fourth?”','“那还富余一整年。给你加第四篇？”'],
+    _:['The chair writes “4?” in the margin. “Where do you stop?”','主席在页边写下「4？」。“你准备做到哪儿停？”'],
+  }[a],
+  ['Write down a stopping rule for the three studies','把三项研究的停止条件写上白板'],
+  ['“I’d leave that for the discussion.”','“我想把这点放进讨论部分。”'],
+  ['“Sure. That could be a paper on its own.”','“行，这个能单独再写一篇。”']);
+}
+
 function proposal({again,pages,hard},a) {
   if(!a) {
     const plan=pages.findLast(p=>p.key==='thesis_decide')?.choice;
@@ -143,7 +277,7 @@ function proposal({again,pages,hard},a) {
   ['“We could make that a second paper.”','“那个可以再写一篇。”']);
 }
 
-function defense({again,pages,hard},a) {
+function defense({again,pages,hard,scope},a) {
   const snacks=pages.some(p=>p.kind==='eve' && p.choice==='snacks');
   if(!a) {
     if(again) return ask(2,
@@ -174,6 +308,15 @@ function defense({again,pages,hard},a) {
     {b:['A pen taps the page.','笔尖在那页上点了两下。'],h:['Someone makes a note.','有人低头记了一笔。'],r:['A laptop snaps shut.','有台笔记本啪地合上了。'],_:['A page turns.','有人翻了一页。']}[a]:
     snacks?{b:['A can hisses open.','嗤的一声，拉环开了。'],h:['Water splashes into a cup.','有人往纸杯里倒水。'],r:['The front row starts digging.','第一排真的翻找起来。'],_:['A friend finds a can.','同门递过去一罐。']}[a]:
       {b:['The plate travels down the table.','纸盘沿着长桌传了下去。'],h:['A napkin unfolds.','有人抖开一张餐巾纸。'],r:['Chairs scrape the floor.','椅子腿在地板上刮了一阵。'],_:['A friend passes the plate.','同门把盘子递了过去。']}[a];
+  if(scope) {
+    const callback=scope.need===4?['“The fourth study we added at your proposal. Was it worth it?”','“开题时多加的第四项。现在看，值吗？”']:
+      promise==='h'?['“You saved that point for the discussion. What did you conclude?”','“你说要留到讨论部分。现在有结论了吗？”']:
+      ['“Three studies. Which result changed your mind?”','“三项研究做下来，哪条结果让你改了主意？”'];
+    return ask(1,reaction.map((text,i)=>text+(i?'':' ')+callback[i]),
+      ['Show the one result that surprised me','展示最出乎意料的结果'],
+      ['Explain what I would do differently','讲讲重来一遍会怎么做'],
+      ['Open thirty backup slides','打开备用的三十页']);
+  }
   const next=promise==='r'?['“You mentioned a second paper. How’s it coming?”','“你说也许还能写一篇。写到哪儿了？”']:
     promise==='b'?['“The stopping rule you wrote on that board. Have you met it?”','“资格考写在白板上的停止条件，达到了吗？”']:
     promise==='h'?['“You said Chapter Four would be short. How short?”','“你当时说第四章会很短。多短？”']:
@@ -202,10 +345,16 @@ function defense({again,pages,hard},a) {
 export function oralQuestion(s,key,answers='',page) {
   const pages=page?s.journey.pages.slice(0,s.journey.pages.indexOf(page)):s.journey.pages;
   const again=page?page.value>1:s.milestones[key+'Attempts']>0;
-  if(key==='prelim') return prelim({pages,again,topic:s.player.profile.topic,
-    concerns:page?page.result?.split(',')||[]:examConcerns(s)},answers);
+  if(key==='prelim') {
+    const concerns=page?page.result?.split(',')||[]:examConcerns(s);
+    const ctx={pages,again,topic:s.player.profile.topic,concerns};
+    if(!objectiveRun(s)) return prelim(ctx,answers);
+    const {status,mood}=page?{status:concerns.at(-2),mood:concerns.at(-1)}:prelimRecord(s);
+    return pressure({...ctx,status,mood},answers);
+  }
   const hard=page?.hard??(!!s.advisor && hardQuestion(s,key));
-  return (key==='proposal'?proposal:defense)({pages,again,hard},answers);
+  if(key==='proposal') return (objectiveRun(s)?newStudies:proposal)({pages,again,hard},answers);
+  return defense({pages,again,hard,scope:objectiveRun(s) && s.milestones.scope},answers);
 }
 
 export const silence=key=>({

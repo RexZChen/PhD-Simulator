@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { givenName } from '../src/i18n/people.js';
 import assert from 'node:assert/strict';
 import { readUntil,scene } from './reader-helpers.js';
 import { shelf,purchase,canShop,validPurchases } from '../src/engine/pocket.js';
@@ -188,7 +189,7 @@ test('one life spread remembers a real receipt in both languages and keeps the o
         const cards=bookPages(s).filter(c=>c.kind==='life');
         assert.equal(cards.length,1);
         assert.match(cards[0].body,pattern);
-        if(id==='dinner') assert.ok(cards[0].body.includes(purchaseMemory(s).name.split(' ')[0]));
+        if(id==='dinner') assert.ok(cards[0].body.includes(givenName(purchaseMemory(s).name)));
       }
     } finally {setAppLanguage('en');}
     assert.deepEqual(s,before);

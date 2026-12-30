@@ -4,6 +4,7 @@ import { took } from '../data/degree.js';
 import { appearance } from './avatars.js';
 import { activePeers } from '../engine/state.js';
 import { sideOfTable, photograph } from '../data/oral.js';
+import { objectiveRun, prelimRecord } from '../data/objectives.js';
 
 const ink='#101327',night='#1f2139',plum='#4a3144',gold='#ffc879',vellum='#ffe7bc',white='#fff7da';
 const water='#5ee2dc';
@@ -49,6 +50,7 @@ function laptop(p,x,y) {
 function room(p,s,portrait) {
   const {r,line,grad,n,light,box,oval,slope,type}=p;
   const last=s.milestoneKind==='defense',pre=s.milestoneKind==='prelim';
+  const status=pre && objectiveRun(s) && prelimRecord(s).status;
   const base=last?'#76444a':pre?'#25233d':'#3e2d45';
   const glow=last?'#ffbf6a':pre?'#72c6cd':'#ed9877';
   r(0,-96,360,338,grad(-54,289,[ink,base,glow,base]));
@@ -70,12 +72,22 @@ function room(p,s,portrait) {
   const text=last?'#77444b':white;
   type(83,46,pre?'I':last?'III':'II',last?'#aa4545':gold,3);
   type(83,69,pre?'PRELIM':last?'DEFENSE':'QUAL',text,2);
-  r(83,83,60,1,text);for(let j=0;j<4;j++)r(83,88+j*5,39+n(34),2,text);
+  r(83,83,60,1,text);
+  if(status) {
+    type(83,88,'PAPER',text);
+    type(83,97,status==='accepted'?'ACCEPTED':status==='rejected'?'REBUTTAL':'REVIEW',
+      status==='accepted'?water:gold,2);
+  } else if(!last && objectiveRun(s)) type(83,90,'3 STUDIES',gold,2);
+  else for(let j=0;j<4;j++)r(83,88+j*5,39+n(34),2,text);
   if(pre) {
     for(let i=0;i<6;i++) r(165+i*17,99-i*7,10,11+i*7,i===3?'#fb7e62':'#8abaaf');
     r(160,111,112,1,vellum);r(162,62,1,49,vellum);
     oval(219,84,15,15,'#f3594c');oval(219,84,13,13,'#346173');r(216,78,10,21,'#fb7e62');
-    line(231,77,249,56,'#ff9974',2);type(251,49,'?',gold,3);
+    if(status==='accepted') {
+      line(233,64,242,73,water,4);line(242,73,259,51,water,4);
+    } else {
+      line(231,77,249,56,'#ff9974',2);type(251,49,status==='rejected'?'!':'?',gold,3);
+    }
   } else if(!last) {
     for(const [x,y,a,b] of [[170,85,207,54],[170,85,199,109],[207,54,252,74],[199,109,252,74]]) {
       line(x,y,a,b,vellum);oval(x,y,6,6,night);oval(x,y,4,4,gold);

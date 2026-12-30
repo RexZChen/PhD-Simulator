@@ -1,6 +1,7 @@
 // The reader's contract. The desktop runs on the same calendar and transcript,
 // but a player assigning individual weeks supplies their own workload.
 import { agreement, negotiating, openingBid } from './defense-talk.js';
+import { courseworkTarget, defenseRecord, objectiveRun, prelimGpa, prelimRecord, proposalRecord } from './objectives.js';
 import { agency } from './intervention.js';
 import { isReading } from './journey.js';
 
@@ -56,14 +57,28 @@ export function requirement(s,kind) {
   if (kind==='deposit') return {kind,date:Math.min(71,s.thesis.dueMonth),metric:'edits',have:s.thesis.done,need:s.thesis.needed,desired:s.thesis.needed};
   if (kind==='condition') return {kind,date,metric:'papers',have:n,need:1,desired:1};
   if (kind==='prelim') {
-    const need=(exam?65:55)+(demanding?5:0);
+    const need=courseworkTarget(s);
+    if(objectiveRun(s)) {
+      const {submitted,gpa,eligible}=prelimRecord(s);
+      return {kind,date,metric:'course',have:Math.floor(s.coursework),need,
+        desired:'submitted',advisorMet:submitted,gpa,eligible};
+    }
     const current=s.projects.filter(p=>!p.prior && !['prior','thesis'].includes(p.kind));
     const draft=current.some(p=>p.draft>=55 || p.submissionHistory?.length);
     return {kind,date,metric:'course',have:Math.floor(s.coursework),need,
       desired:ambitious?'submitted':'draft',advisorMet:ambitious?
         current.some(p=>p.submissionHistory?.length || ['Submitted','Rebuttal','Accepted'].includes(p.status)):draft};
   }
+  if(kind==='proposal' && objectiveRun(s)) {
+    const {have,need,booked}=proposalRecord(s);
+    return {kind,date,metric:'papers',have,need,desired:need,advisorMet:have>=need,booked};
+  }
   if(kind==='defense' && newCohort(s)) {
+    if(objectiveRun(s)) {
+      const record=defenseRecord(s);
+      return {kind,date,metric:'papers',...record,desired:record.need,
+        advisorMet:record.agreed && record.have>=record.need};
+    }
     if(negotiating(s)) {
       // Only a planning estimate until a student and their advisor agree.
       const need=agreement(s)?.value??openingBid(s);
@@ -111,7 +126,7 @@ export function transcript(s) {
   const value=3.06+(s.coursework-needed)*.019+(s.player.skills.math-50)*.008+
     (study==='class'?.17:study==='pair'?.1:.04) - Math.max(0,s.program.difficulty-70)*.007;
   const fixed=s.milestones.prelim && s.milestones.prelim!=='retake' && filed?.grade;
-  const gpa=fixed || Math.min(4,Math.max(0,Math.round(value*100)/100));
+  const gpa=objectiveRun(s)?prelimGpa(s):fixed || Math.min(4,Math.max(0,Math.round(value*100)/100));
   const assigned=!!s.counts.taSemesters;
   const teaching=assigned && took(s,'evaluation','close') && !took(s,'fileCheck','mark');
   const example=s.counts.accepted>0 || s.projects.some(p=>!p.prior && p.kind!=='thesis' &&
@@ -122,7 +137,7 @@ export function transcript(s) {
 export function examConcerns(s) {
   const f=transcript(s);
   const concerns=[];
-  if(f.gpa<3) concerns.push('marks');
+  if(f.gpa<(objectiveRun(s)?3.5:3)) concerns.push('marks');
   if(f.teaching) concerns.push('ta');
   if(!f.example) concerns.push('sample');
   if(connection(s)<26 || s.relationship.conflict>=48) concerns.push('fit');
@@ -135,6 +150,19 @@ export function examConcerns(s) {
 // is approved it would be perverse to rerun the qualifying exam on the day.
 export function examOdds(s,kind,strategy,base,room) {
   const bounded=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  if(objectiveRun(s) && kind==='prelim') {
+    const f=prelimRecord(s);
+    if(!f.eligible) return 0;
+    // The advisor carries the vote. An acceptance quiets the committee,
+    // while a thoughtful workshop can make a rejection useful evidence.
+    const evidence={accepted:.16,review:-.055,rejected:.015}[f.status];
+    const style=strategy==='honest'?.035:strategy==='bold'?-.055:0;
+    return bounded(.45+.0072*f.support+evidence+room*.8+(base-.75)*.18+style,.12,.994);
+  }
+  if(objectiveRun(s) && kind==='proposal') {
+    if(!proposalRecord(s).eligible) return 0;
+    return bounded(.93+(base-.82)*.36+room*.5+(connection(s)-48)*.0015,.61,.985);
+  }
   if(!isReading(s)) return bounded(base+room,.04,.96);
   const confident=s.player.stats.confidence>=65;
   if(kind==='defense') {

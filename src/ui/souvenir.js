@@ -1,5 +1,6 @@
 // A keepsake printed entirely on the device. Draw the same objects as the
 // reader, at an integer pixel scale, without inspecting the visible screen.
+import { playerName } from '../i18n/people.js';
 import { calendarOf } from '../data/calendar.js';
 import { schools, topics } from '../data/catalog.js';
 import { deskObjects } from '../data/desk-objects.js';
@@ -66,8 +67,8 @@ function memory(s,objects) {
     ['I kept the ticket from that movie.','Try fitting a Saturday on a CV.'],
     ['那张电影票，我留到了今天。','简历里没地方写那个周六。']);
   if(s.story?.choices[0]===0) return tr(
-    ['At 12:04 on Friday there was a chair for me.','I don’t know where that goes on a CV.'],
-    ['周五十二点零四分，有人给我留了座。','这件事，简历上没地方写。']);
+    ['Friday lunch, 12:04. Repeat weekly.','End date still set to “Never.”'],
+    ['周五 12:04，午饭。每周重复。','结束日期，至今还是「永不」。']);
   if(objects.mug) return tr(
     ['The paper has its own citation count.','I still use the mug every morning.'],
     ['论文有自己的引用数。','会议送的杯子，我每天早上都用。']);
@@ -98,7 +99,7 @@ function counts(s) {
   }
   const pages=s.journey?.pages||[];
   const files=pages.filter(p=>p.phase==='prep' && p.paid!=null).reduce((n,p)=>n+p.value,0);
-  const calls=new Set(pages.filter(p=>p.kind==='interview' || p.kind==='reuse').map(p=>p.again+'-'+p.ref));
+  const calls=new Set(pages.filter(p=>p.kind==='interview' || p.kind==='reuse').map(p=>p.again+'-'+p.ref+'-'+(p.round||1)));
   return [
     [s.flags.secondCycle?2:1,tr('Cycles','申请轮次')],
     [files || s.applications.length,tr('Files sent','递交申请')],
@@ -114,7 +115,7 @@ function title(s) {
 
 export function souvenirDetails(s) {
   if(!printable(s)) return null;
-  const name=knownName(s)?s.player.name:tr('Anonymous','匿名');
+  const name=knownName(s)?playerName(s):tr('Anonymous','匿名');
   const school=schools.find(sc=>sc.id===s.program?.id)?.name;
   const place=school || (s.program?tr('Computer Science','计算机系'):tr('Admissions','申请季'));
   const start=calendarOf(s.program?0:-11,s.program?s:null);

@@ -1,4 +1,5 @@
 import { schools } from '../data/catalog.js';
+import { dreamSchool } from '../data/school-list.js';
 import { effects, message, say } from './state.js';
 import { random, roll, clamp } from './probability.js';
 import { decision, narrate } from './terms.js';
@@ -11,6 +12,8 @@ const corrected=s=>s.journey.pages.some(p=>p.kind==='correction' && p.again===!!
 export function recordLetters(s,p,letters) {
   const packet=new Set(letters.map(a=>a.schoolId));
   const opened=s.applications.filter(a=>a.opened && packet.has(a.schoolId));
+  const dream=opened.find(a=>a.schoolId===dreamSchool(s));
+  if(dream) p.dreamResult=dream.status;
   p.value=opened.length;
   p.result=p.value===1 ? opened[0].status :
     ['admitted','waitlisted','rejected'].map(status=>opened.filter(a=>a.status===status).length).join(',');

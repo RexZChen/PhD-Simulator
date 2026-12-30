@@ -1,4 +1,5 @@
 import { tr } from './reader-text.js';
+import { personName } from '../i18n/people.js';
 import { esc } from './helpers.js';
 import { packetStrength } from '../engine/letters.js';
 import { LETTERS_REQUIRED,supervisorSigned } from '../data/letters.js';
@@ -67,8 +68,12 @@ export function referenceReview(s) {
   const support=tr('Advisor','导师'),outside=tr('Collaborator','合作者');
   const role={advisor:support,committee:tr('Committee','委员'),mentor:tr('Mentor','实习导师'),collaborator:outside,
     senior:tr('Faculty','教授'),postdocmate:tr('Postdoc','博士后'),chair:tr('Department chair','系主任')};
-  const line=(name,body,points='',quote='')=>`<li><div><b>${esc(name)}</b><span>${esc(points)}</span></div>
-    <p>${esc(body)}</p>${quote?`<blockquote>“${esc(quote)}”</blockquote>`:''}</li>`;
+  const line=(name,body,points='',quote='')=>{
+    const alias=personName(name);
+    const signature=alias!==name?`<small lang="en">${esc(name)}</small>`:'';
+    return `<li><div><b>${esc(alias)}</b><span>${esc(points)}</span></div>${signature}
+      <p>${esc(body)}</p>${quote?`<blockquote>“${esc(quote)}”</blockquote>`:''}</li>`;
+  };
   const appointed=past(s,'committee');
   const writers=included.map(w=>{
     const seat=appointed?.ref?.replace(/^Prof\. /,'')===(w.person||w.name)?.replace(/^Prof\. /,'');

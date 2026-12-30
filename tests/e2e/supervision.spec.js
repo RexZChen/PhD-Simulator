@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { personName } from '../../src/i18n/people.js';
 import { supervisionSeed, resumeSupervision } from './supervision-helpers.js';
 
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
@@ -17,8 +18,8 @@ for (const lang of ['en', 'zh']) {
     expect(agreed.advisor.id).not.toBe(before.advisor.id);
     expect(agreed.supervision.mentor.id).toBe(before.advisor.id);
     const status = page.locator('.supervision-status');
-    await expect(status).toContainText(agreed.advisor.name);
-    await expect(status).toContainText(before.advisor.name);
+    await expect(status).toContainText(personName(agreed.advisor,lang));
+    await expect(status).toContainText(personName(before.advisor,lang));
     await fits(status);
     await page.locator('[data-action="emeritus-consult"]').click();
     const consulted = await saved(page);

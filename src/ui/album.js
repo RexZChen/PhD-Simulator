@@ -1,6 +1,8 @@
 import { tr, local, paperTitle } from './reader-text.js';
 import { esc } from './helpers.js';
-import { stampIds, styles, coupons, canWear, revealedPapers } from '../data/album.js';
+import { stampIds, styles, coupons, canWear, revealedPapers, lastDecisions, stampsFor } from '../data/album.js';
+import { folio, manuscriptNo, underway, waiting } from '../data/manuscripts.js';
+import { sealedPaper } from '../data/story.js';
 import { shortLabel } from '../data/calendar.js';
 import { t } from '../i18n/index.js';
 import { paintStudent } from './student-mood.js';
@@ -105,33 +107,97 @@ export function nextLifeGoal(meta) {
   </button>`;
 }
 
+// One reachable stamp, never a guess about acceptance odds. The collection
+// spans lives, but attempt numbers, streaks and venue counts belong to this one.
+function nearbyStamp(s,meta,papers,scene) {
+  if(!s?.journey || s.phase==='ending' || sealedPaper(s)) return;
+  const opened=lastDecisions(s);
+  // The reader nudges once. Keep the route in the album until the next
+  // decision, so checking the collection later still explains the mark.
+  const recent=scene || opened.length?opened:papers.slice(-1);
+  if(!recent.length) return;
+  const owned=new Set([...(meta.paperStamps||[]),...stampsFor(s,papers)]);
+  const lost=d=>d.file.outcome.endsWith('Reject');
+  const wins=papers.filter(d=>!lost(d));
+  const pick=(id,en,zh,count='')=>({id,line:tr(en,zh),count});
+  const retry=recent.filter(d=>lost(d) && underway(d.project))
+    .sort((a,b)=>b.attempt-a.attempt)[0];
+  if(retry) {
+    const {project,attempt,file}=retry;
+    const num=folio(manuscriptNo(s,project));
+    const sent=waiting(project);
+    if(attempt>=2 && !owned.has('tenacious')) {
+      if(sent) return pick('tenacious',`#${num} is back in review. A yes earns it.`,`稿件 ${num} 又在审了，录用就拿下。`);
+      return pick('tenacious',`Get #${num} in on try ${attempt+1} or later.`,`稿件 ${num} 从第 ${attempt+1} 投起，中就拿下。`);
+    }
+    if(!owned.has('comeback')) {
+      if(sent) return pick('comeback',`#${num} is back in review. A yes earns it.`,`稿件 ${num} 已重投，录用就翻盘。`);
+      if(scene?.kind==='revise' && scene.info?.id===project.id)
+        return pick('comeback','Revise this one. Get it in.','这篇改到录用，拒信就是前传。');
+      if(scene?.kind==='prelimPrep' && scene.key==='rejected')
+        return pick('comeback','Use the panel’s notes to get it in.','听完预考意见，把这篇改到录用。');
+      return pick('comeback',`Revise #${num} and land a yes.`,`重投稿件 ${num}，录用就翻盘。`);
+    }
+    if(project.kind==='side' && !owned.has('side'))
+      return pick('side',`Get side project #${num} published.`,`把副项目 ${num} 投中就解锁。`);
+    if(!sent && file.diamonds>=4 && !owned.has('gem'))
+      return pick('gem',`Get #${num} accepted with five diamonds.`,`让稿件 ${num} 带着五钻被录用。`);
+  }
+  if(wins.length===2) {
+    if(papers.length===2 && !owned.has('sweep'))
+      return pick('sweep','One more yes before a rejection.','下一封也中，就零封了。','2/3');
+    if(!owned.has('trio')) return pick('trio','One more acceptance.','再中一篇就齐了。','2/3');
+  }
+  if(wins.length===4 && !owned.has('volume'))
+    return pick('volume','One more yes fills the box.','再中一篇就能装箱。','4/5');
+  if(wins.length===1 && wins[0].file.venueId && recent.some(d=>!lost(d)) && !owned.has('tour'))
+    return pick('tour','Get a yes at another venue.','换个地方再中一次。','1/2');
+}
+
+// The receipt opens newly earned stamps. The hint opens its own target.
+function nudge(s,meta,scene) {
+  const p=s.journey?.pages?.at(-1);
+  if(!p?.accepted && !p?.rejected) return '';
+  const next=nearbyStamp(s,meta,revealedPapers(s),scene);
+  if(!next) return '';
+  const {id,line,count}=next;
+  return `<button type="button" class="j-stamp-near" data-stamp="${id}" data-action="journey-album" data-id="${id}"
+      aria-haspopup="dialog" title="${albumTitle()}">
+    ${image(id)}<span><b>${esc(local(cards[id].name))}${count?' '+count:''}</b> · ${esc(line)}</span>
+    <b aria-hidden="true">›</b></button>`;
+}
+
 export function album(s,meta,fresh=[],selected) {
   const owned=new Set(meta.paperStamps);
-  const papers=revealedPapers(s).reverse();
+  const papers=revealedPapers(s);
+  const near=nearbyStamp(s,meta,papers);
   const wins=papers.filter(d=>!d.file.outcome.endsWith('Reject')).length;
-  const id=stampIds.includes(selected)?selected:fresh[0]||stampIds.find(k=>!owned.has(k))||stampIds[0];
+  const id=stampIds.includes(selected)?selected:fresh[0]||near?.id||stampIds.find(k=>!owned.has(k))||stampIds[0];
   const active=cards[id];
   const count=owned.size;
   const grid=stampIds.map(key=>{
     const stamp=cards[key],collected=owned.has(key);
-    const title=local(stamp.name)+' · '+(collected?tr('Collected','已获得'):tr('Locked','待收集'));
+    const nearby=near?.id===key;
+    const tag=nearby?near.count||tr('Next','下一枚'):fresh.includes(key)?tr('New','新'):'';
+    const title=local(stamp.name)+' · '+(collected?tr('Collected','已获得'):tr('Locked','待收集'))+(nearby?' · '+tag:'');
     return `<button type="button" data-action="journey-stamp" data-id="${key}" aria-label="${esc(title)}"
-      class="${collected?'inked':'uninked'}" aria-pressed="${key===id}">
-      ${image(key)}<span>${esc(local(stamp.name))}</span>${fresh.includes(key)?'<i>'+tr('New','新')+'</i>':''}</button>`;
+      class="${collected?'inked':'uninked'}${nearby?' j-nearby':''}" aria-pressed="${key===id}">
+      ${image(key)}<span>${esc(local(stamp.name))}</span>${tag?'<i>'+tag+'</i>':''}</button>`;
   }).join('');
   return `<div class="j-album">
     <div class="j-collection-line"><strong>${tr('All lives','历届收藏')} · ${count} / ${stampIds.length}</strong>
       <span>${tr(`This life · ${wins} / ${papers.length} accepted`,`本局 ${papers.length} 投 ${wins} 中`)}</span></div>
     <div class="j-stamp-info" role="status">${image(id)}
       <div><strong>${owned.has(id)?'✓ ':''}${esc(local(active.name))}</strong>
-        <span>${esc(local(active.rule))}</span></div></div>
+        <span>${esc(local(active.rule))}</span>
+        ${near?.id===id?`<small class="j-stamp-route">${tr('This run','本局')} ${near.count} · ${esc(near.line)}</small>`:''}</div></div>
     <div class="j-stamp-grid">${grid}</div>
     ${records(meta.paperBests)}
     ${closet(meta,count)}
     <div class="j-coupons"><strong>${tr('First order free in every new life','新人生福利 · 以下每种首单免单')}</strong>
       ${Object.entries(coupons).map(([k,n])=>`<span class="${count>=n?'earned':''}">${count>=n?'✓ ':''}${tr(n+' stamps',n+' 枚')} · ${esc(local(gifts[k]))}</span>`).join('')}
     </div>
-    ${papers.length?`<h3>${tr('Decision letters','这一局的来信')}</h3>`+papers.map(({project,attempt,file})=>
+    ${papers.length?`<h3>${tr('Decision letters','这一局的来信')}</h3>`+papers.reverse().map(({project,attempt,file})=>
       `<details class="j-paper-strip"><summary><b>${esc(file.venue)}</b> · ${esc(t(file.outcome))}</summary>
         <p>${esc(paperTitle(project.title))}</p><small>${esc(shortLabel(file.decided??file.month,s))} · ${tr('Try '+attempt,'第 '+attempt+' 投')}</small></details>`).join(''):''}
   </div>`;
@@ -140,7 +206,7 @@ export function album(s,meta,fresh=[],selected) {
 // A target on the *outside* of the envelope. Only the public submission,
 // the attempt number and stamps already in the album may affect this copy.
 export function stampTarget(scene,meta,s) {
-  if(!['paper','submit'].includes(scene.kind)) return '';
+  if(!['paper','submit'].includes(scene.kind)) return nudge(s,meta,scene);
   const opened=scene.kind==='paper';
   const attempt=opened?scene.info[0].attempt:scene.info.submissionHistory.length+1;
   const project=opened?scene.info[0].project:scene.info;

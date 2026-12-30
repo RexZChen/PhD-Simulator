@@ -6,7 +6,8 @@ import { canPlan, planToken, plans } from '../data/agenda.js';
 import { sealedPaper } from '../data/story.js';
 import { exchanges } from '../data/buddy.js';
 import { buddy } from '../engine/buddy.js';
-import { activeLabmates, activePeers, effects, firstName, entryText } from '../engine/state.js';
+import { activeLabmates, activePeers, effects, entryText } from '../engine/state.js';
+import { castText,givenName,personName } from '../i18n/people.js';
 import { journeyMoment } from '../engine/journey.js';
 import { asideText, canRespond, correspondent, phoneChoice, relocating } from '../engine/phone.js';
 import { outlook, linkedin, networkAction } from './phone-network.js';
@@ -32,8 +33,8 @@ function introduction(s,scene,ids) {
   const k=ids.find(k=>s.journey.phone?.first[k]===s.journey.pages.length);
   if(k && (!sealedPaper(s) || k==='openreview') && !(k==='slack' && relocating(scene))) return k;
 }
-const seenHere=(s,scene,ui)=>ui.phoneRead===scene.token ||
-  ['actions','threads'].some(key=>s.journey?.phone?.[key]?.at(-1)?.page===s.journey?.pages.length);
+const answeredHere=s=>['actions','threads'].some(key=>s.journey?.phone?.[key]?.at(-1)?.page===s.journey?.pages.length);
+const seenHere=(s,scene,ui)=>ui.phoneRead===scene.token || answeredHere(s);
 
 // The first message predates the lab. Its sender is a prospective reference,
 // never a promise to write. Later messages use the lab and DM rosters.
@@ -52,7 +53,7 @@ function guide(s,scene,k) {
   const person=k==='scholar'?friend || senior:senior || friend;
   if(!person) return {name:tr('An alum','校友')};
   const role=person===friend?tr('Classmate','同届'):person.role==='senior'?tr('Senior labmate','同组高年级生'):tr('Labmate','同门');
-  return {name:firstName(person.name),id:person.id,role};
+  return {name:givenName(person),id:person.id,role};
 }
 
 // The small lock-screen preview and the line inside the notification both
@@ -160,7 +161,9 @@ const invitation=(s,scene,k,v)=>canRespond(s,scene) && v.action &&
 // Count one DM across the entire inbox, even when there are five topics.
 function inbox(s,scene,enabled) {
   const ids=unlockedPhones(s);
-  const first=introduction(s,scene,ids);
+  // A reply clears the introductory pin, even after reloading the same page.
+  // The open shade still uses its explicit focus to show the reply in place.
+  const first=answeredHere(s)?null:introduction(s,scene,ids);
   const send=enabled && correspondent(s,scene);
   const cards=[];
   for(const key of ids) {
@@ -177,7 +180,8 @@ function inbox(s,scene,enabled) {
   // opportunities so an untouched post doesn't sit on top for years.
   const pick=list=>list.length?list[(s.seed+s.month)%list.length]:null;
   const lead=cards.find(c=>c.key===first) ||
-    available.find(c=>c.key==='slack') || pick(available) ||
+    available.find(c=>c.action.id==='pastExam') || available.find(c=>c.action.id==='keepsake') || available.find(c=>c.key==='slack') || pick(available) ||
+    (send && pick(cards.filter(c=>c.recent?.month!==s.month))) ||
     cards.find(c=>c.last?.month===s.month || c.recent?.month===s.month) || pick(cards);
   return {cards,lead,count,first,send};
 }
@@ -185,6 +189,8 @@ function inbox(s,scene,enabled) {
 // Invitations can outlast a season. Rotate the invitation on the shortcut
 // and its matching inbox badge together, never on a redraw or a reload.
 const teasers={
+  pastExam:[['Practice exam','期中样卷'],['Marked copy','有份批注'],['Old midterm','历年真题']],
+  keepsake:[['Photo for you','老照片来信'],['A familiar face','还记得吗？']],
   piano:[['Free piano?','钢琴白送？'],['Last chance?','最后一天？'],['Adopt a piano?','钢琴求收留'],['Free shipping?','运费多少？']],
   forms:[['Paycheck SOS','新生讨薪求助'],['Paid $0?','工资是零？'],['47 forms','附件竟有47份']],
   rejections:[['Rejection club','拒稿互助会'],['Hidden column','被藏起的那列']],
@@ -208,8 +214,8 @@ export function phoneCue(s,scene,ui={},enabled=true) {
   if(!lead) return null;
   const {key:service,action,last,recent}=lead;
   const line=action?teaser(s,action):sealedPaper(s)?tr('Still sealed','还没拆信'):
-    last?.month===s.month?tr('DM received','同学回你了'):recent?.month===s.month?tr('See reply','查看回音'):
-    send?local(topics[service]):tr(apps[service][0],'查看消息');
+    send?local(topics[service]):last?.month===s.month?tr('DM received','同学回你了'):
+    recent?.month===s.month?tr('See reply','查看回音'):tr(apps[service][0],'查看消息');
   const fresh=!seenHere(s,scene,ui) && !!(first || sealedPaper(s) ||
     count && s.journey.pages.at(-1)?.month!==s.month);
   return {service,line,count,fresh};
@@ -247,7 +253,7 @@ function coffee(s,scene,last) {
   if(!canPlan(s) || relocating(scene) || s.pendingRelocation || s.flags.remoteTerm ||
      !activePeers(s).some(p=>p.id===last.peer) ||
      plans(s).some(a=>a.id==='coffee' && a.ref===last.peer && !a.result)) return '';
-  const label=tr('Find time for coffee with '+last.name,'约 '+last.name+' 喝咖啡，挑个时间');
+  const label=tr('Find time for coffee with '+last.name,'约'+personName(last)+'喝咖啡，挑个时间');
   return `<button type="button" class="j-feed-coffee" data-action="journey-contact"
       data-id="${esc(last.peer)}" data-turn="${esc(planToken(s))}">${esc(label)} ›</button>`;
 }
@@ -255,11 +261,11 @@ function coffee(s,scene,last) {
 function card(s,scene,{key:k,v,action,recent,last},first,send,open) {
   const now=last?.month===s.month;
   const pair=last && `<div class="j-feed-reply"><p>${esc(question(s,k,last.month))}</p>
-    <p><strong>${esc(last.name)}</strong> ${esc(asideText(last))}</p></div>`;
-  const ask=send?button(k,scene,'ask',tr('DM ','私聊 ')+firstName(send.name),
+    <p><strong>${esc(personName(last))}</strong> ${esc(asideText(last))}</p></div>`;
+  const ask=send?button(k,scene,'ask',tr('DM ','私聊 ')+givenName(send),
     question(s,k,s.month),'j-feed-ask',avatar(send.id,30)):'';
   const reply=action?button(k,scene,action.id,action.label,action.hint):'';
-  const update=recent?.month===s.month?`<p class="j-feed-receipt">${esc(entryText(s,s.history[recent.note]))}</p>`:'';
+  const update=recent?.month===s.month?`<p class="j-feed-receipt">${esc(castText(s,entryText(s,s.history[recent.note])))}</p>`:'';
   const who=k===first && !update && !now && guide(s,scene,k);
   const greeting=who?`<blockquote><strong data-voice="${who.faculty?'faculty':'friend'}">${esc(who.name)}${who.role?' · '+esc(who.role):''}</strong>
     ${esc(intro(s,k,action?.id,send)[1])}</blockquote>`:'';
@@ -275,7 +281,7 @@ function card(s,scene,{key:k,v,action,recent,last},first,send,open) {
       ${now?coffee(s,scene,last):''}
       ${long?'':v.html}${reply}${ask}${long?v.html:''}
       ${k==='outlook'?everydayMail(s):''}
-      ${last && !now?`<details class="j-fold"><summary>${tr('Last DM','上条私信')} · ${esc(last.name)}</summary>${pair}</details>`:''}
+      ${last && !now?`<details class="j-fold"><summary>${tr('Last DM','上条私信')} · ${esc(personName(last))}</summary>${pair}</details>`:''}
     </div>
   </details>`;
 }

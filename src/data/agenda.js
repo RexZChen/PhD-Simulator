@@ -29,6 +29,19 @@ export const planAt=(s,week)=>{
   const task=s.journey?.agenda?.findLast(a=>a.week===week);
   return task?.id!=='clear'?task:null;
 };
+// A same-size edit can leave planToken unchanged. Track all four visible
+// slots for this month, independent of edits to the other open month.
+export const monthVersion=(s,month)=>JSON.stringify([s.seed,s.journey.pages.length,nowTick(s),
+  ...Array.from({length:4},(_,i)=>{
+    const a=planAt(s,month*4+i);
+    return a && [a.page,a.day,a.slot,a.id,a.ref,a.project,a.rules,a.result];
+  })]);
+export function currentPresets(s) {
+  const saved=s.journey?.presetUndo;
+  if(!Array.isArray(saved) || saved.length>2) return [];
+  return saved.filter(p=>Number.isInteger(p?.month) && p.month>=monthFor(periodOf(s)) &&
+    p.month<=lastMonth(s) && p.version===monthVersion(s,p.month));
+}
 export function plans(s) {
   const visible=new Map();
   for(const a of s.journey?.agenda||[]) visible.set(a.week,a);

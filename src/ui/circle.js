@@ -1,5 +1,6 @@
 // The address book is a view of actual appointments, contacts and choices.
 // A face is only shown after the player has a reason to remember the name.
+import { personName } from '../i18n/people.js';
 import { sharedHistory,friendPage } from '../data/household.js';
 import { sealedPaper } from '../data/story.js';
 import { canPlan,plans,planToken } from '../data/agenda.js';
@@ -19,7 +20,7 @@ const role=c=>({
   postdoc:tr('Postdoc','博后'),student:tr('Student','同学'),
 })[c.kind] || tr('Colleague','同行');
 const live=(s,c)=>c.status==='active' && (professional(c) || !c.schoolId || c.schoolId===s.program?.id);
-const label=c=>c.kind==='prof'?prof(c):c.name;
+const label=c=>c.kind==='prof'?prof(c):personName(c);
 const meeting=(s,c)=>s.journey.pages.find(p=>p.kind==='sighting' && p.value===2 && p.ref===c.name);
 
 function standing(s,c) {
@@ -94,8 +95,9 @@ function row(s,c) {
   const can=canPlan(s) && !!activityWho(s,{id,ref:c.id});
   const tag=can?'button':'div';
   const action=can?' type="button" data-action="journey-contact" data-turn="'+planToken(s)+'" data-id="'+esc(c.id)+'"':'';
+  const original=personName(c)!==c.name?'<small lang="en">'+esc(c.name)+'</small>':'';
   return '<'+tag+action+' class="p-row'+(live(s,c)?'':' p-old')+'">'+face+
-    '<span><b>'+esc(label(c))+'</b> <em>'+known+'</em><small>'+esc(place+last)+'</small></span>'+
+    '<span><b>'+esc(label(c))+'</b> <em>'+known+'</em>'+original+'<small>'+esc(place+last)+'</small></span>'+
     (can?'<strong>'+(net?tr('Write','写信'):tr('Coffee','喝咖啡'))+' ›</strong>':'')+'</'+tag+'>';
 }
 
@@ -132,5 +134,5 @@ export function speaker(s,scene,kicker) {
   // Keep the registrar's label on warnings. The helper is named in the choice.
   if(scene.kind==='audit') return basic;
   return '<'+tag+action+' class="j-kicker p-speaker">'+avatar(c.name,30,{bg:'#f3c28c'})+
-    '<b>'+esc(c.name)+'</b><span>'+standing(s,c)+(booking?' ›':'')+'</span></'+tag+'>';
+    '<b>'+esc(personName(c))+'</b><span>'+standing(s,c)+(booking?' ›':'')+'</span></'+tag+'>';
 }

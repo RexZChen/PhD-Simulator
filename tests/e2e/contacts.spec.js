@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { personName } from '../../src/i18n/people.js';
 import { readUntil } from '../reader-helpers.js';
 import { activityWho } from '../../src/engine/agenda.js';
 import { canPlan } from '../../src/data/agenda.js';
@@ -9,7 +10,7 @@ test.use({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
 const button=(page,key,id)=>page.locator('[data-action="journey-'+key+'"]'+(id?'[data-id="'+id+'"]':''));
 const person=(page,who)=>page.getByRole('dialog').locator('.p-row[data-id="'+who.id+'"]');
 const picker=page=>page.locator('[data-invite]');
-const surname=who=>who.name.split(' ').at(-1);
+const surname=(who,lang='en')=>personName(who,lang).split(/[ ·]/).at(-1);
 const policy={trip:'enter',sighting:'photo'};
 const atBus=()=>readUntil(1,'lastBus',policy);
 const others=s=>s.contacts.filter(c=>c.kind==='prof' && activityWho(s,{id:'exchange',ref:c.id}) &&
@@ -60,7 +61,8 @@ async function recipient(page,c,id='exchange') {
   await expect(button(page,'schedule',id==='exchange'?'coffee':'exchange')).toHaveCount(0);
   const task=button(page,'schedule',id);
   await expect(task).toHaveAttribute('data-ref',c.id);
-  await expect(task).toContainText(id==='exchange'?surname(c):c.name.split(' ')[0]);
+  const lang=(await page.locator('html').getAttribute('lang')).startsWith('zh')?'zh':'en';
+  await expect(task).toContainText(id==='exchange'?surname(c,lang):personName(c,lang).split(/[ ·]/)[0]);
   return task;
 }
 
@@ -74,7 +76,7 @@ test('dossier · a long-neglected professor keeps the appointment through cancel
   await expect(row).toContainText((s.month-who.lastContact)+' 个月前');
   await expect(page.locator('.dist-shelf li').first()).toBeVisible();
   await expect(page.locator('.conf-snap .avatar')).toHaveCount(2);
-  await expect(page.locator('.conf-snap figcaption')).toContainText(s.journey.pages.find(p=>p.kind==='sighting').ref);
+  await expect(page.locator('.conf-snap figcaption')).toContainText(personName(s.journey.pages.find(p=>p.kind==='sighting').ref,'zh'));
   await fits(page);
   await row.tap();
   const task=await recipient(page,who);
@@ -86,7 +88,7 @@ test('dossier · a long-neglected professor keeps the appointment through cancel
   await book(page);
   await row.tap();
   await task.tap();
-  await expect(page.locator('.j-set')).toContainText(surname(who));
+  await expect(page.locator('.j-set')).toContainText(surname(who,'zh'));
   await button(page,'schedule','clear').tap();
   expect(await saved(page)).toEqual(before);
   await (await recipient(page,who)).tap();
@@ -96,7 +98,7 @@ test('dossier · a long-neglected professor keeps the appointment through cancel
   await button(page,'agenda').tap();
   await button(page,'agenda-switch').tap();
   const pending=page.locator('.j-pending');
-  await expect(pending).toContainText(surname(who));
+  await expect(pending).toContainText(surname(who,'zh'));
   await pending.tap();
   await expect(await recipient(page,who)).toHaveAttribute('aria-pressed','true');
   await button(page,'repeat').tap();
@@ -114,7 +116,7 @@ test('dossier · a long-neglected professor keeps the appointment through cancel
   await button(page,'agenda').tap();
   const letter=page.locator('.j-archive[data-result=done]').first();
   await letter.locator('summary').tap();
-  await expect(letter.locator('p')).toContainText(surname(who));
+  await expect(letter.locator('p')).toContainText(surname(who,'zh'));
   const contact=await page.evaluate(async id=>{
     const {loadSave}=await import('/src/engine/save.js');
     return loadSave(localStorage).run.contacts.find(c=>c.id===id);

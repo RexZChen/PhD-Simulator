@@ -1,3 +1,4 @@
+import {personName} from '../../src/i18n/people.js';
 import {test,expect} from '@playwright/test';
 import {readUntil,start,scene,pick} from '../reader-helpers.js';
 
@@ -26,7 +27,7 @@ test('the first warning can lead to a real joint filing and a month of waiting',
   await open(page,s,'zh');
   await expect(page.locator('.i-slip')).toContainText('截止');
   const pair=button(page,'choose','together');
-  const friend=scene(s).info.partner.name.split(' ')[0];
+  const friend=personName(scene(s).info.partner.name.split(' ')[0],'zh');
   await expect(pair).toContainText(friend);
   await expect(pair).toContainText('健康 −7');
   await pair.tap();

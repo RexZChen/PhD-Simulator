@@ -52,6 +52,13 @@ test('one DM leads back to the same person in the planner, with no automatic boo
   await expect(page.locator('.j-feed-ask')).toHaveCount(0);
   await expect(lead.locator('.j-feed-reply p').first()).toHaveText(question);
   const peer=(await read(page)).journey.phone.threads.at(-1).peer;
+  await button(page,'close').tap();
+  await expect(button(page,'inbox')).toContainText('钢琴');
+  await button(page,'inbox').tap();
+  await expect(lead).toHaveAttribute('data-service','outlook');
+  await expect(button(page,'respond','piano')).toBeVisible();
+  await page.locator('.j-feed-card[data-service=slack]>summary').tap();
+  await expect(lead).toHaveAttribute('data-service','slack');
   await lead.locator('.j-feed-coffee').tap();
   const task=button(page,'schedule','coffee');
   await expect(task).toHaveAttribute('data-ref',peer);

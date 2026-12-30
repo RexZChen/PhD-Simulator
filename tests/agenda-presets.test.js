@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readUntil, pick, scene } from './reader-helpers.js';
 import { lockedAt, periodOf, plans, planAt, planToken, validAgenda } from '../src/data/agenda.js';
-import { presetMenu, applyPreset } from '../src/engine/agenda-presets.js';
+import { presetMenu, applyPreset, presetState } from '../src/engine/agenda-presets.js';
 import { blockReason, setPlan, useTime } from '../src/engine/agenda.js';
 import { seriesToken } from '../src/engine/plan-series.js';
 import { loadSave, saveRun, emptyMeta, validRun } from '../src/engine/save.js';
@@ -74,6 +74,39 @@ test('one tap skips occupied weeks, booked hours and leave. Undo keeps earlier c
   const sealed=readUntil(1,'paper');
   assert.equal(presetMenu(sealed).options.length,0);
   assert.throws(()=>applyPreset(sealed,option(s,'study')));
+});
+
+test('the most recent batch in each month survives reopening, inspecting a day and reloading',()=>{
+  const s=readUntil(1,'lab1');
+  const first=plan(s,'study');
+  const next=plan(first.run,'rest',{month:1,mix:2});
+  const run=reload(next.run);
+  assert.deepEqual(presetState(run),next.preset);
+  const back=applyPreset(run,{id:'back',turn:planToken(run)},{month:1,day:1});
+  assert.deepEqual(back.preset,next.preset);
+  assert.deepEqual(presetState(run,{month:0}),first.preset);
+  assert.deepEqual(undo(back),reload(first.run));
+  const current=undo({run,preset:first.preset});
+  assert.deepEqual(plans(current),next.preset.added);
+  assert.deepEqual(presetState(current),next.preset);
+  const legacy=structuredClone(run);
+  delete legacy.journey.presetUndo;
+  assert.equal(presetState(reload(legacy)).added,undefined);
+  assert.throws(()=>undo({run:legacy,preset:next.preset}));
+  assert.equal(presetState(pick(run,'check')).added,undefined);
+});
+
+test('changing a pre-existing booking invalidates that month even if the agenda length is unchanged',()=>{
+  const base=readUntil(1,'lab1');
+  const book=(s,id)=>setPlan(s,{week:1,day:8,slot:0,id,turn:planToken(s)});
+  const {run,preset}=plan(book(base,'nap'),'study');
+  assert.deepEqual(presetState(book(run,'nap')),preset);
+  const edited=book(run,'break');
+  assert.equal(planToken(edited),planToken(run));
+  assert.equal(presetState(edited).added,undefined);
+  assert.doesNotMatch(agenda(edited,{calendar:{preset}}),/data-id="undo"/);
+  assert.throws(()=>undo({run:edited,preset}));
+  assert.equal(presetState(book(edited,'nap')).added,undefined);
 });
 
 test('estimates account for energy, family dates and outstanding costs, then settle once in the calendar',()=>{

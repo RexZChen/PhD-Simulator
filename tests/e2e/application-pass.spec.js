@@ -10,8 +10,21 @@ const read=p=>p.evaluate(async()=>{
 });
 
 async function begin(page,seed) {
-  await page.clock.setFixedTime(new Date(2**32*413+seed));
   await page.goto('/');
+  // Existing bookmarks still begin with the old priority question, and
+  // still allow delegating the statement and recommendation together.
+  await page.evaluate(async seed=>{
+    const {drawApplicant}=await import('/src/engine/state.js');
+    const {prepareRun}=await import('/src/engine/game.js');
+    const {enterJourney}=await import('/src/engine/journey.js');
+    const {emptyMeta,saveRun}=await import('/src/engine/save.js');
+    const s=enterJourney(prepareRun(drawApplicant(seed)),'quick');
+    const meta=emptyMeta();
+    Object.assign(meta.settings,{lang:navigator.language.startsWith('zh')?'zh':'en',sound:false,quiet:true});
+    const saved=saveRun(localStorage,s,meta);
+    if(saved.error) throw Error(saved.error);
+  },seed);
+  await page.reload();
   await button(page,'start').tap();
   await expect(page.locator('[data-scene=route]')).toBeVisible();
   await expect(button(page,'auto-apply')).toHaveCount(0);

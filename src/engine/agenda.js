@@ -1,6 +1,6 @@
 import {
   activities, extraActivities, blockValue, breakHealth, canPlan, firstDay, fixedMeeting, frozenPlan, hearing, interruptedTask, invitationTime, lastDay, lastMonth, lockedAt,
-  monthFor, nowTick, periodOf, planAt, plans, planToken, tickFor, validAgenda, weeklyCopies,
+  monthFor, nowTick, periodOf, planAt, plans, planToken, tickFor, validAgenda, weeklyCopies, currentPresets,
 } from '../data/agenda.js';
 import { connection, requirement } from '../data/degree.js';
 import { activeProject, activePeers, award, effects, firstName, hasPartner, lastName, log, say } from './state.js';
@@ -153,6 +153,13 @@ export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,
   if(existing>=0) list.splice(existing,1);
   if(id!=='clear' || planAt(s,week)) list.push(task);
   if(!validAgenda(s)) return blocked();
+  // Invalidate immediately so restoring an edited slot by hand can't
+  // resurrect an old undo. Browsing and identical edits keep it intact.
+  if(s.journey.presetUndo!==undefined) {
+    const saved=currentPresets(s);
+    if(saved.length) s.journey.presetUndo=saved;
+    else delete s.journey.presetUndo;
+  }
   return s;
 }
 

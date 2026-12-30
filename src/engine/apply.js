@@ -1,6 +1,10 @@
 import { cohortYear } from '../data/calendar.js';
 import { schools, topics } from '../data/catalog.js';
 import { isReading } from '../data/journey.js';
+import { objectiveRun } from '../data/objectives.js';
+import { dreamSchool } from '../data/school-list.js';
+import { fileEvidence } from './applicant.js';
+import { newInterview,storyStep,storyAnswer,archiveInterviews } from './interview-story.js';
 import { UPDATE_SUBJECT, UPDATE_BODY, letters, volumeFor, seatsFor, acceptedNote, declinedNote, declinedMail } from '../data/decisions.js';
 import { t, t as tr, provenanceOf } from '../i18n/index.js';
 import { emailOpeners, emailFollowUps, studentOpeners, studentFlavor, interviewQuestions, visitQuestions, INTERVIEW_QUESTIONS } from '../data/threads.js';
@@ -142,8 +146,13 @@ export function nextStep(s) {
   }
   if (s.phase === 'interviews') {
     const pending = s.applications.filter(a => a.interview && !a.interview.done);
-    if (pending.length)
-      return { title: t('You have {n} interview(s) waiting', { n: pending.length }), detail: t('A short video call with your professor of interest: four questions. Answer honestly — they are better at spotting a rehearsed answer than you are at giving one.'), action: null, label: t('Press “Join the call” on a row below') };
+    if (pending.length) {
+      const detail=pending[0].interview.story ? say(s,'',{pair:[
+        'Choose how to prepare, then take two or three questions. Some departments call back.',
+        '先选怎么准备，再答两三道题。有些系还会约二面。']}) :
+        t('A short video call with your professor of interest: four questions. Answer honestly — they are better at spotting a rehearsed answer than you are at giving one.');
+      return { title: t('You have {n} interview(s) waiting', { n: pending.length }), detail, action: null, label: t('Press “Join the call” on a row below') };
+    }
     return { title: t('Nothing to do but wait'), detail: t('Decisions arrive in March. Waitlists move in April. The portal has one button and it is Refresh.'), action: 'decisions', id: null, label: t('Refresh the portal →') };
   }
   if (s.phase === 'admissions') {
@@ -229,7 +238,7 @@ export function applicationQuality(s, application) {
 // Six automatically tailored files otherwise all benefit from the desktop's
 // generous odds for players who may only afford one application. Committees
 // in this mode look for different evidence in those six copies of the file.
-function committeeFit(s,school,poi) {
+function committeeFit(s,school,poi,materials) {
   const {math,research,coding,writing}=s.player.skills;
   const evidence=school.structure==='exam'?math:(research+coding)/2;
   const letters=s.prep.letters.filter(l=>l.asked);
@@ -239,7 +248,7 @@ function committeeFit(s,school,poi) {
   const clear=opening==='friend' && s.prep.sopSteps.includes('friend');
   const pitch=specific ? .06 : clear ? clamp(writing/900,.03,.09) : 0;
   const changed=s.flags.secondCycle && s.journey.pages.some(p=>p.key==='route0' && p.choice!==s.story.route);
-  return clamp(.405+(evidence-55)/300+(strongest-60)/250+pitch+(changed ? .055 : 0),.28,.82);
+  return clamp(.405+(evidence-55)/300+(strongest-60)/250+pitch+(changed ? .055 : 0)+materials,.28,.82);
 }
 export function admissionChance(s, school, application = { effort: 'generic', contact: false, poiId: null }) {
   const skills = s.player.skills;
@@ -258,9 +267,14 @@ export function admissionChance(s, school, application = { effort: 'generic', co
   const tailored = application.effort === 'tailored'
     ? 1 + Math.max(0, school.prestige - 68) / 80
     : 1 - Math.max(0, school.prestige - 80) / 260;
-  const committee = isReading(s) ? committeeFit(s,school,poi) : 1;
+  const materials=objectiveRun(s)?fileEvidence(s,school,poi):0;
+  const committee = isReading(s) ? committeeFit(s,school,poi,materials) : 1+materials;
+  // Spend a second pass targeting one lab. Other copies receive a lighter
+  // edit, not an extra fee. An unstarred file keeps the original chances.
+  const dream=dreamSchool(s);
+  const attention=!dream?1:dream===school.id?1.32:.95;
   return clamp(school.baseline * strength * fit * applicationQuality(s, application) * demand * gre * tailored * committee
-    * (application.contact ? 1.04 : 1) * (s.flags.interviewed ? 1.03 : 1) * (s.flags.backupLetter ? .95 : 1), .02, .9);
+    * attention * (application.contact ? 1.04 : 1) * (s.flags.interviewed ? 1.03 : 1) * (s.flags.backupLetter ? .95 : 1), .02, .9);
 }
 export const applicationCost = (s, effort, contact) => ({ money: s.prep?.waivers ? 0 : 90, energy: (effort === 'tailored' ? 6 : 4) + (contact ? 2 : 0) });
 export function apply(s, a) {
@@ -288,10 +302,23 @@ export function submitAll(s) {
   for (const l of s.prep.letters) if (l.asked && !['on time', 'late'].includes(l.status)) { l.status = roll(s, l.reliability / 100) ? 'on time' : 'late'; if (l.status === 'late') l.strength = clamp(l.strength - 15); }
   const late = s.prep.letters.filter(l => l.status === 'late');
   if (late.length) log(s, t('{names} submitted late. The portal accepted it with a red timestamp.', { names: late.map(l => l.name).join(t(' and ')) }));
+  // The first cycle of an older save may already have recorded calls.
+  // Don't mix editions on a retry: the yearbook replays the whole file.
+  if(objectiveRun(s) && s.flags.secondCycle && s.journey.interviewEdition===undefined &&
+    s.journey.pages.some(p=>p.kind==='interview' && p.round==null)) s.journey.interviewEdition=0;
+  const story=objectiveRun(s) && s.journey.interviewEdition!==0;
+  const dream=dreamSchool(s);
   for (const app of s.applications) {
     const school = schools.find(x => x.id === app.schoolId);
     app.chance = admissionChance(s, school, app);
-    app.interview = school.prestige > 78 && roll(s, .45) ? { questions: [], step: 0, delta: 0, done: false, qs: pickInterview(s, app) } : null;
+    const target=school.id===dream;
+    // A personal pitch to a matching lab can earn a conversation even
+    // at programs that normally decide on the file alone.
+    const match=story && target && s.advisors.find(a=>a.id===app.poiId)?.topic===s.player.profile.topic;
+    const invited=(school.prestige>78 || match) && roll(s,target ? .65 : .45);
+    app.interview = invited
+      ? story ? newInterview(s,app,school) : { questions: [], step: 0, delta: 0, done: false, qs: pickInterview(s, app) }
+      : null;
     app.status = app.interview ? 'interview' : 'under review';
   }
   s.phase = 'interviews';
@@ -335,6 +362,7 @@ export function pickInterview(s, app) {
 
 // The question in front of you, for both the UI and the answer handler.
 export const interviewStep = app => {
+  if(app?.interview?.story) return storyStep(app);
   const ids = app?.interview?.qs;
   if (!ids) return interviewQuestions[app?.interview?.step ?? 0];
   const id = ids[app.interview.step];
@@ -344,6 +372,11 @@ export const interviewStep = app => {
 export function interviewAnswer(s, schoolId, optionId) {
   const app = s.applications.find(a => a.schoolId === schoolId && a.interview && !a.interview.done); if (!app) throw new Error(t('No interview pending there.'));
   const poi = s.advisors.find(x => x.id === app.poiId);
+  if(app.interview.story) {
+    storyAnswer(s,app,optionId);
+    if(app.interview.done) interviewSummary(s,poi,app.interview.delta);
+    return app;
+  }
   const q = interviewStep(app); if (!q) throw new Error(t('The interview is over.')); const o = q.options.find(x => x.id === optionId); if (!o) throw new Error(t('Choose an answer.'));
   let good = true;
   if (o.check) { const val = o.check.skill ? s.player.skills[o.check.skill] : s.player.stats[o.check.stat]; good = roll(s, clamp(.5 + (val - o.check.difficulty) / 110, .1, .9)); }
@@ -360,9 +393,12 @@ export function interviewAnswer(s, schoolId, optionId) {
     // long-shot file, even at a school where few applicants get that far.
     const delta=app.interview.delta;
     app.chance = clamp(isReading(s) ? app.chance+.07+delta*.85 : app.chance*(1+delta*2.6), .02, .94);
-    log(s, t('Interview with {name} finished. {how}', { name: lastName(poi.name), how: delta > .05 ? t('It went well.') : delta < 0 ? t('It went.') : t('It was fine, in the way of dentists.') }));
+    interviewSummary(s,poi,delta);
   }
   return app;
+}
+function interviewSummary(s,poi,delta) {
+  log(s, t('Interview with {name} finished. {how}', { name: lastName(poi.name), how: delta > .05 ? t('It went well.') : delta < 0 ? t('It went.') : t('It was fine, in the way of dentists.') }));
 }
 // A cycle that produces nothing costs you a year, not the save file.
 //
@@ -372,6 +408,7 @@ export function interviewAnswer(s, schoolId, optionId) {
 // is a year — you keep the statement, the letters, the people you emailed and everything you
 // learned about what a long shot looks like — and only the second one is an ending.
 function anotherCycle(s) {
+  archiveInterviews(s);
   s.cycles = (s.cycles || 1) + 1;
   s.phase = 'prep';
   s.applications = [];
@@ -463,6 +500,8 @@ export function openDecision(s, schoolId) {
   // The first one you open is the one you remember opening.
   if (!s.flags.firstDecision) { s.flags.firstDecision = true; effects(s, { stress: 6 }); }
   effects(s, app.status === 'admitted' ? { hope: 9, confidence: 5, stress: -6 } : app.status === 'waitlisted' ? { hope: -1, stress: 3 } : { hope: -4, confidence: -3, stress: 4 });
+  if(dreamSchool(s)===schoolId)
+    effects(s,app.status==='admitted'?{hope:4,confidence:2}:app.status==='waitlisted'?{stress:2}:{hope:-2,stress:2});
   log(s, t(after));
   return app;
 }

@@ -7,6 +7,7 @@ import { choiceUnavailable, templateById } from '../src/engine/events.js';
 import { focusOptions } from '../src/engine/time.js';
 import { emptyMeta, validRun } from '../src/engine/save.js';
 import { paperLetters, sealedPaper } from '../src/data/story.js';
+import { interviewEntry } from '../src/engine/interview-story.js';
 import { interviewQuestions } from '../src/data/threads.js';
 import { setAppLanguage } from '../src/i18n/apply.js';
 import { consequence } from '../src/ui/chapter.js';
@@ -114,11 +115,15 @@ test('a second cycle remembers the first interview questions and chosen replies'
   try {
     for(const lang of ['en','zh']) {
       setAppLanguage(lang);
+      const journal=html(second,'journal').replace(/<[^>]+>/g,'');
       for(const p of pages) {
         const q=interviewQuestions.find(question=>question.id===p.key);
-        const reply=consequence(second,p);
-        assert.ok(reply.includes(q.them));
-        assert.ok(reply.includes(q.options.find(o=>o.id===p.choice).label));
+        const {them,you,reply}=interviewEntry(second,p);
+        assert.equal(them,q.them);
+        assert.equal(you,q.options.find(o=>o.id===p.choice).label);
+        assert.ok(reply);
+        assert.equal(consequence(second,p),reply);
+        for(const text of [them,you,reply]) assert.ok(journal.includes(esc(text)),text);
         assert.equal(/[\u4e00-\u9fff]/.test(reply),lang==='zh');
       }
     }

@@ -49,6 +49,8 @@ test('a reply remains in view while the next opportunity takes over on reopening
   const after=send(s,'outlook','piano');
   assert.equal(visible(after).count,cue.count-1);
   assert.equal(visible(after).fresh,false);
+  assert.equal(visible(after).service,'slack');
+  assert.equal(opened(notifications(after)),'slack');
   const receipt=notifications(after,true,'outlook');
   assert.equal(opened(receipt),'outlook');
   assert.match(receipt,/j-feed-receipt/);
@@ -73,6 +75,9 @@ test('a DM can lead to coffee with that same peer, never to a duplicate or a dep
   assert.equal(link[2],planToken(draft));
   assert.deepEqual(plans(draft),[]);
   assert.equal(visible(draft).count,visible(s).count-1);
+  assert.equal(visible(draft).service,'outlook');
+  assert.equal(opened(notifications(draft)),'outlook');
+  assert.match(notifications(draft).split('</details>')[0],/data-id="piano"/);
   const appointment=contactDay(draft,peer,link[2]);
   assert.equal(appointment.invite,peer);
   const booked=setPlan(draft,{...appointment,id:'coffee',ref:peer,turn:link[2]});

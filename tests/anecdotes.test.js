@@ -1,3 +1,4 @@
+import { castText,givenName,personName } from '../src/i18n/people.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, fill, textBindings } from '../src/engine/state.js';
@@ -57,19 +58,19 @@ for (const language of ['zh', 'en']) test(`compact scenes keep every choice and 
         const before = structuredClone(s);
         const edit = anecdote(s, e);
         const view = chapterView(s, { kind: 'event', key, info: e, options: e.choices });
-        assert.equal(view.body, edit.body, key);
-        assert.equal(view.title, edit.title || fill(s, e.title));
+        assert.equal(view.body, castText(s,edit.body), key);
+        assert.equal(view.title, castText(s,edit.title || fill(s, e.title)));
         assert.deepEqual(Object.keys(edit.labels).sort(), e.choices.map(c => c.id).sort());
         assert.equal(new Set(Object.values(edit.labels)).size, e.choices.length);
         assert.doesNotMatch(JSON.stringify(edit), /undefined|NaN|\{\w+\}/);
         assert.ok(view.body.length <= (language === 'zh' ? 100 : 200), key);
         if (language === 'zh') assert.match(view.body, /[\u3400-\u9fff]/);
-        if (e.actor) assert.ok(view.body.includes(cast.at(-1).name), key);
+        if (e.actor) assert.ok(view.body.includes(personName(cast.at(-1))), key);
         if (key === 'meet_deadline' && i === 0) assert.match(view.body, /TinyConf.*37%/);
         bodies.add(view.body);
         for (const c of e.choices) {
           const [label, risk] = view.labels[c.id];
-          assert.equal(label, edit.labels[c.id]);
+          assert.equal(label, castText(s,edit.labels[c.id]));
           assert.ok(label.length <= (language === 'zh' ? 22 : 48), key);
           if (c.ending || c.effects?.money < 0) assert.ok(risk, key);
           if (language === 'zh') assert.match(label, /[\u3400-\u9fff]/);
@@ -105,8 +106,8 @@ test('a later advisor and a different language do not replace the people in the 
     newAdvisor(s, 'reassigned', { changeGroup: true });
     for (const lang of ['en', 'zh']) {
       setAppLanguage(lang);
-      assert.ok(historyTitle(s, p).includes(original.name.split(' ')[0]));
-      assert.ok(consequence(s, p).includes(original.name));
+      assert.ok(historyTitle(s, p).includes(givenName(original)));
+      assert.ok(consequence(s, p).includes(personName(original)));
     }
   } finally { setAppLanguage('en'); }
 });

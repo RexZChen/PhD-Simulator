@@ -15,6 +15,8 @@ import { cycleComplete, emergencyLetter, admissionChance, applicationCost, nextS
 import { LETTERS_EXPECTED, RECOMMENDER_NOTE } from '../../data/recommenders.js';
 import { lastName, entryText, say } from '../../engine/state.js';
 import { t, getLanguage } from '../../i18n/index.js';
+import { personName,playerName } from '../../i18n/people.js';
+import { interviewTurn } from '../../engine/interview-story.js';
 
 const tabDefs = s => [['prep', t('Prepare'), t('Fall {year}', {year:cohortYear(s)-1})], ['application', t('Programs'), t('December {year}', {year:cohortYear(s)-1})], ['interviews', t('Status'), t('Jan–Mar {year}', {year:cohortYear(s)})], ['admissions', t('Offers'), t('Mar–Apr {year}', {year:cohortYear(s)})]];
 
@@ -196,12 +198,20 @@ export function programs(s, ui) {
       </div>`; }).join('')}</div>`;
 }
 
+function callButton(s,app) {
+  const v=app.interview;
+  if(!v) return '';
+  const label=v.done?t('Transcript'):interviewTurn(s,app)?.heading || t('Join the call');
+  return btn(esc(label),'ga-thread',{id:app.schoolId+':interview',cls:v.done?'small link':'small primary'});
+}
+
 export function status(s, ui) {
   const pending = s.applications.filter(a => a.interview && !a.interview.done);
   return `${header(s, ui, t('GradApply — Status'), t('January to March {year}. Interviews, waiting, refreshing. The portal has one button and it is “Refresh.”', {year:cohortYear(s)}), s.phase === 'admissions' ? '' : pending.length ? `<span class="small">${t('{n} interview(s) to do', { n: pending.length })}</span>` : btn(t('Refresh the portal (March decisions) →'), 'decisions', { cls: 'primary continue' }))}
-  ${s.phase === 'admissions' ? '' : note(pending.length ? t('Interview invitations arrived. Each is a short video call with your professor of interest: four questions, then a decision you will not hear for weeks.') : t('Nothing to do but wait. Decisions arrive in March; waitlists move in April.'))}
+  ${s.phase === 'admissions' ? '' : pending[0]?.interview.story ? (ui.guideOff?note(nextStep(s).detail):'') :
+    note(pending.length ? t('Interview invitations arrived. Each is a short video call with your professor of interest: four questions, then a decision you will not hear for weeks.') : t('Nothing to do but wait. Decisions arrive in March; waitlists move in April.'))}
   ${unopened(s).length ? `<div class="updates"><b>${t('{n} update(s) waiting', { n: unopened(s).length })}</b><p class="tiny muted">${esc(t(portalNote))}</p><div class="up-row">${unopened(s).map(a => { const sc = schools.find(x => x.id === a.schoolId); return `<button class="btn update" data-action="decision-open" data-id="${a.schoolId}">${crest(sc, 18)}<span><b>${esc(sc.name)}</b><small>${t('View update')}</small></span></button>`; }).join('')}</div></div>` : ''}
-  <div class="listview apply-table"><div class="lv-head"><span>${t('Program')}</span><span>${t('Professor of interest')}</span><span>${t('Submitted')}</span><span>${t('Letters')}</span><span>${t('Status')}</span><span></span></div>${s.applications.map(app => { const sc = schools.find(x => x.id === app.schoolId); const poi = s.advisors.find(a => a.id === app.poiId); const late = s.prep.letters.filter(l => l.asked && l.status === 'late').length; return `<div class="lv-row"><span class="school-cell">${crest(sc, 30)}<b>${esc(sc.name)}</b></span><span class="small">${avatar(poi.id, 18)} ${esc(poi.name)}</span><span class="small">${getLanguage() === 'zh' ? '12 月 15 日' : 'Dec 15'} · ${t(app.effort)}</span><span class="small"><small class="app-label">${t('Letters')}</small>${late ? t('{n} late', { n: late }) : t('on time')}</span><span>${tag(sealed(app) ? t('update waiting') : t(app.status), sealed(app) ? 'warn' : app.status === 'admitted' ? 'ok' : app.status === 'rejected' ? 'bad' : app.status === 'interview' ? 'warn' : 'info')}</span><span>${app.interview && !app.interview.done ? btn(t('Join the call'), 'ga-thread', { id: `${app.schoolId}:interview`, cls: 'small primary' }) : app.interview ? btn(t('Transcript'), 'ga-thread', { id: `${app.schoolId}:interview`, cls: 'small link' }) : ''}</span></div>`; }).join('')}</div>`;
+  <div class="listview apply-table"><div class="lv-head"><span>${t('Program')}</span><span>${t('Professor of interest')}</span><span>${t('Submitted')}</span><span>${t('Letters')}</span><span>${t('Status')}</span><span></span></div>${s.applications.map(app => { const sc = schools.find(x => x.id === app.schoolId); const poi = s.advisors.find(a => a.id === app.poiId); const late = s.prep.letters.filter(l => l.asked && l.status === 'late').length; return `<div class="lv-row"><span class="school-cell">${crest(sc, 30)}<b>${esc(sc.name)}</b></span><span class="small">${avatar(app.interview?.story?poi.name:poi.id, 18)} ${esc(personName(poi))}</span><span class="small">${getLanguage() === 'zh' ? '12 月 15 日' : 'Dec 15'} · ${t(app.effort)}</span><span class="small"><small class="app-label">${t('Letters')}</small>${late ? t('{n} late', { n: late }) : t('on time')}</span><span>${tag(sealed(app) ? t('update waiting') : t(app.status), sealed(app) ? 'warn' : app.status === 'admitted' ? 'ok' : app.status === 'rejected' ? 'bad' : app.status === 'interview' ? 'warn' : 'info')}</span><span>${callButton(s,app)}</span></div>`; }).join('')}</div>`;
 }
 
 export function offers(s, ui) {
@@ -219,21 +229,42 @@ export function gradApply(s, ui) {
   return { prep: prepare, application: programs, interviews: status, admissions: offers }[tab](s, ui);
 }
 
+function callDialog(s,app) {
+  const v=app.interview,poi=s.advisors.find(a=>a.id===app.poiId);
+  const q=v.done?null:interviewStep(app);
+  const active=q && interviewTurn(s,app);
+  const you=v.story?playerName(s):t('You');
+  const self=v.story?avatar(s.player.name,26):esc(String(you)[0] || 'Y');
+  const title=v.story?['MeetMe',active?.heading || t('Transcript'),schools.find(x=>x.id===app.schoolId)?.name].join(' · '):
+    t('MeetMe — interview with Prof. {name}',{name:personName(poi)});
+  // A single thread can have two hosts. Resolve each turn from its own
+  // position, including the two preparation entries, never the active host.
+  function turn(row,index) {
+    const x=row?interviewTurn(s,app,index):active;
+    const who=x?x.byline+' · '+x.heading:lastName(poi?.name || '');
+    const them=x?.them || (row?say(s,row.them,row.i18nThem):q.them);
+    const answer=row?`
+      <div class="tl-msg you"><div><span class="tl-who">${esc(you)}</span><p>${esc(x?.you || say(s,row.you,row.i18nYou))}</p></div><span class="tl-av you-av">${self}</span></div>
+      <p class="tl-beat">${esc(x?.reply || say(s,row.reply,row.i18nReply))}</p>`:'';
+    return `<div class="tl-turn${row?'':' open'}">
+      <div class="tl-msg them"><span class="tl-av">${avatar(x?.seed||poi?.id,26)}</span><div><span class="tl-who">${esc(who)}</span><p>${esc(them)}</p></div></div>
+      ${answer}</div>`;
+  }
+  const log=v.questions.map(turn).join('')+(q?turn(null,v.step):'');
+  const choices=q?`<div class="choices">${q.options.map((o,i)=>{
+    const hint=o.hint || (o.check?t('{what} check',{what:t(o.check.skill || o.check.stat)}):t('safe'));
+    return `<button class="btn choice" data-action="interview" data-id="${esc(o.id)}" data-target="${esc(app.schoolId)}" data-hotkey="${i+1}"><span><kbd>${i+1}</kbd></span><span><b>${esc(o.label)}</b><small>${esc(hint)}</small></span><span class="arrow">→</span></button>`;
+  }).join('')}</div>`:`<p class="small muted">${t('The call ends. “We’ll be in touch.” They will be in touch in March.')}</p>`;
+  return dialog(esc(title),'chat',`<div class="thread"><div class="thread-log">${log}</div></div>`,choices);
+}
+
 export function threadDialog(s, ui) {
   const key = ui.thread; if (!key) return '';
   const [id, kind] = key.split(':');
   const you = t('You');
   if (kind === 'interview') {
-    const app = s.applications.find(a => a.schoolId === id); const poi = s.advisors.find(a => a.id === app?.poiId); if (!app?.interview) return '';
-    const q = interviewStep(app);
-    return dialog(t('MeetMe — interview with Prof. {name}', { name: poi.name }), 'chat', `<div class="thread"><div class="thread-log">${app.interview.questions.map((x, i) => `
-        <div class="tl-turn">
-          <div class="tl-msg them"><span class="tl-av">${avatar(poi.id, 26)}</span><div><span class="tl-who">${esc(lastName(poi.name))}</span><p>${esc(say(s, x.them, x.i18nThem))}</p></div></div>
-          <div class="tl-msg you"><div><span class="tl-who">${you}</span><p>${esc(say(s, x.you, x.i18nYou))}</p></div><span class="tl-av you-av">${esc(String(you)[0] || 'Y')}</span></div>
-          <p class="tl-beat">${esc(say(s, x.reply, x.i18nReply))}</p>
-        </div>`).join('')}${q && !app.interview.done ? `
-        <div class="tl-turn open"><div class="tl-msg them"><span class="tl-av">${avatar(poi.id, 26)}</span><div><span class="tl-who">${esc(lastName(poi.name))}</span><p>${esc(q.them)}</p></div></div></div>` : ''}</div></div>`,
-      q && !app.interview.done ? `<div class="choices">${q.options.map((o, i) => `<button class="btn choice" data-action="interview" data-id="${o.id}" data-target="${id}" data-hotkey="${i + 1}"><span><kbd>${i + 1}</kbd></span><span><b>${esc(o.label)}</b><small>${o.check ? t('{what} check', { what: t(o.check.skill || o.check.stat) }) : t('safe')}</small></span><span class="arrow">→</span></button>`).join('')}</div>` : `<p class="small muted">${t('The call ends. “We’ll be in touch.” They will be in touch in March.')}</p>`);
+    const app=s.applications.find(a=>a.schoolId===id);
+    return app?.interview?callDialog(s,app):'';
   }
   const a = s.advisors.find(x => x.id === id); if (!a) return '';
   const th = s.threads[key];

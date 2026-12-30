@@ -31,6 +31,13 @@ function interview(s,scene) {
   if(!app) return progress(4,tr('Wait for decisions','等学校回信'),
     tr('Check the portal in March','三月再查申请系统'));
   const number=calls.filter(a=>a.interview.done).length+1;
+  if(app.interview.story && scene.info?.q) {
+    const {round,prep,number:i,total}=scene.info.q;
+    const stage=round===2?tr('Second interview','复试'):tr('First interview','初面');
+    const school=tr(`School ${number}/${calls.length}`,`第 ${number}/${calls.length} 所`);
+    return progress(4,stage,school+' · '+(prep?tr(`Prepare for ${total} questions`,`准备上场 · 共 ${total} 题`):
+      tr(`Question ${i} of ${total}`,`第 ${i}/${total} 题`)));
+  }
   const call=tr(`Call ${number} of ${calls.length} · `,`第${number}场（共${calls.length}场）· `);
   if(scene.kind==='reuse') {
     const n=scene.info.repeated.length;

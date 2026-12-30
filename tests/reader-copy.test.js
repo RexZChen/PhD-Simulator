@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { givenName } from '../src/i18n/people.js';
 import { topics } from '../src/data/catalog.js';
 import { extras,weekends } from '../src/data/degree.js';
 import { interviewQuestions } from '../src/data/threads.js';
@@ -57,8 +58,9 @@ for(const lang of ['en','zh']) {
         s.eventVariant=i;
         const desk=eventText(s,e);
         const reader=chapterView(s,{kind:'event',key:e.id,info:e,options:e.choices});
+        assert.ok(desk.includes(firstName(s.player.name)));
+        assert.ok(reader.body.includes(givenName(s.player)));
         for(const text of [desk,reader.body]) {
-          assert.ok(text.includes(firstName(s.player.name)));
           assert.match(text,/FirstConf/);
           assert.doesNotMatch(text,/NextConf|\{\w+\}/);
         }

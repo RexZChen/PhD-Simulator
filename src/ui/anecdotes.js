@@ -342,7 +342,7 @@ const edits = {
     },
     after: {
       sunday: ['You save $120. Five neat boxes go in the fridge. There goes another Sunday afternoon.', '饭钱省下 120 美元。五个饭盒码得整整齐齐，一个周日下午也用完了。'],
-      seminar: ['You save $90. Someone from the next department starts saving you a seat.', '午饭省下 90 美元。隔壁系已经有人给你留座了。'],
+      seminar: ['You save $90. The next department emails you the menu. The talk title is in the attachment.', '午饭省下 90 美元。隔壁系发来了下周菜单，报告题目在附件里。'],
       delivery: ['You finish dinner on the couch. It’s still light out.', '在沙发上慢慢吃完晚饭。外面天还亮着。'],
     },
   },
@@ -446,7 +446,7 @@ const edits = {
       note_date: ['Mark the date in my notebook', '默默记下这个日子'],
     },
     after: {
-      ask_now: ['You get through the whole question. {advisor} pulls up a chair and works it out with you.', '你把问题从头说到了尾。{advisor}拉了把椅子，坐下来和你一起想办法。'],
+      ask_now: ['{advisor} searches your name in the inbox. “Six weeks? I’m sorry.” You get a reply before you leave.', '{advisor}在邮箱里搜了你的名字。“六周了？对不起啊。”你还没出门，回信就到了。'],
       ask_what: ['“Nothing important.” The smile lasts all the way back to the office.', '“没什么大事。”回办公室的一路上，笑意都没散。'],
       note_date: ['You put a star beside Tuesday. You leave the rest of that page blank.', '你给周二画了颗星。那一页没记别的。'],
     },

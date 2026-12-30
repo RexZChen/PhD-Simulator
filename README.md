@@ -12,7 +12,7 @@ Appending “Ph.D.” to your name in six years<sup>*</sup>.
 
 <img src="docs/screens/journey-cover.png" width="31%" alt="A cat sleeps on a stack of books. One envelope waits on the monitor.">
 <img src="docs/screens/journey-letters.png" width="31%" alt="Six decisions. Open them all or sit with the first one.">
-<img src="docs/screens/journey-friday.png" width="31%" alt="Friday at 12:04. Someone has saved you a seat at lunch.">
+<img src="docs/screens/journey-friday.png" width="31%" alt="Friday at 12:04. Lunch with your labmates, or an urgent message from upstairs?">
 
 </div>
 
@@ -20,11 +20,23 @@ Appending “Ph.D.” to your name in six years<sup>*</sup>.
 
 You’ve spent a year trying to get into this lab. Now you’re trying to get out of it for lunch.
 
-Tap **Draw a life**. Pick a column for the spreadsheet, decide what to cut from your statement, ask for a letter. The same screen carries you through a fictional U.S. computer science PhD and, if you get there, the first years on the other side. Nobody moves while you’re away.
+Tap **Draw a life**. A friend has just subtracted rent from the stipend. They want to know why you still want a PhD. Your answers shape your research instincts in the lab. Nothing runs while you’re away.
 
-点 **抽一份人生**。有人带着一篇论文来，有人带着小孩来。你先看研究方向，还是先算房租？材料交了，等信。录取邮件里的好消息有时只管十四分钟。
+点 **抽一份人生**。朋友用博士津贴减去房租，又减了一遍，以为第一次按错了。轮到你解释为什么还要读博。三道小题会影响你以后做实验、讲开题的习惯。
 
-开学以后，屏幕还是那一扇窗。书桌上逐渐多了只杯子，窗外的树换了颜色。周五中午，同门帮你拉开一把椅子。楼上发来一句“有空吗？”
+**CV → SOP → 推荐信 → 选校单**。把哪个项目挪到简历第一页？请哪位老师替你作证？先挑一套选校策略，再点校名换校或删校。留 1 到 6 所，点 ☆ 主攻一所梦校。看看扣完房租能剩多少，再看申请费。
+
+Pick a first page for your CV, work on your statement of purpose, ask for a letter and build a shortlist. Tap a school to swap or drop it. Keep one to six and use ☆ to give one dream school extra attention.
+
+<p align="center">
+<img src="docs/screens/journey-first-call.png" width="31%" alt="A professor asks which of five experimental runs belongs in the abstract.">
+<img src="docs/screens/journey-quick-actions.png" width="31%" alt="Three actions beside the advisor score. Quoting the professor on a slide could backfire.">
+<img src="docs/screens/journey-stamps.png" width="31%" alt="A first acceptance, four new stamps and a hint for the next one.">
+</p>
+
+Pack backup slides, rehearse at the board or read the lab’s last paper. Expect two or three questions. Some labs call back with a second professor or a PhD student who read your answers. Each question gets 30 seconds in the first round and 25 in the second. The timer switch is right beside the question.
+
+面试前能选准备备用页、练板书、精读论文。教授问两三道题，初面每题 30 秒，复试 25 秒，题边可以关掉计时。导师把记录转给组里的博士生，下一通电话可能就要解释，为什么你的实验得排在快毕业的人前面。
 
 Changed your mind? **Draw again** before the first decision. On your third redraw, admissions gives you edit access.
 
@@ -32,12 +44,13 @@ Changed your mind? **Draw again** before the first decision. On your third redra
 
 | While you read | 随时可以做的事 |
 | --- | --- |
-| A fresh draw starts in **Quick**. Pick a focus and let the cat **Auto-apply & interview**, or do it yourself. Tap **Quick** for the full story. | 新人生默认 **精简**。选好方向，点 **让猫代投＋面试**，回信自己拆。想仔细玩就点右上角的 **精简**，切到 **细玩**。 |
+| New draws start in **Quick**. Once your materials are ready, you can have the cat handle applications and interviews. Tap **Quick** to switch to Full. | 新人生默认 **精简**。备齐四样材料才能 **让猫代投＋面试**。点右上角 **精简**，切到 **细玩**。 |
 | **Plan** fills the free weeks with a mix of activities. Check the costs, shuffle, undo, or open the calendar for individual afternoons. | 点 **花时间**，选个目标，一次排满空周。可以换一批、撤销，也可以展开日历逐周安排。 |
 | **Spend** some of your stipend. One purchase a month. Check the estimate for next month before you order dinner. | 点 **花钱**，先看看下个月扣完房租还能剩多少。每月可以买一次。 |
 | **Inbox** shows a live preview. Tap it to reply, or pull down on the picture. The cat still responds to a tap. | **消息** 会预告谁来找你。点进去能回复，也能下拉插画看通知。单点插画还是可以摸猫。 |
 | **People** remembers who you met. Pick a name to set up coffee or write to a collaborator. | 在通知下方展开 **联系簿**，点名字约杯咖啡，或给合作者写封信。 |
-| **Tap the numbers** to see deadlines, expenses, your committee and the things you’ve brought home. | **点状态栏** 看学院要求、导师的期待、每月开销、委员名单和纪念品。 |
+| **Tap a stat** to see three suggestions at a time. Tap **More** to browse the rest for free. One extra move per month, shared across stats. Some ideas can backfire. | **点数值**，浮窗里挑一招，或点「换一批」接着挑。每月共一次，挑选不消耗次数。拍导师马屁有时管用，有时会被要求讲讲那篇论文的勘误。 |
+| **Tap the goal** for coursework, manuscripts, the committee, the monthly bill and more stats. | **点阶段目标**，看成绩、稿件、导师谈话、委员会和月账单。点实验、写稿或求职准备，直接动手。 |
 | **Tap the previous reply** to see what happened between decisions. | **点上一句回音**，翻看这几个月发生的事。 |
 | **Speaker** mutes instantly, even mid-exam. **… → Reading & sound** has separate music and effects switches. | 点 **喇叭** 一键静音，考到一半也能按。**… → 阅读与声音** 里可以分别开关配乐和音效。 |
 | **… → Saved runs & backups** has three spare slots and a downloadable backup. | **… → 存档与备份** 有三个手动存档位，可以把这一局带到另一台设备。 |
@@ -64,6 +77,10 @@ The first decision letter waits for you. You can ask to open every one in **…*
 
 The person who clears the passenger seat so you can get groceries may need a practice audience the night before a talk. Someone who remembers your work may sign a letter years later. Someone else may remember that you were in the office at 11:47 p.m.
 
+A night bus needs seven seconds of sound. A jammed printer has acquired a new labmate. Each run follows one of these stories across several years. Open the journal to replay a cutscene.
+
+末班车司机想借你七秒钟，卡纸的打印机里也可能钻出新同门。每局有一条跨学年的支线。还有八种个人习惯和节日记忆，和谁一起过、有没有回信，都会影响下一次假期。点上一句回音，能重看过场。
+
 ## Poster Tube, Carry-on · 海报筒算一件随身行李
 
 <p align="center">
@@ -81,6 +98,12 @@ The keynote speaker is three floors away from getting into an elevator. The post
 ## Room 214 · 口试
 
 The room is booked for an hour. At the prelim, you have twelve seconds to explain the dot.
+
+| Milestone in a new story | 新人生的阶段目标 |
+| --- | --- |
+| **Prelim** needs a 3.50 GPA and a real submission. An acceptance reassures the committee. A rejection can turn the exam into a group rebuttal. | **预考**要 GPA 至少 3.5，稿件实际投过。录用信能镇场，拒信能拿来集体改稿，在审的稿子可能被追问。留意导师愿不愿意保你。 |
+| **Qual** opens after three first-author acceptances. Ask your advisor for a date and propose three new studies. | **资格考**前攒到三篇一作录用，找导师约考。开题要再提三项工作，问答失守可能变成四项。 |
+| **Defense** counts work after the proposal. The signed agreement says how many submissions in review can count. | **答辩**按开题后的工作另算。跟导师谈妥后再看录用要几篇、在审能抵几篇。收到工作 offer 还有机会补谈。 |
 
 <p align="center">
 <img src="docs/screens/journey-prelim.png" width="31%" alt="Prelim. Someone has brought a red pen.">
@@ -239,6 +262,10 @@ Use Node.js 20.19+ or 22.12+ and npm.
 npm ci
 npm run dev
 ```
+
+Append `?demo=1` to the local development URL for 16 playable scenes, or `?demo=1&lang=en` for English. Each scene uses temporary storage. A reload restarts the scene. The gallery is excluded from production.
+
+开发地址后加 `?demo=1` 可以直达选校、面试、期末、开题等 16 个片段。刷新重试，不会覆盖正常存档。正式构建不包含这份目录。
 
 | | |
 |---|---|

@@ -1,4 +1,5 @@
 import { test,expect } from '@playwright/test';
+import { personName } from '../../src/i18n/people.js';
 import { start,readUntil,scene,pick } from '../reader-helpers.js';
 import { redraw } from '../../src/engine/redraw.js';
 
@@ -108,7 +109,7 @@ test('Taipei · a photo stays in the dossier and the code on the poster map earn
   expect(home.journey.trips[0]).toMatchObject({cityId:ticket.trip.cityId,paid:ticket.trip.yours});
   await tap(page,'workshop','groceries');
   await tap(page,'listen','byline');
-  await expect(page.locator('.j-copy')).toContainText(postdoc.name);
+  await expect(page.locator('.j-copy')).toContainText(personName(postdoc,'zh'));
   await expect(choice(page,'yes')).toContainText('不抵主导论文');
   const before=await saved(page);
   expect(before.month).toBe(ticket.month+2);
@@ -226,7 +227,7 @@ test('the life page keeps three stamps and the journal retains the full conferen
   await button(page,'journal').tap();
   const dialog=page.getByRole('dialog');
   await expect(dialog.locator('.conf-miles li')).toHaveCount(end.journey.trips.length);
-  await expect(dialog.locator('.dist-shelf')).toContainText('Nolan Venn');
+  await expect(dialog.locator('.dist-shelf')).toContainText(personName('Nolan Venn','zh'));
   expect(await dialog.locator('.dist-shelf li').count()).toBeGreaterThan(3);
   await expect(dialog.locator('.dist-shelf li').filter({hasText:'图三那个点'})).toHaveCount(1);
   await button(page,'close').tap();

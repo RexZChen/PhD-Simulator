@@ -86,7 +86,12 @@ export const venues = [
   V('tmlrgh', 'TMLRgh', 'TMLR', 'Rolling ML journal', ['ml', 'nlp', 'robotics'], 'rolling', 3, 2, null, null, .42, 35, 2, 'none'),
   V('workshop', 'Workshop on Almost Working', 'a workshop', 'Cross-disciplinary workshop', ['any'], 'rolling', 1, null, null, null, .65, 70, 3, 'near'),
 ];
-export const venueById = Object.fromEntries(venues.map(v => [v.id, v]));
+// A fictional, invitation-only journal issue for dissertation chapters.
+// This is a separate submission route, never an extension of a decision
+// date already printed on a conference receipt.
+export const chapterJournal=V('longread','Journal of Eventual Results','journal','Dissertation studies',
+  ['any'],'rolling',12,7,null,null,.35,45,2,'none');
+export const venueById = Object.fromEntries([...venues,chapterJournal].map(v => [v.id, v]));
 
 export const selectivityLabel = v => v.baseline < .2 ? 'Very selective' : v.baseline < .27 ? 'Selective' : v.baseline < .4 ? 'Competitive' : 'Welcoming';
 export const tierLabel = v => v.tier === 1 ? 'Top venue' : v.tier === 2 ? 'Major venue' : 'Workshop';

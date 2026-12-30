@@ -1,4 +1,5 @@
 import { extras, weekends, requirement } from '../data/degree.js';
+import { objectiveRun } from '../data/objectives.js';
 import { careerPath } from '../data/placements.js';
 import { contactLabel } from '../engine/network.js';
 import { cold } from '../engine/callbacks.js';
@@ -109,6 +110,13 @@ export function termView(s,{kind,info:b}) {
   switch(kind) {
     case 'term': return term(s,b.i);
     case 'course': {
+      if(objectiveRun(s))return chapter('lab',title,tr(
+        '“Room 214. That’s where I took my prelim.” A fifth-year points to the syllabus. “Watch the grading. You need a 3.5 GPA to get in.”\nOne course slot left.',
+        '“214，我预考就在这儿。”师姐指了指你手里的课表。“最后这门先看怎么给分。GPA 不到 3.5，预考都不让进。”'),{
+        class:[tr('Take the foundations class','选基础课，专心刷分'),tr('Best for GPA · energy −6 · slower research','最能拉高 GPA · 精力 −6 · 研究放慢')],
+        pair:[tr('Find a partner for the project','找个搭档做课设'),tr('Meet a classmate · boost research','认识同学 · 推进研究')],
+        office:[tr('Take the small seminar','选小班研讨课'),tr('Meet a professor · prep for the oral · energy −5','认识教授 · 练口试 · 精力 −5')],
+      },s.program.name);
       const g=requirement(s,'prelim');
       return chapter('lab',title,tr(`A fifth-year circles one room on your map. “Prelim, qual, defense. You’ll be back.”\nOne course slot left. You need ${g.need} points for the prelim.`,
         `师姐在地图上圈了间教室。“预考、资格考、答辩，你还会回来的。”\n预考要修满 ${g.need} 点。最后一门选什么？`),{

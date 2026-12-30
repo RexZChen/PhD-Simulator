@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, drawApplicant, mailBody, lastName } from '../src/engine/state.js';
+import { familyName } from '../src/i18n/people.js';
+import { createRun, drawApplicant, mailBody } from '../src/engine/state.js';
 import { schools } from '../src/data/catalog.js';
 import { prepareRun, dispatch } from '../src/engine/game.js';
 import { cycleComplete } from '../src/engine/apply.js';
@@ -47,7 +48,7 @@ test('the first reader notices the real background, without revealing private tr
           if (last(page)) assert.equal(consequence(page,last(page)),consequence(before,last(before)));
         }
         for(const option of journeyMoment(writer).options) {
-          assert.ok(view(writer).labels[option.id][0].includes(lastName(option.detail.name)));
+          assert.ok(view(writer).labels[option.id][0].includes(familyName(option.detail.name)));
         }
       }
       assert.equal(comments.size,5);
@@ -77,11 +78,11 @@ test('the shortlist and the chosen reference carry through to real submissions i
       const labs=consequence(topic,last(topic));
       assert.ok(cases[0].applications.some(a=>{
         const faculty=first.advisors.find(w=>w.id===a.poiId);
-        return faculty.topic===first.player.profile.topic && labs.includes(lastName(faculty.name));
+        return faculty.topic===first.player.profile.topic && labs.includes(familyName(faculty.name));
       }));
       for (const [i,s] of cases.entries()) {
         const note=consequence(s,last(s));
-        assert.ok(note.includes(lastName(contact(s).name)));
+        assert.ok(note.includes(familyName(contact(s).name)));
         assert.match(note,i===0?/late|迟到/:/reminder|催信/);
         assert.match(note,/6 applications|寄出 6 份申请/);
         assert.ok(note.length<=(language==='en'?132:54));
@@ -98,10 +99,10 @@ test('a later cycle keeps the original letter receipt and never pretends to coll
   const filed=choosePage(second,'rent');
   assert.equal(last(filed).key,'route1');
   assert.equal(last(filed).value,6);
-  const name=lastName(first.prep.letters.find(l=>l.id===writer.choice).name);
   try {
     for(const language of ['zh','en']) {
       setAppLanguage(language);
+      const name=familyName(first.prep.letters.find(l=>l.id===writer.choice).name);
       assert.match(view(second).body,/password|密码/);
       assert.ok(consequence(first,writer).includes(name));
       assert.equal(consequence(first,writer),consequence(filed,writer));

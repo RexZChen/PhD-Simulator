@@ -1,5 +1,6 @@
 import weights from '../data/buddy-model.json' with { type: 'json' };
-import { exchanges, invitations, outings } from '../data/buddy.js';
+import { exchanges, invitations, outings, outingCost } from '../data/buddy.js';
+import { tableGuest } from '../data/story.js';
 import { examples, inviteFor, tokens, voices, prompt, step, logit, unpack } from './buddy-language.js';
 import { activePeers, activeProject, chat, effects, log, firstName } from './state.js';
 import { random } from './probability.js';
@@ -10,11 +11,7 @@ let model;
 try { model = unpack(weights); } catch { model = null; }
 export const localLine = pair => pair[getLanguage() === 'zh' ? 1 : 0];
 export const lastBuddy = s => s.chatMessages.findLast(m=>m.buddy);
-export function buddy(s) {
-  const peers = activePeers(s);
-  const last = lastBuddy(s);
-  return peers.find(p=>p.id === s.story?.tablePeer) || peers.find(p=>p.id === last?.senderId) || peers[0];
-}
+export const buddy = tableGuest;
 export function buddyTopic(s) {
   const p = activeProject(s), stats = s.player.stats;
   const story = s.story;
@@ -76,16 +73,16 @@ export function tableChat(s,answer) {
   if (!who) return;
   if (first) s.story.tablePeer = who.id;
   const msg = [
-    [['I got the recurring invite. Did you mean to set the end date to “never”?','收到例会邀请了。结束日期填“永不”，你认真的？'],
-      ['We were still there at one. I left my number in case you came back.', '我们一点还在。怕你回来找不着人，就把号码留给你了。']],
-    [['I circled the odd point on your plot. Keep that copy. Someone’s going to ask about it.', '我把图上那个奇怪的点圈起来了。留好这份，早晚有人要问。'],
+    [['Got the invite. My calendar just asked if I’ll be free for lunch in 2047.','邀请收到了。日历刚问我 2047 年的周五中午有没有空。'],
+      ['Your lunch is in the fridge on three. Top shelf. I wrote my number on the bag.', '午饭放三楼冰箱了，最上层。袋子上写了我手机号。']],
+    [['I circled the bit that changes between the two runs. Can I keep the copy with the typo?', '我把两次不一样的地方圈出来了。横轴拼错那张，能让我留着吗？'],
       ['Keep that half page. The first reviewer will spend two pages asking the same question.', '留着那半页纸。第一个审稿人会用两页纸问同一个问题。']],
-    [['I put your name back in the file. Someone had helpfully sorted the authors by office number.', '我把你的名字放回去了。有人好心地按办公室门牌号排了作者顺序。'],
-      ['The custodian left two chairs out for next week.', '保洁员帮忙留了两把椅子，下周用。']],
+    [['Found the 2019 student in the alumni directory. They’re still editing the spreadsheet.', '我在校友录里找到 2019 年那位了。看表格，居然还在打字。'],
+      ['Did you two really spend lunch comparing failures? Can I bring mine next week?', '听说你俩午饭在比谁失败得更惨？下周带我一个。']],
     [['The lunch invoice came back. They need a list of learning outcomes.', '餐费发票退回来了。还得附一份学习成果清单。'],
       ['They asked if the room could be empty again on Tuesday. Reshoots.', '他们问周二能不能再空一次。要补拍。']],
     [['The applicant asked for your spreadsheet. I sent the version with utilities.', '那位申请者来要你的表格了。我发了算上水电的那版。'],
-      ['We kept the question on the board. Nobody has had the heart to erase it.', '那个问题还留在白板上。没人舍得擦。']],
+      ['Your visitor wants your email. Says they can get the two runs to agree.', '刚才那位申请者来要你邮箱了。说有办法让两次结果一样。']],
   ][s.story.choices.length-1]?.[answer];
   if (msg) post(s,who,msg,false,{rng:(s.seed^s.month^0x2028)>>>0},{friday:true,read:false});
 }
@@ -107,7 +104,7 @@ export function sendBuddy(s,id,topic) {
 
 export function outingFor(m) {
   const offer = m?.buddy?.offer;
-  return Object.hasOwn(invitations,offer) ? outings[invitations[offer][0]] : null;
+  return Object.hasOwn(invitations,offer) ? {...outings[offer],effects:outingCost(offer)} : null;
 }
 export function answerBuddy(s,id,answer) {
   const m = lastBuddy(s), who = buddy(s), activity = outingFor(m);

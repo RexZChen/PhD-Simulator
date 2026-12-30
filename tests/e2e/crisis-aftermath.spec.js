@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { personName } from '../../src/i18n/people.js';
 import { recoverySeed, resumeRecovery } from './recovery-helpers.js';
 
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
@@ -73,7 +74,7 @@ for (const lang of ['en', 'zh']) {
     await page.locator('[data-action="chat-channel"][data-id="advisor"]').click();
     await expect(page.locator('.chat-log .sl-msg')).toHaveCount(0);
     await page.locator('[data-action="chat-channel"][data-id="general"]').click();
-    await expect(page.locator('.chat-log')).toContainText(mate.name);
+    await expect(page.locator('.chat-log')).toContainText(personName(mate,lang));
     await expect(page.locator('.chat-log')).toContainText(lang === 'zh' ? /送点吃的|帮你接过去|不用跟上实验室群聊/ : /bring you something to eat|task I could take off|keep up with the lab chat/);
     const reply = page.locator('.chat-log [data-action="chat-reply"]');
     await expect(reply).toHaveCount(1);

@@ -1,4 +1,5 @@
 import { agency } from '../data/intervention.js';
+import { objectiveRun, proposalRecord } from '../data/objectives.js';
 import { focuses, internshipFocus } from '../data/catalog.js';
 import { dayBlocks } from './../data/life.js';
 import { focusAvailability } from '../data/calendar.js';
@@ -35,7 +36,12 @@ export function milestoneOf(s) {
   const m = s.milestones;
   if (!m) return s.month <= 23 ? { kind: 'prelim', month: 23 } : null;
   if (!m.prelim || m.prelim === 'retake') return { kind: 'prelim', month: m.prelimMonth };
-  if (!m.proposal || m.proposal === 'conditional' || m.proposal === 'retake') return { kind: 'proposal', month: m.proposalMonth };
+  if (!m.proposal || m.proposal === 'conditional' || m.proposal === 'retake') {
+    // Neither a third acceptance nor the advisor's tentative invitation
+    // reserves the room. A signed plan also survives a rescheduled attempt.
+    if (objectiveRun(s) && (m.proposalMonth==null || !proposalRecord(s).booked)) return null;
+    return { kind: 'proposal', month: m.proposalMonth };
+  }
   // Major revisions schedule another defense; only a pass closes the milestone.
   if (m.defenseMonth !== null && m.defenseMonth !== undefined && (!m.defense || m.defense === 'revisions')) return { kind: 'defense', month: m.defenseMonth };
   return null;
@@ -183,7 +189,7 @@ export function setPace(s, id) {
 
 // Whether the afternoon is available. After the prelim, before the proposal, and only once.
 // Deliberately not exposed anywhere that lists "things you could do this month".
-export const canDecideThesis = s => s.phase === 'playing' && !s.thesisIdea
+export const canDecideThesis = s => s.phase === 'playing' && !s.thesisIdea && !objectiveRun(s)
   && s.milestones?.prelim === 'pass' && s.milestones?.proposal !== 'pass'
   && s.month >= 24 && s.month <= 52;
 
@@ -207,6 +213,13 @@ export const inTheMiddle = s => s.phase === 'playing'
 // year on a revisions list they could not clear. Defending is not finishing, and starting is not
 // either. An early proposal still buys six months against the old fixed month 54; it does not buy
 // permission to write a dissertation you do not have yet.
-export const thesisFloor = s => Math.max(46, (s.milestones?.proposalMonth ?? 44) + 8);
+export function thesisFloor(s) {
+  const proposal=s.milestones?.proposalMonth;
+  if(!objectiveRun(s)) return Math.max(46,(proposal??44)+8);
+  if(proposal==null) return null;
+  // A late qual already cost the student writing time. Let them assemble
+  // chapters by month 63, or the month after a still later qualifying vote.
+  return Math.max(46,proposal+1,Math.min(63,proposal+8));
+}
 export const canStartThesis = s => s.milestones?.proposal === 'pass'
   && !s.milestones?.thesisStarted && s.month >= thesisFloor(s);

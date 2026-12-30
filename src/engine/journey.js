@@ -2,6 +2,15 @@
 // controller advances between decisions. Nothing runs on a timer or on render.
 import { isReading, quickRead, hasPlayed, lastPage } from '../data/journey.js';
 import { defenseTalkScene, playDefenseTalk } from './defense-talk.js';
+import { tableScene, playTable } from './roots.js';
+import { sideStoryScene, playSideStory } from './side-stories.js';
+import { objectiveRun, prelimRecord } from '../data/objectives.js';
+import { classScene,playClass } from './course-load.js';
+import { prelimScene,playPrelim } from './prelim.js';
+import { proposalScene,playProposal } from './proposal.js';
+import { dreamSchool, validSchoolPlan } from '../data/school-list.js';
+import { quizSteps } from '../data/temperament.js';
+import { fileSteps } from './applicant.js';
 import { openQuestion } from '../data/defense-talk.js';
 import { revealedPapers } from '../data/album.js';
 import { validAnswers } from '../data/oral.js';
@@ -78,6 +87,9 @@ export function enterJourney(s,pace) {
 export function newJourney(s,settings={},starterStamps=0) {
   enterJourney(s,settings.handsOn || settings.readerPace==='story'?'story':'quick');
   s.journey.highlights=true;
+  s.journey.objectives=true;
+  s.journey.interviewEdition=1;
+  s.milestones.proposalMonth=null;
   if(starterStamps) s.journey.starterStamps=starterStamps;
   return s;
 }
@@ -130,6 +142,11 @@ function backgroundChoice(s) {
 function call(s,app,cycle) {
   const {step,qs}=app.interview;
   const q=interviewStep(app);
+  const reply=id=>({type:'INTERVIEW',schoolId:app.schoolId,id});
+  if(app.interview.story) {
+    const options=q.options.map(o=>option(o.id,reply(o.id),o));
+    return stop(q.prep?'interviewPrep':'interview',options,{app,q},q.id);
+  }
   const prior=new Map(s.journey.pages.filter(p=>p.kind==='interview' &&
     (p.ref!==app.schoolId || p.again!==!!cycle)).map(p=>[p.key,p.choice]));
   const key=`reuse${cycle}-${app.schoolId}`;
@@ -142,7 +159,6 @@ function call(s,app,cycle) {
     });
     if (repeated.length) return stop('reuse',['same','manual'].map(id=>option(id,null)),{app,repeated},key);
   }
-  const reply=id=>({type:'INTERVIEW',schoolId:app.schoolId,id});
   const previous=prior.get(q.id);
   if(mode==='same' && q.options.some(o=>o.id===previous)) return onward(reply(previous));
   return stop('interview',q.options.map(o=>option(o.id,reply(o.id),o)),{app,q,previous},q.id);
@@ -155,6 +171,7 @@ export function preparationSteps(s) {
   const cycle=Number(!!s.flags.secondCycle);
   if (s.deskNote && !s.deskNote.kept && !hasPlayed(s,'gift'))
     steps.push(stop('gift',[option('keep',{type:'KEEP_NOTE'}),option('leave',null)],s.deskNote));
+  if(objectiveRun(s)) return [...steps,...quizSteps(s),...fileSteps(s)];
   if (!played(s,'route'+cycle))
     steps.push(stop('route',['topic','rent'].map(id=>option(id,null)),null,'route'+cycle));
   if (!cycle && !hasPlayed(s,'statement') && !s.prep.sopSteps.length)
@@ -199,8 +216,9 @@ function applications(s) {
     const advisor=s.advisors.find(x=>x.id===a.poiId);
     return option(sc.id,act('ENROLL',advisor.id),{advisor,sc,app:a});
   });
-  const score = o => s.story.route==='rent' ? o.detail.sc.stipend-o.detail.sc.rent :
-    100*Number(o.detail.advisor.topic===s.player.profile.topic)+o.detail.sc.prestige;
+  const dream=dreamSchool(s);
+  const score = o => (dream===o.id?10000:0)+(s.story.route==='rent'?o.detail.sc.stipend-o.detail.sc.rent:
+    100*Number(o.detail.advisor.topic===s.player.profile.topic)+o.detail.sc.prestige);
   offers.sort((a,b)=>score(b)-score(a));
   if (pending) offers.push(option('wait',{type:'WAIT_APRIL'}));
   return stop('offer',offers);
@@ -241,8 +259,9 @@ function research(s,b) {
       const venues=openVenues(s,p);
       // Offer the first choice and new venues. A repeat round at the same
       // set of venues can be filed in the background. Deadlines still win.
-      const novel=quick && s.journey.highlights && venues.some(v=>!s.projects.some(x=>
-        !x.prior && x.submissionHistory?.some(a=>a.venueId===v.id)));
+      const offered=v=>s.journey.pages.some(page=>page.venues?.includes(v.id));
+      const novel=quick && s.journey.highlights && venues.some(v=>v.id==='longread' ||
+        !offered(v) && !s.projects.some(x=>!x.prior && x.submissionHistory?.some(a=>a.venueId===v.id)));
       return submissionScene(s,p,venues,quick && !novel || (!newCohort(s) && hasPlayed(s,'submit')) || venues.length===1);
     }
     case 'rebut':
@@ -297,6 +316,10 @@ function invitation(s,allowBuddy) {
 }
 
 function playing(s,allowBuddy) {
+  if(s.stage==='milestone') {
+    const prep=prelimScene(s);
+    if(prep) return prep;
+  }
   const review=hearingScene(s);
   if(review) return review;
   switch(s.stage) {
@@ -363,13 +386,13 @@ function playing(s,allowBuddy) {
       const last=s.journey.pages.at(-1);
       if(!['rebut','friday','deposit','recycle'].includes(b?.id) &&
         !(last?.kind==='submit' && last.result==='waiting')) {
-        const check=defenseTalkScene(s) || auditScene(s);
+        const check=prelimScene(s) || proposalScene(s) || defenseTalkScene(s) || auditScene(s);
         if(check) return check;
       }
       if(nextRound(s) && b?.id!=='references') return onward({type:'FACULTY'});
       if (!['rebut','deposit','revise','friday','submit-now'].includes(b?.id)) {
-        const scheduled=fileCheck(s) || termScene(s) || committeeScene(s) || promiseScene(s) ||
-          retentionScene(s) || careerScene(s) || petScene(s) || personalScene(s) ||
+        const scheduled=fileCheck(s) || classScene(s) || termScene(s) || committeeScene(s) || promiseScene(s) ||
+          retentionScene(s) || careerScene(s) || tableScene(s) || sideStoryScene(s) || petScene(s) || personalScene(s) ||
           flatmateScene(s) || blockScene(s) || setbackScene(s) || paperworkScene(s) || followUp(s) || supportScene(s);
         if(scheduled) return scheduled;
       }
@@ -461,14 +484,19 @@ function bookmark(s,scene,choice) {
   } else if (['review','revise','submit'].includes(kind)) {
     page.ref=info.id;
     page.value=info.submissionHistory.length+Number(kind==='submit');
+    if(kind==='submit' && objectiveRun(s)) page.venues=scene.options.map(o=>o.id);
   }
   else if (kind==='reuse') {
     page.ref=info.app.schoolId;
     page.value=info.repeated.length;
   }
-  else if (kind==='interview') {
+  else if (kind==='interview' || kind==='interviewPrep') {
     page.ref=info.app.schoolId;
     page.value=info.app.interview.step;
+    if(info.app.interview.story) {
+      page.round=info.q.round;
+      page.question=info.q.number;
+    }
   } else if (kind==='letters') page.ref=info[0].schoolId;
   else if (kind==='offer' && choice.id!=='wait') page.ref=choice.detail.advisor.id;
   else if (kind==='buddy') page.ref=info.last.id;
@@ -477,7 +505,8 @@ function bookmark(s,scene,choice) {
     page.value=s.milestones[key+'Attempts']+1;
     if(key==='prelim') {
       page.grade=transcript(s).gpa;
-      page.result=examConcerns(s).join(',');
+      const f=objectiveRun(s) && prelimRecord(s);
+      page.result=[...examConcerns(s),...(f?[f.status,f.mood]:[])].join(',');
     }
   } else if (kind==='photoExit') page.month=info.month;
   else if (['after','letterHome','alumni','nextLife','sunday'].includes(kind)) page.value=info.when;
@@ -506,6 +535,11 @@ function advance(s,action,page,scene) {
       return draft;
     }
     if(page.kind==='defenseTalk') { playDefenseTalk(s,page,scene); return s; }
+    if(page.kind==='classwork') { playClass(s,page,scene); return s; }
+    if(page.kind==='roots') { playTable(s,page); return s; }
+    if(page.kind==='sideStory') { playSideStory(s,page,scene); return s; }
+    if(page.kind==='prelimPrep') { playPrelim(s,page,scene); return s; }
+    if(page.kind==='proposalTalk') { playProposal(s,page,scene); return s; }
     if (['deadline','submit'].includes(page.kind)) return playDeadline(s,page);
     if(riteKinds.includes(page.kind)) {
       playRite(s,page);
@@ -579,11 +613,23 @@ function recordImpact(before,s,p) {
   if(Object.keys(diff).length) p.impact=diff;
 }
 
-export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false}={}) {
+// A missed question is part of the transcript and can be replayed. It is
+// never a fourth answer button and the preparation stage has no clock.
+export function pageChoice(scene,id) {
+  if(id==='timeout' && scene.kind==='interview' && scene.info?.app?.interview?.story && !scene.info.q.prep)
+    return option(id,{type:'INTERVIEW',schoolId:scene.info.app.schoolId,id});
+  return scene.options.find(o=>o.id===id);
+}
+
+export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,schoolPlan}={}) {
   const scene=journeyMoment(state);
-  const choice=scene.options.find(o=>o.id===id);
+  const choice=pageChoice(scene,id);
   if (token!==scene.token || !choice) return blocked();
   const page=bookmark(state,scene,choice);
+  if(schoolPlan!==undefined) {
+    if(scene.kind!=='route' || !objectiveRun(state) || !validSchoolPlan(schoolPlan)) return blocked();
+    page.schoolPlan=structuredClone(schoolPlan);
+  }
   if(answers!==undefined) {
     if(scene.kind!=='exam' || !validAnswers(scene.key,id,answers)) return blocked();
     page.answers=answers;
@@ -631,6 +677,8 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   page.direct=s.history.length;
   recordImpact(state,s,page);
   if (page.kind==='exam') page.ref=!choice.action?'waiting':s.phase==='ending'?s.ending.id:s.journey.vote?'denied':s.milestones[page.key] || 'fail';
+  if(page.kind==='exam' && page.key==='proposal' && page.ref==='pass' && objectiveRun(s))
+    page.target=s.milestones.scope.need;
   if (page.kind==='corridor') page.ref=s.milestones.defense || 'fail';
   if(['exam','corridor'].includes(page.kind) && ['retake','revisions','conditional'].includes(page.ref)) {
     const gate=page.kind==='corridor'?'defense':page.key;

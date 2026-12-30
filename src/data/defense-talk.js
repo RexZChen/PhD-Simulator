@@ -8,6 +8,7 @@ export const openQuestion=s=>negotiating(s) && !agreement(s);
 export const responses={
   ask:['date','sample','listen'], proof:['outline','chair','work'],
   delay:['minutes','ally','wait'], deal:['agree','cut','witness'],
+  offer:['show','keep'],
 };
 
 // The signed number can change graduation eligibility. A backup may contain
@@ -15,15 +16,22 @@ export const responses={
 export function validTalks(s) {
   const history=talks(s);
   if(!history.length) return true;
-  if(!negotiating(s) || history.length>4) return false;
+  const stages=s.journey.objectives;
+  if(!negotiating(s) || history.length>(stages?5:4)) return false;
   return history.every((p,i)=>{
     const prior=history[i-1];
     if(p.phase!=='playing' || !p.ref || !Number.isInteger(p.note) || p.note<p.start || p.note>=p.direct ||
        !Object.hasOwn(responses,p.key) || !responses[p.key].includes(p.choice)) return false;
+    if(p.key==='offer') return !!stages && prior?.key==='deal' && prior.value>1 && i===history.length-1 &&
+      p.month>=prior.month && (p.choice==='keep'?p.result==='kept' && p.value===undefined:
+        p.result==='signed' && p.value===prior.value-1 && p.target===prior.target);
     if(i===0 ? p.key!=='ask' : prior.key==='deal' || prior.month>p.month ||
        (p.key!=='deal' && !(prior.key==='ask' && p.key==='proof' || prior.key==='proof' && p.key==='delay'))) return false;
     if(p.key!=='deal') return p.result===undefined && p.value===undefined;
     const bid=p.value+Number(p.choice==='cut');
+    if(stages) return !!s.milestones.scope && (p.hadOffer===undefined || typeof p.hadOffer==='boolean') &&
+      p.result==='signed' && Number.isInteger(bid) && p.target===s.milestones.scope?.need &&
+      bid>=2 && bid<=p.target && p.month>=s.milestones.scope.month;
     return p.result==='signed' && Number.isInteger(bid) && bid>=4 && bid<=6;
   });
 }
@@ -36,5 +44,5 @@ export function openingBid(s) {
 }
 export function writtenDeal(s) {
   const note=agreement(s);
-  return !!note && (note.choice==='witness' || note.choice==='cut' && note.ref===s.advisor?.id);
+  return !!note && (note.choice==='witness' || ['show','cut'].includes(note.choice) && note.ref===s.advisor?.id);
 }

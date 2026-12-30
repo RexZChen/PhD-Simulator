@@ -1,7 +1,16 @@
+import { validInterviewReference } from './interview-story.js';
+import { validClasses } from './course-load.js';
+import { venueById } from './venues.js';
+import { validTemper } from './temperament.js';
+import { validSchoolPlan } from './school-list.js';
 // A reader's bookmark in the existing game. References into history survive a
 // language switch without keeping a second, translated copy of the simulation.
 import { stampIds } from './album.js';
 import { validTalks } from './defense-talk.js';
+import { validScope } from './objectives.js';
+import { validQuickActions } from './quick-actions.js';
+import { validTable } from './roots.js';
+import { validSideStories } from './side-stories.js';
 import { validPhone } from './phone.js';
 import { petKinds } from './pets.js';
 import { validAnswers } from './oral.js';
@@ -15,17 +24,17 @@ export const kinds = [
   'audit','hearing','negotiate','pushback','interval',
   'circle','payday','sighting','mixer','podium','floor','byline','figure',
   'together','confide','reachOut','setback','paperwork','lease','flatmate',
-  'committee','retention','ride','groceries','neighbor','defenseTalk',
+  'committee','retention','ride','groceries','neighbor','defenseTalk','prelimPrep','proposalTalk','sideStory',
   'target','zoom','visit','shortlist',
-  'route','interview','letters','offer','again','friday','event','night','buddy','review','paper',
+  'motivation','temper','cv','filing','route','interviewPrep','interview','letters','offer','again','friday','event','night','buddy','review','paper',
   'revise','exam','policy','meeting','crisis','visa','trip','caught','job','after','resume','submit',
   'gift','request','defense','approval','deposit','activity','end','statement','writer','reuse',
-  'petition','course','term','interrupt','fund','gap','joint','labLoop',
+  'petition','course','classwork','term','interrupt','fund','gap','joint','labLoop',
   'illness','sickDay','nextPaper','againPlease','key',
   'direction','portfolio','internSearch','practice','internOffer','summerTalk','package',
   'region','referral','clock','refusal','letterHome','alumni',
   'otherLife','nextLife',
-  'boarding','holiday','returning','deadline','correction',
+  'boarding','holiday','returning','roots','deadline','correction',
   'evaluation','minutes','signature','fileCheck','eve','corridor','photoExit','sunday',
   'absence','timezone','rupture','mediation','departure','successor',
 ];
@@ -34,12 +43,22 @@ const natural = x => Number.isSafeInteger(x) && x >= 0;
 const index = (x,s) => natural(x) && x <= s.history.length;
 const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.choice)
   && natural(p.month) && p.month <= s.month && ['prep','application','interviews','admissions','playing','epilogue'].includes(p.phase)
+  && (p.schoolPlan===undefined || s.journey.objectives && p.kind==='route' && validSchoolPlan(p.schoolPlan))
+  && (p.dreamResult===undefined || p.kind==='letters' && ['admitted','waitlisted','rejected'].includes(p.dreamResult))
+  && (p.venues===undefined || p.kind==='submit' && s.journey.objectives && Array.isArray(p.venues) &&
+      p.venues.length<=Object.keys(venueById).length && new Set(p.venues).size===p.venues.length &&
+      p.venues.includes(p.choice) && p.venues.every(id=>code(id) && Object.hasOwn(venueById,id)))
   && (p.april===undefined || typeof p.april==='boolean')
   && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
   && (p.handMail===undefined || p.handMail===true)
   && (p.handsOn===undefined || typeof p.handsOn==='boolean')
-  && (p.delegated===undefined || p.delegated===true && ['statement','writer','interview','reuse'].includes(p.kind))
+  && (p.delegated===undefined || p.delegated===true && ['statement','writer','filing','interviewPrep','interview','reuse'].includes(p.kind))
+  && validInterviewReference(p)
+  && (p.round===undefined && p.question===undefined ? p.kind!=='interviewPrep' && !(p.kind==='interview' && p.choice==='timeout') :
+      s.journey.objectives && p.phase==='interviews' && [1,2].includes(p.round) && p.ref && natural(p.value) &&
+      (p.kind==='interviewPrep'?p.question===0 && p.choice!=='timeout':
+      p.kind==='interview' && [1,2,3].includes(p.question) && (p.round!==2 || p.question<=2)))
   && (p.decisions===undefined || (Array.isArray(p.decisions) && p.decisions.length>0 &&
       p.decisions.length<=(p.accepted||0)+(p.rejected||0) &&
       p.decisions.every(d=>d && code(d.id) && natural(d.attempt) && d.attempt>0 &&
@@ -80,8 +99,11 @@ export function validJourney(s) {
     && (j.replayable===undefined || typeof j.replayable==='boolean')
     && (j.starterStamps===undefined || j.highlights && natural(j.starterStamps) && j.starterStamps<=stampIds.length)
     && (j.highlights===undefined || typeof j.highlights==='boolean')
+    && (j.objectives===undefined || j.objectives===true)
+    && (j.interviewEdition===undefined || j.objectives && [0,1].includes(j.interviewEdition))
     && (s.flags.withheldBy===undefined || code(s.flags.withheldBy))
     && (s.flags.independentChair===undefined || code(s.flags.independentChair))
-    && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every(p=>validPage(s,p)) && validTalks(s) && validPhone(s)
+    && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every(p=>validPage(s,p)) &&
+       validTalks(s) && validScope(s) && validQuickActions(s) && validSideStories(s) && validPhone(s) && validTable(s) && validTemper(s) && validClasses(s)
     && (j.prior===undefined || (j.prior && natural(j.prior.at) && j.prior.at===j.pages.length && code(j.prior.choice))));
 }

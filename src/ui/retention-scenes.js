@@ -17,7 +17,8 @@ const ties={
 
 export function retentionView(s,{info}) {
   const {chair,grant,signed,have,need}=info;
-  const count=openQuestion(s)?tr(`Lead papers accepted · ${have}`,`主导论文录用 · ${have} 篇`):
+  const count=s.journey?.objectives?tr(`Work since proposal · ${have}/${need}`,`开题后完成 · ${have}/${need} 项`):
+    openQuestion(s)?tr(`Lead papers accepted · ${have}`,`主导论文录用 · ${have} 篇`):
     negotiating(s)?tr(`Advisor agreement · ${have}/${need} lead papers accepted`,`与导师约好 · 主导录用 ${have}/${need} 篇`):
     tr(`Lead papers accepted · ${have}/${need}`,`主导论文录用 · ${have}/${need} 篇`);
   const reason=grant?tr(

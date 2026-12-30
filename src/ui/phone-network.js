@@ -1,3 +1,5 @@
+import { courseStart,assessments,studyAhead } from '../data/course-load.js';
+import { tables, firstTable, replyToTable } from '../data/roots.js';
 import { monthOf } from '../data/calendar.js';
 import { sealedPaper, verdicts } from '../data/story.js';
 import { effects } from '../engine/state.js';
@@ -86,7 +88,33 @@ export function outlook(s) {
   if(!visible(s)) return null;
   if(s.phase!=='playing') return admissionsMail(s);
   if(!s.program) return null;
-  const done=played(s,'outlook');
+  const log=played(s,'outlook');
+  const done=log.filter(a=>!['keepsake','pastExam'].includes(a.id));
+  const copy=log.find(a=>a.id==='pastExam');
+  if(copy?.month===s.month)
+    return card(tr('Practice midterm · Saved','期中样卷 · 已存'),line(tr('Classmate','同学'),tr('“The marks in red are mine. The ones in tears too.”','“红笔是我批的，水印是我哭的。”')));
+  if(!copy && s.journey.objectives && courseStart(s) && s.month>=12 && s.month<=18 &&
+     !assessments(s).some(p=>p.key==='secondFall') && !s.milestones.prelim && !studyAhead(s) &&
+     planning(s,log.filter(a=>a.month===s.month))) {
+    const mail=card(tr('Practice midterm · Marked up','期中样卷 · 带批注'),line(tr('Classmate','同学'),
+      tr('“I got my exam back. Want the scan? Don’t study the coffee stains. They’re new.”',
+        '“卷子发回来了。要扫描件吗？褐色那圈别背，刚洒的咖啡。”')));
+    mail.action={id:'pastExam',label:tr('Annotate the practice paper together','对着样卷，互相批一遍'),
+      hint:tr('Energy −3 · Less work on the midterm','精力 −3 · 期中少熬一晚')};
+    return mail;
+  }
+  const first=firstTable(s),reply=replyToTable(s);
+  if(first && reply?.month===s.month)
+    return card(local(tables[first.key].title),line(tr('Sent','已发送'),local(tables[first.key].answer)));
+  if(first && !reply && s.month>first.month && s.month<27 && (s.month-first.month<5 || s.month>=23) &&
+      !s.journey.pages.some(p=>p.kind==='holiday') && !log.some(a=>a.month===s.month)) {
+    const b=tables[first.key];
+    const mail=card(local(b.title),line(local(b.object),local(b.invite)));
+    if(planning(s,done.filter(a=>a.month===s.month))) mail.action={id:'keepsake',label:local(b.answer),
+      hint:first.choice==='send'?tr('Hope ↑ · Stress −4','希望 ↑ · 压力 −4'):
+        tr('Hope ↑ · Unlock a video visit next break','希望 ↑ · 下次放假可视频相聚')};
+    return mail;
+  }
   const piano=done.find(a=>a.id==='piano');
   const forms=done.find(a=>a.id==='forms');
   if(piano?.month===s.month) return card(tr('IT · Ticket closed','信息中心 · 工单已关闭'),
@@ -158,6 +186,12 @@ export function networkAction(s,service,id) {
   const feed=service==='outlook'?outlook(s):service==='linkedin'?linkedin(s):null;
   if(!feed?.action || feed.action.id!==id) return null;
   switch(id) {
+    case 'pastExam':
+      effects(s,{energy:-3,peerBond:4});
+      return ['The circled “obvious” step takes a page. You save the page.','圈出来的那句“显然成立”，你们补了一整页。考试前能少熬一会儿了。'];
+    case 'keepsake':
+      effects(s,{hope:4,stress:-4,loneliness:-5});
+      return tables[firstTable(s).key].thanks;
     case 'piano':
       effects(s,{stress:-3});
       return ['Reported. The piano disappears from your inbox.','举报成功。收件箱里清静了。'];

@@ -2,6 +2,7 @@
 // here run in seconds of screen time. Seeking never changes a simulation.
 import { appearance } from './avatars.js';
 import { chair, readers } from '../data/oral.js';
+import { objectiveRun, prelimRecord } from '../data/objectives.js';
 
 const ink='#101327', night='#22203e', cream='#fff2cd', brass='#efac56';
 const red='#e7374d', sun='#ffce6b', sea='#8aefe9', plum='#4b2e49';
@@ -303,9 +304,26 @@ const corrections=[
     [241,191],[232,196],[230,200],[230,204]]],
   [4.23,4.31, [[229,212],[232,213],[231,215],[228,214],[229,212]]],
 ];
-function redInk(p,t) {
+// A tick by the accepted figure, or two suggestions for a resubmission.
+// The marks reflect the manuscript. The exam vote is still in the future.
+const credit=[
+  [1.71,2.1, [[86,35],[132,35],[163,34],[204,36]]],
+  [3.1,3.8, [[214,166],[224,178],[230,188],[237,176],[253,158]]],
+];
+const edits=[
+  [1.56,2, [[89,54],[114,54],[140,55],[176,54]]],
+  [2.28,2.65, [[179,54],[207,55],[223,64],[232,75],[238,93],[229,86],[238,93],[243,83]]],
+  [3.05,3.52, corrections[5][2]],
+  [3.78,4.27, [[195,133],[208,151],[222,178],[223,198],[218,192],[223,198],[232,189]]],
+];
+const pens={
+  accepted:[credit,'#216d62','#278e70','#216d62','#47d7ac'],
+  rejected:[edits,'#324887','#397cba','#324887','#65a5d6'],
+  review:[corrections,'#bb2545',red,'#ae2445','#fe5d55'],
+};
+function markup(p,t,[strokes,edge,color]) {
   let x=161,y=13,last=1.2;
-  for(const [a,b,path] of corrections) {
+  for(const [a,b,path] of strokes) {
     if(t<a) {
       const gap=ease(t,last,a);
       return [mix(x,path[0][0],gap),mix(y,path[0][1],gap)-round(9*sin(Math.PI*gap))];
@@ -315,7 +333,7 @@ function redInk(p,t) {
     for(let i=1;i<=Math.ceil(n);i++) {
       const u=mix(x,path[i][0],Math.min(1,n-i+1));
       const v=mix(y,path[i][1],Math.min(1,n-i+1));
-      p.line(x,y,u,v,'#bb2545',3);p.line(x,y,u,v,red,2);
+      p.line(x,y,u,v,edge,3);p.line(x,y,u,v,color,2);
       x=u;y=v;
     }
     if(t<b) return [x,y];
@@ -324,7 +342,7 @@ function redInk(p,t) {
   return [x+round(36*ease(t,4.31,4.67)),y-round(34*ease(t,4.31,4.72))];
 }
 
-function gradingHand(p,who,x,y) {
+function gradingHand(p,who,x,y,[,,color,barrel,glint]) {
   const {line,r,box,oval}=p;
   const {skin,shirt}=appearance(who);
   // Thumb below the barrel, index finger curled over it. Keep the point in
@@ -343,11 +361,11 @@ function gradingHand(p,who,x,y) {
   r(x+31,y+16,27,4,'#7e2a494d');r(x+38,y+24,22,4,'#7e2a494d');
   r(x+62,y-8,9,24,'#ffbd802b');r(x+66,y-10,7,2,'#ffdbc556');
   line(x+8,y-7,x+77,y-57,ink,12);
-  line(x+9,y-7,x+78,y-57,'#ae2445',9);
-  line(x+13,y-8,x+81,y-57,'#fe5d55',4);
+  line(x+9,y-7,x+78,y-57,barrel,9);
+  line(x+13,y-8,x+81,y-57,glint,4);
   line(x+48,y-35,x+52,y-29,brass,4);line(x+60,y-38,x+82,y-53,cream,2);
   fill(p,[[x,y],[x+9,y-10],[x+18,y+1]],'#7b5260');
-  line(x+1,y,x+12,y-7,'#ffd891',2);r(x,y,3,3,red);
+  line(x+1,y,x+12,y-7,'#ffd891',2);r(x,y,3,3,color);
   box(x+22,y-31,37,18,ink,5);box(x+23,y-29,34,16,skin,4);
   box(x+15,y-26,15,20,ink,5);box(x+17,y-25,13,17,skin,4);
   r(x+19,y-22,5,10,'#ffe7c567');r(x+25,y-28,22,2,'#ffce8d58');
@@ -417,8 +435,9 @@ function prelim(p,s,t) {
   line(21,211+off,42,208+off,'#6f2c3345');line(42,208+off,48,210+off,'#6f2c3345');
   box(-3,242+off,72,41,ink,6);r(0,245+off,65,26,shirt);r(0,249+off,65,2,'#fbddb364');
   light(163,78,130,'#ffeda623');
-  const [x,y]=redInk(p,t);
-  gradingHand(p,chair(s),x,y);
+  const pen=objectiveRun(s) && pens[prelimRecord(s).status]||pens.review;
+  const [x,y]=markup(p,t,pen);
+  gradingHand(p,chair(s),x,y,pen);
 }
 
 function projector(p,warm) {
@@ -524,7 +543,8 @@ function proposal(p,s,t,portrait) {
     oval(234,61,k+3,k+3,'#2d224e');oval(234,61,k,k,sun);
     oval(234,61,Math.max(1,k-2),Math.max(1,k-2),'#53375e');
     if(k>18) {
-      p.type(227,48,'?',cream,5);
+      if(objectiveRun(s)) p.type(217,54,'+1?',cream,3);
+      else p.type(227,48,'?',cream,5);
       for(let i=0;i<4;i++) {
         const a=i*Math.PI/2+.24*t;
         const x=234+round(28*cos(a)),y=61+round(28*sin(a));

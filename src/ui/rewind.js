@@ -1,11 +1,12 @@
 import { createRun,drawApplicant } from '../engine/state.js';
 import { prepareRun } from '../engine/game.js';
-import { journeyMoment,enterJourney,playPage } from '../engine/journey.js';
+import { journeyMoment,enterJourney,playPage,pageChoice } from '../engine/journey.js';
 import { validRun } from '../engine/save.js';
 import { previousDraft } from '../data/story.js';
 import { turningPoint } from '../data/yearbook.js';
 import { respond } from './phone.js';
 import { purchase } from '../engine/pocket.js';
+import { quickAction } from '../engine/quick-actions.js';
 import { setPlan } from '../engine/agenda.js';
 import { planToken } from '../data/agenda.js';
 import { tr } from './reader-text.js';
@@ -19,7 +20,7 @@ const revisitable=p=>p && (p.mode&8) && p.kind!=='gift' && !(p.kind==='hearing' 
 export function forkIndex(s) {
   const j=s?.journey;
   if(s?.phase!=='ending' || !j?.replayable || !j.phone || (!s.drawn && !s.originalForm) ||
-      !['gift','route'].includes(j.pages[0]?.kind) || j.pages.some(p=>p.rng==null || p.mode==null)) return -1;
+      !['gift','route','motivation'].includes(j.pages[0]?.kind) || j.pages.some(p=>p.rng==null || p.mode==null)) return -1;
   const {index}=turningPoint(s);
   // A memorable piece of news can itself have only one button. Go back
   // to the preceding choice. Page zero already has a dedicated replay.
@@ -49,10 +50,13 @@ export function forks(s) {
 export function* rewind(s,edition=0,at=forkIndex(s)) {
   if(!Number.isInteger(at) || !forks(s).includes(at)) return mismatch();
   const {pages,phone}=s.journey;
-  const extras=[...phone.actions,...(s.journey.purchases||[])].sort((a,b)=>a.note-b.note);
+  const extras=[...phone.actions,...(s.journey.purchases||[]),...(s.journey.boosts||[])].sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
   let draft=enterJourney(prepareRun(form?createRun(s.seed,form):drawApplicant(s.seed)));
   if(s.journey.highlights) draft.journey.highlights=true;
+  if(s.journey.objectives) { draft.journey.objectives=true; draft.milestones.proposalMonth=null; }
+  if(s.journey.objectives) draft.journey.interviewEdition=s.journey.interviewEdition??
+    Number(!pages.some(p=>p.kind==='interview' && p.round==null));
   if(s.journey.starterStamps) draft.journey.starterStamps=s.journey.starterStamps;
   if(s.degreeEdition==null) delete draft.degreeEdition;
   if(form) draft.originalForm={...form};
@@ -67,19 +71,20 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     draft.journey.pace=p.mode&1?'quick':'story';
     const scene=journeyMoment(draft);
     if(draft.rng!==p.rng || scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase ||
-        !scene.options.some(o=>o.id===p.choice)) return mismatch();
+        !pageChoice(scene,p.choice)) return mismatch();
     for(const item of s.journey.agenda||[]) {
       if(item.page===i) draft=setPlan(draft,{...item,turn:planToken(draft),replay:true});
     }
     for(const action of extras) {
       if(action.page!==i) continue;
       if(action.note!==draft.history.length || action.month!==draft.month) return mismatch();
-      draft=action.service?respond(draft,{turn:scene.token,service:action.service,id:action.id}):
+      draft=action.stat?quickAction(draft,{turn:scene.token,stat:action.stat,id:action.id}):
+        action.service?respond(draft,{turn:scene.token,service:action.service,id:action.id}):
         purchase(draft,{turn:scene.token,id:action.id});
     }
     if(draft.history.length!==p.start) return mismatch();
     if(i===at) break;
-    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,handsOn:p.handsOn,handMail:p.handMail});
+    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail});
     if(p.delegated) draft.journey.pages.at(-1).delegated=true;
     yield i;
   }

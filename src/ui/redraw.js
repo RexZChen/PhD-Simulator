@@ -28,7 +28,7 @@ const describe=(id,value)=>id==='background'?t(backgrounds[value].name):id==='to
   local((options[id]||yesNo)[value]);
 
 export function diveLink(s,scene) {
-  if(scene.key!=='route0' || !canDive(s)) return '';
+  if(!['motivation','route0'].includes(scene.key) || !canDive(s)) return '';
   const count=s.journey.dives||0;
   const btn=(act,text)=>'<button type="button" class="j-draw-link" data-action="journey-'+act+
     '" data-turn="'+esc(scene.token)+'">'+text+'</button>';

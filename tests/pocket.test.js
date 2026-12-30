@@ -5,6 +5,7 @@ import { purchase,spendable,canShop,shelf,validPurchases } from '../src/engine/p
 import { activeProject,entryText } from '../src/engine/state.js';
 import { validRun } from '../src/engine/save.js';
 import { pocket } from '../src/ui/student-store.js';
+import { shortcuts } from '../src/ui/daily.js';
 import { setAppLanguage } from '../src/i18n/apply.js';
 
 const buy=(s,id)=>purchase(s,{turn:scene(s).token,id});
@@ -67,6 +68,25 @@ test('one receipt per month, per-item cooldown, stale taps and forged prices',()
   bad.journey.purchases=[...again.journey.purchases,again.journey.purchases.at(-1)];
   assert.equal(validPurchases(bad),false);
   assert.equal(validPurchases({}),true);
+});
+
+test('paid orders leave a read-only receipt and history even after closing time, except during sealed mail',()=>{
+  const firstMeal=buy(first(),'bowl');
+  const paid=buy(readUntil(firstMeal,'term'),'bowl');
+  const wallet=s=>shortcuts(s,scene(s),{},{}).match(/data-action="journey-wallet"[^>]+>/)?.[0];
+  assert.match(wallet(paid),/Paid/);
+  assert.doesNotMatch(wallet(paid),/disabled/);
+  const closed={...paid,leaveWeeks:1};
+  assert.equal(shelf(closed),undefined);
+  const html=pocket(closed);
+  assert.match(html,/Previous receipts/);
+  assert.equal(html.match(/class="j-pocket-ticket"/g).length,2);
+  assert.doesNotMatch(html,/journey-buy/);
+  const letter=readUntil(1,'paper');
+  letter.journey.purchases=[{...paid.journey.purchases.at(-1),month:letter.month}];
+  assert.match(wallet(letter),/disabled/);
+  assert.doesNotMatch(wallet(letter),/Paid/);
+  assert.doesNotMatch(pocket(letter),/j-pocket-ticket/);
 });
 
 test('the receipt quotes real capped effects and only recovers time already lost',()=>{

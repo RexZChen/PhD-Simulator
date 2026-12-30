@@ -15,17 +15,28 @@ import { progressOf } from '../src/ui/reader-progress.js';
 import { timelinePanel } from '../src/ui/apps/manager.js';
 import { forks,rewind } from '../src/ui/rewind.js';
 
-const fresh=(seed=1,settings)=>newJourney(prepareRun(drawApplicant(seed)),settings);
+const current=(seed=1,settings)=>newJourney(prepareRun(drawApplicant(seed)),settings);
+// Existing highlights saves predate the per-exam ledger and must still
+// replay and enforce the single whole-degree agreement in their journal.
+function fresh(seed,settings) {
+  const s=current(seed,settings);
+  delete s.journey.objectives;
+  delete s.journey.interviewEdition;
+  s.milestones.proposalMonth=44;
+  return s;
+}
 const view=(s,readerPanel)=>journeyScreen(s,{screen:'game',readerPanel},emptyMeta(),[]);
 const drain=it=>{let step;do step=it.next();while(!step.done);return step.value;};
 
 test('a fresh applicant starts in Quick and keeps their edition on redraw, an older file keeps its original contract',()=>{
-  const s=fresh();
+  const s=current();
+  assert.equal(s.journey.objectives,true);
   assert.equal(s.journey.pace,'quick');
   assert.equal(fresh(1,{handsOn:true}).journey.pace,'story');
   assert.equal(fresh(1,{readerPace:'story'}).journey.pace,'story');
   const other=redraw(s,scene(s).token,null,5);
   assert.equal(other.journey.highlights,true);
+  assert.equal(other.journey.objectives,true);
   assert.equal(other.journey.pace,'quick');
   const old=readUntil(start(1,'quick'),'labLoop');
   enterJourney(old);

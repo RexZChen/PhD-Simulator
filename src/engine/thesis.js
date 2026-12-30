@@ -42,6 +42,10 @@ export function defenseScheduleUnavailable(s) {
   // Keep the negotiated target provisional. Calling the committee in month
   // 64 leaves two months to convene and up to four for a formal extension.
   const gap = defensePaperGap(s);
+  if(gap && s.journey?.objectives && s.month<TOTAL_MONTHS-8) return say(s,'',{pair:[
+    `${gap} more proposed ${gap===1?'study needs':'studies need'} to meet the terms you agreed on. Check the meeting notes.`,
+    `开题后还有 ${gap} 项没达到约定的标准。翻翻谈话记录，再来订答辩室。`,
+  ]});
   if (gap && s.month < TOTAL_MONTHS - 8) return say(s, '', {pair:[
     `The program needs ${gap} more accepted lead paper${gap===1?'':'s'} before you can book the room.`,
     `还差 ${gap} 篇主导论文的录用通知，学院暂时不给订答辩室。`,

@@ -21,6 +21,9 @@ export function promiseView(s,{kind,info:b}) {
   if(kind==='minutes') return chapter('office',title,openQuestion(s)?
     tr('“We’ll settle the number before we book.” Everyone nods. The minutes say “Good discussion.”',
       '“约答辩前，咱俩再谈篇数。”全场点头。会议纪要上写着“讨论充分”。'):
+    s.journey?.objectives?tr(
+      '“Finish the '+b.need+' studies in the plan under the terms we agreed. Then we book.” The minutes say “Good discussion.”',
+      '“开题的 '+b.need+' 项，按之前谈好的条件交齐，就约答辩。”会议纪要只写了“讨论充分”。'):
     negotiating(s)?tr(
       'Your advisor writes your agreement on the board. “'+b.need+' lead papers accepted, dissertation approved, then we book.” The minutes say “Good discussion.”',
       '导师把你俩的约定写上白板。“主导录用 '+b.need+' 篇，毕业论文获批，就约答辩。”会议纪要只写了“讨论充分”。'):tr(

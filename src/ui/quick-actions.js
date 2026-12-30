@@ -1,0 +1,202 @@
+import { suggestions, quickValues } from '../engine/quick-actions.js';
+import { entryText } from '../engine/state.js';
+import { esc } from './helpers.js';
+import { marks } from './passage.js';
+import { tr,local } from './reader-text.js';
+import { statIcon,statName,statValue } from './dossier.js';
+
+const meaning={
+  hope:['How much you still want that degree.','你还有多想拿到这个学位。'],
+  health:['Low health slows research and writing.','身体一罢工，研究写作都得慢下来。'],
+  advisor:['Your PI’s trust and satisfaction.','信任和满意度。预考时，这票很重。'],
+  visibility:['Who’s seen your work or cited it.','有多少人看过、引用过你的工作。'],
+  energy:['Energy buys focused work. Even a nap counts.','精力撑着你干活，打盹也能补。'],
+  stress:['Lower stress gives you room to think.','压力越低，越有余力思考。'],
+  prep:['Practice before the next exam.','给下一场考试多攒一点底气。'],
+  gpa:['Your course average on a four-point scale.','在读课程的平均成绩，满分 4.0。'],
+  experiment:['The first 40 points get your experiment ready for a draft.','实验攒到 40，就能把结果写成初稿。'],
+  career:['Practice for applications and job interviews.','投简历、找内推和过面试的准备程度。'],
+  research:['Draft progress on the active paper.','手头这篇还没交出去的稿子写了多少。'],
+  money:['Cash left after card debt. Rent returns next month.','扣掉欠款的钱。房租下个月还会来。'],
+};
+const blocked={
+  busy:['Finish this scene first.','先处理眼前这件事，回到日常就能行动。'],
+  used:['One extra action used. Next one opens next month.','本月的额外行动已用。下月再来。'],
+  letter:['Open the letter to update these numbers.','先拆信，看到结果再行动。'],
+  cap:['Maxed out for now. Try another stat.','这项涨到头了，试试别的数值。'],
+  tired:['Low energy. Try resting under Health.','精力不够，点「健康」试试歇一会儿。'],
+  draft:['Start or reopen a draft before working on it.','眼下没有能改的稿子。新开一篇或等返修。'],
+  filed:['Grades are in. This GPA is final.','成绩已归档，GPA 定下来了。'],
+};
+const improves=(key,n)=>key==='stress'?n<0:n>0;
+const tags=changes=>changes.map(([key,n])=>
+  `<b class="${improves(key,n)?'bonus':'price'}">${statName(key)} ${n>0?'+':'−'}${statValue(key,Math.abs(n))}</b>`).join('');
+
+function choiceButton({turn,idea,risk,changes}) {
+  const hint=risk?`<b class="even">${esc(local(risk))}</b>`:'';
+  return `<button type="button" class="j-stat-do${risk?' j-stat-risk':''}" data-action="journey-quick-action"
+    data-turn="${esc(turn)}" data-id="${idea.id}" aria-describedby="j-quick-info">
+    <span><strong>${esc(local(idea.name))}</strong>
+    <span class="j-payoff">${hint}${tags(changes)}</span></span>
+    <span class="j-stat-arrow" aria-hidden="true">→</span>
+  </button>`;
+}
+
+function applied(s,stat,receipt) {
+  const actual=receipt.changes.find(([name])=>name===stat)?.[1];
+  const flat=actual?'':`<b class="even">${statName(stat)} · ${tr('No change',stat==='stress'?'没降':'没涨')}</b>`;
+  return `<span class="j-applied" role="status">
+      <strong>${improves(stat,actual)?'✓ ':''}${esc(local(receipt.idea.name))}</strong>
+      <span class="j-payoff">${flat}${tags(receipt.changes)}</span>
+      ${esc(entryText(s,s.history[receipt.note]))}
+      <small>${tr('Done this month · No time passed','本月已用 · 时间没走')}</small>
+    </span>`;
+}
+
+function reasonText(reason,stat) {
+  if(reason==='cap' && stat==='visibility') return tr('For more reach, try publishing or meeting people at a conference.',
+    '想再涨曝光，得靠论文、引用或开会认识更多人。');
+  if(reason==='cap' && stat==='stress') return tr('As calm as it gets. Try another stat.','已经毫无压力了，试试别的数值。');
+  return local(blocked[reason]||blocked.busy);
+}
+
+function hand(ideas,start=0) {
+  return Array.from({length:Math.min(3,ideas.length)},(_,i)=>choiceButton(ideas[(start+i)%ideas.length])).join('');
+}
+
+function statCard(s,stat,receipt,{reason,ideas}) {
+  const value=reason==='letter'?marks(s)?.[stat]:quickValues(s)[stat];
+  const last=s.journey.boosts?.at(-1);
+  let body;
+  if(receipt && last?.stat===stat && last.note===receipt.note) {
+    body=applied(s,stat,receipt);
+  } else if(ideas.length) {
+    // Each button advertises only its own costs and guaranteed gains.
+    body=`<span class="j-stat-list" aria-live="polite" aria-atomic="true">${hand(ideas)}</span>`;
+  } else {
+    body=`<span class="j-stat-intro">${esc(local(meaning[stat]))}</span>
+      <span class="j-stat-block">${esc(reasonText(reason,stat))}</span>`;
+  }
+  return `<span class="j-stat-pop" id="j-quick" role="region" aria-labelledby="j-quick-title" data-stat="${stat}">
+    <span class="j-stat-card">
+      <span class="j-card-head">
+        <span class="j-forecast" id="j-quick-title">${statIcon(stat)} ${statName(stat)}
+          <b>${statValue(stat,value)}</b>
+        </span>
+        ${ideas.length?`<small id="j-quick-info">${tr('1/month','每月一次')}<br>${tr('Instant','不快进')}</small>`:''}
+        ${ideas.length>3?`<button type="button" class="j-stat-swap">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M14 7a6 6 0 1 0-1 4M14 2v5H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>${tr('More','换一批')}</button>`:''}
+      </span>
+      ${body}
+      <button class="j-stat-dismiss" type="button" aria-label="${tr('Close','收起')}">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m2 2 12 12M14 2 2 14" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+    </span>
+  </span>`;
+}
+
+const openCards=new WeakMap();
+
+// The card lives immediately after its trigger in the tab order. Opening,
+// dismissing and switching cards leave the underlying page in place.
+export function showStat(root,s,button,receipt) {
+  const last=openCards.get(root);
+  last?.close();
+  if(!button || last?.button===button) return;
+  root.querySelector('.j-stat-guide')?.remove();
+  const stat=button.dataset.stat;
+  const menu=suggestions(s,stat,{limit:4});
+  button.insertAdjacentHTML('afterend',statCard(s,stat,receipt,menu));
+  const card=button.nextElementSibling;
+  const body=card.firstElementChild;
+  const reader=button.closest('.j-sheet-body,.reader');
+  const controller=new AbortController();
+  const {signal}=controller;
+  const viewport=window.visualViewport;
+  const observer=new MutationObserver(()=>{ if(!card.isConnected) close(); });
+  const resize=new ResizeObserver(position);
+  function close(restore=false) {
+    controller.abort();
+    observer.disconnect();
+    resize.disconnect();
+    card.remove();
+    button.setAttribute('aria-expanded','false');
+    button.removeAttribute('aria-controls');
+    openCards.delete(root);
+    if(restore) button.focus({preventScroll:true});
+  }
+  function overflow() {
+    card.toggleAttribute('data-more',body.scrollTop+body.clientHeight<body.scrollHeight-4);
+  }
+  function position() {
+    const rect=button.getBoundingClientRect();
+    const x=viewport?.offsetLeft||0,y=viewport?.offsetTop||0;
+    const width=viewport?.width||window.innerWidth,height=viewport?.height||window.innerHeight;
+    const mask=reader.getBoundingClientRect();
+    if(rect.bottom<=mask.top || rect.top>=mask.bottom) return close();
+    if(rect.bottom<=y || rect.top>=y+height || !card.isConnected) return close();
+    const pad=8,gap=9;
+    card.style.maxWidth=Math.max(0,width-pad*2)+'px';
+    const center=rect.left+rect.width/2;
+    const left=Math.round(Math.max(x+pad,Math.min(center-card.offsetWidth/2,x+width-pad-card.offsetWidth)));
+    const above=rect.top-y-pad-gap,below=y+height-rect.bottom-pad-gap;
+    const up=above>=body.scrollHeight+2 || above>below;
+    card.dataset.side=up?'above':'below';
+    card.style.setProperty('--pin',Math.max(14,Math.min(center-left,card.offsetWidth-14))+'px');
+    card.style.setProperty('--room',Math.floor(up?above:below)+'px');
+    card.style.left=left+'px';
+    card.style.top=Math.round(up?rect.top-gap-card.offsetHeight:rect.bottom+gap)+'px';
+    overflow();
+  }
+  function outside(e) {
+    if(!card.contains(e.target) && !button.contains(e.target)) close();
+  }
+  function key(e) {
+    if(!card.isConnected || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+    if(e.key==='Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    } else if(e.key==='ArrowLeft'||e.key==='ArrowRight') {
+      const row=[...button.closest('.j-hud,.j-file').querySelectorAll('[data-action=journey-stat]')].filter(el=>el.getClientRects().length);
+      const index=(row.indexOf(button)+row.length+(e.key==='ArrowLeft'?-1:1))%row.length;
+      e.preventDefault();
+      const next=row[index];
+      const rect=next.getBoundingClientRect(),mask=reader.getBoundingClientRect();
+      if(rect.top<mask.top||rect.bottom>mask.bottom) next.scrollIntoView({block:'nearest'});
+      next.click();
+    } else if(/^[1-9]$/.test(e.key)) {
+      // The reader's choice shortcuts shouldn't answer a story in the background.
+      e.stopPropagation();
+    }
+  }
+  openCards.set(root,{button,close});
+  button.setAttribute('aria-expanded','true');
+  button.setAttribute('aria-controls',card.id);
+  observer.observe(root,{childList:true});
+  resize.observe(button);
+  resize.observe(card);
+  body.addEventListener('scroll',overflow,{signal,passive:true});
+  reader.addEventListener('scroll',position,{signal,passive:true});
+  window.addEventListener('resize',position,{signal});
+  viewport?.addEventListener('resize',position,{signal});
+  viewport?.addEventListener('scroll',position,{signal});
+  for(const name of ['pointerdown','click','focusin'])
+    document.addEventListener(name,outside,{capture:true,signal});
+  document.addEventListener('keydown',key,{capture:true,signal});
+  // Browsing is local to this popover. It never writes a turn, advances
+  // the story or gives the same gamble a different roll.
+  let ideas,start=0;
+  card.querySelector('.j-stat-swap')?.addEventListener('click',()=>{
+    ideas??=suggestions(s,stat,{limit:Infinity}).ideas;
+    start=(start+3)%ideas.length;
+    card.querySelector('.j-stat-list').innerHTML=hand(ideas,start);
+    body.scrollTop=0;
+    position();
+  },{signal});
+  card.querySelector('.j-stat-dismiss').addEventListener('click',()=>close(true),{signal});
+  position();
+  button.focus({preventScroll:true});
+}

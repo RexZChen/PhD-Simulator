@@ -1,4 +1,5 @@
 import { connection, past, took, transcript } from '../data/degree.js';
+import { objectiveRun } from '../data/objectives.js';
 import { lastPage, quickRead } from '../data/journey.js';
 import { effects } from './state.js';
 import { decision, narrate } from './terms.js';
@@ -8,7 +9,7 @@ import { circumstance } from './callbacks.js';
 export const riteKinds=['fileCheck','eve','corridor','photoExit','sunday'];
 
 export function fileCheck(s) {
-  if(s.milestones.prelim || s.leaveWeeks || past(s,'fileCheck') ||
+  if(objectiveRun(s) || s.milestones.prelim || s.leaveWeeks || past(s,'fileCheck') ||
      s.month<s.milestones.prelimMonth-3 || s.month>=s.milestones.prelimMonth) return;
   const f=transcript(s);
   const items=[];

@@ -1,5 +1,6 @@
 import { tr, local, prof, chapter, examName } from './reader-text.js';
 import { past,took,transcript,examConcerns } from '../data/degree.js';
+import { objectiveRun, prelimRecord } from '../data/objectives.js';
 import { lastName } from '../engine/state.js';
 import { hardQuestion } from '../engine/rites.js';
 import { cold } from '../engine/callbacks.js';
@@ -16,7 +17,60 @@ export function riteName(kind) {
 
 const leave=()=>tr('Take the master’s and leave','拿硕士学位，结束读博');
 
+function pressure(s,again) {
+  const {status,mood}=prelimRecord(s);
+  const vote=local({
+    backs:['“Will you keep this student?” “Yes. I’ve already put their name on next year’s plan.”','“明年还带这个学生吗？”导师说：“带。名字已经写进明年计划里了。”'],
+    neutral:['“Will you keep this student?” Your advisor says, “Let’s hear what they have to say.”','“明年还带这个学生吗？”导师说：“先听听今天怎么答。”'],
+    cold:['“Do you still want this student?” Your advisor turns to you. “Well?”','“这学生还留吗？”导师把脸转向你。“你说呢？”'],
+  }[mood]);
+  const view=(line,question,labels)=>chapter('exam',examName('prelim'),
+    line+tr(' ','')+vote+'\n'+question,{...labels,master:leave()},tr('Prelim · Room 214','预考 · 214 室'));
+  if(status==='accepted') return view(
+    tr('The acceptance goes around. Two readers close their folders.','录用信传了一圈。两位委员合上了文件夹。'),
+    tr('“Congratulations. Pick one figure and tell us what you did. Then we can go to lunch.”',
+      '“恭喜。挑一张图讲讲你做了什么。讲完咱们去吃饭。”'),{
+      balanced:tr('Show the figure I made','展示自己做的那张图'),
+      honest:tr('Name my part and credit the others','讲清自己和同伴各做了什么'),
+      bold:tr('Take credit for the whole idea','把整个思路都算在自己头上'),
+    });
+  if(status==='rejected') return view(
+    tr('The chair projects your rejection. “Let’s write a reply together.”','主席打开拒信。“今天咱们一起写回复。”'),
+    tr('A reader grabs a marker. “We can’t change that decision. What can we fix before the next submission?”',
+      '一位委员抢过白板笔。“这轮改不了结果。下一轮投出去之前，咱们能改哪儿？”'),{
+      balanced:tr('Ask for a test the room agrees on','请大家一起定个验证办法'),
+      honest:tr('Name the gap. Draft a more precise claim.','认下漏洞，一起改准那句结论'),
+      bold:tr('Argue the reviewers read it wrong','坚持是审稿人读错了'),
+    });
+  return view(tr('“Still under review?” Your title slide lasts two seconds.','“还在审？”你的标题页只活了两秒。'),
+    again?tr('“I still have your old draft. Which page should I compare first?”','“上次的稿子我留着呢。先对照哪一页？”'):
+      tr('“Two years for one submission? Take out your strongest assumption. What survives?”',
+        '“投篇稿花了两年？把你最强的那个假设拿掉，还剩什么？”'),{
+      balanced:tr('Show a counterexample and a control','拿出反例和对照'),
+      honest:tr('Admit the limit. Say how I’d test it.','认下局限，讲清怎么验证'),
+      bold:tr('Defend every word in the abstract','摘要写的，每个字我都认'),
+    });
+}
+
+function scope(s,again) {
+  const line=again?tr('“Three new papers. Last time we almost made it four. Where does this plan stop?”',
+    '“往后再做三篇的量。上回差点给你加到四篇。今天把边界讲清楚。”'):
+    tr('“Three first-author papers got you in here. Propose three more.” The chair uncaps a pen. “Leave a gap and we may add a fourth.”',
+      '“三篇一作够你来开题。往后再做三篇的量。”主席拔掉笔帽。“答不圆的地方，可能得另写一篇。”');
+  const question=hardQuestion(s,'proposal')?
+    tr('“The second experiment fails. What can you still put in the thesis?”','“第二个实验失败了。毕业论文里还能写什么？”'):
+    tr('“You’ve put a whole paper under Future Work. Does that fit inside these three?”',
+      '“你在「未来工作」里藏了一整篇。那也算在这三篇里？”');
+  return chapter('exam',examName('proposal'),line+'\n'+question,{
+    balanced:tr('Put a test and an endpoint under each paper','逐篇写清验证办法和停止条件'),
+    honest:tr('Narrow the claim and give a fallback','收窄结论，说明备选方案'),
+    bold:tr('“There’s enough here for another paper.”','“这块能单独再写一篇。”'),
+    master:leave(),
+  },tr('Qual · Three new studies','资格考 · 开题后三篇'));
+}
+
 function prelim(s,again) {
+  if(objectiveRun(s)) return pressure(s,again);
   const worries=examConcerns(s),f=transcript(s);
   const warning=worries.includes('payroll')?tr('Outside, the chair asks your advisor about next year’s budget. Inside, they ask if you belong here.',
     '门外，主任问导师明年的预算。门内，他们问你适不适合读博。'):
@@ -39,6 +93,7 @@ function prelim(s,again) {
 }
 
 function qualify(s,again) {
+  if(objectiveRun(s)) return scope(s,again);
   const n=s.counts.accepted;
   const prior=s.journey.pages.findLast(p=>p.key==='thesis_decide')?.choice;
   const line=again?tr('Your advisor taps a sentence. “They’ve heard the first version.”',
@@ -139,8 +194,8 @@ export function riteView(s,{kind,info:b}) {
   const last=past(s,'photoExit')?.choice;
   const before=last==='list'?tr('The list you started after your defense is still open. Item one is still blank.',
     '答辩那天建的待办清单还开着。第一条仍然是空的。'):
-    last==='eat'?tr('Someone sends the blurry photo of you eating cake on defense day. You look very young.',
-      '有人发来答辩那天你吃蛋糕的糊照。照片里的人好年轻。'):
+    last==='eat'?tr('The defense photos land in the lab chat. Even as you cut the cake you’re holding on to the clicker.',
+      '组群里发来了答辩合照。你连切蛋糕都没把翻页笔放下。'):
       tr('You thought the hard part would be going home that afternoon.','你以为最难的是那天下午直接回家。');
   const after=b.overtime>=2?tr('You pushed the boulder to the top. At 7:04 a.m. you are already halfway down the hill looking for it.',
     '石头明明已经推到山顶了。早上七点零四分，你又下山去找它。'):

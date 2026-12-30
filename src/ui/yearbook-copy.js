@@ -1,3 +1,5 @@
+import { castTranslator, playerName } from '../i18n/people.js';
+import { tableMemory } from './roots.js';
 import { tr,local } from './reader-text.js';
 import { money } from './helpers.js';
 import { recordOf } from '../data/yearbook.js';
@@ -91,22 +93,22 @@ function meetings(k) {
 function life(s,k) {
   const pet=companion(s);
   const order=purchaseMemory(s);
-  let home;
-  if(order?.id==='sofa') home={title:tr('Your end of the sofa','沙发那头'),
+  let home=tableMemory(s);
+  if(!home && order?.id==='sofa') home={title:tr('Your end of the sofa','沙发那头'),
     body:tr('They turn the phone toward the TV. “Can you read the subtitles?”',
       '家里打视频，把手机搁在你常坐的那头，镜头对着电视。“这么远看得清字幕吗？”')};
-  else if(order?.id==='till') home={title:tr('The next key','收银机上'),
+  else if(!home && order?.id==='till') home={title:tr('The next key','收银机上'),
     body:tr('“Have you eaten?” rings up at $0.00. So does “Yes, I have.”',
       '店里一直留着零元的「吃饭了吗」。后来旁边多了个键，叫「吃了」。')};
-  else if(order?.id==='parcel') home={title:tr('The same box','原箱寄回'),
+  else if(!home && order?.id==='parcel') home={title:tr('The same box','原箱寄回'),
     body:tr('Dad sent snacks. Under the shipping label you found your own handwriting.',
       '爸装了一箱零食寄来。新面单没贴牢，掀开一角，底下是你写的「爸收」。')};
-  else if(order?.id==='dinner') {
+  else if(!home && order?.id==='dinner') {
     const guest=order.name.split(' ')[0];
     home={title:tr('A paper boat','小纸船'),
       body:tr(`${guest} folded the receipt into a boat. It had a pocket to itself all the way home.`,
         `那顿饭你买的单。${guest} 把小票折成一只纸船。一路上，你都没敢把手插进兜里。`)};
-  } else {
+  } else if(!home) {
     const memory=kitchenMemory(s);
     home=memory && kitchenCopy(s,memory);
   }
@@ -192,7 +194,7 @@ export function bookPages(s) {
   const answer=s.journey.pages.findLast(p=>p.key==='student_email' && p.kind==='after');
   const final=reflection(s);
   const cards=[{
-    kind:'cover',label:s.player.name+(s.milestones.graduated?', Ph.D.':''),
+    kind:'cover',label:playerName(s)+(s.milestones.graduated?', Ph.D.':''),
     title:end.title,body:end.text.split('\n')[0],caption:k.span,choices:k.choices,
   }];
   if(k.schools) cards.push(mail(s,k));
@@ -206,5 +208,10 @@ export function bookPages(s) {
     title:tr('“Would you do it again?”','“换您还会读吗？”'),body:local(applicantReply(s,answer.choice))});
   const echo=endingEcho(s).split('\n')[0];
   cards.push({kind:'final',label:tr('One more thing','还有一件小事'),title:final.title,body:final.body,echo});
+  const display=castTranslator(s);
+  for(const card of cards) {
+    for(const key of ['title','body','echo']) if(card[key]) card[key]=display(card[key]);
+    if(card.rows) card.rows=card.rows.map(row=>({...row,text:display(row.text)}));
+  }
   return cards;
 }

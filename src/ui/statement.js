@@ -1,5 +1,6 @@
 // The private copy of the statement follows the file, including runs opened
 // from an older desktop save. Only use records the player has already seen.
+import { castTranslator, playerName } from '../i18n/people.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { personalFile } from '../data/nightline.js';
 import { schools } from '../data/catalog.js';
@@ -34,7 +35,8 @@ function earlierTitle(s,echo) {
 
 export function statementPages(s) {
   const pages = [];
-  const note = (label,body) => pages.push({label,body});
+  const display = castTranslator(s);
+  const note = (label,body) => pages.push({label,body:display(body)});
   const profile = s.player.profile;
   const why = personalFile.whyHere[profile.whyHere];
   if (Array.isArray(why)) note(tr('What I wrote','最初写下的'),tr(...why));
@@ -69,7 +71,7 @@ export function statementPages(s) {
     const met = s.chatMessages.filter(m=>m.buddy?.answer==='yes' && m.senderId===peer.id).length;
     const first = s.story.choices[0]===0
       ? tr(`${name} and I made lunch a recurring appointment.`,`我和 ${name} 把午饭设成了每周例会。`)
-      : tr(`I went upstairs instead of eating with ${name}. They left me their number.`,`我没和 ${name} 一起吃饭，上楼找了导师。对方把号码留给我了。`);
+      : tr(`I went upstairs to see my advisor. ${name} saved my lunch and wrote their number on the bag.`,`我上楼找导师，${name} 替我留了午饭，袋子上写着手机号。`);
     const later = met ? tr(` We made time for each other ${met} more time${met===1?'':'s'}.`,`后来我们又专门约了 ${met} 次。`)
       : peer.status==='remote' ? tr(' We work on different campuses now.', '现在我们在不同的校园。') : '';
     note(tr('12:04 on Friday','周五 12:04'),first+later);
@@ -145,7 +147,8 @@ export function statement(s, expanded=false) {
 }
 
 export function statementText(s) {
-  const pins = (s.pinnedMoments||[]).map(i=>entryText(s,s.history[i]));
-  return [heading(), s.player.name, ...statementPages(s).map(row=>row.label+'\n'+row.body), ...pins,
+  const display=castTranslator(s);
+  const pins = (s.pinnedMoments||[]).map(i=>display(entryText(s,s.history[i])));
+  return [heading(), playerName(s), ...statementPages(s).map(row=>row.label+'\n'+row.body), ...pins,
     s.ending ? endingCopy(s).title : '', 'Academic OS · US CS PhD Simulator'].filter(Boolean).join('\n\n');
 }

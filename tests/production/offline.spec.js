@@ -1,3 +1,4 @@
+import { personName } from '../../src/i18n/people.js';
 import { test, expect } from './offline-fixture.js';
 
 test('installed game opens offline at its production subpath with the same file', async ({page,disconnect}) => {
@@ -132,7 +133,8 @@ test.describe('Chinese first launch', () => {
     await expect(start).toContainText('抽一份人生');
     for (let i=0;i<3;i++) await page.getByRole('button',{name:'A+',exact:true}).tap();
     await start.tap();
-    const name=await page.locator('.pocket-id h2').innerText();
+    const name=await page.evaluate(()=>JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run.player.name);
+    await expect(page.locator('.pocket-id h2')).toHaveText(personName(name,'zh'));
     const font=await page.locator('.story').evaluate(el=>getComputedStyle(el).fontSize);
     await disconnect();
     expect((await page.goto('./index.html?launch=home&classic=1')).fromServiceWorker()).toBe(true);

@@ -1,3 +1,4 @@
+import { holidayPlan, attendOnline, localBreak } from './roots.js';
 import { past } from '../data/degree.js';
 import { circumstance, directive } from './callbacks.js';
 import { decision, narrate } from './terms.js';
@@ -23,9 +24,12 @@ export function travelScene(s) {
     if(rare<.07 && s.month>=16+Math.floor(circumstance(s,0x1997)*32))
       return {action:{type:'CROSSING',id:rare<.035?'federal_visit':'ice_stop'}};
   }
-  if(s.month>=27 && s.month<35 && !past(s,'holiday') && !s.crunch &&
-      (intl || ['kids','parent','partnerFar'].includes(currentHousehold(s)))) {
-    return decision('holiday',['visit','short','stay'],{intl,strict:directive(s)});
+  if(s.month>=27 && s.month<35 && !past(s,'holiday') && !s.crunch) {
+    const plan=holidayPlan(s);
+    if(!plan && !(intl || ['kids','parent','partnerFar'].includes(currentHousehold(s)))) return;
+    if(plan && (s.pendingRelocation || s.flags.remoteTerm || s.trip || s.pendingTrip || s.event)) return;
+    const ids=plan?.remote?['visit','short','video','stay']:['visit','short','stay'];
+    return decision('holiday',ids,{intl,strict:directive(s),plan});
   }
 }
 
@@ -49,6 +53,17 @@ export function travelChoice(s,p) {
   const intl=s.player.profile.international;
   if(p.kind==='holiday') {
     const strict=directive(s);
+    const plan=holidayPlan(s);
+    if(p.choice==='video') return attendOnline(s,p,plan);
+    if(p.choice==='stay' && plan) {
+      effects(s,{readiness:9,satisfaction:7,loneliness:plan.remote?3:7,energy:-5});
+      narrate(s,p,plan.remote?'You rehearse for lab instead. Someone sends a voice note so you can catch up on the way home.':
+        'You finish your slides. The group photo comes in. There is a thumb over your usual spot.',
+        plan.remote?'你留下来试讲。回家路上，有人给你发了段语音，连席间吵的那一架都学了一遍。':
+        '幻灯片改完了，合照也发过来了。你常坐的地方被拍照人的大拇指挡住了。');
+      return;
+    }
+    if(plan?.local) return localBreak(s,p,plan);
     if(p.choice==='stay') {
       effects(s,{progress:9,satisfaction:7,loneliness:12,stress:5,hope:-6});
       narrate(s,p,'The group submits at midnight. You watch the family meal in portrait mode.',
@@ -56,7 +71,9 @@ export function travelChoice(s,p) {
       return;
     }
     const short=p.choice==='short';
-    effects(s,{money:intl?-1080:-220,energy:short?-10:11,hope:short?3:12,loneliness:-20,
+    const cost=plan?.cost??(intl?1080:220);
+    if(plan) p.paid=cost;
+    effects(s,{money:-cost,energy:short?-10:11,hope:short?3:12,loneliness:-20,
       stress:short?7:-9,pressure:strict?10:4,trust:short?2:strict?-10:-1,satisfaction:short?1:strict?-13:-2});
     s.turnBite=Math.max(s.turnBite||0,short?.12:.29);
     if(intl) s.journey.returning={month:s.month,from:'home',weeks:0};

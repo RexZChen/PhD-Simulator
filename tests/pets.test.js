@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { castText } from '../src/i18n/people.js';
 import assert from 'node:assert/strict';
 import { drawApplicant,entryText } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
@@ -189,10 +190,10 @@ test('the same pet, caregiver and receipt survive save, translation and a deskto
     const zh=chapterView(s,journeyMoment(s));
     assert.notEqual(zh.title,en.title);
     assert.equal(historyTitle(restored,p),zh.title);
-    assert.ok(zh.labels.split.includes(m.info.name));
+    assert.ok(zh.labels.split.includes(castText(s,m.info.name)));
     const receipt=consequence(restored,p);
     assert.match(receipt,/大修.*204/);
-    assert.ok(receipt.includes(m.info.name));
+    assert.ok(receipt.includes(castText(s,m.info.name)));
     const file=journeyScreen(restored,{screen:'game',readerPanel:'file'},emptyMeta(),[]);
     assert.match(file,/每天六点遛狗/);
     assert.match(file,/\$75/);

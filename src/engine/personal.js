@@ -9,7 +9,7 @@ import { decision,narrate } from './terms.js';
 
 export const personalKinds=['together','confide','reachOut'];
 
-// Proximity is not friendship. A saved seat at lunch, time spent together
+// Proximity is not friendship. A regular lunch, time spent together
 // outside the lab or an established bond all count, but only for that person.
 function listeners(s) {
   const people=[...activePeers(s),...activeLabmates(s).filter(w=>w.role!=='phantom' &&
@@ -186,8 +186,17 @@ function confide(s,p) {
   const name=firstName(who.name);
   if(id==='friend') {
     effects(s,{bond:4,loneliness:-5,stress:-4},who);
-    narrate(s,p,`${name} waits while you find the words. “I’m here. Take your time.”`,
-      `你说了半句就卡住了。${name} 没催。“我在。慢慢说。”`);
+    const reply={
+      split:['“I’m so sorry. Are you at home?”','“抱抱。你现在在家吗？”'],
+      illness:['“Have you got a thermometer? Mine’s in my desk.”','“你有体温计吗？我工位抽屉里有一支。”'],
+      breakin:['“I’ll call. You can check the lock with me on the line.”','“我给你打电话吧。你去看门锁的时候我先不挂。”'],
+      low:['“I’m glad you told me. Want to stay on the line? You don’t have to say anything.”','“还好你跟我说了。要不要通个电话？不用说话，挂着就行。”'],
+      leak:['“My couch folds out. Want to sleep here tonight?”','“我家沙发能拉开当床。今晚来我这儿睡？”'],
+      bus:['“Where did you end up getting off? Did you make it in time?”','“你最后是从哪儿下车的？赶上了吗？”'],
+      car:['“You made it home okay? Call me if it happens again. I’ve got jumper cables.”','“人到家了吧？下次再碰上就叫我，我有搭电线。”'],
+      struggle:['“I can take a call. Give me a sec to get out of the lab.”','“能接电话。等我从实验室出来，马上。”'],
+    }[p.key];
+    narrate(s,p,`${name} texts back. ${reply[0]}`,`${name} 回了消息。${reply[1]}`);
   } else {
     narrate(s,p,...(p.key==='low'?
       [`${name} is on the way to class. “Sorry. I don’t know what to say.”`,
@@ -206,11 +215,23 @@ function followUp(s,p) {
     const name=firstName(who.name);
     effects(s,{bond:3,hope:3,loneliness:id==='later'?-2:-5,energy:id==='food'?5:0,stress:id==='walk'?-6:-2},who);
     narrate(s,p,...({
-      food:[`${name} brings soup in a jam jar. The label says “return whenever.”`,
+      food:told.key==='leak'?
+        [`${name} brings enough for three meals. The empty pot goes in the cupboard under the desk, just in case.`,
+          `${name} 一锅汤够吃三顿。洗干净的锅就放在书桌底下，以防万一。`]:
+        [`${name} brings soup in a jam jar. The label says “return whenever.”`,
         `${name} 用果酱罐盛了汤。标签上写着“哪天想起来再还”。`],
       walk:told.key==='illness'?
         [`“Whenever you feel up to it.” ${name} sends a map with a bench marked halfway.`,
           `“等你有力气了再说。”${name} 发来一张路线图，半路的长椅都标好了。`]:
+        told.key==='bus'?
+        [`${name} was right about the shortcut. You reach the next stop before the bus.`,
+          `${name} 说的近路真能走。你俩赶在公交车前面到了下一站。`]:
+        told.key==='car'?
+        [`You pass the supermarket with ${name}. “Next time, popsicles. We can eat those in the parking lot.”`,
+          `你和 ${name} 走过超市门口。“下回买冰棍，停车场里就能吃完。”`]:
+        told.key==='low'?
+        [`${name} walks at your pace. You go all the way around the library without having to explain anything.`,
+          `${name} 跟着你的步子走。绕了图书馆一整圈，你一句话也不用解释。`]:
         [`You and ${name} take the long way around the library. You talk about a very fat squirrel.`,
           `你和 ${name} 绕着图书馆走了一大圈。一路聊的都是那只胖松鼠。`],
       later:[`“Okay. No need to answer.” ${name} sends a picture of a dog waiting outside the library.`,

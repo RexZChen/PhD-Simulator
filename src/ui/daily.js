@@ -34,14 +34,14 @@ export function shortcuts(s,scene,ui,settings) {
     scheduled?tr(`${scheduled} booked`,`已排 ${scheduled} 周`):
     recent.length?tr('View results','看完成情况'):
     !canPlan(s)?tr('On hold','暂停排期'):tr('Auto-plan','一键排满');
-  const paid=s.journey.purchases?.at(-1)?.month===s.month;
+  const paid=!pending && s.journey.purchases?.at(-1)?.month===s.month;
   const pick=!pending && !paid && walletPick(s);
   const offer=pick?.label || (pending?closed:paid?tr('Paid ✓','本月已买 ✓'):
     !spendable(s)?tr('No cash','余额不足'):tr('Closed','暂时打烊'));
   const cue=phoneCue(s,scene,ui,settings.buddy!==false);
   return `<div class="j-tools">
     ${button('agenda',clock,tr('Plan','花时间'),time,canPlan(s)||recent.length,interrupted?'!':recent.length?'✓':'')}
-    ${button('wallet',cash,tr('Spend','花钱'),offer,!!pick)}
+    ${button('wallet',cash,paid?tr('Receipt','看小票'):tr('Spend','花钱'),offer,paid || !!pick)}
     ${cue?button('inbox',message,tr('Inbox','消息'),cue.line,true,cue.count||'',cue.fresh):''}
   </div>`;
 }

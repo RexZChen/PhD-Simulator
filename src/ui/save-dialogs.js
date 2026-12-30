@@ -1,5 +1,6 @@
 // Save slots, backup recovery and destructive confirmations are accessible
 // from either interface, even if the weekly desktop has never been opened.
+import { playerName } from '../i18n/people.js';
 import { t } from '../i18n/index.js';
 import { backupControls, backupPreview } from './backups.js';
 import { icon } from './icons.js';
@@ -30,7 +31,7 @@ export function savesDialog(slots, live, ui) {
       <div class="slot-body">
         <b>${extra.live ? t(ui.saves.unreadable ? 'Current run in this tab' : 'This machine (autosaves)') : t('Slot {n}', { n: id })}</b>
         ${has
-          ? `<span class="slot-line">${esc(run.player.name)}${run.program ? ` · ${esc(run.program.name)}` : ''}</span>
+          ? `<span class="slot-line">${esc(playerName(run))}${run.program ? ` · ${esc(run.program.name)}` : ''}</span>
              <span class="slot-sub">${esc(savePhase(run))}${run.savedAt ? ` · ${esc(whenLabel(run.savedAt))}` : ''} · ${t('seed {n}', { n: run.seed })}</span>`
           : `<span class="slot-sub">${t('Empty')}</span>`}
       </div>

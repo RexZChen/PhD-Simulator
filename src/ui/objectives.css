@@ -1,0 +1,59 @@
+/* The small count on the desk and the supporting evidence in the file
+   share their colours. Words and numbers always carry the same information. */
+.reader [data-objective] {
+  --gate:#ffc470; --done:#91e9cd; --pending:#d1baff; --low:#ffa99b;
+  font-variant-numeric:tabular-nums;
+}
+.reader [data-objective=proposal] { --gate:#aaceff; }
+.reader [data-objective=defense] { --gate:#d6baff; }
+.reader [data-objective=deposit] { --gate:#91e9cd; }
+.j-goal[data-objective] .j-mission strong { color:var(--gate); }
+.j-goal[data-objective].j-urgent .j-mission strong { color:var(--low); }
+.j-goal[data-objective] .j-mission>span { color:#e4e6f4; }
+.j-goal[data-objective] .j-vitals {
+  gap:.21em; line-height:1.26; border-left:1px solid #52577799; padding-left:.68em;
+}
+.j-goal[data-objective] :is(.j-vitals,.j-stat-gpa)>b { font-size:1.01em; color:var(--gate); }
+.j-goal[data-objective] .j-vitals b.done { color:var(--done); }
+.j-goal[data-objective] .j-vitals b.low { color:var(--low); }
+.j-goal[data-objective] .j-track { gap:4px; padding-block:2px; }
+.j-goal[data-objective] .j-track .full { background:var(--done); }
+.j-goal[data-objective] .j-track .credit {
+  background:repeating-linear-gradient(120deg,#baa1ff 0 3px,#edddff 3px 5px);
+}
+.j-objectives {
+  margin:1.05rem 0 .76rem; border:1px solid #53577a; border-radius:.95rem;
+  padding:.88rem 1rem; background:linear-gradient(145deg,#191d38,#141930);
+}
+.reader .j-objectives h3 {
+  color:var(--gate); font:710 1.13rem/1.3 var(--sans); margin:0;
+}
+.j-objectives .j-evidence { margin:.74rem 0 0; }
+.j-objectives .j-evidence li {
+  align-items:baseline; gap:.35rem; padding:.46rem .08rem; margin:0;
+  border-bottom:1px solid #393f60; line-height:1.38;
+}
+.j-objectives .j-evidence li:last-child { border-bottom:0; }
+.j-objectives .j-evidence li>b { color:var(--gate); font-weight:680; }
+.j-objectives .j-evidence .j-met>:is(span:first-child,b,.j-stat-ref) { color:var(--done); }
+.j-objectives .j-evidence .j-credit>:is(span:first-child,b,.j-stat-ref) { color:var(--pending); }
+.j-objectives .j-evidence .j-low>:is(span:first-child,b,.j-stat-ref) { color:var(--low); }
+.reader .j-objectives blockquote {
+  border-left:3px solid var(--wax); margin:.84rem 0 .24rem; padding-left:.74rem;
+  font-size:1rem; line-height:1.5; color:#f5f2fb;
+}
+.j-objectives blockquote b { display:block; font-size:.88rem; color:var(--wax); }
+.reader .j-objectives p { margin:.5rem 0 0; font-size:.94rem; line-height:1.45; color:#d5d9ef; }
+@media (max-width:365px), (max-height:520px) {
+  .j-goal[data-objective] .j-vitals { padding-left:.45em; }
+  .j-objectives { padding:.76rem; }
+}
+@media (max-width:680px) and (orientation:landscape) {
+  .reader.j-life .j-goal[data-objective] { display:grid; grid-template-columns:28px 1fr auto; }
+  .j-goal[data-objective] .j-vitals {
+    grid-column:2/4; display:flex; flex-wrap:wrap; align-items:center;
+    border:0; padding:0; width:100%; gap:.22em .55em;
+  }
+  .j-goal[data-objective] .j-track { flex:1; }
+  .j-goal[data-objective] .j-more-file { grid-row:1; grid-column:3; }
+}

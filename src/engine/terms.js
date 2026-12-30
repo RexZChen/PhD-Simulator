@@ -24,6 +24,7 @@ export function narrate(s,p,en,zh) {
 
 export function requirementScene(s) {
   const g=requirement(s,s.milestoneKind);
+  if(g?.kind==='prelim' && g.eligible!==undefined) return; // reviewed in prelimScene
   if (!g || g.have>=g.need) return;
   const months=extension(s,g);
   const degree=s.coursework>=55?'master':'fail';
@@ -113,8 +114,8 @@ function courses(s,p) {
       `${name} 发来课设代码，顺手分享了个文件夹，叫「历年预考真题（按老师分）」。`);
   } else {
     effects(s,{coursework:15,readiness:7,energy:-6,skill:{math:4},progress:-4});
-    narrate(s,p,'The student next to you underlines “I don’t know yet.” “Say the ‘yet’ part. Trust me.”',
-      '邻座在笔记上写下“我暂时不知道”。“暂时”两个字底下画了三道线。');
+    narrate(s,p,'“Full credit.” You read the feedback twice. Then you find the four emails about your unfinished experiment.',
+      '助教批了句「满分」。你点进去看了两遍。切回邮箱，四封邮件都在问实验做完没。');
   }
 }
 
@@ -298,14 +299,17 @@ function term(s,p) {
   ];
   effects(s,{...costs[i],energy:-6,health:household?-2:0});
   narrate(s,p,...[
-    ['The reading group divides up the papers. For the first time, someone admits they skipped the appendix.','读书会分完了论文。终于有人承认，附录没看。'],
-    ['The reproduction fails. You catch the mistake before the reviewer does.','复现失败。你抢在审稿人之前发现了错误。'],
-    [`After the invited talk, ${who||'the speaker'} asks you to send a draft. They mean it.`,
-      `特邀报告结束后，${who||'主讲人'} 请你发一份初稿过去。对方是认真的。`],
+    ['The appendix goes around the table. Six sets of highlights, all ending on page four.',
+      '六个人把附录摊在桌上。荧光笔的痕迹整齐地停在了第四页。'],
+    ['You can reproduce the result exactly. All you have to do is drop the same minus sign as the authors.',
+      '复现出来了。只要跟原作者漏掉同一个负号就行。'],
+    [`${who||'The speaker'} asks to see your draft. At the airport, they send back page one covered in notes.`,
+      `${who||'主讲人'} 找你要了初稿。刚到机场，就发回了批得密密麻麻的第一页。`],
     [`${who||'Your student'} sends you a thank-you note. It’s the first thing on the desk with no deadline.`,
       `${who||'你带的学生'} 发来一张感谢卡。桌上第一次有了不带截止日期的东西。`],
     ['Your lab cuts twelve slides. The talk gets ten minutes shorter and considerably better.','组里替你删了十二页幻灯片。报告短了十分钟，也好听多了。'],
-    ['Your dissertation now has one bibliography. The PDF has opinions about that.','整本论文终于只剩一份参考文献。PDF 对此意见很大。'],
+    ['The bibliography finally fits into one file. Every citation in the PDF now reads “[?]”.',
+      '参考文献总算合并进了一个文件。整本论文的引用全变成了「[?]」。'],
   ][i]);
 }
 

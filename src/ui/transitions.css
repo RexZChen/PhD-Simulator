@@ -1,0 +1,59 @@
+/* A film is painted inside the illustration. It never moves the choices
+   or adds a second input layer on top of them. */
+.j-picture:has(.j-film) { isolation:isolate; }
+.j-film {
+  position:absolute; inset:0; z-index:2; display:block; overflow:hidden;
+  pointer-events:none; background:#12162c;
+}
+.reader .j-film canvas {
+  position:absolute; inset:0; display:block; width:100%; height:100%;
+  object-fit:fill; image-rendering:pixelated;
+}
+.j-film::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(to bottom,#0e122a8c,transparent 25%,transparent 78%,#10132796);
+}
+.reader .j-caption {
+  position:absolute; z-index:1; bottom:var(--bottom,8px); left:50%; transform:translateX(-50%);
+  color:#fff1cf; background:#11152eea; border:1px solid #f8d99277;
+  width:max-content; max-width:94%; padding:.19em .8em; border-radius:.4em;
+  text-align:center; font:670 clamp(13px,1.05rem,19px)/1.4 var(--sans); text-wrap:balance;
+}
+.j-film>i {
+  position:absolute; bottom:0; left:0; height:2px; width:100%; z-index:1;
+  background:#ffd278; transform-origin:left;
+}
+.reader .j-reels { margin:.8rem 0; border-top:1px solid #4d5273; border-bottom:1px solid #4d5273; }
+.j-reels>summary { display:flex; align-items:center; min-height:48px; color:#ffe2ae; font-weight:700; list-style:none; }
+.j-reels>summary::before,.j-reels>summary::after {
+  content:''; width:14px; height:14px; margin-right:10px; border-radius:100%;
+  background:radial-gradient(circle,#182038 2px,#e5af7b 3px,#ffd990 60%,#955e55);
+}
+.j-reels>summary::after { margin-left:auto; background:none; width:8px; height:8px; border:solid currentColor;
+  border-width:0 2px 2px 0; transform:rotate(45deg); border-radius:0; }
+.j-reels[open]>summary::after { transform:rotate(-135deg); }
+.reader .j-projection:not([hidden]) {
+  display:block; position:relative; width:100%; aspect-ratio:16/9; overflow:hidden;
+  border-radius:.75rem; border:2px solid #66557c; margin:.1rem 0 .58rem;
+}
+.j-reel-list { display:flex; flex-wrap:wrap; gap:.45rem; padding:.25rem 0 .85rem; }
+.reader .j-reel-list button {
+  min-height:44px; display:flex; align-items:center; gap:.6rem; padding:.36rem .78rem;
+  font:630 .94rem/1.26 var(--sans); color:#ffdfb6; background:#312b45;
+  border:1px solid #82607a; border-radius:.7rem;
+}
+.reader .j-reel-list button[aria-pressed=true] { color:#102333; background:#a1e7d4; border-color:#c5f9ec; }
+.j-reel-list i { border:solid transparent; border-width:5px 0 5px 8px; border-left-color:currentColor; }
+.j-projection .j-caption { font-size:.91rem; }
+@media (max-width:820px) and (orientation:portrait), (max-width:680px) {
+  /* The dates and inbox remain tappable. Leave the picture clear of
+     duplicate nudges until the end of the shot on a phone. */
+  .reader:not(.j-still) .j-phone-tour:has(~ .j-picture .j-film),
+  .j-picture:has(.j-film) ~ .j-flip { visibility:hidden; }
+  .reader .j-stage:has(.j-film) .j-delta { animation-duration:.72s; }
+  .j-picture:has(~ .j-hud .j-delta) .j-caption { opacity:0; }
+  .j-picture .j-caption { transition:opacity .12s; }
+}
+@media (max-width:680px), (max-height:580px) {
+  .reader .j-caption { font-size:max(12px,.84rem); padding:.12em .65em; }
+}

@@ -248,7 +248,7 @@ test.describe('A phone yearbook',()=>{
     expect(await saved(page)).toEqual(end);
     await button(page,'replay').tap();
     await button(page,'confirm').tap();
-    await expect(page.locator('[data-scene=route]')).toBeVisible();
+    await expect(page.locator('[data-scene=motivation]')).toBeVisible();
     const restart=await saved(page);
     expect(restart.originalForm).toEqual(end.originalForm);
     expect(restart.player.name).toBe(name);

@@ -44,22 +44,39 @@ const celebrations=[
   ['You reread the verb. Twice.','你查了两遍，前面确实没加“不”。'],
   ['The lab website updates before you do.','组里主页比你先反应过来。'],
   ['For once you like the sound of email.','邮件提示音，今天允许你响。'],
+  ['You text home before the PI.','先发家庭群，再回导师。'],
+  ['The lab chat finds its confetti button.','组里那个潜水三年的人发了个礼花。'],
+  ['Your CV is open before the PDF.','附件还没下载，简历已经打开了。'],
+  ['You give the lab plant the good news.','第一位听众是工位上的绿萝。'],
+];
+const returns=[
+  ['The rejection was a prequel.','上一封拒信，原来是伏笔。'],
+  ['You retire the resubmission calendar.','终于可以删掉下一场截稿提醒了。'],
+  ['You change “under review” to “in press.”','把“在投”改成“录用”，这俩字真难敲。'],
+  ['You close the tab for Plan B.','把备胎会议那一页，轻轻关掉。'],
 ];
 const setbacks=[
   ['You mute the word “unfortunately.”','“很遗憾”已加入屏蔽词。'],
   ['The PDF has returned to its habitat.','PDF 回到了它的自然栖息地。'],
   ['They meant “Dear” at least, right?','至少“尊敬的”三个字是真的吧。'],
   ['You thank them. In a separate draft.','“感谢审稿人。”先存草稿。'],
+  ['You name the next draft out of spite.','新文件夹命名为“走着瞧”。'],
+  ['The attachment loads. You need a minute.','附件加载完了。你还在缓冲。'],
+  ['You open a blank reply. Then a snack.','点开回复框，拆开一包薯片。'],
+  ['The cursor hovers over “Reply all.”','鼠标移到“回复全部”。冷静。'],
 ];
 function reaction({file,attempt},index) {
   switch(file.outcome) {
-    case 'Desk Reject':return tr('Peer review, minus the peers.','同行评议，省掉了同行。');
-    case 'Phase-One Reject':return tr('Round two is off your calendar.','第二轮的时间省下了。');
+    case 'Desk Reject':return index%2?tr('Your PDF beat the reviewers home.','审稿人还没上班，稿子先下班了。'):
+      tr('Peer review, minus the peers.','同行评议，省掉了同行。');
+    case 'Phase-One Reject':return index%2?tr('A very short two-round process.','说好有两轮，你这边挺省事。'):
+      tr('Round two is off your calendar.','第二轮的时间省下了。');
     case 'Award nomination':return tr('You rehearse looking surprised.','先练习一下获奖时怎么惊讶。');
     case 'Oral':return tr('Next up, stage fright.','恭喜，接下来该怯场了。');
     case 'Spotlight':return tr('The dot gets its own spotlight.','那个点终于有了追光灯。');
-    case 'Reject':return local(setbacks[index%setbacks.length]);
-    default:return attempt>1?tr('The final draft is finally final.','“终稿_真的”这回是真的。'):
+    case 'Reject':return file.diamonds>=4 && index%2===0?
+      tr(`${file.diamonds} diamonds. Still a no.`,`${file.diamonds} 钻的稿子，也吃闭门羹。`):local(setbacks[index%setbacks.length]);
+    default:return attempt>1?local(returns[(attempt+index)%returns.length]):
       local(celebrations[index%celebrations.length]);
   }
 }
@@ -68,7 +85,7 @@ function outcome(file) {
   if(file.outcome==='Reject') return tr('Rejected','被拒了');
   if(file.outcome==='Oral') return tr('Accepted · Oral','录用 · 口头报告');
   if(file.outcome==='Spotlight') return tr('Accepted · Spotlight','录用 · 亮点报告');
-  if(file.outcome==='Award nomination') return tr('Award nomination','录用 · 最佳论文提名');
+  if(file.outcome==='Award nomination') return tr('Award nomination · Accepted','录用 · 最佳论文提名');
   return t(file.outcome);
 }
 function source({attempt,file}) {

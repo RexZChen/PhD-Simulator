@@ -15,7 +15,7 @@ const read=p=>p.evaluate(async()=>{
 });
 
 async function visit(page,key,lang,stamps=0) {
-  const s=readUntil(newJourney(prepareRun(drawApplicant(1)),{},stamps),key);
+  const s=readUntil(newJourney(prepareRun(drawApplicant(key==='paper'?4:1)),{},stamps),key);
   await page.goto('/');
   await page.evaluate(async({s,lang})=>{
     const {saveRun,emptyMeta}=await import('/src/engine/save.js');
@@ -41,15 +41,15 @@ test('new draw · quick admission, real shortcuts and contextual speaker colours
   await page.goto('/');
   await button(page,'start').tap();
   await expect(button(page,'pace')).toHaveAttribute('aria-pressed','true');
-  await button(page,'choose','topic').tap();
   await expect(page.locator('.j-copy[data-voice=friend]')).toBeVisible();
   const friend=await page.locator('.j-sender').evaluate(el=>getComputedStyle(el).color);
+  for(const id of ['question','skip','record','specific','rec-0','topic']) await button(page,'choose',id).tap();
   await button(page,'auto-apply').tap();
   await expect(page.locator('[data-scene=letters]')).toBeVisible();
   await button(page,'choose','all').tap();
   await button(page,'choose').first().tap();
   await expect(page.locator('[data-scene=friday]')).toBeVisible();
-  await expect(page.locator('.j-vitals')).toContainText('0 / ?');
+  await expect(page.locator('.j-vitals')).toContainText('投稿 0/1');
   await expect(page.locator('.j-tools button:enabled')).toHaveCount(3);
   for(const name of ['agenda','wallet','inbox']) {
     await expect(button(page,name)).toBeInViewport({ratio:1});
@@ -72,18 +72,19 @@ test('new draw · quick admission, real shortcuts and contextual speaker colours
 test('advisor deal · negotiate, open the dated notes, then reload the same signed progress',async({page})=>{
   const s=await visit(page,'deal','zh');
   const n=scene(s).info.bid-1;
-  await expect(page.locator('.j-vitals')).toContainText('已谈 2 轮');
+  const {round,need}=scene(s).info;
+  await expect(page.locator('.j-vitals')).toContainText('开题后');
   await expect(button(page,'choose','cut')).toContainText(n+' 篇');
   await button(page,'choose','cut').tap();
-  await expect(page.locator('.j-deal')).toContainText('→ '+n+' 篇');
-  await expect(page.locator('.j-vitals')).toContainText('/'+n+' 篇');
+  await expect(page.locator('.j-deal')).toContainText(n+' 篇录用 + '+(need-n)+' 篇在投');
+  await expect(page.locator('.j-vitals')).toContainText('/'+need);
   await page.locator('.j-deal').tap();
   await page.locator('.j-minutes summary').tap();
-  await expect(page.locator('.j-minutes li')).toHaveCount(3);
+  await expect(page.locator('.j-minutes li')).toHaveCount(round);
   await fits(page);
   await page.reload();
   await button(page,'start').tap();
-  await expect(page.locator('.j-vitals')).toContainText('/'+n+' 篇');
+  await expect(page.locator('.j-vitals')).toContainText('/'+need);
   expect((await read(page)).last).toMatchObject({kind:'defenseTalk',choice:'cut',value:n,result:'signed'});
 });
 

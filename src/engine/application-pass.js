@@ -1,7 +1,9 @@
 // A shortcut through the existing decisions. Use the applicant's stated
 // priority and background, never hidden writer scores or admissions results.
 import { isReading } from '../data/journey.js';
+import { objectiveRun } from '../data/objectives.js';
 import { t } from '../i18n/index.js';
+import { fileSteps } from './applicant.js';
 import { journeyMoment, playPage } from './journey.js';
 
 function answer(s,scene) {
@@ -10,10 +12,20 @@ function answer(s,scene) {
   const rent=route==='rent';
   const {background,firstGen}=s.player.profile;
   if(s.phase==='prep') {
+    if(objectiveRun(s)) {
+      const [next]=fileSteps(s);
+      if(scene.kind==='filing' && next?.kind===scene.kind && next.key===scene.key) return 'send';
+      return;
+    }
     if(scene.kind==='statement') return rent?'friend':'specific';
     if(scene.kind==='writer') return !rent && ['industry','changer'].includes(background)?'rec-3':'rec-0';
   }
   if(s.phase!=='interviews') return;
+  if(['interviewPrep','interview'].includes(scene.kind) && scene.info?.app?.interview?.story) {
+    const {q}=scene.info;
+    if(q.prep) return q.round===1?(rent?'read':background==='theory'?'chalk':'slides'):(rent?'ask':'annotate');
+    return q.options.find(o=>o.prepared)?.id;
+  }
   if(scene.kind==='reuse') return 'same';
   if(scene.kind!=='interview') return;
   return {

@@ -1,6 +1,7 @@
 // The registrar can move a hearing. It cannot change a review or turn a
 // submitted paper into an acceptance. Use the same calendar on both paths.
 import { agency } from '../data/intervention.js';
+import { creditedPapers,objectiveRun } from '../data/objectives.js';
 import { requirement, connection, funded, past, took } from '../data/degree.js';
 import { manuscripts, underway, waiting } from '../data/manuscripts.js';
 import { quickRead, lastPage } from '../data/journey.js';
@@ -24,7 +25,10 @@ function record(s,g) {
     !(lastPage(s)?.kind==='submit' && lastPage(s).result==='waiting' && lastPage(s).ref===p.id))
     .sort((a,b)=>(b.progress+b.draft)-(a.progress+a.draft))[0];
   const shortfall=Math.max(0,g.need-g.have);
-  const onTime=pending.filter(p=>p.timeline.decision<=g.date).length;
+  // A manuscript already counting as a chapter cannot also fill another
+  // missing slot by receiving an acceptance in the same round.
+  const credited=creditedPapers(s,g,pending);
+  const onTime=pending.filter(p=>!credited.has(p.id) && p.timeline.decision<=g.date).length;
   return {g,pending,shortfall,onTime,draft};
 }
 
@@ -49,6 +53,8 @@ function backing(s,g) {
 export function auditScene(s) {
   if(!agency(s) || s.journey.interactiveFrom==null || s.thesis || !s.program || s.leaveWeeks || s.pendingRelocation || s.flags.remoteTerm) return;
   let g=requirement(s);
+  if(g.kind==='prelim' && g.eligible!==undefined) return;
+  if(g.kind==='proposal' && g.booked===false) return;
   const exam=milestoneOf(s);
   if(g.kind==='condition' && exam?.month<g.date) g=requirement(s,exam.kind);
   if(g.have>=g.need || s.month>g.date) return;
@@ -225,8 +231,10 @@ export function hearingScene(s) {
   if(s.stage==='report') {
     if(s.milestones.prelim==='conditional' && !s.counts.accepted && s.month>=(s.milestones.conditionMonth??35))
       return hearing(s,requirement(s,'condition'),'condition');
-    if(s.month===last && milestoneOf(s)?.month!==last && s.milestones.defense!=='pass')
+    if(s.month===last && milestoneOf(s)?.month!==last && s.milestones.defense!=='pass') {
+      if(objectiveRun(s) && s.milestones.proposal!=='pass') return hearing(s,requirement(s),'short');
       return hearing(s,requirement(s,'defense'),'clock');
+    }
     return;
   }
   if(s.stage!=='milestone') return;
@@ -252,6 +260,7 @@ function closeFile(s,p,info) {
     ['The committee voted against a further attempt.','委员会没通过这次考试。']:
     reason==='clock' && !info.shortfall?['Funding ended before the defense.','答辩前，经费先到期了。']:
     g.metric==='course'?['Coursework at the deadline, '+count+'.','截止当天，课程进度 '+count+'。']:
+    objectiveRun(s) && g.kind==='defense'?['New studies meeting the agreement, '+count+'.','截止时，开题后符合约定的工作 '+count+' 项。']:
     ['Lead papers accepted by the deadline, '+count+'.','截止当天，主导论文录用 '+count+' 篇。'];
   const title=degree?(credit?['The forwarding address','转寄地址']:job?['A one-page CV','一页简历']:['A smaller envelope','信封小了一号']):
     ['The last course','最后一门课'];
@@ -312,7 +321,7 @@ function answer(s,p,info) {
   s.milestones[g.kind+'Month']=date;
   if(g.kind==='defense') s.milestones.defensePetitionUsed=true;
   if(reason==='vote') s.milestones[g.kind]='retake';
-  if(g.kind==='condition' && s.milestones.proposal!=='pass')
+  if(g.kind==='condition' && s.milestones.proposal!=='pass' && !objectiveRun(s))
     s.milestones.proposalMonth=Math.max(s.milestones.proposalMonth,date+1);
   // Stop a previously batched report from jumping across the new date.
   s.report={...s.report,monthsCovered:1,advanceMonths:1};

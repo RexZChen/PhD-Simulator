@@ -83,7 +83,7 @@ for(const [width,height,lang,seed] of [[320,568,'zh',8],[390,844,'en',10]]) {
       await expect(category('home')).toHaveAttribute('aria-pressed','true');
       await noOverflow(page);
       await category('people').tap();
-      await expect(task('coffee')).toContainText(seed===8?'Odalys':'Ludovic');
+      await expect(task('coffee')).toContainText(seed===8?'欧达莉':'Ludovic');
       await expect(task('coffee')).toContainText('$5');
       expect(await read(page)).toEqual(before);
       await task('coffee').tap();

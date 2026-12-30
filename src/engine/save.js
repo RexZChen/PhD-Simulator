@@ -2,6 +2,7 @@ import { validNightLine, nightIndex, validNightItems, validDeskNote, validMoment
 import { validBuddy } from './buddy.js';
 import { paperBests, revealedPapers, stampsFor, validBests, validStamps } from '../data/album.js';
 import { validStory } from '../data/story.js';
+import { validInterviewStory } from '../data/interview-story.js';
 import { validJourney } from '../data/journey.js';
 import { validAgenda } from '../data/agenda.js';
 import { validPurchases } from '../data/pocket.js';
@@ -119,6 +120,7 @@ export function validRun(s) {
     && ['flags', 'actions', 'cooldowns', 'relationship', 'housing', 'counts', 'cadence', 'milestones', 'jobs'].every(k => record(s[k]))
     && (s.drawn === undefined || s.drawn === true) && (s.originalForm === undefined || (!s.drawn && validForm(s.originalForm)))
     && validNightLine(s.nightLine) && validDeskNote(s.deskNote) && validMoments(s) && s.chatMessages.every(validBuddy) && validStory(s) && validJourney(s)
+    && s.applications.every(validInterviewStory)
     && validAgenda(s) && validPurchases(s) && validPlacement(s) && validOtherLife(s) && validFaculty(s)
     && validAgreement(s.supervision) && validTenure(s.advisorTenure) && validVenture(s.venture)
     && validPayrollDelay(s.payrollDelay) && validFamilyVisit(s.familyVisit) && validPatentProvenance(s.patent)

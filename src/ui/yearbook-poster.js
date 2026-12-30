@@ -1,5 +1,6 @@
 // One print from the open spread. Everything, including the little portrait,
 // is drawn from the run, independent of screen size and animation timing.
+import { playerName } from '../i18n/people.js';
 import { bookPages } from './yearbook-copy.js';
 import { paintPlate } from './pixel-campus.js';
 import { tr } from './reader-text.js';
@@ -236,7 +237,7 @@ export function yearbookCanvas(s,index=0) {
   canvas.dataset.print=number(at+1)+'-'+card.kind;
   const c=canvas.getContext('2d',{alpha:false});
   c.textBaseline='middle';
-  const footer=card.caption?card.caption+'   ·   '+tr(card.choices+' decisions',card.choices+' 次选择'):run.player.name;
+  const footer=card.caption?card.caption+'   ·   '+tr(card.choices+' decisions',card.choices+' 次选择'):playerName(run);
   paper(c,colors,at,pages.length,footer);
   if(card.rows) dates(c,card,colors);
   else {

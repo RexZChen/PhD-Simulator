@@ -1,9 +1,26 @@
+import { temperament } from '../data/temperament.js';
 import { newCohort, past, requirement } from '../data/degree.js';
 import { folio,manuscripts } from '../data/manuscripts.js';
 import { quickRead } from '../data/journey.js';
 import { activePeers, activeLabmates, activeProject, effects, firstName } from './state.js';
 import { onSabbatical } from './advisor.js';
 import { decision, narrate } from './terms.js';
+
+// Keep the evidence consistent with the first slide and the prelim Q&A.
+const checks={
+  theory:['You number the four vertices. Somewhere between page six and page seven an edge disappears.',
+    '你给四个点编了号。第六页还有的那条边，翻到第七页就没了。'],
+  ml:['You plot all twenty runs. The record-breaking one is now a tiny dot above the error bar.',
+    '你把二十次的结果全画出来。破纪录的那次，成了误差棒上头一颗孤零零的点。'],
+  systems:['The client log says eleven seconds. The server says nine milliseconds. You start a third clock.',
+    '客户端说十一秒，服务器说九毫秒。你又架了第三个计时器。'],
+  nlp:['You restore the second sentence. “It’s fine. For a first draft.” Both annotators want to change their answers.',
+    '你把后半句放了回来。“挺好的。作为初稿来说。”两位标注员都想改答案。'],
+  robotics:['At 3:59 you put a pillow under the cup. At four the video shows a bright streak across the lens.',
+    '三点五十九分，你在杯子底下垫了个枕头。四点整，录像里闪过一道白光。'],
+  hci:['You turn up the audio on the recording. Three seconds in, you hear a single keystroke.',
+    '你把录像的音量调到最大。第三秒，听见了一声敲键盘的声音。'],
+};
 
 // One fork at the birth of each main manuscript, never on a resubmission.
 // Normal "check" is the original research routine, with all its deadlines.
@@ -19,7 +36,9 @@ export function labLoop(s,answering=false) {
   const partner=peers.find(x=>x.id===s.story.tablePeer && s.story.choices[0]===0) ||
     [...lab,...peers].sort((a,b)=>b.bond-a.bond)[0];
   const no=manuscripts(s).length+1;
-  return decision('labLoop',['check','rush',...(partner?['pair']:[])],{no,gate,partner,previous},'lab'+no);
+  const instinct=!previous && temperament(s);
+  return decision('labLoop',['check',...(instinct?['instinct']:[]),'rush',...(partner?['pair']:[])],
+    {no,gate,partner,previous,instinct},'lab'+no);
 }
 
 export function startManuscript(s,page,{no,partner}) {
@@ -28,7 +47,11 @@ export function startManuscript(s,page,{no,partner}) {
   page.value=no;
   const prior=s.journey.pages.filter(x=>x.kind==='labLoop' && x.choice===page.choice).length;
   const num=folio(no);
-  if(page.choice==='rush') {
+  if(page.choice==='instinct') {
+    const type=temperament(s);
+    effects(s,type.delta);
+    narrate(s,page,...type.receipt);
+  } else if(page.choice==='rush') {
     // A head start on the draft costs sleep and a narrower claim. The
     // conference still does its own review, including the missing evidence.
     effects(s,{progress:16,draft:9,scope:-9,novelty:-6,health:-7,stress:7,energy:-9,satisfaction:4});
@@ -55,12 +78,11 @@ export function startManuscript(s,page,{no,partner}) {
         `${name} 一眼看见了代码里写死的桌面路径。你们花了一下午，终于能在两台电脑上跑了。`]));
   } else {
     const notes=[
-      ['You save the odd point as a test case. The first run fails. At least it fails every time.',
-        '你把那个点单独存成测试用例。跑一次，错一次。好消息是能稳定复现。'],
+      checks[s.player.profile.topic],
       ['You copy the last notebook. Under “What I’d do differently” you write today’s date.',
         '复制上个课题的实验记录。「下次一定要改」那一栏，今天总算填了日期。'],
-      ['You rerun the oldest test first. Somebody put a little heart in the comments. It was you.',
-        '先跑最老的那个测试。有人在注释里画了颗心。查了一下，是你。'],
+      ['You rerun the oldest test. The first comment says “Delete by Friday.” It’s dated two years ago.',
+        '先跑最老的测试。开头一条注释写着「周五前删掉」。两年前的周五。'],
       ['The new control takes ten minutes. Learning you needed it took three papers.',
         '多做一组对照花了十分钟。知道要做这组对照，花了三篇论文。'],
       ['You look for a citation for the method. Your own name turns up.',

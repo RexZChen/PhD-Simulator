@@ -12,7 +12,7 @@ import { stampsFor,validStamps,lastDecisions,revealedPapers,canWear,stampIds,pap
 import { itemPrice,counter } from '../src/data/pocket.js';
 import { album,nextLifeGoal,stampTarget } from '../src/ui/album.js';
 import { newBest } from '../src/ui/decision-reveal.js';
-import { rewind } from '../src/ui/rewind.js';
+import { forks, rewind } from '../src/ui/rewind.js';
 import { journeyScreen } from '../src/ui/journey.js';
 
 const fresh=(seed=1,count)=>newJourney(prepareRun(drawApplicant(seed)),{},count);
@@ -22,7 +22,7 @@ const open=(s,opts)=>pick(s,'open',opts);
 const buy=(s,id)=>purchase(s,{turn:scene(s).token,id});
 
 test('the first envelope is real even on Quick. No stamp, animation, or different preview betrays a decision',()=>{
-  const s=readUntil(fresh(),'paper'),disk=storage(),meta=emptyMeta();
+  const s=readUntil(fresh(4),'paper'),disk=storage(),meta=emptyMeta();
   assert.equal(s.journey.pace,'quick');
   assert.equal(revealedPapers(s).length,0);
   assert.deepEqual(stampsFor(s),[]);
@@ -66,7 +66,7 @@ test('manually opening mail keeps Quick for everything else and survives a full 
 });
 
 test('the album persists across draws, does not double count a reload, and exports with its cosmetic',()=>{
-  const s=open(readUntil(fresh(),'paper')),store=storage();
+  const s=open(readUntil(fresh(4),'paper')),store=storage();
   const first=saveRun(store,s,emptyMeta()).meta;
   assert.ok(canWear(first,'sprout'));
   assert.equal(canWear(first,'cosmos'),false);
@@ -150,7 +150,7 @@ test('starter vouchers use a frozen balance, charge zero once, and replay at the
   forged.journey.starterStamps=2;
   assert.equal(validRun(forged),false);
   const end=readUntil(next,'end');
-  const at=end.journey.pages.findLastIndex(p=>p.mode&8);
+  const at=Math.max(...forks(end));
   const draft=drain(rewind(end,0,at));
   assert.deepEqual(draft.journey.purchases,end.journey.purchases);
   assert.equal(draft.journey.starterStamps,10);

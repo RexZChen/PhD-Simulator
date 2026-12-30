@@ -1,5 +1,10 @@
 import { t } from '../i18n/index.js';
-import { readings } from '../data/degree.js';
+import { connection,exposure,readings } from '../data/degree.js';
+import { defenseRecord,objectiveRun } from '../data/objectives.js';
+import { markSearchDisclosed } from './jobsearch.js';
+import { timelyOffers } from '../data/placements.js';
+import { proposalScene,playProposal } from './proposal.js';
+import { prelimScene,playPrelim } from './prelim.js';
 import { sealedPaper } from '../data/story.js';
 import { openQuestion, openingBid, responses, talks } from '../data/defense-talk.js';
 import { venueById } from '../data/venues.js';
@@ -24,6 +29,19 @@ function negotiation(s) {
   const trust=old?.before?.advisor??50;
   const direct=brought('date') || brought('chair');
   const info={round:history.length+1,previous,changed,backing,venue:strong?.file.venue};
+  if(objectiveRun(s)) {
+    if(!old) return {key:'ask',at:warm?6:slow?11:8,info};
+    if(old.key==='ask' && !(warm && direct && !changed))
+      return {key:'proof',at:old.month+(direct?10:slow?16:13),info};
+    const scope=s.milestones.scope;
+    if(!scope) return;
+    const late=s.month>=60;
+    if(old.key==='proof' && !late && (changed || (slow && !direct && trust<72) || (!backing && trust<55)))
+      return {key:'delay',at:scope.month+1,info};
+    const wait=previous==='wait'?9:previous==='ally'?2:direct?3:slow?7:5;
+    const at=Math.min(60,Math.max(scope.month,old.month)+wait);
+    return termsFor(s,at,info);
+  }
   if(!old) return {key:'ask',at:warm?4:slow?9:6,info};
   if(old.key==='ask') {
     // In a supportive lab, a written agenda can earn an immediate answer
@@ -44,15 +62,44 @@ function deal(at,s,info) {
   return {key:'deal',at:Math.min(at,44),info:{...info,bid}};
 }
 
+// A funded lab can afford to wait for the journal. A student with an
+// offer can ask the PI to count work that has already gone out for review.
+// The choice changes the evidence required, never the number of chapters.
+// Faculty keeps a historical vote after a job expires. Check the actual
+// offer and its deadline, just as the timeline negotiation does.
+const offerInHand=s=>timelyOffers(s).length>0;
+function termsFor(s,at,info) {
+  const a=s.advisor;
+  const {need,qa}=s.milestones.scope;
+  const offer=offerInHand(s);
+  const lean=a.funding<40 || s.flags.fundingGap || s.raLost?.until>s.month;
+  const funds=lean?-20:a.funding;
+  const advisor=.37*(connection(s)-48)+.22*(a.caring-50)-.22*(a.ambition-60)-
+    .18*(a.toxicity-30)+.38*(53-funds);
+  const leverage=advisor+qa*.15+(exposure(s)-35)*.09+(offer?15:0)+(info.backing?4:0);
+  const concession=leverage>=33?2:leverage>=5?1:0;
+  const bid=Math.max(2,need-concession);
+  const reason=offer?'offer':lean?'lean':a.funding>=70 && bid===need?'funded':
+    qa<0?'answer':a.caring>=68?'warm':exposure(s)>=55?'known':'cautious';
+  return {key:'deal',at,info:{...info,need,bid,reason,offer}};
+}
+
 export function defenseTalkScene(s) {
-  if(!openQuestion(s) || sealedPaper(s) || s.phase!=='playing' || s.stage!=='plan' || !s.advisor || !s.program ||
+  if(sealedPaper(s) || s.phase!=='playing' || s.stage!=='plan' || !s.advisor || !s.program ||
      s.thesis || s.milestones.defense==='pass' || s.event || s.leaveWeeks || s.pendingRelocation) return;
+  if(!openQuestion(s)) {
+    if(!objectiveRun(s) || !s.milestones.scope || s.milestones.defenseMonth!=null || !offerInHand(s)) return;
+    const history=talks(s),prior=history.at(-1),d=defenseRecord(s);
+    if(prior?.key!=='deal' || d.have>=d.need || prior.value<=1 || prior.hadOffer) return;
+    return decision('defenseTalk',responses.offer,{round:history.length+1,need:d.need,bid:prior.value},'offer');
+  }
   if(s.month<44 && (s.internship || s.flags.remoteTerm || onSabbatical(s) || s.supervision?.kind==='handover')) return;
   let step=negotiation(s);
+  if(!step) return;
   // A reader returning after years at the desktop still gets to counter
   // before the registrar runs a late audit. Do not book a surprise meeting
   // between choosing a venue and resolving its deadline.
-  if(s.month>=44 && step.key!=='deal' && step.info.round>1) step=deal(s.month,s,step.info);
+  if(!objectiveRun(s) && s.month>=44 && step.key!=='deal' && step.info.round>1) step=deal(s.month,s,step.info);
   if(s.month<step.at) return;
   return decision('defenseTalk',responses[step.key],step.info,step.key);
 }
@@ -80,6 +127,33 @@ const answers={
 
 export function playDefenseTalk(s,p,{info}) {
   p.ref=s.advisor.id;
+  if(objectiveRun(s) && ['deal','offer'].includes(p.key)) {
+    if(p.choice==='keep') {
+      p.result='kept';
+      effects(s,{stress:-3});
+      narrate(s,p,'You put the offer back in the folder. The original agreement stands.',
+        '你把录用通知塞回文件夹。今天不打这张牌，原约定照旧。');
+      return;
+    }
+    const cut=p.choice==='cut' || p.choice==='show';
+    const n=info.bid-Number(cut),k=info.need-n;
+    p.value=n; p.target=info.need; p.result='signed';
+    if(info.offer) p.hadOffer=true;
+    if(info.offer || p.choice==='show') markSearchDisclosed(s);
+    const witnessed=p.choice==='witness';
+    effects(s,p.choice==='show'?{stress:-6,hope:5}:witnessed?{trust:-3,dependency:-8,hope:6}:
+      cut?(info.backing?{energy:-4,hope:7}:{trust:-8,satisfaction:-4,stress:5,hope:4}):
+      {trust:6,satisfaction:5,stress:-4});
+    const en=p.choice==='show'?'“All right. One more under review.” You ask for that sentence by email.':
+      witnessed?'The minutes are signed.':cut?'Your advisor replies “Agreed.” You save the email in three places.':
+      'A handshake. You write down the exact words.';
+    const zh=p.choice==='show'?'“行，在投的再算一篇。”你请导师把这句话发到邮箱里。':
+      witnessed?'委员们在纪要下签了字。':cut?'导师回了个“同意”。这封邮件你做了三份异地备份。':
+      '握了个手。你一个字都不敢漏，赶紧记在本子上。';
+    narrate(s,p,`${en} Of ${info.need} new studies, ${n} need acceptance. Up to ${k} may be under review.`,
+      `${zh}开题后 ${info.need} 项工作，至少 ${n} 篇录用，${k?'最多 '+k+' 篇在投可抵。':'每篇都得中。'}`);
+    return;
+  }
   if(p.key!=='deal') {
     const [delta,en,zh]=answers[p.choice];
     effects(s,delta);
@@ -106,13 +180,16 @@ export function playDefenseTalk(s,p,{info}) {
 
 // A player may switch to the detailed desktop in the middle of this arc.
 // Keep a single record of the meeting and the same quotations in both views.
-export function discussAtDesk(s,{key,id}) {
-  const scene=defenseTalkScene(s);
-  if(s.journey?.active || !scene || key!==scene.key || !scene.options.some(o=>o.id===id))
+export const agendaAtDesk=s=>prelimScene(s) || proposalScene(s) || defenseTalkScene(s);
+export function discussAtDesk(s,{key,id,kind='defenseTalk'}) {
+  const scene=agendaAtDesk(s);
+  if(s.journey?.active || !scene || kind!==scene.kind || key!==scene.key || !scene.options.some(o=>o.id===id))
     throw new Error(t('That action is unavailable.'));
   const p={kind:scene.kind,key,choice:id,month:s.month,week:s.week,phase:s.phase,
     again:!!s.flags.secondCycle,start:s.history.length,auto:0,before:readings(s),papers:s.counts.accepted};
-  playDefenseTalk(s,p,scene);
+  if(kind==='prelimPrep') playPrelim(s,p,scene);
+  else if(kind==='proposalTalk') playProposal(s,p,scene);
+  else playDefenseTalk(s,p,scene);
   p.end=p.direct=s.history.length;
   s.journey.pages.push(p);
 }

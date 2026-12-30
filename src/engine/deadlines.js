@@ -1,3 +1,4 @@
+import { dinnerFriend } from './roots.js';
 import { tradition } from '../data/tradition.js';
 export { tradition };
 import { overlap, observances } from '../data/observances.js';
@@ -17,6 +18,8 @@ const file = id => ({type:'STORY',id:'submit-now',value:id});
 const unavailable = () => { throw new Error(t('That action is unavailable.')); };
 
 function helper(s) {
+  const guest=dinnerFriend(s);
+  if(guest) return guest;
   const who=activePeers(s).find(x=>x.id===s.story.tablePeer);
   if(who && (s.story.choices[0]===0 ||
       s.chatMessages.some(m=>m.buddy?.answer==='yes' && m.senderId===who.id))) return who;
@@ -91,8 +94,10 @@ export function submissionScene(s,p,venues,automatic) {
     }
   }
   if(automatic || pending) {
+    const familiar=automatic && quickRead(s) && s.journey.pages.findLast(x=>x.venues &&
+      venues.some(v=>v.id===x.choice) && venues.every(v=>x.venues.includes(v.id)));
     const v=pending && venues.find(v=>v.id===last.choice) ||
-      venues.find(v=>v.id===p.targetVenueId) || venues[0];
+      venues.find(v=>v.id===p.targetVenueId) || familiar && venues.find(v=>v.id===familiar.choice) || venues[0];
     return conflict(s,p,v,venues,pending) || {action:file(v.id)};
   }
   // An explicit choice of venue is binding. Park the draft only when there's

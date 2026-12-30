@@ -11,7 +11,7 @@ export function soundtrack(s,scene,screen='game') {
   if(s.phase==='ending' || s.phase==='epilogue' || scene==='photoExit') return 'after';
   if(['letters','paper','corridor'].includes(scene) || sealedPaper(s)) return 'wait';
   if(scene==='exam' || s.stage==='milestone' && !scene) return 'exam';
-  if(scene==='interview' || scene==='reuse') return 'desk';
+  if(scene==='interview' || scene==='interviewPrep' || scene==='reuse') return 'desk';
   if(!s.program) return scene==='again'?'night':'cover';
   if(s.stage==='trip' || ['trip','sighting','mixer','floor','podium','boarding'].includes(scene)) return 'field';
   if(['hearing','audit','petition','signature'].includes(scene)) return 'exam';

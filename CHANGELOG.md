@@ -7,13 +7,19 @@ new systems or content and a PATCH means fixes and balance.
 ## [Unreleased]
 
 ### Added
-- A recurring graduation conversation in new story runs. Advisor temperament, evidence and earlier answers affect when a number is offered. The agreed target determines eligibility and follows the student to the full desktop.
+- A three-question motivation quiz with four possible profiles, background-specific CV, statement and letter choices, and an editable list of one to six schools. A dream school gets extra attention.
+- Interview prep, timed follow-ups and occasional second rounds with a lab member or another professor. The journal remembers the conversation through a new application cycle. The clock can be disabled.
+- A first-year course project, spring make-up work and a second-year midterm. A classmate can send a marked practice paper. Study plans and quick actions help with the next assessment.
+- A running conversation about graduation. The prelim asks for a real submission and a 3.50 GPA. A rejection can lead to a group rebuttal. Three first-author acceptances unlock the qualifying conversation. The proposal starts a separate three- or four-study ledger, with credit for work in review negotiated before defense. The signed agreement follows the student to the desktop.
+- Two multi-year side stories, eight personal traditions with letters and return visits, and replayable pixel-art cutscenes.
 - Illustrated paper decisions, a 16-stamp album, personal records, campus outfits and first-order vouchers for future lives. Sealed results stay private until opened.
-- An optional application helper, four one-tap monthly plans with shuffle and undo, and inbox previews that lead to the relevant conversation.
+- An optional application helper, four one-tap monthly plans, batch undo that survives closing the calendar, a wallet with receipts and inbox previews that lead to a conversation.
+- Floating suggestions for twelve stats, from the advisor relationship to an experiment or job search. Browse more suggestions in place and pick one extra action each month. Some can backfire.
+- A development-only scene gallery at `?demo=1`. Its sixteen starts use temporary storage and actual choices from the simulation.
 
 ### Changed
 - Fresh story draws start in Quick unless the player has chosen Full or hands-on scheduling. The first paper decision waits for the player, with an option to open every letter. Old bookmarks retain their original pacing and graduation rules.
-- Shorter English and Chinese scenes, varied replies and manuscript titles, and colour-coded speakers with icons in the story and journal.
+- Shorter English and Chinese scenes, varied replies and manuscript titles, and role-coloured names with icons in the story and journal. Chinese name puns now follow professors, friends and guests across scenes. Player-entered names are preserved.
 
 ## [2.3.0] — 2026-12-28
 

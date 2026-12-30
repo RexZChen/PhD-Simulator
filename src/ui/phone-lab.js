@@ -1,3 +1,4 @@
+import { castText,givenName } from '../i18n/people.js';
 // LabChat is a view of this particular lab. The phone owns the action log, and
 // opening a channel never generates a turn, a message or a random number.
 import { sealedPaper } from '../data/story.js';
@@ -20,10 +21,10 @@ function farewell(s,room) {
   if(left && !left.pending && recent(s,left.month) && s.flags.labmateFired &&
     s.labmates.some(p=>p.id===left.id && p.status==='left') &&
     (left.group ? activeLabmates(s).some(p=>left.group.includes(p.id)) : !s.formerAdvisors?.length)) {
-    const name=firstName(left.name);
+    const name=givenName(left);
     return thread(tr(`#general · ${name} left the channel`,`#general · ${name} 已退出频道`),
       line('#general','LabChat',tr(`${name}’s account has been deactivated.`,`${name} 的账号已停用。`)),
-      room.length ? line('#general2',firstName(room[0].name),
+      room.length ? line('#general2',givenName(room[0]),
         tr('I saved the setup guide. The whole lab still runs on it.','我把环境配置教程存下来了。全组还在用那一份。')) : '');
   }
   if(!s.flags.friendLeft) return;
@@ -32,10 +33,10 @@ function farewell(s,room) {
   const peer=s.peers.find(p=>p.name===entry.i18n.b?.peer && p.status==='remote' &&
     (!p.schoolId || p.schoolId===s.program.id));
   if(!peer) return;
-  const name=firstName(peer.name), classmate=activePeers(s)[0];
+  const name=givenName(peer), classmate=activePeers(s)[0];
   return thread(tr(`#general2 · ${name} left the channel`,`#general2 · ${name} 已退出频道`),
     line('#general2','LabChat',tr(`${name} left. Their files are still here.`,`${name} 已离开。上传的文件仍然保留。`)),
-    classmate ? line('#general2',firstName(classmate.name),
+    classmate ? line('#general2',givenName(classmate),
       tr('Keep the rent sheet pinned. I’ll do the updates.','房租表别取消置顶。以后我来更新。')) : '');
 }
 
@@ -48,7 +49,7 @@ function invitation(s,room) {
   const has=id=>used.some(a=>a.id===id);
   const kind=room.find(p=>['wholesome','helpful'].includes(p.trait));
   const friend=kind || room.reduce((a,b)=>a.bond>=b.bond?a:b);
-  const name=firstName(friend.name);
+  const name=givenName(friend);
   const tired=s.player.hidden.stress>=55 || s.player.hidden.loneliness>=50 || s.player.stats.health<45;
   // The spare chair is available occasionally even if the player is doing
   // well. No one has to burn out to see this part of the story.
@@ -78,10 +79,10 @@ function invitation(s,room) {
 // lab can join the backchannel but never assigns work in this one.
 function chatter(s,room,peer,away) {
   if(!room.length) return thread(tr('#general2 · Reading group','#general2 · 读书会'),
-    line('#general2',firstName(peer.name),tr('Can we go over page two again? I got lost at “clearly.”','第二页能再讲讲吗？读到“显然”我就跟丢了。')));
+    line('#general2',givenName(peer),tr('Can we go over page two again? I got lost at “clearly.”','第二页能再讲讲吗？读到“显然”我就跟丢了。')));
   const mate=room[s.month%room.length];
-  const name=firstName(mate.name), other=room.find(p=>p.id!==mate.id) || peer || mate;
-  const back=firstName(other.name);
+  const name=givenName(mate), other=room.find(p=>p.id!==mate.id) || peer || mate;
+  const back=givenName(other);
   const pi=prof(s.advisor);
   const exchange=(title,speaker,post,reply,channel='#general')=>thread(channel+' · '+title,
     line(channel,speaker,post,'',speaker===pi?'faculty':'friend'),line('#general2',back,reply));
@@ -165,10 +166,10 @@ function messages(s) {
   const who=mate || peer;
   if(!who) return thread(tr('No new messages','暂无新消息'),
     line('#general','LabChat',tr('You’re caught up.','已读完所有消息。')));
-  const name=firstName(who.name);
+  const name=givenName(who);
   if(sealedPaper(s)) return thread(tr('#papers · Anyone opened it yet?','#papers · 有人拆信了吗？'),
     line('#papers',name,tr('I turned off link previews. Open it when you’re ready.','我把链接预览关了。想看了再点开吧。')));
-  if(s.milestones.defense==='pass') return thread(tr('#general2 · Dr. '+firstName(s.player.name),'#general2 · '+firstName(s.player.name)+' 博士'),
+  if(s.milestones.defense==='pass') return thread(tr('#general2 · Dr. '+castText(s,firstName(s.player.name)),'#general2 · '+castText(s,firstName(s.player.name))+' 博士'),
     line('#general2',name,tr('I’ve been waiting years to change your display name.','等了好几年，终于能给你改群昵称了。')));
   const away=s.flags.remoteAdvisor || s.flags.sabbaticalUntil>s.month || ['traveling','checkedOut'].includes(s.advisorMode?.id);
   const pi=prof(s.advisor);

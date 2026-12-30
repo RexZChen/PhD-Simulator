@@ -1,3 +1,4 @@
+import { editSchoolPlan } from './engine/school-list.js';
 import './styles.css';
 import './ui/journey.css';
 import './ui/field.css';
@@ -12,15 +13,21 @@ import './ui/daily.css';
 import { canWear, stampIds } from './data/album.js';
 import { paintFittings, celebrateStamps } from './ui/album.js';
 import './ui/album.css';
+import './ui/objectives.css';
+import './ui/temperament.css';
 import './ui/decision-reveal.css';
 import './ui/application-pass.css';
 import { delegateApplications } from './engine/application-pass.js';
 import { showDecision, newBest } from './ui/decision-reveal.js';
+import { showTransition, replayTransition } from './ui/transitions.js';
+import './ui/transitions.css';
 import './ui/venue-calendar.css';
 import './ui/student-store.css';
 import './ui/monthly-statement.css';
 import './ui/oral.css';
 import { mountOral } from './ui/oral.js';
+import { syncInterviewClock } from './ui/interview-clock.js';
+import './ui/interview-clock.css';
 import './ui/circle.css';
 import './ui/voices.css';
 import { selectDay,contactDay } from './ui/agenda.js';
@@ -28,6 +35,10 @@ import { setPlan, repeatPlan } from './engine/agenda.js';
 import { applyPreset } from './engine/agenda-presets.js';
 import { fillWeeks, undoWeeks } from './engine/plan-series.js';
 import { purchase } from './engine/pocket.js';
+import { quickAction,boostChanges } from './engine/quick-actions.js';
+import { shortcutsByStat } from './data/quick-actions.js';
+import { showStat } from './ui/quick-actions.js';
+import './ui/quick-actions.css';
 import { showPassage } from './ui/passage.js';
 import './ui/yearbook.css';
 import { journeyScreen, needsSignature } from './ui/journey.js';
@@ -38,7 +49,7 @@ import { downloadSouvenir } from './ui/souvenir.js';
 import { downloadYearbook } from './ui/yearbook-poster.js';
 import { paintReader } from './ui/pixel-campus.js';
 import { enterJourney, newJourney, leaveJourney, playPage, pendingTransition, journeyMoment } from './engine/journey.js';
-import { storage } from './platform/storage.js';
+import { storage as deviceStorage } from './platform/storage.js';
 import { createRun, drawApplicant, chatBody, mailSubject, mailSender, requestText, noticeText, entryText } from './engine/state.js';
 import { deliverDeskNote, leaveDeskNote } from './engine/nightline.js';
 import { dispatch, prepareRun } from './engine/game.js';
@@ -53,6 +64,7 @@ import { captureFocus, restoreFocus, containDialogTab } from './ui/focus.js';
 import { play, syncSound, bindAudio, wake } from './ui/sound.js';
 import { soundtrack, changeAudio, speakerLabel } from './ui/soundtrack.js';
 import { setAppLanguage } from './i18n/apply.js';
+import { localizePeople } from './i18n/people.js';
 import { streamText, stopStream, finishStream, isStreaming, composedText } from './ui/compose.js';
 import { conditions as conditionDefs } from './data/life.js';
 import { achievements } from './data/catalog.js';
@@ -61,6 +73,9 @@ import { t, pauseProvenance, resumeProvenance, loadLanguage } from './i18n/index
 const conditionNames = Object.fromEntries(Object.entries(conditionDefs).map(([k, v]) => [k, v.name]));
 
 const root = document.querySelector('#app');
+const params=new URLSearchParams(location.search);
+const trial=import.meta.env.DEV && params.has('demo') ? (await import('./dev/preview.js')).preview(params) : null;
+const storage=trial?.storage || deviceStorage;
 const loaded = loadSave(storage);
 let run = loaded.run;
 let meta = loaded.meta;
@@ -68,8 +83,13 @@ let desktop;
 let oral;
 let notices = [loaded.notice, loaded.error].filter(Boolean);
 let ui = { screen: 'boot', wizardStep: 0, wizardChoice: run && run.phase !== 'ending' ? 'continue' : 'random', eula: false, app: 'dashboard', browserTab: 'overgrief', mailFolder: 'inbox', selectedMail: null, chatChannel: 'advisor', startMenu: false, minimized: false, confirm: null, dialog: null, balloons: [], saveError: loaded.error, effort: 'generic', contact: false };
-ui.reader=new URLSearchParams(location.search).get('classic')!=='1';
+ui.reader=!!trial || params.get('classic')!=='1';
 if (ui.reader) ui.screen='home';
+if(trial) {
+  meta.settings.lang=trial.language;
+  ui.trialMenu=trial.menu;
+  if(trial.active) { ui.app='journey'; ui.screen='game'; }
+}
 let balloonId = 0;
 let backupText = null, backupRead = 0;
 
@@ -322,6 +342,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     root.innerHTML = ui.reader ? journeyScreen(run,ui,meta,notices)
       + (ui.saves ? savesDialog(ui.saves.slots,run,ui) : '')
       + (ui.confirm ? confirmDialog(ui) : '') : desktop.shell(run,ui,meta,loaded.run,notices);
+    localizePeople(root,run);
   } finally { resumeProvenance(); }
   for (const panel of document.querySelectorAll('details[data-disclosure]')) {
     if (Object.hasOwn(ui.disclosures, panel.dataset.disclosure)) panel.open = ui.disclosures[panel.dataset.disclosure];
@@ -345,6 +366,11 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   followThreads();
   desktop?.syncMeetingArrival(run, ui.app === 'story' ? {...meta.settings, quiet:true} : meta.settings, () => !!(ui.dialog || ui.confirm || ui.saves));
   syncSceneTimer();
+  syncInterviewClock(root,clock=>{
+    if(!ui.reader || ui.readerBusy || ui.readerPanel || ui.saves || ui.confirm ||
+       !clock.isConnected || journeyMoment(run).token!==clock.dataset.turn) return;
+    void advanceReader(clock,{id:'timeout'});
+  });
   if (!ui.reader) {
     syncLecture();
     syncViva();
@@ -663,6 +689,7 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
     showDecision(root,before,run);
     if(ui.newStamps?.length) celebrateStamps(root,ui.newStamps);
     else showDistinction(root,before,run);
+    showTransition(root,before,run,meta.settings);
   }
   root.querySelector('#j-title')?.focus({preventScroll:true});
 }
@@ -713,7 +740,24 @@ root.addEventListener('submit', e => {
   if (e.target.id === 'profile-form') { e.preventDefault(); submitProfile(); if (meta.settings.tips) { ui.dialog = 'tips'; render(); } }
   if (e.target.id === 'chatphd-form') { e.preventDefault(); const input = document.querySelector('#chatphd-input'); const text = input?.value || ''; perform({ type: 'CHATPHD_SAY', text }); const again = document.querySelector('#chatphd-input'); if (again) again.focus(); }
 });
+function updateSchools(target) {
+  if(!target.isConnected || ui.readerBusy || ui.readerPanel || !run?.journey?.active) return;
+  const mode=target.dataset.mode;
+  const key=(mode==='add' || mode==='swap') && target.value!=='remove'?target.value:target.dataset.school;
+  try {
+    run=editSchoolPlan(run,journeyMoment(run),target.dataset,target.value);
+    ui.readerError=null;
+    persist();
+  } catch(error) {
+    ui.readerError=error.message||t('That action is unavailable.');
+  }
+  render({preserveScroll:true});
+  const focus=Array.from(root.querySelectorAll('.j-school-list [data-mode]')).find(el=>
+    el.dataset.school===key && el.dataset.mode===(mode==='dream'?'dream':'swap'));
+  (focus || root.querySelector('.j-school-list select'))?.focus({preventScroll:true});
+}
 root.addEventListener('change', e => {
+  if(e.target.matches('select[data-school-select]')) return updateSchools(e.target);
   if(e.target.hasAttribute('data-fork') && ui.readerPanel==='rewind' && !ui.readerBusy) {
     const at=Number(e.target.value);
     if(!forks(run).includes(at)) return;
@@ -826,20 +870,32 @@ root.addEventListener('touchmove',event=>{
   pull.surface.style.setProperty('--pull',offset+'px');
 },{passive:true});
 root.addEventListener('touchcancel',clearPull,{passive:true});
+function tapPlate(canvas,x) {
+  const rect=canvas.getBoundingClientRect();
+  const back=ui.yearPage>0 && x<rect.left+rect.width*.31;
+  turnYearbook((ui.yearPage||0)+(back?-1:1));
+}
 root.addEventListener('touchend',event=>{
   const from=pull;
   clearPull();
   if(ui.readerBusy || !from?.node.isConnected || event.touches.length) return;
   const {clientX:x,clientY:y}=event.changedTouches[0];
   if(from.book) {
-    if(Math.abs(x-from.x)>44 && Math.abs(x-from.x)>1.5*Math.abs(y-from.y))
+    if(Math.abs(x-from.x)>44 && Math.abs(x-from.x)>1.5*Math.abs(y-from.y)) {
+      if(event.cancelable) event.preventDefault();
       turnYearbook((ui.yearPage||0)+(x<from.x?1:-1));
+    } else if(from.node.matches('canvas[data-plate]') && Math.hypot(x-from.x,y-from.y)<9 && event.cancelable) {
+      // Some mobile browsers discard the synthesized click just after a
+      // swipe. Complete a stationary tap here and suppress its ghost click.
+      event.preventDefault();
+      tapPlate(from.node,x);
+    }
     return;
   }
   const dy=(y-from.y)*(from.close?-1:1);
   if(dy>=from.threshold && dy>Math.abs(x-from.x)*1.4)
     root.querySelector(from.close?'.j-shade [data-action="journey-close"]':'.j-bell')?.click();
-},{passive:true});
+},{passive:false});
 
 // Keep the opened conversation in view when the previous card collapses.
 root.addEventListener('toggle',event=>{
@@ -853,9 +909,7 @@ root.addEventListener('toggle',event=>{
 root.addEventListener('click', event => {
   if (ui.readerBusy) return;
   if(event.target.matches('canvas[data-plate]')) {
-    const rect=event.target.getBoundingClientRect();
-    const back=ui.yearPage>0 && event.clientX<rect.left+rect.width*.31;
-    turnYearbook((ui.yearPage||0)+(back?-1:1));
+    tapPlate(event.target,event.clientX);
     return;
   }
   if (event.target.matches('.j-overlay')) { ui.readerPanel=null; render(); return; }
@@ -911,6 +965,7 @@ root.addEventListener('click', event => {
         render({preserveScroll:false});
       }
       return;
+    case 'journey-school': return updateSchools(target);
     case 'journey-auto-apply':
     case 'journey-choose': {
       if(ui.readerPanel || !target.isConnected) return;
@@ -942,6 +997,38 @@ root.addEventListener('click', event => {
       render({preserveScroll:false,fresh:true});
       const task=root.querySelector('.j-task[data-ref]') || root.querySelector('.j-appointment');
       task?.scrollIntoView({block:'center'});
+      return;
+    }
+    case 'journey-stat':
+      if(!target.isConnected || ui.readerPanel && !(ui.readerPanel==='file' && target.closest('.j-file')) ||
+        !Object.hasOwn(shortcutsByStat,id)) return;
+      ui.readerError=null;
+      showStat(root,run,target); return;
+    case 'journey-quick-action': {
+      const card=target.closest('.j-stat-pop');
+      const stat=card?.dataset.stat;
+      const origin=card?.previousElementSibling?.dataset.statOrigin;
+      const source=target.closest('.j-file')?'.j-file':'.j-hud';
+      if(!target.isConnected || ui.readerPanel && !(ui.readerPanel==='file' && source==='.j-file') ||
+        !Object.hasOwn(shortcutsByStat,stat)) return;
+      let receipt;
+      try {
+        const before=run,idea=shortcutsByStat[stat].find(q=>q.id===id);
+        if(!idea) return;
+        run=quickAction(run,{turn:target.dataset.turn,id,stat});
+        receipt={idea,changes:boostChanges(before,run),note:run.journey.boosts.at(-1).note};
+        ui.readerError=null;
+        persist();
+      } catch(error) { ui.readerError=error.message||t('That action is unavailable.'); }
+      render();
+      if(receipt) {
+        const match=source+' [data-action="journey-stat"][data-stat="'+stat+'"]';
+        const ref=origin && root.querySelector(match+'[data-stat-origin="'+origin+'"]');
+        const anchor=ref || root.querySelector(match+':not([data-stat-origin])');
+        // A final experiment can replace the experiment link with a draft link.
+        if(origin && !ref) anchor?.scrollIntoView({block:'nearest'});
+        showStat(root,run,anchor,receipt);
+      }
       return;
     }
     case 'journey-stamp':
@@ -1020,7 +1107,7 @@ root.addEventListener('click', event => {
         else {
           const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot),ref:target.dataset.ref};
           if(action==='journey-preset') {
-            const result=applyPreset(run,{id,turn},ui.calendar?.preset);
+            const result=applyPreset(run,{id,turn},ui.calendar?.preset??ui.calendar??undefined);
             run=result.run;
             ui.calendar={preset:result.preset};
           } else if(action==='journey-fill') {
@@ -1090,6 +1177,7 @@ root.addEventListener('click', event => {
       return;
     }
     case 'journey-menu': ui.readerPanel='menu'; render(); return;
+    case 'journey-film': replayTransition(root,run,id,meta.settings); return;
     case 'journey-turn': turnYearbook(Number(id)); return;
     case 'journey-bookmark':
       if(ui.readerPanel!=='rewind' || ui.readerBusy || !target.isConnected || !forks(run).includes(Number(id))) return;
@@ -1115,6 +1203,10 @@ root.addEventListener('click', event => {
     }
     case 'journey-fold':
     case 'journey-close': ui.readerPanel=null; render(); return;
+    case 'journey-interview-clock':
+      if(!target.isConnected || ui.readerPanel || !ui.reader || target.dataset.turn!==journeyMoment(run).token) return;
+      meta.settings.oralUntimed=target.getAttribute('aria-checked')==='true';
+      saveMeta(); render(); return;
     case 'journey-pace':
       ui.pace=(ui.pace||run.journey.pace)==='quick'?'story':'quick';
       meta.settings.readerPace=ui.pace;
@@ -1524,7 +1616,7 @@ root.addEventListener('click', event => {
     case 'clinic': perform({ type: 'CLINIC', id }); return;
     case 'budget': perform({ type: 'BUDGET', id }); return;
     case 'reflect': perform({ type: 'REFLECT' }); return;
-    case 'defense-talk': perform({type:'DEFENSE_TALK',key:target.dataset.key,id}); return;
+    case 'defense-talk': perform({type:'DEFENSE_TALK',kind:target.dataset.kind,key:target.dataset.key,id}); return;
     case 'ask-timeline':
     case 'timeline-move': {
       perform(action === 'ask-timeline' ? { type: 'ASK_TIMELINE' } : { type: 'TIMELINE_MOVE', id });
@@ -1678,7 +1770,8 @@ root.addEventListener('click', event => {
 });
 
 if (languageMissing) notices.push(missingLanguage);
-if(ui.reader) render();
+if(trial && !trial.active) trial.gallery(root);
+else if(ui.reader) render();
 else void openDesktop(true);
 
 // Keep development uncached. Private browsing and unavailable Cache Storage

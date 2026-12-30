@@ -5,14 +5,14 @@
 const exchange = (en, zh, lines) => ({ prompt:[en,zh], lines });
 export const exchanges = {
   arrive: exchange('Did you know what you were doing the first week?', '刚来的时候，你知道自己该干什么吗？', [
-    ['No. I followed someone with a key.', '不知道。我跟着一个有钥匙的人走。', 'I still enter through the loading dock.', '我到现在还从卸货区进楼。', 'stairs'],
+    ['Nope. I followed the guy delivering printer paper.', '没。我跟着送打印纸的大哥走的。', 'I still enter through the loading dock.', '我到现在还从卸货区进楼。', 'stairs'],
     ['I tried to make a schedule.', '我试着排了张时间表。', 'The two workshops on managing time overlapped.', '两场讲时间管理的新生培训撞了。', 'bench'],
-    ['I picked a desk near an outlet.', '我挑了张靠插座的桌子。', 'The best advice so far came from the person who empties the bins.', '目前最有用的建议，是来倒垃圾的阿姨告诉我的。', 'lunch'],
-    ['I almost went home after the first group meeting.', '第一次组会开完，我差点就想回家。', 'Someone asked me where to put their coat and I knew the answer. That felt good.', '后来有人问我外套挂哪儿。还好，这题我会。', 'tea'],
+    ['I chose the desk by the only outlet.', '我抢到了唯一靠插座的工位。', 'Then the cleaner explained where the vacuum plugs in.', '保洁阿姨说，挺好的，吸尘器也插这儿。', 'lunch'],
+    ['By slide two I was lost.', '组会讲到第二页我就听不懂了。', 'Then the speaker asked if the back row could hear. Finally, one I knew.', '主讲人问后排听得见吗。总算有个问题我会答了。', 'tea'],
   ]),
   work: exchange('I spent all day on this. Nothing to show for it.', '忙了一整天，什么都拿不出来。', [
     ['Keep the failed run.', '失败的那次先别删。', 'I needed a plot I’d deleted to explain the one that worked.', '我上次为了讲清楚成功的那张图，得把删掉的那张找回来。', 'screen'],
-    ['That counts as a day.', '这也算一天。', 'My last three lab notes are just increasingly specific ways of saying no.', '我最近三篇实验记录，都是在越来越精确地描述“不行”。', 'loop'],
+    ['Did you at least rule anything out?', '起码排除了哪种办法吧？', 'My last three lab notes are just increasingly specific ways of saying no.', '我最近三篇实验记录，都是在越来越精确地描述“不行”。', 'loop'],
     ['What did you expect to see?', '你本来以为会看到什么？', 'I always forget to write down what I expected.', '我自己老忘记把预期结果写下来。', 'board'],
     ['I know that feeling.', '我知道那种感觉。', 'I keep a folder called “for the next person who suggests this.”', '我有个文件夹，叫“留给下一个提出这主意的人”。', 'vending'],
   ]),
@@ -20,7 +20,7 @@ export const exchanges = {
     ['I know the exact shade of that login button.', '那个登录按钮的色号我都快背下来了。', 'I signed out on my phone so I’d have to get up to look.', '我把手机上的账号退了。想看就得起床。', 'loop'],
     ['Mine logged me out yesterday.', '昨天系统把我踢出来了。', 'For a second I thought a change in the page layout meant something.', '有一瞬间，我以为网页改版是某种暗示。', 'bench'],
     ['You can let the email find you.', '让邮件自己找上门吧。', 'A friend turned off notifications and still got the exact same reviews.', '我朋友关了通知，审稿意见一个字也没少。', 'lunch'],
-    ['I’m bad at waiting too.', '我也很不会等。', 'The worst bit is how normal the afternoon looks outside.', '最难受的是，窗外看起来就是个普通的下午。', 'tea'],
+    ['I do that too.', '我也老刷。', 'I’ve done the time zone math so often I know what time it is in Honolulu.', '算时差算多了，现在我张口就能报檀香山时间。', 'tea'],
   ]),
   rejected: exchange('Paper got rejected. Can we skip the advice for now?', '稿子被拒了。今天先别跟我说怎么改哈。', [
     ['Yeah, no advice.', '好，今天不复盘。', 'I’m still in the building for a bit.', '我还在楼里，不急着走。', 'bench'],
@@ -30,12 +30,12 @@ export const exchanges = {
   ]),
   accepted: exchange('It got in. I thought I’d feel different.', '中了。我还以为会有什么不一样。', [
     ['Hey. Congratulations.', '喂，恭喜你呀。', 'I hope you saved the email somewhere outside your university account.', '那封邮件，记得往学校邮箱以外的地方也存一份。', 'bench'],
-    ['It counts even if you just feel tired.', '就算只觉得累，也算数。', 'It took my friend three days to get excited about theirs.', '我朋友过了三天才后知后觉地高兴起来。', 'cake'],
+    ['Too tired to celebrate?', '累得庆祝不动了？', 'My labmate slept twelve hours after getting in. Woke up checking for a rejection.', '我同门中了之后睡了十二个小时，醒来第一件事是查拒信。', 'cake'],
     ['I’m really happy for you.', '我真的替你高兴。', 'We can talk about the camera-ready version tomorrow.', '定稿的事，明天再说。', 'lunch'],
-    ['I grinned when I read that.', '我看到这条就笑了。', 'I want a photo of you on an ordinary day when something good happened.', '很想拍张照片，记住一件好事发生的这个普通日子。', 'loop'],
+    ['Ha, I just yelled YES in the library.', '我刚在图书馆喊了声“好！”', 'Send me a screenshot. I wanna see that green tick.', '截个图呗。让我也看看那个绿勾。', 'loop'],
   ]),
   exam: exchange('Every practice question turns into three more.', '每练一道题，就又冒出三个问题。', [
-    ['I have a whole page of those.', '我也攒了整整一页。', 'I keep forgetting that “I don’t know” is a complete sentence.', '我老忘了，“我不知道”也是个完整的句子。', 'board'],
+    ['I have a whole page of those.', '我也攒了整整一页。', 'I’m practicing saying “I don’t know” without tacking on a guess.', '我在练说完“我不知道”以后，忍住别瞎猜。', 'board'],
     ['I started timing myself.', '我开始给自己计时了。', 'It takes me four minutes to get to the sentence I should start with.', '我要讲四分钟，才能讲到本来该放在开头的那句话。', 'practice'],
     ['What’s the one question you hope they don’t ask?', '你最怕他们问哪一句？', 'Writing down my worst question took some of the weight out of it.', '我把自己最怕的问题写下来，心里反倒松了一点。', 'screen'],
     ['There’s a point where the slides stop improving.', '幻灯片改到一定程度就不会再变好了。', 'I was moving the same arrow by one pixel each way last night.', '昨晚我就在那里把同一个箭头左右挪了一个像素。', 'tea'],
@@ -61,20 +61,20 @@ export const exchanges = {
   meeting: exchange('I’m not sure what my advisor actually wants.', '我没搞懂导师到底想要什么。', [
     ['What did they say, word for word?', '原话是怎么说的？', 'I put the actual words and what I heard in two separate columns.', '我把原话和我听出来的意思分成两栏写。', 'read'],
     ['I keep notes immediately after meetings now.', '我现在每次开完会都立刻记下来。', 'By the time I get back to my desk I’ve usually assigned myself extra work.', '我一般走回工位时，已经擅自给自己加活了。', 'board'],
-    ['I’ve had that conversation.', '这种会我也开过。', 'My advisor once used “maybe” as a deadline.', '我的导师曾经用“也许”表示截止日期。', 'practice'],
+    ['Does yours say “maybe” too?', '你导师也爱说“要不”吗？', 'Mine said “maybe try both” on Monday. Wednesday they wanted two plots.', '我导师周一说“要不都试试”，周三来找我要两张图。', 'practice'],
     ['You can ask twice.', '你可以再问一遍。', 'It took me a year to work up the nerve to ask for a concrete example.', '让我导师举个具体例子这件事，我花了一年才敢做。', 'tea'],
   ]),
   homesick: exchange('I miss having people around who knew me before this.', '有点想念那些读博之前就认识我的人。', [
     ['I get that.', '我懂。', 'My oldest friend still asks about my terrible band before they ask about work.', '我最老的朋友到现在也会先问我那个很烂的乐队，再问工作。', 'stairs'],
     ['I was thinking about home this morning too.', '我今天早上也想家了。', 'I miss sitting next to someone without having to catch them up first.', '我想念那种坐在一起、不用先交代近况的感觉。', 'bench'],
     ['Tell me something about who you were then.', '跟我讲一件那时候的事吧。', 'I just realized I know everyone’s advisor and almost nobody’s birthday.', '我才发现，大家的导师我都认识，生日我几乎一个也不知道。', 'packed'],
-    ['I’d like to know that version of you.', '我很想认识那时候的你。', 'I used to take a lot of pictures. I don’t know why I stopped.', '我以前很爱拍照，不知道后来怎么就不拍了。', 'tea'],
+    ['Got any pictures from then?', '你手机里还有那时候的照片吗？', 'I used to take pictures of my friends. Now it’s all whiteboards and receipts.', '我原来相册里全是朋友。现在一半白板，一半报销小票。', 'tea'],
   ]),
   friend: exchange('How are you doing, really?', '你呢？最近到底过得怎么样？', [
     ['Honestly? A bit lonely.', '说实话？有点孤单。', 'I had a whole conversation with the person who came to fix the blinds.', '今天来修百叶窗的师傅，被我拉着聊了好久。', 'loop'],
     ['Today got better.', '今天好点了。', 'I took the long way in and saw the river for the first time in months.', '来学校时绕了点路。好几个月没看见那条河了。', 'bench'],
     ['I’m trying to have a life on Wednesdays.', '我正试着把星期三留给自己。', 'I signed up for a pottery class and put it on the calendar as a meeting.', '报了个陶艺班，在日历上写的是“开会”。', 'cake'],
-    ['Thanks for asking.', '谢谢你问这句。', 'Someone outside the lab remembered my name today. I really needed that.', '今天有个实验室以外的人记得我叫什么。我还挺需要这个的。', 'tea'],
+    ['Better this week, I think.', '这周好像缓过来点了。', 'The coffee guy saw me coming and got out the oat milk. Made my day.', '楼下卖咖啡的大哥一见我就开始摇燕麦奶。把我高兴的。', 'tea'],
     ['Somewhere in the middle.', '不好不坏吧。', 'I brought my running shoes in yesterday. That’s as far as I got.', '昨天把跑鞋带来了。目前进展就到这里。', 'stairs'],
     ['I miss being good at something.', '有点怀念擅长一件事的感觉。', 'I fixed my roommate’s bike last night. It was very satisfying.', '昨晚给室友修好了自行车。特别有成就感。', 'lunch'],
   ]),
@@ -94,7 +94,7 @@ export const exchanges = {
     ['I’m down. Even on deadline weeks.', '行啊，赶稿也得吃饭嘛。', 'I liked hearing what everyone did before grad school.', '还挺想听你们接着聊读博以前的事。', 'stairs'],
   ]),
   missed: exchange('Sorry I bailed. What’d I miss?', '不好意思啊，刚被叫上楼了。你们聊啥了？', [
-    ['We kept your seat open.', '给你占着座呢。', 'Hope the meeting went okay.', '刚还怕你开到两点呢。', 'packed'],
+    ['We rated the microwaves. Third floor wins.', '在评比各楼层的微波炉。三楼夺冠。', 'Hope the meeting went okay.', '刚还怕你开到两点呢。', 'packed'],
     ['Mostly we compared rent. Grim.', '就互相问了下房租，越聊越安静。', 'I’m around if you need to vent.', '想吐槽可以找我。', 'board'],
     ['Ah, the mandatory PI side quest.', '懂，导师又临时摇人了。', 'Same table next Friday, by the way.', '下周五还坐这桌哈。', 'tea'],
     ['We spent ten minutes figuring out whose fork it was.', '没啥，就帮一把叉子找了半天主人。', 'You’re good, seriously.', '不用道歉啦。', 'loop'],
@@ -149,13 +149,36 @@ export const invitations = {
   read: ['desk', 'Want to talk through it together?', '要不要一起捋一遍？'],
 };
 
-export const outings = {
-  walk: { label:['Take a walk','出去走走'], effects:{energy:-2,health:2},
-    stayed:['We got back to the door and kept walking. One more lap.', '走到楼门口，谁也没拐进去。又多绕了一圈。'] },
-  talk: { label:['Sit together','一起坐会儿'], effects:{energy:-1,hope:1},
-    stayed:['We meant to sit for ten minutes. Two campus shuttles went by.', '本来只打算坐十分钟。聊完一看，校车都开走两班了。'] },
-  meal: { label:['Go to the café','去吃点东西'], effects:{money:-8,energy:2},
-    stayed:['We split the bill. For once neither of us needed an itemized receipt.', '钱 AA 了。小票留在桌上，难得谁都不用拿去报销。'] },
-  desk: { label:['Work together','一起捋一遍'], effects:{energy:-3,confidence:3},
-    stayed:['Halfway through explaining where I got stuck, I heard myself go “oh.”', '我讲到一半，突然“哦”了一声。对面也跟着“哦”了一声。'] },
+// A walk and a trip to the vending machine have the same cost but end
+// differently. Derive the cost from the invitation, including on reload.
+const costs={
+  walk:{energy:-2,health:2},talk:{energy:-1,hope:1},meal:{money:-8,energy:2},desk:{energy:-3,confidence:3},
 };
+const outing=(label,stayed)=>({label,stayed});
+export const outings = {
+  stairs:outing(['Take the long way','一起绕远路'],
+    ['We took the long way home and found the short way to the bakery.', '回家绕了远，倒是发现了一条去面包房的近路。']),
+  loop:outing(['Walk a lap together','一起绕楼走一圈'],
+    ['We got back to the door and kept walking. One more lap.', '走到楼门口，谁也没拐进去。又多绕了一圈。']),
+  bench:outing(['Take ten minutes','坐十分钟'],
+    ['We meant to sit for ten minutes. Two campus shuttles went by.', '本来只打算坐十分钟。聊完一看，校车都开走两班了。']),
+  tea:outing(['Share a pot of tea','喝杯茶'],
+    ['One tea bag, two mugs, three refills. The last cup is nearly clear.', '一只茶包，两只杯子，续了三回水。最后一杯已经没颜色了。']),
+  packed:outing(['Share the packed lunch','分一半便当'],
+    ['The box has a divider. All the good bits end up on my side.', '饭盒中间有个隔板。肉都被拨到我这边了。']),
+  lunch:outing(['Split a pizza','一起吃披萨'],
+    ['We halve the last slice. Then we halve the bill. The tip takes a calculator.', '最后一块披萨对半分，账单对半分。算小费掏出了计算器。']),
+  cake:outing(['Go for cake','去吃蛋糕'],
+    ['Two forks, one enormous slice. We finish the icing on the plate too.', '两把叉子，一大块蛋糕。连盘底的奶油都刮干净了。']),
+  vending:outing(['Walk to the vending machine','陪你去趟售货机'],
+    ['B6 is stuck again. We both crouch down to see how close the bag is to falling.', 'B6 又卡住了。俩人蹲在售货机前面，估算这包薯片还差几毫米就能掉下来。']),
+  screen:outing(['Send over the file','把文件发过去'],
+    ['“Is this the right file?” The open tab is three versions behind.', '“你确定是这份吗？”我打开的那个标签页已经落后三版了。']),
+  board:outing(['Draw it on the board','去白板上画画'],
+    ['The whiteboard fills up. The part we want to keep fits on a sticky note.', '画满了整块白板。最后要留下的那点，一张便利贴就够了。']),
+  practice:outing(['Try a five-minute talk','试讲五分钟'],
+    ['Five minutes in, I’m still on the title slide. Second try, we get to slide three.', '五分钟到了，我还在讲标题。第二遍进步了，讲到了第三页。']),
+  read:outing(['Talk it through','一起捋一遍'],
+    ['Halfway through explaining where I got stuck, I heard myself go “oh.”', '我讲到一半，突然“哦”了一声。对面也跟着“哦”了一声。']),
+};
+export const outingCost=offer=>costs[invitations[offer][0]];

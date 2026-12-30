@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pick,readUntil } from './reader-helpers.js';
 import { bookPages } from '../src/ui/yearbook-copy.js';
+import { givenName } from '../src/i18n/people.js';
 import { kitchenMemory } from '../src/data/kitchen.js';
 import { kitchenCopy } from '../src/ui/kitchen-copy.js';
 import { loadLanguage } from '../src/i18n/index.js';
@@ -26,7 +27,7 @@ test('slide six belongs to the actual driver, and only after the rehearsal',asyn
       for(const lang of ['en','zh']) {
         setAppLanguage(lang);
         const {title,body}=life(s);
-        assert.ok(body.includes(who.name.split(' ')[0]));
+        assert.ok(body.includes(givenName(who)));
         assert.equal(/slide six|第六页/i.test(title+' '+body),answer==='listen');
         names.add(title);
       }

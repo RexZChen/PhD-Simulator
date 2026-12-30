@@ -1,6 +1,8 @@
 import { esc, money, btn, bar, group, tag, note, signed, band, effectPills, gauge, gaugeRow, mood, faceFor, deltaBar, voiced, rollReadout } from '../helpers.js';
 import { openQuestion } from '../../data/defense-talk.js';
-import { defenseTalkScene } from '../../engine/defense-talk.js';
+import { agendaAtDesk } from '../../engine/defense-talk.js';
+import { prelimView } from '../prelim.js';
+import { proposalView } from '../proposal.js';
 import { talkView } from '../defense-talk.js';
 import { icon } from '../icons.js';
 import { avatar } from '../avatars.js';
@@ -130,12 +132,14 @@ function timelineConditionPanel(s, condition) {
 
 // Year four onward: turn the conversation into a date and a specific next step.
 export function timelinePanel(s) {
-  const scene = defenseTalkScene(s);
+  const scene = agendaAtDesk(s);
   if (scene && !s.journey.active) {
-    const view=talkView(s,scene);
+    const view=scene.kind==='prelimPrep'?prelimView(s,scene):
+      scene.kind==='proposalTalk'?proposalView(s,scene):talkView(s,scene);
     const moves=scene.options.map(({id})=>{
-      const [choice,hint]=view.labels[id];
-      return `<button class="gradmove" data-action="defense-talk" data-id="${id}" data-key="${scene.key}">
+      const label=view.labels[id];
+      const [choice,hint='']=Array.isArray(label)?label:[label];
+      return `<button class="gradmove" data-action="defense-talk" data-id="${id}" data-kind="${scene.kind}" data-key="${scene.key}">
         <b>${esc(choice)}</b><small class="muted">${esc(hint)}</small></button>`;
     });
     return `<div class="gradtalk"><b>${esc(view.kicker)}</b>

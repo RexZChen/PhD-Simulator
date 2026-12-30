@@ -25,6 +25,10 @@
 .j-stamp-info svg { flex:none; transform:rotate(-8deg); filter:drop-shadow(0 3px #100f27); }
 .j-stamp-info strong { display:block; font-size:1.06rem; color:#ffe09f; }
 .j-stamp-info span { font-size:.9rem; }
+.j-stamp-info .j-stamp-route {
+  display:block; font-size:.84rem; margin-top:.26em; color:#b9f1e4;
+  font-variant-numeric:tabular-nums;
+}
 .j-stamp-grid,.j-closet { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:.65rem 0 1.15rem; }
 .j-closet { grid-template-columns:repeat(6,minmax(0,1fr)); margin-bottom:.45rem; }
 .j-album button {
@@ -43,6 +47,10 @@
   border-radius:.35rem; background:#ffbe72; color:#211733;
   font-size:.7rem; font-weight:750; font-style:normal;
 }
+.j-stamp-grid .j-nearby { color:#b9f1e4; border-color:#4f948c; border-style:dashed; }
+.j-stamp-grid .j-nearby svg { opacity:.78; filter:saturate(.6); }
+.j-stamp-grid .j-nearby i { right:0; color:#102333; background:#9ce7d7; }
+.j-stamp-grid .j-nearby[aria-pressed=true] { border-style:solid; }
 .j-closet { gap:.28rem; }
 .j-closet canvas { max-width:100%; width:44px; image-rendering:pixelated; }
 .j-closet button:disabled { opacity:1; }
@@ -78,8 +86,27 @@
   color:#e4ccff; font-size:.88rem; font-weight:600; line-height:1.28;
 }
 .j-stamp-target svg { width:27px; height:27px; transform:rotate(-7deg); }
-.j-stamp-target b { font-size:1.2em; }
-.j-stamp-target:hover span { text-decoration:underline; text-underline-offset:.2em; }
+.j-stamp-target b,.j-stamp-near>b { font-size:1.2em; }
+:is(.j-stamp-target,.j-stamp-near):hover span { text-decoration:underline; text-underline-offset:.2em; }
+.reader .j-stamp-near {
+  display:flex; align-items:center; gap:.42rem; margin-top:.35rem;
+  min-height:44px; max-width:100%;
+  color:#c6d2e8; font-size:max(.88rem,13px); line-height:1.35;
+  font-variant-numeric:tabular-nums; text-wrap:pretty;
+}
+.j-stamp-near svg { width:1.55em; height:1.55em; flex:none; transform:rotate(-7deg); }
+.j-stamp-near b { color:#a0e9d8; }
+.reader .j-copy .j-stamp-near+.j-choices { margin-top:.52rem; }
+/* Pair the hint with the decision, even if a different story starts below. */
+.j-copy:has(>.j-decision:first-child):has(>.j-stamp-near) {
+  display:grid; grid-template-columns:minmax(0,1fr);
+}
+.reader .j-copy:has(>.j-decision:first-child)>.j-stamp-near {
+  grid-row:2; margin:-.11rem 0 .52rem;
+}
+@media (max-height:730px) {
+  .reader .j-copy .j-stamp-near+.j-choices { margin-top:.38rem; }
+}
 .j-open-mail {
   color:#cdcfe6; display:flex; align-items:center; justify-content:center;
   gap:.5rem; min-height:44px; margin-top:.32rem; font-size:.88rem; cursor:pointer;

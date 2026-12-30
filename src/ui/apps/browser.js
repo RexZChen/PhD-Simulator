@@ -6,7 +6,7 @@ import { venues, venueById, nextDeadline, acceptsThisMonth, selectivityLabel, ti
 import { rebuttals, topics } from '../../data/catalog.js';
 import { dateLabel, monthOf } from '../../data/calendar.js';
 import { activeProject, absWeek, lastName, editable } from '../../engine/state.js';
-import { writeBudget, canSubmitNow, canSetTarget, canSkipApproval, responseDraft, reviewView } from '../../engine/paper.js';
+import { submissionVenues, writeBudget, canSubmitNow, canSetTarget, canSkipApproval, responseDraft, reviewView } from '../../engine/paper.js';
 import { composedText, isStreaming } from '../compose.js';
 import { BENCH_ENERGY } from '../../data/bench.js';
 import { CLUSTER_ENERGY } from '../../data/cluster.js';
@@ -38,7 +38,7 @@ function pipelineRail(p) {
 // Returns { title, detail, cta } — cta is pre-rendered HTML or ''.
 function nextStep(s, p, here) {
   const plan = s.stage === 'plan';
-  const openNow = venuesForTopic(p.topic).filter(v => canSubmitNow(s, v));
+  const openNow = submissionVenues(s,p).filter(v => canSubmitNow(s, v));
   const go = (label, action, opts = {}) => btn(label, action, { cls: 'primary', disabled: !plan, ...opts });
   const writingStep = (title, detail) => {
     const n = Math.max(0, Math.min(writeBudget(s) - (s.typed || 0), 100 - p.draft));
@@ -126,7 +126,7 @@ const history = p => p.submissionHistory.length ? group(t('Submission history'),
 
 function venueTable(s, p) {
   const plan = s.stage === 'plan';
-  const list = venuesForTopic(p.topic).map(v => ({ v, at: nextDeadline(v, s.month, monthOf) })).sort((a, b) => (a.v.rolling ? 99 : a.at) - (b.v.rolling ? 99 : b.at));
+  const list = submissionVenues(s,p).map(v => ({ v, at: nextDeadline(v, s.month, monthOf) })).sort((a, b) => (a.v.rolling ? 99 : a.at) - (b.v.rolling ? 99 : b.at));
   return `<div class="listview venue-table"><div class="lv-head"><span>${t('Venue')}</span><span>${t('Category')}</span><span>${t('Next deadline')}</span><span>${t('Selectivity')}</span><span>${t('Fit')}</span><span></span></div>${list.map(({ v, at }) => { const open = canSubmitNow(s, v); const fit = v.topics.includes('any') ? t('any') : v.primary === p.topic ? t('primary') : t('partial'); return `<div class="lv-row"><span><b>${esc(v.name)}</b><span class="muted tiny"> (${t('{real}-like', { real: v.real })})</span></span><span class="small">${esc(v.category)} · ${tierWord(v)}</span><span class="small"><span class="venue-label">${t('Next deadline')}</span>${v.rolling ? t('Rolling') : dateLabel(at, s) + (at === s.month ? ` · ${t('open')}` : '')}</span><span class="small"><span class="venue-label">${t('Selectivity')}</span>${sel(v)}</span><span class="small"><span class="venue-label">${t('Fit')}</span>${fit}</span><span>${!v.rolling && at < 72 ? btn(p.targetVenueId === v.id ? t('Targeted') : t('Target'), 'set-target', { id: v.id, cls: 'small', disabled: !plan || p.targetVenueId === v.id || !canSetTarget(p), title: t('Aim the project at this deadline. The deadline month runs week by week.') }) : ''}${p.status === 'Ready' && open ? btn(t('Submit here'), 'wizard', { id: v.id, cls: 'small primary', disabled: !plan }) : ''}</span></div>`; }).join('')}</div>`;
 }
 

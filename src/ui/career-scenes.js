@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.js';
 import { destinations, roles, placementView } from '../data/placements.js';
+import { agreement } from '../data/defense-talk.js';
 import { past } from '../data/degree.js';
 import { letterMemory } from '../engine/careers.js';
 import { tr, local, prof, chapter } from './reader-text.js';
@@ -21,8 +22,8 @@ export function careerName(kind) {
 export function careerView(s,{kind,info:b}) {
   const title=careerName(kind),a=prof(s.advisor);
   switch(kind) {
-    case 'direction': return chapter('lab',title,tr('A classmate is already practicing interviews. Another is collecting teaching evaluations. You still have time to change your mind.',
-      '有同学已经开始刷题，有人在攒教学评估。现在想试哪条路？以后还能改。'),{
+    case 'direction': return chapter('lab',title,tr('Two invites for Thursday at six. A coding interview group and a workshop on getting your first teaching job. Which calendar gets your evenings for now?',
+      '周四晚六点，刷题小组第一次碰头。周四晚六点，系里请校友讲怎么找教职。想先试哪条路？以后还能改。'),{
         academic:tr('Start an academic portfolio','开始攒教职材料'),
         industry:tr('Try an industry internship','试试企业实习'),
         open:tr('Leave it open','暂时不选'),
@@ -67,8 +68,8 @@ export function careerView(s,{kind,info:b}) {
       },a+' · '+b.offer.employer);
     }
     case 'package': return chapter('lab',title,b.academic?tr('Three statements, four references. A strong letter from outside the lab could carry more weight than another line on your CV.',
-      '三份陈述，四封推荐信。组外的一封强推，也许比履历上再多一行管用。'):tr('The first batch closes Friday. One person has offered to pass your résumé along. You still freeze when anyone says “binary tree.”',
-      '第一批岗位周五截止。有人愿意递简历。你现在听到“二叉树”还是会僵住。'),{
+      '三份陈述，四封推荐信。组外的一封强推，也许比履历上再多一行管用。'):tr('Applications close Friday. Your résumé still runs to two pages. Your last practice interview ended at “invert a binary tree.”',
+      '第一批岗位周五截止。简历还没压进一页。上回模拟面试，你卡在了“翻转二叉树”。'),{
         polish:b.academic?tr('Finish the statements and practice the talk','完善材料，排练试讲'):tr('Finish the résumé and drill algorithms','补齐简历，集中刷题'),
         external:b.contact?tr('Send the packet to ','带着材料去找 ')+prof(b.contact):tr('Ask the seminar speaker to write','拿材料去请报告人写推荐信'),
         alumni:b.intro?tr(`Ask ${firstName(b.intro.to.name)} to pass my résumé along`,
@@ -88,7 +89,18 @@ export function careerView(s,{kind,info:b}) {
         call:tr('Let them put in a strong word','请导师帮忙强推'),
         own:tr('“Thanks. I’ll apply on my own.”','“谢谢，我想自己试试。”'),
       },a);
-    case 'clock': return chapter('lab',title,b.orgName?
+    case 'clock': {
+      const memo=agreement(s);
+      // The PI may have signed the paper count moments ago. Now the blank
+      // on the form is a date, so don't ask to reveal the same offer twice.
+      if(memo?.ref===s.advisor.id && (memo.choice==='show' || memo.hadOffer)) return chapter('lab',title,tr(
+        'The new paper count is in writing. You slide the form back. “You skipped the box marked Expected Defense Date.”',
+        '篇数谈妥了。你把表格推回去。“老师，下面还有一栏。预计答辩日期。”'),{
+          show:tr('Work backward from my start date','按入职日倒推，今天就填'),
+          ask:tr('Propose a date based on the work left','按剩下的工作排个日期'),
+          wait:tr('Ask for more time to start the job','我去跟用人单位谈延期'),
+        },b.orgName?placementView(s,b).name:t(b.name));
+      return chapter('lab',title,b.orgName?
       tr('They need a start date. You need a defense date. Putting the offer on your advisor’s desk might get you one.',
         '对方要入职日期。你要答辩日期。把 offer 放在导师桌上，也许就有了。'):
       tr('They can wait until graduation for your signature. They would like an estimated defense date now. So would you.',
@@ -97,6 +109,7 @@ export function careerView(s,{kind,info:b}) {
         ask:tr('Make the case with my research alone','只谈研究进度，争取定日期'),
         wait:tr('Ask the employer to wait','先请对方等等'),
       },b.orgName?placementView(s,b).name:t(b.name));
+    }
     case 'refusal': {
       const request={
         handover:tr('“Has anybody else actually run your code?”','“你的代码，换个学生跑得起来吗？”'),

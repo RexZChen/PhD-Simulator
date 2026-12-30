@@ -15,11 +15,14 @@ async function pull(locator,dy) {
   },dy);
 }
 async function fileAndInterview(page) {
-  await expect(page.locator('[data-scene=statement]')).toBeVisible();
-  await button(page,'choose','specific').tap();
-  await expect(page.locator('[data-scene=writer]')).toBeVisible();
-  await button(page,'choose','rec-0').tap();
-  for(let turn=0;turn<30 && ['interview','reuse'].includes(await type(page));turn++) {
+  if(await type(page)==='filing') await button(page,'choose','send').tap();
+  else {
+    await expect(page.locator('[data-scene=statement]')).toBeVisible();
+    await button(page,'choose','specific').tap();
+    await expect(page.locator('[data-scene=writer]')).toBeVisible();
+    await button(page,'choose','rec-0').tap();
+  }
+  for(let turn=0;turn<48 && ['interviewPrep','interview','reuse'].includes(await type(page));turn++) {
     await button(page,'choose').first().tap();
   }
   await expect(page.locator('[data-scene=letters]')).toBeVisible();
@@ -72,10 +75,12 @@ for(const [width,height,locale] of [[320,568,'zh-CN'],[390,844,'en-US'],[1440,90
       await expect(page.locator('.j-intro button')).toHaveCount(1);
       await expect(page.locator('.j-picture canvas').first()).toBeVisible();
       await button(page,'start').tap();
+      await expect(page.locator('[data-scene=motivation]')).toBeVisible();
+      const name=await page.locator('#j-title').innerText();
+      for(const id of ['question','skip','record','specific','rec-0']) await button(page,'choose',id).tap();
       await expect(page.locator('[data-scene=route]')).toBeVisible();
       await expect(button(page,'choose')).toHaveCount(2);
       await expect(button(page,'choose','rent')).toBeInViewport({ratio:1});
-      const name=await page.locator('#j-title').innerText();
       await fits(page);
       await button(page,'choose','rent').tap();
       await fileAndInterview(page);
@@ -229,7 +234,7 @@ test.describe('One screen on a phone',()=>{
   test('the optional file remembers the committee but does not open the letters early',async({page})=>{
     await open(page,{until:'target'});
     const before=await run(page);
-    await page.locator('.j-hud').tap();
+    await page.locator('.j-show-goal').tap();
     const names=await page.locator('.j-roster b').allTextContents();
     expect(names).toEqual(before.committee);
     await expect(button(page,'letters')).toHaveCount(0);

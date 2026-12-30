@@ -1,0 +1,36 @@
+import { test,expect } from '@playwright/test';
+
+test.use({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+test('a practice call has its own transcript and never reads or overwrites the real autosave',async({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const read=()=>page.evaluate(()=>localStorage.getItem('phdsim.academic-os.v2'));
+  await page.goto('/?demo=1');
+  await page.evaluate(()=>localStorage.setItem('phdsim.academic-os.v2','ordinary-save'));
+  await page.getByRole('button',{name:'论文与考试'}).tap();
+  await expect(page.getByRole('link',{name:/走进答辩室/})).toBeVisible();
+  await expect(page.getByRole('link',{name:/复试 · 另一位教授/})).toHaveCount(0);
+  await page.getByRole('button',{name:'申请季'}).tap();
+  await page.getByRole('link',{name:/复试 · 另一位教授/}).tap();
+  await expect(page.locator('[data-key="returnCall"]')).toBeVisible();
+  await page.locator('[data-action="journey-choose"]').first().tap();
+  await expect(page.locator('[data-interview-clock="ask"]')).toBeVisible();
+  const question=await page.locator('.j-prose').innerText();
+  const interviewer=await page.locator('#j-title').innerText();
+  await page.locator('[data-action="journey-choose"]').first().tap();
+  await page.locator('[data-action="journey-journal"]').first().tap();
+  const answer=page.locator('.j-journal .j-fold').filter({hasText:'我的回答'}).first();
+  await expect(answer.locator('summary')).toContainText(interviewer);
+  await answer.locator('summary').tap();
+  await expect(answer.locator('blockquote')).not.toBeEmpty();
+  await expect(answer).toContainText(question.split('\n')[0]);
+  expect(await read()).toBe('ordinary-save');
+  await page.reload();
+  await expect(page.locator('[data-key="returnCall"]')).toBeVisible();
+  await page.locator('[data-action="journey-menu"]').first().tap();
+  await page.getByRole('link',{name:/换个片段/}).tap();
+  await page.getByRole('link',{name:'English'}).tap();
+  await expect(page.getByRole('link',{name:/The lab calls back/})).toBeVisible();
+  expect(await read()).toBe('ordinary-save');
+  expect(errors).toEqual([]);
+});

@@ -1,6 +1,6 @@
 .reader {
   --advisor:#ffca83; --friend:#8ae8cc; --paper:#d4b8ff;
-  --home:#ffb5a5; --office:#a5cdff; --career:#f0bbdd;
+  --home:#ffb5a5; --office:#a5cdff; --career:#f0bbdd; --player:#ffe9bc;
 }
 [data-voice=advisor] { --speaker:var(--advisor); }
 [data-voice=friend] { --speaker:var(--friend); }
@@ -21,12 +21,22 @@
 .reader .j-choices small { color:#cbd2e9; font-weight:450; }
 .reader .j-go small { color:#494054; }
 .j-copy :is(.j-prose,.j-choice) strong { font-weight:720; font-variant-numeric:tabular-nums; }
-.ink-advisor,.j-stat[data-stat=advisor] svg { color:var(--advisor); }
-.ink-friend,.ink-gain { color:var(--friend); }
+.j-stat[data-stat=advisor] svg { color:var(--advisor); }
+.ink-gain { color:var(--friend); }
 .ink-cost { color:#ffb2a1; }
 .ink-time { color:var(--speaker,#ffdc9b); }
 .ink-money { color:#cee99b; }
 .j-go [class^=ink-] { color:inherit; }
+/* On the light stationery, keep each character's hue in a darker ink. */
+.reader :is(.j-go,.i-slip,.i-file,.j-folder-list li[aria-current],.j-quick-done),
+.j-yearbook:is([data-sheet=mail],[data-sheet=work],[data-sheet=timeline]) .b-stage {
+  --advisor:#763300; --friend:#005247; --office:#153878; --home:#822832; --player:#492e00;
+}
+.reader .ink-advisor { color:var(--advisor); }
+.reader .ink-friend { color:var(--friend); }
+.reader .ink-office { color:var(--office); }
+.reader .ink-home { color:var(--home); }
+.reader .ink-player { color:var(--player); }
 .reader .j-receipt[data-voice] { color:var(--speaker,#9ae0d4); }
 .reader .j-journal .j-kicker { font-size:.86rem; margin-bottom:.3rem; }
 .reader .j-journal .j-sender { color:var(--speaker); }

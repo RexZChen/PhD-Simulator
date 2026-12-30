@@ -3,68 +3,101 @@ import { echoFacts, validEchoFacts } from './echoes.js';
 // The same hour in the same week, revisited over the course of the degree.
 // Each passage reads the player's actual decision at the preceding table.
 const option = (en,zh,effects,then,after) => ({label:[en,zh],effects,after:[then,after]});
+// Pick the same local student who will send the Friday follow-up. Some
+// readers first meet them in a chat, others at lunch. Old saves can lack both.
+export function tableGuest(s) {
+  const peers=(s?.peers||[]).filter(p=>p.status==='active' && (!p.schoolId || p.schoolId===s.program?.id));
+  const last=s?.chatMessages?.findLast(m=>m.buddy);
+  return peers.find(p=>p.id===s.story?.tablePeer) || peers.find(p=>p.id===last?.senderId) || peers[0];
+}
+function lunchNames(s) {
+  const peer=tableGuest(s)?.name?.split(' ')[0];
+  const pi=s?.advisor?.name?.split(' ').at(-1);
+  return {en:peer||'Your classmate',zh:peer?peer+' ':'同学',prof:pi?'Prof. '+pi:'Your advisor',teacher:pi?pi+' 老师':'导师'};
+}
 export const fridays = [
   {
     due: () => true,
-    text: (p, rent) => rent
-      ? ['12:00 · Free pizza on the third floor.\n12:04 · Just the little plastic table left in the box. A student slides you half a slice. Your advisor texts, “In the building?”',
-        '12:00　群里说三楼有免费披萨。\n12:04　盒里只剩那张塑料小桌子。同桌分了你半块。导师问，“在楼里吗？”']
-      : ['The people you wrote a whole essay about working with are arguing over whether a hot dog is a sandwich. Someone pulls out a chair.\nA text from upstairs. “Got a minute?”',
-        '文书里那群你仰慕已久的人，正在争热狗算不算三明治。有人给你拉开一把椅子。\n楼上发来消息。“现在有空吗？”'],
+    text: (p,rent,s) => {
+      const {en,zh,prof,teacher}=lunchNames(s);
+      const food=rent
+        ? [`Free pizza on the third floor. Four minutes later, the boxes are empty. ${en} tears the last slice in half. “Can I keep the mushrooms?”`,
+          `群里说三楼有免费披萨。等你赶到，盒子全空了。${zh}把手里最后一块掰成两半。“蘑菇都归我，行吗？”`]
+        : [`${en} swipes you into the dining hall. “They gave me ten guest meals at orientation. I’ve got until tonight to make eight more friends.”`,
+          `${zh}帮你刷了饭卡。“迎新送了十张请客券，今晚到期。吃完这顿，我还得再交八个朋友。”`];
+      return [food[0]+`\n${prof} texts. “Could you come upstairs? I’ve got a project in mind for you.”`,
+        food[1]+`\n${teacher}发来消息。“现在方便上楼吗？手里有个题，想听听你的看法。”`];
+    },
     options:[
-      option('“At one.” Sit down with them.', '“一点可以。”坐下来吃饭。', {hope:3,peerBond:3,energy:2},
-        'You put Friday lunch in the calendar as a weekly meeting. Nobody asks for minutes.', '你把周五午饭设成了每周例会。没人找你要纪要。'),
-      option('Go upstairs. Bring a notebook.', '拿上本子，上楼找导师。', {trust:3,energy:-3,readiness:2},
-        'Your advisor draws a box around a very good question. Downstairs, somebody has put a coat on your chair to save it.', '导师在页边框了个好问题。再下楼，椅子上搭了件外套，还替你占着座。'),
+      option('“At one?” Have lunch first', '“一点行吗？”先吃饭', {hope:3,peerBond:3,energy:2},
+        'You make Friday lunch a weekly meeting. End date, “Never.” Nobody asks for minutes.',
+        '你把「周五午饭」设成每周例会。结束日期翻到预计毕业那年，点了「永不」。'),
+      option('Grab my notebook and go upstairs', '拿上本子，上楼找导师', {trust:3,energy:-3,readiness:2},
+        'Your advisor circles the first line in your notebook. “If we did this twice, would we get the same answer?”',
+        '导师把你本子上的第一行圈了起来。“照这个办法做两次，结果会一样吗？”'),
     ],
   },
   {
     due: s => s.month>=4,
-    text: p => p[0] === 0
-      ? ['“I think I got a result.”\n“Huge if true.” You zoom in to 400%.\n“Wait, go back. What’s that dot on the right?”',
-        '“出大结果了吗？”\n你把图放大了。\n“……再放大点。等下，右边那个点怎么回事？”']
-      : ['At lunch, someone turns a napkin round so you can read it. There’s the question your advisor boxed in your notebook. “Have you got anywhere with this?”', '饭吃到一半，同桌把餐巾纸转了个方向推给你。纸上写着导师在你本子上框的那个问题。“哎，你这个后来弄明白了吗？”'],
+    text: (p,rent,s) => {
+      const {en,zh}=lunchNames(s);
+      return p[0]===0
+        ? [`“Zoom in a bit?” You’re already at 400%. ${en} points with a fork. “That little bump on the right. Did you get it both times?”`,
+          `“再放大点？”你已经把图拉到了 400%。${zh}拿叉子指着屏幕。“右边鼓出来那一小截，两次都有吗？”`]
+        : [`Over lunch you copy your advisor’s question onto a napkin. “Would we get the same answer twice?”\n${en} flips it over. “Okay, draw me the second one.”`,
+          `你把导师圈过的那句抄在餐巾纸上。“做两次，结果会一样吗？”\n${zh}把餐巾纸翻过来。“来，第二次的结果画给我看看。”`];
+    },
     options:[
-      option('Bring the failed attempts to lunch.', '午饭时把失败记录带过去。', {energy:-3,peerBond:4,confidence:2},
-        'Your phone makes a full lap of the table. “AirDrop me that one? The ugly one.”', '手机绕桌传了一圈。“刚才那张发我一下呗。对，就最丑的那张。”'),
-      option('Keep the notes private until they make sense.', '等想明白了再拿出来。', {energy:-2,readiness:4},
-        'Back upstairs you give the problem half a page. You leave the other half for the answer.', '回楼上，问题写了半页。下面半页先空着，等有了答案再填。'),
+      option('Show them the failed attempts', '把失败的几次也翻出来', {energy:-3,peerBond:4,confidence:2},
+        '“Can you send me that plot?” “Which one?” “The ugly one. The one where you spelled ‘time’ wrong.”',
+        '“那张图能发我吗？”“哪张？”“就最丑那张。横轴把 time 拼成 tiem 的那张。”'),
+      option('Work it out on my own first', '等自己想明白了再说', {energy:-2,readiness:4},
+        'Back upstairs you fill half a page with the things you’ve ruled out. You save the other half for the answer.',
+        '回楼上，光是排除掉的原因就写了半页。下面半页先空着，等有了答案再填。'),
     ],
   },
   {
     due: s => s.month >= 12 || (s.month >= 7 && s.counts.accepted+s.counts.rejected>0),
     text: p => p[1] === 0
-      ? ['A new student puts your plot on the screen. Same typo on the axis. The credit reads “Lab archive.” They’re gripping the clicker with both hands.', '新生组会讲到第三页。你的图，连横轴的拼写错误都在。图注写着“组内资料”。台上的人两只手攥着翻页笔。']
-      : ['“Has anybody tried this before? I’ve lost a month on it.”\nYou know the page number in your notebook.', '“这条路以前有人试过吗？我在这儿卡了一个月了。”\n你连笔记本上是哪一页都记得。'],
+      ? ['A new student puts up slide three. Your plot, right down to “tiem” on the x-axis. The credit reads “Lab archive.” Both hands are gripping the clicker.',
+        '新生组会讲到第三页。你的图，横轴上还是那个「tiem」。图注写着「组内资料」。新生两只手攥着翻页笔。']
+      : ['At lunch a new student passes you a notebook. “Have you tried this? I’ve been stuck for a month.”\nYou could give them the page number in yours.',
+        '新生趁午饭把笔记本递到你面前。“这条路你试过吗？我在这儿卡了一个月。”\n你连自己记在哪一页都记得。'],
     options:[
-      option('Speak up. Put names and dates on the file.', '当场说清楚。把姓名和日期补上。', {energy:-2,confidence:3,academicCapital:2},
-        'You start a shared log. The first entry has two names. Before lunch is over it has three.', '建了份共享文档，第一条先署了你俩的名。饭还没吃完，底下多了第三个名字。'),
-      option('Talk privately after lunch.', '饭后单独聊聊。', {energy:-2,peerBond:3,hope:2},
-        'You trade notes until the custodian folds up the other tables.', '你们交换笔记，一直聊到保洁员收起了其他桌子。'),
+      option('Start a shared log, with names and dates', '建份共享记录，写清姓名和日期', {energy:-2,confidence:3,academicCapital:2},
+        'You put both your names on the first entry. Before lunch ends, a third name appears, followed by “Tried this in 2019. See tab 2.”',
+        '第一条署了你俩的名。饭还没吃完，底下多了第三个名字，后面跟着一句“2019 年也试过，见表二”。'),
+      option('Talk privately after lunch', '饭后单独聊聊', {energy:-2,peerBond:3,hope:2},
+        'The new student pulls up a folder called “failures.” Yours has the same name.',
+        '新生点开一个叫「没用」的文件夹。你把电脑转过去，给对方看你那个同名文件夹。'),
     ],
   },
   {
     due: s => s.month>=24 || s.milestones.prelimAttempts>0,
     text: p => p[2] === 0
       ? ['The department wants the shared log in the recruitment video. There are forty names on it now. “Could you send us a headshot of the author?”', '系里想把那份共享文档拍进招生片。文件里有四十个署名。\n“麻烦发一下作者本人的近照。”']
-      : ['People bring the questions they didn’t dare ask in group meeting. Admissions would like to film a “typical Friday.” Are you all free Tuesday morning?', '大家攒了一周不敢在组会上问的问题，周五来这桌聊。招生办想拍一期「普通的周五」。问大家周二上午有没有空。'],
+      : ['The new student brings friends on Fridays, each with a question they were afraid to ask in lab meeting. Admissions wants to film a “typical Friday.” Are you free Tuesday morning?',
+        '新生每周五都带朋友来，专聊组会上没敢问的事。招生办想拍一期「普通的周五」。问大家周二上午有没有空。'],
     options:[
-      option('Invite the camera. Ask for a food budget.', '让他们拍。顺便申请餐费。', {academicCapital:3,energy:-3},
+      option('Invite the camera. Ask for a food budget', '让他们拍，顺便申请餐费', {academicCapital:3,energy:-3},
         'They approve one catered lunch. The photographer eats first.', '批了一次工作餐。摄影师先吃。'),
-      option('Give them the wrong room number.', '给个错误的房间号。', {hope:3,peerBond:3},
+      option('Give them the wrong room number', '给个错误的房间号', {hope:3,peerBond:3},
         'They use a slow pan of the empty classroom. The caption reads “Room to grow.”', '成片里有个空教室的长镜头。字幕缓缓浮现。\n「在这里，有无限可能。」'),
     ],
   },
   {
     due: s => s.month>=42 || s.milestones.proposal==='pass',
     text: p => p[3] === 0
-      ? ['A prospective student recognizes the table from the video. “Is there really food every Friday?”', '有个申请者认出了宣传片里的桌子。“真的每周五都有饭吗？”']
-      : ['A prospective student has been looking for the empty room from the video. They find your table instead. “Do you have time?”', '有个申请者在找宣传片里的空教室，找到了你们这桌。“能聊一会儿吗？”'],
+      ? ['An applicant recognizes your table from the video. “Is there really food every Friday? I’m trying to work out if I can afford to come here.”',
+        '来访的申请者认出了宣传片里的桌子。“真的每周五都管饭吗？我在算，来这儿读书，钱够不够用。”']
+      : ['An applicant looking for the empty room in the video finds your table instead. “Can I ask you something about the stipend? Without the tour guide?”',
+        '来访的申请者在找宣传片里的空教室，找到了你们这桌。“能问问奖学金的事吗？等带队老师走了再说。”'],
     options:[
-      option('Pull up a chair. Get my budget out.', '挪个座，打开自己的记账表', {energy:-3,hope:3,peerBond:2},
+      option('Show them my monthly budget', '打开自己的记账表给对方看', {energy:-3,hope:3,peerBond:2},
         'You show them the rent. “Oh,” they say. Then they scroll sideways to the deposit. “Oh.”', '看到房租，对方“哦”了一声。表格往右一拉，还有押金。又“哦”了一声。'),
-      option('Introduce them to everyone and go finish writing.', '介绍给大家，回去接着写。', {confidence:2,readiness:3},
-        'As you leave, you hear someone ask the question you couldn’t answer in your first year.', '起身离开时，你听见有人问了你博一时答不上来的那个问题。'),
+      option('Make introductions and get back to writing', '介绍给同桌，回去接着写', {confidence:2,readiness:3},
+        'The table agrees on a rent figure. By the time you reach the stairs, the applicant is asking why anyone would run the same study twice.',
+        '一桌人先报了房租。你才走到楼梯口，申请者已经在问，怎么同一个实验要做两遍？'),
     ],
   },
 ];
@@ -72,11 +105,13 @@ export const fridays = [
 export function fridayEnding(choices) {
   if (!choices?.length) return null;
   if (choices.length === fridays.length) return choices.at(-1) === 0
-    ? ['Friday, 12:04. A photo from campus. The applicant you showed the spreadsheet to has a coat draped over the empty chair beside them.', '周五 12:04，群里发来一张照片。当年跟你算房租的那个人，正拿外套替人占座。']
-    : ['Someone sends you a solution to that first-year question. You type “No, because…” and get halfway through lunch before you delete the “No.”', '有人发来博一那道题的解法。你回了句“不对吧”。午饭吃到一半，赶紧又发了句“等下”。'];
+    ? ['Friday, 12:04. The applicant sends back your spreadsheet, updated for next year’s intake. A new column reads “Cash you’ll need before the first paycheck.”',
+      '周五 12:04，跟你算过房租的申请者把表格发了回来，给下一届用。多了一栏「第一笔工资到账前，手里得有多少钱」。']
+    : ['The applicant sends you a solution to that first-year question. You type “No, because…” Halfway through lunch you delete the “No.”',
+      '那位申请者发来你博一时那道题的解法。你回了句“不对吧”。午饭吃到一半，赶紧又发了句“等下”。'];
   return choices[0] === 0
     ? ['Your campus account closes. The Friday invitation still arrives at your personal address.', '校园账号注销了。私人邮箱里每周五还是会收到那张邀请。']
-    : ['You find the old notebook in a box. Somebody wrote “Fridays at noon, if you’re around” inside the cover.', '你从箱子里翻出那个旧本子。扉页上有人写着“周五中午，有空就来”。'];
+    : ['You find the old notebook in a box. Under the circle you’ve penciled in “Try it a third time.”', '你从箱子里翻出那个旧本子。导师画的圈底下，你拿铅笔补了一句「要不再试第三次」。'];
 }
 
 // On a later round of reviews, a specific observation from the lunch table

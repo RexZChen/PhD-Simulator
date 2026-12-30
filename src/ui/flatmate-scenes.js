@@ -32,7 +32,7 @@ export function flatmateView(s,scene) {
     }
     case 'wall': return home(
       'You don’t play this game. Through the wall you’ve learned that Tyler is out of ammo and really needs to stop going in alone.',
-      '你没玩过这个游戏。但隔着一堵墙，你已经知道辅助没大，打野还在刷，室友又一个人冲上去了。',{
+      '你没玩过这游戏。隔着一堵墙，你也听懂了。辅助没大，打野还在刷，泰勒，别一个人冲啊！',{
         knock:tr('Knock and agree on quiet hours','敲门，商量几点以后别开麦'),
         plugs:[tr('Buy earplugs','买副耳塞'),cost(8)],
       });

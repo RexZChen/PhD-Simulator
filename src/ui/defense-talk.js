@@ -1,4 +1,5 @@
 import { talks } from '../data/defense-talk.js';
+import { objectiveRun } from '../data/objectives.js';
 import { shortLabel } from '../data/calendar.js';
 import { entryText } from '../engine/state.js';
 import { esc } from './helpers.js';
@@ -9,7 +10,41 @@ const titles={
   proof:['“What’s the story?”','“先把故事讲圆。”'],
   delay:['“One more thing.”','“还差一点感觉。”'],
   deal:['A number, in ink','终于有个数了'],
+  offer:['An actual start date','入职日比导师先松口了'],
 };
+
+const reasons={
+  offer:['“They’ve set a start date? Hand me the pen.”','“入职日都定了？笔给我。”'],
+  lean:['Your advisor works out the cost of waiting another semester. The calculator stays on the table.','导师按了一遍多留你一学期要发的津贴。计算器没收起来。'],
+  funded:['“We have funding for a bit longer.” You were afraid of that.','“组里还能再养你一阵。”你就怕这句话。'],
+  answer:['“Remember the question you left open?” The minutes do.','“记得开题时没答完那题吗？”会议纪要替你记得。'],
+  warm:['“I read the drafts. I can live without the reviewers’ blessing.”','“稿子我看过了。审稿人那边，咱们也不用等到白头。”'],
+  known:['“Two people asked me about your work at lunch.” For once, gossip helps.','“中午有两个人问起你的工作。”头一次，八卦帮了忙。'],
+  cautious:['Your advisor counts the chapters, then counts the acceptance letters.','导师数了遍章节，又数了遍录用信。手指停在了不同的地方。'],
+};
+
+const split=(n,k)=>k?tr(`${n} accepted + ${k} in review`,`${n} 篇录用 + ${k} 篇在投`):
+  tr(`${n} accepted`,`${n} 篇全录用`);
+
+function scopeDeal(view,key,b) {
+  const n=b.bid,k=b.need-n;
+  const current=split(n,k),counter=split(n-1,k+1);
+  if(key==='offer') return view(tr(
+    `The offer has a start date. The reviewers have no such obligation. Ask to count one more submission?`,
+    '入职通知上写了日期。审稿人没签这份合同。要不要拿它去换一篇“在投也算”？'),{
+    show:[tr('Show the offer and reopen the deal','亮出 offer，重谈条件'),counter],
+    keep:[tr('Stick to the signed terms','保留原来的约定'),current],
+  });
+  const line=k?tr(`“For the ${b.need} new studies, get ${n} accepted. The rest can be in review.”`,
+    `“开题后的 ${b.need} 项，至少 ${n} 篇录用。剩下的，有投稿回执就算。”`):
+    tr(`“I want an acceptance for all ${n} new studies.”`,`“开题后的 ${n} 项，我想每篇都看到录用信。”`);
+  return view(local(reasons[b.reason])+'\n'+line,{
+    agree:[tr('Shake on it','就这么定了'),current+tr(' · Trust ↑',' · 信任 ↑')],
+    cut:[tr('Count one more in review','再争取一篇在投也算'),counter+(b.backing?
+      tr(' · Energy −4',' · 精力 −4'):tr(' · Trust −8',' · 信任 −8'))],
+    witness:[tr('Put it in the minutes','请委员写进纪要'),tr('Protect the date · Trust −3','以后好催签字 · 信任 −3')],
+  });
+}
 export const talkTitle=p=>local(titles[p.key]);
 
 const opening={
@@ -39,12 +74,13 @@ const memory={
   wait:['It’s a new semester. Same office. Same question.','又一学期。办公室没换，问题也没换。'],
 };
 export function talkView(s,{key,info:b}) {
-  const title=talkTitle({key});
+  const title=objectiveRun(s) && key==='deal'?tr('What counts as done?','怎样才算做完？'):talkTitle({key});
   const name=prof(s.advisor);
   const label=tr(`${name} · Graduation talk ${b.round}`,`${name} · 第 ${b.round} 次谈毕业`);
   const lead=b.changed?tr('New advisor. You put the notes from the old meetings on the desk.','换了导师。你把以前的谈话记录摊在桌上。'):
     local(memory[b.previous]);
   const view=(body,labels)=>chapter('office',title,body,labels,label);
+  if(objectiveRun(s) && ['deal','offer'].includes(key)) return scopeDeal(view,key,b);
   if(key==='ask') return view(local(opening[s.advisor.archetype]||opening.chaos),{
     date:[tr('Book a follow-up now','当场约下一次谈话'),tr('Meet sooner · Energy −3','早点追问 · 精力 −3')],
     sample:[tr('Borrow alumni theses','找师兄师姐要毕业论文'),tr('Bring precedents · Energy −4','攒谈判筹码 · 精力 −4')],
@@ -87,6 +123,14 @@ export function dealReceipt(s) {
   const p=s.journey?.pages.at(-1);
   if(p?.kind!=='defenseTalk' || p.result!=='signed') return '';
   const n=p.value;
+  if(objectiveRun(s)) {
+    const form=p.choice==='agree'?tr('Verbal agreement','口头约定'):p.choice==='witness'?
+      tr('Committee minutes','委员见证'):tr('Confirmed in writing','邮件存证');
+    return `<button type="button" class="j-deal" data-action="journey-file" aria-haspopup="dialog">
+      <strong>${tr('Agreed','谈妥')} ✓</strong><span><b>${split(n,p.target-n)}</b>
+        <small>${tr(`Talk ${talks(s).length} · ${form}`,`第 ${talks(s).length} 轮 · ${form}`)} · ${tr('or more acceptances','多中也算')}</small>
+      </span><i aria-hidden="true">›</i></button>`;
+  }
   const path=p.choice==='cut'?tr(`Email confirms · ${n+1} → ${n}`,`邮件存证 · ${n+1} → ${n} 篇`):
     p.choice==='witness'?tr('In the minutes','委员见证'):tr('Verbal agreement','口头约定');
   return `<button type="button" class="j-deal" data-action="journey-file" aria-haspopup="dialog">

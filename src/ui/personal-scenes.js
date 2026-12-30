@@ -53,7 +53,7 @@ function home(title,key,b) {
 
 const drafts={
   split:['“We broke up. I keep reaching for my phone to tell them.”','“我们分开了。我下意识拿起手机，还想跟对方说这件事。”'],
-  struggle:['“Things at home have been hard. It’s been on my mind all day.”','“家里有些事。今天一整天，脑子里都是这些。”'],
+  struggle:['“I keep checking my phone under the table. I’m worried about things at home.”','“开会时我一直在桌子底下偷看手机。家里的事，我还是放心不下。”'],
   illness:['“The fever’s still here. The apartment gets very quiet after a call.”','“烧还没退。挂了电话，屋里特别安静。”'],
   car:['“The car wouldn’t start. I’m still thinking about that clicking sound.”','“车打不着火。现在脑子里还是那几声咔哒。”'],
   bus:['“The shuttle’s out. I never realized how much of my day depended on it.”','“校车停运了。原来我一天的安排全靠那趟车。”'],
@@ -70,16 +70,22 @@ const atHome={
 };
 
 const checkIn={
-  split:['“Hey. I’m free tonight. Want me to bring dinner, or take a walk? We can talk about anything else.”',
-    '“今晚我有空。给你捎点吃的，还是出去走走？咱们也可以聊点别的。”'],
+  split:['“Want dinner or a walk tonight? If you catch yourself about to text them, send it to me.”',
+    '“晚上给你送饭，还是一起出去走走？再想发消息给前任的话，发给我。”'],
   illness:['“How’s the fever? I could drop soup at your door. Rain check on a walk?”',
     '“还烧吗？我煮了汤，可以放你门口。散步等你好了再约？”'],
-  low:['“Morning. Still here. I can bring some soup or we can go for a walk. No need to talk.”',
-    '“早。我在呢。要不给你送点汤，或者一起出去走走？不说话也行。”'],
-  breakin:['“Did you get any sleep? I can bring lunch and sit with you. Or we could get out for a bit.”',
-    '“昨晚睡着了吗？我可以带点午饭过去陪你坐会儿，或者咱们出去透透气。”'],
-  leak:['“Any more drips? I have a big pot and it happens to be full of soup. Or we could take a walk.”',
-    '“还滴水吗？我有个大锅，里面正好有汤，给你捎过去？也可以出去走走。”'],
+  low:['“I’m at the library till noon. I could bring soup after, or meet you for a walk. Happy to walk in silence.”',
+    '“我在图书馆待到十二点，出来给你送点汤？要不陪你走走？咱俩一路不说话也行。”'],
+  breakin:['“Did you get any sleep? I’ll text before I come over. Lunch at yours, or meet outside?”',
+    '“昨晚睡着了吗？我去之前先发消息，不敲门。给你带午饭，还是约在外面？”'],
+  leak:['“Still dry? I can bring soup in my biggest pot. Keep it just in case. Or we could walk to the library.”',
+    '“天花板没再滴吧？我拿家里最大的锅给你装汤，锅留给你备用。还是出去走走？”'],
+  car:['“How’d the ice cream do? I’m walking past the library. Can drop off lunch or meet you for a walk.”',
+    '“昨天的冰淇淋还好吗？我一会儿路过图书馆，能给你捎午饭。想出来走走也行。”'],
+  bus:['“Found a footpath behind the library. It skips two stops. Want to try it, or should I bring lunch to you?”',
+    '“图书馆背后有条小路，能抄近两站。咱俩去试试？还是我把饭给你带过去？”'],
+  struggle:['“I’ve got a break at noon. You can leave your ringer on. Want me to bring lunch, or do you need some air?”',
+    '“中午我没课，你手机开着响铃就行。给你捎点吃的，还是咱俩出去透口气？”'],
 };
 
 export function personalView(s,scene) {

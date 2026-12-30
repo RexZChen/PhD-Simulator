@@ -1,13 +1,34 @@
 import { applicationCost } from '../engine/apply.js';
+import { schoolLimit,schoolRoute } from '../data/school-list.js';
 import { canDelegate } from '../engine/application-pass.js';
+import { fileSteps } from '../engine/applicant.js';
 import { templateById } from '../engine/events.js';
 import { esc, money } from './helpers.js';
 import { tr } from './reader-text.js';
 
+export function applicationChecklist(s,scene) {
+  const pending=new Set(fileSteps(s).map(p=>p.kind));
+  const docs=[['cv','CV'],['statement','SOP'],['writer',tr('Letters','推荐信')],['route',tr('Schools','选校单')]];
+  const count=docs.filter(([kind])=>!pending.has(kind)).length;
+  const title=s.flags.secondCycle?tr('Reapply','再申一次'):
+    scene.kind==='motivation'?tr('Gather these four','凑齐这四样就能投'):tr('Application file','申请材料');
+  const progress=docs.map(([kind,label])=>{
+    const active=scene.kind===kind;
+    const done=!pending.has(kind);
+    return `<li${active?' aria-current="step"':''}${done?' class="complete"':''}>${done?'✓ ':''}${label}</li>`;
+  }).join('');
+  return `<div class="j-hud j-application j-folder-list" data-step="${count}">
+    <div><b>${title}</b><span>${count} / ${docs.length}</span></div>
+    <ol aria-label="${title}">${progress}</ol>
+    ${delegateButton(s,scene)}
+  </div>`;
+}
+
 export function filingFee(s) {
   const fee=applicationCost(s,'tailored',false).money;
   const processing=templateById.fee.choices.find(c=>c.id==='waiver').failureEffects.money;
-  return tr('Up to ','费用最多 ')+money(fee?fee*6-processing:0);
+  const count=schoolRoute(s)?.schoolPlan?.ids.length??schoolLimit;
+  return tr('Up to ','费用最多 ')+money(fee?fee*count-processing:0);
 }
 
 // Receipts are derived only from the actions just taken. Reopening or
@@ -20,7 +41,7 @@ export function delegationReceipt(s) {
   for(let i=pages.length-1;i>=0 && pages[i].delegated;i--) {
     const p=pages[i];
     if(p.phase==='prep' && p.paid!=null) filed=p;
-    if(p.phase==='interviews') calls.add(p.ref);
+    if(p.phase==='interviews') calls.add(p.ref+'-'+(p.round||1));
   }
   const notes=[];
   if(filed) notes.push(tr(`${filed.value} filed for ${money(filed.paid)}`,`投了 ${filed.value} 所，花了 ${money(filed.paid)}`));
@@ -38,12 +59,14 @@ const cat=`<svg aria-hidden="true" width="23" height="23" viewBox="0 0 20 20" fi
   <path fill="#e89857" d="M3 13h4v3H3zm13 0h3v3h-3z"/>
 </svg>`;
 
-export function delegateButton(s,scene) {
+export function delegateButton(s,scene,compact=false) {
   if(!canDelegate(s,scene)) return '';
   const filing=s.phase==='prep';
   const text=filing?tr('Auto-apply & interview','让猫代投＋面试'):tr('Let the cat finish interviews','让猫代答剩余面试');
+  const label=compact?tr('Cat takes over','让猫代答'):text;
   return `<button class="j-auto-apply" type="button" data-action="journey-auto-apply" data-turn="${esc(scene.token)}"
+    ${compact?`aria-label="${tr('Cat takes over the remaining interviews','让猫代答剩余面试')}"`:''}
     title="${tr('Paws on the keyboard. You open the mail.','键盘交给猫，回信你来拆。')}">
-    ${cat}<span>${esc(text)}</span>${filing?`<strong>${filingFee(s)}</strong>`:''}
+    ${cat}<span>${esc(label)}</span>${filing?`<strong>${filingFee(s)}</strong>`:''}
   </button>`;
 }

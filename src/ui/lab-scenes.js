@@ -1,5 +1,7 @@
 import { t } from '../i18n/index.js';
 import { manuscripts, manuscriptNo, folio, waiting } from '../data/manuscripts.js';
+import { objectiveRun } from '../data/objectives.js';
+import { currentObjective } from './defense.js';
 import { requirement } from '../data/degree.js';
 import { negotiating, openQuestion } from '../data/defense-talk.js';
 import { shortLabel } from '../data/calendar.js';
@@ -57,21 +59,29 @@ export function reviewScene(s,{kind,info:p,options}) {
   },['OpenRegret',fileName(s,p),attempt?.venue,!review && t(attempt?.outcome||'')].filter(Boolean).join(' · '));
 }
 
+const questions={
+  theory:['“What if you draw it?”','“画出来看看？”'],
+  ml:['“How many runs?”','“一共跑了几次？”'],
+  systems:['“Is the demo frozen?”','“演示卡死了？”'],
+  nlp:['“Is that a compliment?”','“这句算夸人吗？”'],
+  robotics:['“Another mug?”','“又摔了一个？”'],
+  hci:['“Three seconds?”','“三秒就做完了？”'],
+};
 const mystery={
   theory:['Your proof holds for every graph except this one. Four vertices.','你写了十页证明。反例只用了四个点。'],
   ml:['One seed beats the published result. The other nineteen suggest a different career.','二十个随机种子，一个打破纪录。其余十九个劝你转行。'],
   systems:['One request in ten thousand takes eleven seconds. Guess which one the demo picked.','万分之一的请求要等十一秒。刚才演示，抽中了。'],
-  nlp:['Two annotators agree on everything except whether “fine” means fine.','两位标注员只在一句话上吵了起来。“我没意见。”'],
+  nlp:['Two annotators are arguing over the same review. “It’s fine.” One marked it positive, the other negative.','两位标注员为一句「挺好的」吵起来了。一位标好评，一位标差评。'],
   robotics:['The arm drops the cup at 4 p.m. Every day. You’re running out of cups.','每天下午四点，机械臂准时摔杯子。组里快没杯子了。'],
   hci:['One participant finishes in three seconds without touching the screen.','有位受试者三秒通关。录像里，手都没碰过屏幕。'],
 };
 
 const nextStep={
-  theory:['A student drew the four vertices on a napkin. There’s an edge you missed.','有人把那四个点画在餐巾纸上。你漏了一条边。'],
+  theory:['You draw those four vertices again on a napkin. You missed an edge.','你在餐巾纸上重画了一遍。四个点都在，少了一条边。'],
   ml:['A new student asks for your seed. You send all twenty.','新生来问随机种子。你发了二十个过去。'],
   systems:['The eleven seconds are back. This time there’s a timestamp on both machines.','又是十一秒。这次两台机器上都有时间戳了。'],
-  nlp:['A reviewer writes “fine” in the box marked “Overall assessment.”','评审在「总体评价」里填了句“我没意见”。'],
-  robotics:['At four the sun hits the camera. Someone has put a tiny hat on it.','四点，阳光刚好打在摄像头上。有人给它戴了顶小帽子。'],
+  nlp:['A reviewer writes “fine” in the box marked “Overall assessment.”','评审在「总体评价」里填了句“挺好的”。'],
+  robotics:['The sun hits the lens at four. You fold the last cup into a little hat for the camera.','四点，阳光刚好打在镜头上。你把最后一个纸杯剪成了遮光罩。'],
   hci:['The three-second participant is back. “You can just press Enter, right?”','那位三秒做完的受试者回来了。“直接按回车就行了吧？”'],
 };
 
@@ -88,8 +98,8 @@ function revisiting(s,previous,partner) {
     if(name && previous.result===partner?.id && repeats===2)
       return tr(`The pointer dies. ${name} finishes your sentence from the back row.`,
         `翻页笔没电了。坐在最后一排的 ${name} 替你说完了后半句。`);
-    if(name && previous.result===partner?.id) return tr(`${name} has drawn a circle around the same point. Yours is the faint circle underneath.`,
-      `${name} 给那个点画了个圈。底下还有个浅一点的，是你画的。`);
+    if(name && previous.result===partner?.id) return tr(`${name} highlights line 34. You open the file history to see who wrote it. Both of you.`,
+      `${name} 标黄了第 34 行。你查了下谁写的。你俩一人一半。`);
     if(name) return tr(`${name}’s cursor is gone. Their last comment still says “back in five”.`,
       `${name} 的光标不见了。最后一条批注还在，“五分钟就回”。`);
   }
@@ -99,22 +109,22 @@ function revisiting(s,previous,partner) {
   if(times===1) return local(nextStep[s.player.profile.topic]);
   if(times===2) return tr('Your first slide turns up in a new student’s talk. They call it the standard baseline.',
     '新生用上了你博一的图。介绍词是“传统方法”。');
-  if(times===3) return tr('The room has a new projector. You can still point to the dot with your back to the screen.',
-    '会议室换了投影仪。背对着幕布，你还是能指中那个点。');
-  if(times===4) return tr('“What would you do with another year?” You look at the dot and hope nobody offers.',
-    '新生问：“再给你一年，想做什么？”你看着那个点。千万别真给。');
+  if(times===3) return tr('The projector dies on slide twelve. You redraw the whole thing from memory, typo included.',
+    '讲到第十二页，投影仪坏了。你凭记忆把图画在白板上，拼错的单词也照旧。');
+  if(times===4) return tr('A student asks what you’d do with another year. Your advisor looks interested. “Hypothetically?”',
+    '新生问：“再给你一年，想做什么？”导师好像听进去了。你赶紧确认：“假设啊？”');
   if(times===5) return tr('You change the date in the corner. The template still says “First-year rotation”.',
     '你改了改右下角的日期。母版上还写着「新生轮转汇报」。');
   if(times===6) return tr('The new student is sitting where you sat. You pass them the pointer, batteries and all.',
     '新生坐的是你当年的位子。你把翻页笔递过去，连同那两节备用电池。');
   return times%2?tr('The room has had three Wi-Fi passwords. You can recite the current one in your sleep.',
     '这间会议室换过三次密码。新生来找你，你闭着眼报出了最新的那个。'):
-    tr('You hear yourself ask a new student, “What about that point on the right?”',
-      '你听见自己问新生，“右边那个点怎么回事？”');
+    tr('You ask the new student, “If you did it twice, would you get the same answer?” You know where you got that one.',
+      '你问新生：“照这个办法做两次，结果会一样吗？”问出口才发现，连语气都和导师一样。');
 }
 
 const labTitles=[
-  ['“See that dot?”','“看见那个点了吗？”'],
+  ['“What did we miss?”','“我们漏了哪一步？”'],
   ['“What if we try it again?”','“再试一次呢？”'],
   ['“A small follow-up.”','“简单跟进一下。”'],
   ['“Let’s call this a pilot.”','“这就算预实验吧。”'],
@@ -123,18 +133,46 @@ const labTitles=[
   ['“Should be quick by now.”','“熟练了，很快的。”'],
   ['“Last one. Probably.”','“最后一个。应该吧。”'],
 ];
-export function labView(s,{gate,partner,previous}) {
+function labObjective(s,first) {
+  const g=currentObjective(s);
+  if(!g) return '';
+  if(g.kind==='prelim') {
+    if(first) return s.story?.choices[0]===1?
+      tr('“Remember what we circled? Find out why. Submit a paper before your prelim and keep your GPA at 3.5 or above.”',
+        '“还记得我圈的那句吗？把原因查清楚，预考前投出一篇。GPA 别低于 3.5。”'):
+      tr('“There’s your first paper. Get it submitted before the prelim. And keep your GPA at 3.5 or above.”',
+        '“第一篇就写这个，预考前投出去。课也得上，GPA 别低于 3.5。”');
+    return g.submitted?g.note:tr('“The committee wants a submission receipt. Please stop sending me screenshots of the PDF.”',
+      '“委员要看投稿回执。PDF 的截图，不用再发我了。”');
+  }
+  if(g.kind==='proposal') {
+    const n=g.need-g.have;
+    if(g.condition || n<=0) return g.note;
+    return n===1?tr('“One more first-author acceptance. Forward me that email and we’ll pick a date for your qual.”',
+      '“还差一篇一作。下封录用信直接转给我，咱俩就能约资格考了。”'):
+      tr(`“Two things I look at before we set a date. Is your name first? Is it accepted? You’re ${n} short.”`,
+        `“约资格考，我就看两件事。你名字排第一吗？录用了吗？还差 ${n} 篇。”`);
+  }
+  if(g.kind!=='defense' || !g.agreed) return g.note;
+  const n=Math.max(0,g.minAccepted-g.accepted);
+  return n?tr(`“Since the qual, ${g.accepted} accepted and ${g.review} under review. I still need ${n} more accepted.”`,
+    `“开题后中了 ${g.accepted} 篇，在审 ${g.review} 篇。我还得看见 ${n} 封录用信。”`):
+    tr(`“Of the ${g.need} we agreed on, ${g.have} count so far. Bring the review receipts.”`,
+      `“说好的 ${g.need} 篇，现在能算 ${g.have} 篇。在审的，别忘了留回执。”`);
+}
+
+export function labView(s,{gate,partner,previous,instinct}) {
   const first=!previous;
   const question=first?local(mystery[s.player.profile.topic]):revisiting(s,previous,partner);
   const stack=manuscripts(s).filter(waiting).length;
   const n=gate.need-gate.have;
-  const guide=openQuestion(s)?first?
-    tr('“We’ll talk graduation later. See that dot on the right?”',
-      '“毕业的条件，咱俩回头谈。先看右边那个点。”'):
+  const guide=objectiveRun(s)?labObjective(s,first):openQuestion(s)?first?
+    tr('“We’ll talk graduation later. First, what could explain this?”',
+      '“毕业的条件，咱俩回头谈。先说说，你觉得是什么原因？”'):
     tr(`${gate.have} accepted · ${stack} in review. Your advisor still owes you a number.`,
       `已录用 ${gate.have} 篇，在审 ${stack} 篇。导师还欠你一个准信。`):
-    first?tr(`“You need ${gate.need} accepted lead papers to defend. Start with the dot on the right.”`,
-    `“答辩要有 ${gate.need} 篇你主导的论文被录用。先从右边这个点下手。”`):
+    first?tr(`“You need ${gate.need} accepted lead papers to defend. Can you make this the first?”`,
+    `“答辩要有 ${gate.need} 篇你主导的论文被录用。第一篇就写这个，怎么样？”`):
     stack?tr(`${stack} in review. You still need ${n} more accepted.`,`${stack} 篇在审，离答辩还差 ${n} 篇录用。`):
     n===1?tr('One acceptance short. You’re already on next term’s cleaning rota.',
       '还差一封录用信。下学期的值日表已经排上了你。'):
@@ -144,7 +182,9 @@ export function labView(s,{gate,partner,previous}) {
   const check=first?tr('Check it from scratch','从头查一遍'):tr('Run the full study','照原计划做完');
   const rush=previous?.choice==='rush'?tr('Cut scope and stay late again','再砍点范围，今晚接着熬'):tr('Cut scope and work late','缩小课题，今晚开工');
   const pair=partner && previous?.result===partner.id?tr(`Team up with ${name} again`,`再和 ${name} 搭档`):tr(`Team up with ${name}`,`拉上 ${name} 一起做`);
-  return chapter('labSlide',rotate(labTitles,repeat),question+'\n'+guide,{
+  const title=first?local(questions[s.player.profile.topic]):rotate(labTitles,repeat);
+  return chapter('labSlide',title,question+'\n'+guide,{
+    ...(instinct?{instinct:['✦ '+local(instinct.task),local(instinct.hint)]}:{}),
     check:[check,tr('Full scope · regular hours','按部就班 · 正常作息')],
     rush:[rush,tr('Faster start · health −7 · energy −9','抢进度 · 健康 −7 · 精力 −9')],
     pair:[pair,tr('You lead · easier to reproduce · energy −7','你主导 · 更易复现 · 精力 −7')],
@@ -190,7 +230,10 @@ export function submissionView(s,{info:p,options}) {
   const title=attempt>1?tr(`Try ${attempt}. Where next?`,`第 ${attempt} 投，发给谁？`):
     p.kind==='side'?tr('Where should the side project go?','副项目也能投了，去哪？'):
     tr('Where to submit?','这篇投哪儿？');
-  const body=submissionBody(s,quotes(p),venues);
+  const first=objectiveRun(s) && s.journey.pace==='quick' && !s.journey.pages.some(x=>x.venues);
+  const body=submissionBody(s,quotes(p),venues)+(first?'\n'+tr(
+    'Quick remembers repeat choices. Switch to Full to place each paper.',
+    '精简模式会记住投哪儿。想每篇都亲自选，点上方切到细玩。'):'');
   const labels=Object.fromEntries(venues.map(v=>[v.id,[v.name,venueHint(s,v)]]));
   return chapter('report',title,body,labels,fileName(s,p));
 }
@@ -207,11 +250,21 @@ const difficulty={
 };
 
 export function submissionBody(s,title,venues) {
-  const {gate,none,split}=submissionWindow(s,venues);
+  const {gate,none,split,receipts}=submissionWindow(s,venues);
+  if(receipts && venues.some(v=>v.id==='longread')) return title+'\n'+tr(
+    'Your advisor forwarded a journal call for thesis chapters. A receipt counts while it’s in review. A rejection reopens the slot.',
+    '导师转来一份学位论文特刊征稿。“在审时回执就算数，要是答辩前被拒，还得补。”');
   if(!gate || !split && !none && !venues.some(v=>replyMonth(v,s.month)===gate.date)) return title;
   const left=gate.need-gate.have,date=shortLabel(gate.date,s);
   const name=local(cutoffLabels[gate.kind][0]);
   const pending=(gate.kind==='defense'||gate.kind==='funding') && openQuestion(s);
+  if(objectiveRun(s) && gate.agreed) {
+    const missing=Math.max(0,gate.minAccepted-gate.accepted);
+    const claim=missing?tr(`At least ${missing} more must be accepted.`,`至少还需 ${missing} 篇录用。`):
+      tr('A paper still in review can count.','这时在审的稿件也能计入。');
+    const risk=missing && none?tr(' The earliest reply comes too late.','最快的回信也赶不上了。'):'';
+    return title+'\n'+name+' · '+date+' · '+claim+risk;
+  }
   const gap=pending?tr(`${name} · ${date}.`,`${date}${name}。`):
     tr(`${name} · ${date} · ${left} more acceptance${left===1?'':'s'} needed.`,
     `${date}${name}，还差 ${left} 篇录用。`);
@@ -227,7 +280,8 @@ export function venueHint(s,v,posted) {
   const level=v.tier===1?tr('Top venue','顶会'):v.tier===3?tr('Workshop','研讨会'):
     v.rolling?tr('Journal','期刊'):tr('Major venue','主会');
   const gate=paperCutoff(s);
-  const timing=!gate?'':when>gate.date?'⚠ '+local(cutoffLabels[gate.kind][1]):
+  if(v.id==='longread') return tr('Journal · 12 months · No conference trip','长文期刊 · 12 个月回信 · 无需参会');
+  const timing=!gate || gate.agreed && gate.accepted>=gate.minAccepted?'':when>gate.date?'⚠ '+local(cutoffLabels[gate.kind][1]):
     gate.date-s.month<=5?tr('In time','赶得上'):'';
   return [timing,tr(`Est. decision ${date}`,`预计${date}回信`),level+tr(', ',' · ')+local(difficulty[selectivityLabel(v)])]
     .filter(Boolean).join(' · ');
@@ -273,7 +327,7 @@ export function openedMail(s,page,f) {
     `第 ${page.value} 投。你发给了读过初稿的那个人。`);
   // A later agreement can't tell the player what they knew when they
   // opened an earlier letter. Keep those receipts about the paper itself.
-  if(!negotiating(s) && count!=null && count===(page.target??requirement(s,'defense')?.need)) return lead+tr('You count the letters again. There are enough.',
+  if(!objectiveRun(s) && !negotiating(s) && count!=null && count===(page.target??requirement(s,'defense')?.need)) return lead+tr('You count the letters again. There are enough.',
     '你把录用信又数了一遍。够了。');
   return lead+rotate(acceptances,Math.max(0,count-1));
 }

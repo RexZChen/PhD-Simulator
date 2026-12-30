@@ -71,7 +71,7 @@ export function sideLetter(s) {
   const recent=past(s,'flatmate');
   if(shared && recent?.key==='wall' && n>recent.month && n<=recent.month+4)
     return ['flat','“Tyler just got the job!!” You know Tyler entirely through a wall.',
-      '“我队友找到工作了！！”隔着一堵墙，你居然也跟着高兴了。'];
+      '“泰勒找到工作了！！”隔着一堵墙认识的队友，你居然也跟着高兴了。'];
   if(shared && n%7===4) return ['flat','“Which chili crisp is yours? Never mind. Found my initials.”',
     '“哪瓶老干妈是你的？哦没事，看见我名字了。”'];
   if(s.flags.dog && n%6===4) return ['housing','“Can Major come downstairs? The maintenance team misses him.”',
@@ -91,5 +91,6 @@ export function everydayMail(s) {
   const item=sideLetter(s);
   if(!item) return '';
   const [from,en,zh]=item;
-  return `<p class="j-feed-line j-other-mail"><strong>${esc(local(sources[from]))}</strong> ${esc(local([en,zh]))}</p>`;
+  const role=from==='home'?'home':from==='friend'||from==='flat'?'friend':'office';
+  return `<p class="j-feed-line j-other-mail"><strong class="ink-${role}">${esc(local(sources[from]))}</strong> ${esc(local([en,zh]))}</p>`;
 }

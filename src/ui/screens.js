@@ -1,4 +1,5 @@
 import metadata from '../../package.json' with {type:'json'};
+import { playerName } from '../i18n/people.js';
 import { welcomeSky, nightEnding, nightCollection, outgoingNote, pinnedTranscript } from './pocket.js';
 import { storyStart, tableEnding, replayOption } from './story.js';
 import { statement } from './statement.js';
@@ -30,7 +31,7 @@ export function setupWizard(ui, meta, saved, notices) {
     <p class="night-intro">${getLanguage() === 'zh' ? '六年。三场考试。一位觉得周末是个好时机的导师。' : 'Six years. Three exams. One advisor who thinks Sunday is a good time.'}</p>
     ${storyStart(saved)}
     <div class="night-advanced">${getLanguage()==='zh' ? '完整桌面 · 选一项，再按「下一步」' : 'Full desktop · choose an option, then Next'}</div>
-    <div class="radio-list night-options">${saved ? opt('continue', saved.phase === 'ending' ? t('Review the last run’s transcript') : t('Continue the saved run'), `${esc(saved.player.name)} · ${saved.phase === 'playing' ? dateLabel(saved.month, saved) : saved.phase === 'ending' ? esc(saved.ending.title) : t(saved.phase)} · ${esc(saved.program?.name || t('applying'))}`) : notices.length ? opt('continue', t('Continue the saved run'), t('No saved run on this computer'), true) : ''}
+    <div class="radio-list night-options">${saved ? opt('continue', saved.phase === 'ending' ? t('Review the last run’s transcript') : t('Continue the saved run'), `${esc(playerName(saved))} · ${saved.phase === 'playing' ? dateLabel(saved.month, saved) : saved.phase === 'ending' ? esc(saved.ending.title) : t(saved.phase)} · ${esc(saved.program?.name || t('applying'))}`) : notices.length ? opt('continue', t('Continue the saved run'), t('No saved run on this computer'), true) : ''}
     ${opt('random', t('Randomize My Academic Fate'), draw)}
     ${opt('new', t('New applicant'), t('Answer a short questionnaire about the person behind the application.'))}
     ${opt('collection', t('Achievements & discoveries'), t('What you have survived so far.'))}</div>${langRow}${notices.map(n => note(esc(t(n)))).join('')}`;

@@ -10,6 +10,7 @@ export const replyMonth=(v,month)=>timelineFor(v,month,monthOf).decision;
 export function paperCutoff(s) {
   const gate=requirement(s);
   if(gate?.kind==='defense' && openQuestion(s)) return;
+  if(gate?.kind==='proposal' && gate.booked===false) return;
   if(gate?.metric!=='papers' || gate.have>=gate.need) return;
   const m=s.milestones;
   // The condition expires at the start of month 36, before that month's
@@ -26,6 +27,9 @@ export function paperCutoff(s) {
 export function submissionWindow(s,venues) {
   const gate=paperCutoff(s);
   if(!gate) return {gate,venues};
+  // The target admits receipts for the remaining work. A late reply is no
+  // longer a missed deadline, though an early rejection can still reopen it.
+  if(gate.agreed && gate.accepted>=gate.minAccepted) return {gate,venues,receipts:true};
   const early=[],late=[];
   for(const v of venues) (replyMonth(v,s.month)<=gate.date?early:late).push(v);
   const split=early.length>0 && late.length>0;
@@ -46,7 +50,7 @@ export function replyReceipt(s,v) {
   const when=replyMonth(v,s.month);
   const {month,year}=calendarOf(when,s);
   const gate=paperCutoff(s);
-  const late=gate && when>gate.date && lateNotice[gate.kind];
+  const late=gate && !(gate.agreed && gate.accepted>=gate.minAccepted) && when>gate.date && lateNotice[gate.kind];
   return [
     'Decision expected '+SHORT[month-1]+' '+year+(late?', '+late[0]:'')+'.',
     '预计'+year+'年'+month+'月回信'+(late?'，'+late[1]:'')+'。',

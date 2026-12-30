@@ -1,4 +1,4 @@
-import { venues, venueById, nextDeadline, acceptsThisMonth, timelineFor, topicFit, venuesForTopic } from '../data/venues.js';
+import { venues, venueById, chapterJournal, nextDeadline, acceptsThisMonth, timelineFor, topicFit, venuesForTopic } from '../data/venues.js';
 import { t } from '../i18n/index.js';
 import { newCohort, requirement } from '../data/degree.js';
 import { BENCH_ENERGY, benchGrades } from '../data/bench.js';
@@ -240,8 +240,21 @@ export function acceptanceChance(p, venue, reviewers, bonus = 0) {
   return clamp(venue.baseline + (paperQuality(p) - 50) * .0045 + (score - 5) * .055 + topicFit(venue, p.topic) + bonus
     - (Math.max(0, p.hype - venue.hypeTolerance) * .003) + (p.approvedWithout ? -.03 : 0) + (p.preprint ? .01 : 0), .08, .86);
 }
+// The committee's written terms make it rational to try a slow journal
+// even when a short venue could send a decision before the funding cutoff.
+export function chapterInvited(s,p) {
+  if(!s.journey?.objectives || !s.milestones.scope || s.milestones.defense==='pass' ||
+      p?.prior || !['main','side'].includes(p?.kind)) return false;
+  if(p.wizardStep) return p.venueId===chapterJournal.id;
+  const g=requirement(s,'defense');
+  return !!g?.agreed && g.need-g.minAccepted>=2 && g.accepted>=g.minAccepted && g.have<g.need;
+}
+export function submissionVenues(s,p) {
+  const ordinary=venuesForTopic(p.topic);
+  return chapterInvited(s,p)?[chapterJournal,...ordinary]:ordinary;
+}
 export function canSubmitNow(s, venue) {
-  if (!venue) return false;
+  if (!venue || venue===chapterJournal && !chapterInvited(s,activeProject(s))) return false;
   if (acceptsThisMonth(venue, s.month, monthOf)) return true;
   return s.flags.extensionFor === venue.id && s.flags.extensionMonth === s.month;
 }
