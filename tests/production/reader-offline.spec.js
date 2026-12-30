@@ -61,7 +61,7 @@ async function relaunch(page,path) {
   return next;
 }
 
-async function apply(page) {
+async function fileApplications(page) {
   await tap(page,'journey-start');
   await scene(page,'motivation');
   await choose(page,'question');
@@ -82,6 +82,10 @@ async function apply(page) {
   await expect(page.locator('.j-folder-list li.complete')).toHaveCount(4);
   await expect(action(page,'journey-auto-apply')).toBeVisible();
   await choose(page,'send');
+}
+
+async function apply(page) {
+  await fileApplications(page);
   for(let turn=0;turn<48;turn++) {
     const kind=await page.locator('[data-scene]').getAttribute('data-scene');
     if(!['interviewPrep','interview','reuse'].includes(kind)) break;
@@ -362,3 +366,33 @@ test('the offline score needs no network and the speaker remembers a silent laun
   expect(await bookmark(next)).toEqual(before);
   expect(errors).toEqual([]);
 });
+
+test('a cold offline launch keeps the interview follow-up, prior answer and sealed decisions',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    await fileApplications(page);
+    await scene(page,'interviewPrep');
+    await choose(page,'slides');
+    await scene(page,'interview');
+    await choose(page,'spread');
+    const before=await bookmark(page);
+    expect(before.pages.at(-1).choice).toBe('spread');
+    const question=await page.locator('.j-prose').innerText();
+    const answers=await action(page,'journey-choose').allInnerTexts();
+    expect(answers).toHaveLength(3);
+    await disconnect();
+    const next=await relaunch(page,baseURL);
+    await tap(next,'journey-start');
+    await scene(next,'interview');
+    await expect(next.locator('.j-prose')).toHaveText(question);
+    await expect(action(next,'journey-choose')).toHaveText(answers,{useInnerText:true});
+    expect(await bookmark(next)).toEqual(before);
+    await choose(next,'control');
+    await choose(next,'mentors');
+    await scene(next,'letters');
+    const sealed=await bookmark(next);
+    expect(sealed.pages.slice(-3).map(p=>p.choice)).toEqual(['spread','control','mentors']);
+    expect(sealed.decisions).toHaveLength(6);
+    expect(sealed.opened).toEqual([]);
+    expect(errors).toEqual([]);
+  });
