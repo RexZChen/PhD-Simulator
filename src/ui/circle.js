@@ -7,6 +7,7 @@ import { activePeers } from '../engine/state.js';
 import { activityWho } from '../engine/agenda.js';
 import { avatar } from './avatars.js';
 import { tr,prof } from './reader-text.js';
+import { kicker as heading } from './voices.js';
 import { esc } from './helpers.js';
 
 const visit=(s,c)=>s.journey.pages.findLast(p=>p.kind==='circle' && p.ref===c.id && p.result);
@@ -117,7 +118,7 @@ export function contactsBook(s) {
 // Inline, not another step. A contact first appears at the moment the
 // player knows their name. It is also a shortcut to a free calendar slot.
 export function speaker(s,scene,kicker) {
-  const basic=kicker?'<div class="j-kicker">'+esc(kicker)+'</div>':'';
+  const basic=heading(scene,kicker);
   const b=scene.info;
   const c=['circle','buddy'].includes(scene.kind)?b.who:
     scene.kind==='groceries' || scene.kind==='joint'?b:

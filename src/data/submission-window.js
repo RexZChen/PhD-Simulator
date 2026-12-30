@@ -1,4 +1,5 @@
 import { monthOf, calendarOf, SHORT } from './calendar.js';
+import { openQuestion } from './defense-talk.js';
 import { requirement } from './degree.js';
 import { timelineFor } from './venues.js';
 
@@ -8,6 +9,7 @@ export const replyMonth=(v,month)=>timelineFor(v,month,monthOf).decision;
 
 export function paperCutoff(s) {
   const gate=requirement(s);
+  if(gate?.kind==='defense' && openQuestion(s)) return;
   if(gate?.metric!=='papers' || gate.have>=gate.need) return;
   const m=s.milestones;
   // The condition expires at the start of month 36, before that month's

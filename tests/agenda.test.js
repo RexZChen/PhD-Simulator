@@ -322,7 +322,7 @@ test('a late-night term limits recovery, even when the same schedule is opened o
   const w=periodOf(s);
   assert.equal(w%4,0);
   assert.equal(breakHealth(s,w),2);
-  assert.match(agenda(s,{}),/Crunch · health \+2/);
+  assert.match(agenda(s,{calendar:selectDay(s)}),/Crunch · health \+2/);
   const a=book(s,w,1,2,'break');
   s=repeatPlan(a,{...planAt(a,w),turn:planToken(a)}).run;
   assert.deepEqual(plans(s).map(x=>breakHealth(s,x.week)),[2,1,0,0]);

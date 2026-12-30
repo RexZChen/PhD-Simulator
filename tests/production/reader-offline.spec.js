@@ -135,6 +135,10 @@ test('the installed reader opens cold, switches language and resumes a partly op
     expect(sealed.seed).toBe(1);
     expect(sealed.decisions).toHaveLength(6);
     expect(sealed.opened).toEqual([]);
+    expect(sealed.pace).toBe('quick');
+    await expect(action(first,'journey-pace')).toHaveAttribute('aria-pressed','true');
+    await tap(first,'journey-pace');
+    await expect(action(first,'journey-pace')).toHaveAttribute('aria-pressed','false');
     await tap(first,'journey-pace');
     await choose(first,'one');
     await scene(first,'letters');
@@ -229,14 +233,18 @@ test('a calendar, one meal and a weekly repeat survive a cold offline launch',as
   await choose(page,'all');
   await choose(page);
   await scene(page,'friday');
+  await tap(page,'journey-pace');
+  await expect(action(page,'journey-pace')).toHaveAttribute('aria-pressed','false');
   await choose(page,'0');
   await scene(page,'buddy');
   await choose(page,'yes');
   await scene(page,'labLoop');
   await disconnect();
   const before=await bookmark(page);
-  await expect(page.locator('.j-vitals')).toContainText('Papers 0/5');
+  await expect(page.locator('.j-vitals')).toContainText('Papers 0 / ?');
+  await expect(page.locator('.j-vitals')).toContainText('Ask advisor');
   await tap(page,'journey-agenda');
+  await tap(page,'journey-today');
   await page.locator('.j-times button[data-slot="1"]').tap();
   await tap(page,'journey-schedule','study');
   await tap(page,'journey-repeat');
@@ -267,6 +275,8 @@ test('a calendar, one meal and a weekly repeat survive a cold offline launch',as
 test('Room 214 works offline, including an unfinished sitting and a translated transcript',async({page,baseURL,disconnect})=>{
   const errors=await install(page,baseURL);
   await apply(page);
+  await tap(page,'journey-pace');
+  await expect(action(page,'journey-pace')).toHaveAttribute('aria-pressed','false');
   await disconnect();
   for(let turn=0;turn<60 && !(await page.locator('[data-oral=prelim]').count());turn++)
     await choose(page);

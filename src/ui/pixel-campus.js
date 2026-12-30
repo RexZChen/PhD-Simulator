@@ -904,7 +904,7 @@ function showPlate(canvas,s,quiet) {
   };
 }
 let stopPainting,lastDraw;
-export function paintReader(s,{quiet=false}={}) {
+export function paintReader(s,{quiet=false,headwear}={}) {
   stopPainting?.();
   stopPainting=null;
   const slot=document.querySelector('[data-paint]');
@@ -964,7 +964,7 @@ export function paintReader(s,{quiet=false}={}) {
     }
     if(!special) atmosphere(p,scene,time,campus);
     const still=quiet || media.matches;
-    if(face) paintStudent(face,s,face.dataset.mood);
+    if(face) paintStudent(face,s,face.dataset.mood,0,headwear);
     if(special && (blocked || still)) animate(p,s,scene,0,null,height);
     if(street && (blocked || still)) animateStreet(p,s,scene,0,null);
     if(blocked) return;
@@ -992,7 +992,7 @@ export function paintReader(s,{quiet=false}={}) {
       scene==='lunch'?[144,161]:scene==='office'?[237,166]:null;
     function tick() {
       clear();
-      if(face) paintStudent(face,s,face.dataset.mood,frame);
+      if(face) paintStudent(face,s,face.dataset.mood,frame,headwear);
       if (['night','evening'].includes(time) && !special && !rite && !['office','travel','vroom','labSlide'].includes(scene)) {
         m.ctx.save();
         if(campus) clipCampusSky(m.ctx,scene);

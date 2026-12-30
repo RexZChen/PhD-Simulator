@@ -3,6 +3,192 @@ import { activeProject, fill } from '../engine/state.js';
 import { local } from './reader-text.js';
 
 const edits = {
+  cs_reviewer3: {
+    title: ['Reviewer 3 hasn’t opened it', '三号审稿人还没点开'],
+    body: ['Reviewer 3 gave you 2/10 for missing a paper published nine days after you submitted. Your reply is unread. Discussion closes Friday.',
+      '三号给了 2 分，理由是没做对照。那篇对照论文比你投稿晚了九天才发表。周五讨论结束，你的回复至今未读。'],
+    labels: {
+      refresh: ['Refresh the page', '再刷新一次'],
+      ac: ['Write to the area chair', '写信给领域主席'],
+      close: ['Close the tab and wait', '关掉网页，等结果'],
+    },
+  },
+  cs_two_seconds: {
+    title: ['Two seconds of silence', '沉默的两秒'],
+    body: ['You ask for more startup funds. Two seconds of silence. They find another $40,000. They were writing it down.',
+      '你开口多要点启动经费。电话那头沉默两秒，给你加了四万美元。那两秒，原来对方在记笔记。'],
+    labels: {
+      again: ['Ask for the second thing on my list', '再谈清单上的第二项'],
+      tell: ['Tell two classmates the number', '把数字告诉两位同届'],
+      accept: ['Sign before they change their minds', '趁对方没改主意，签了'],
+    },
+  },
+  cs_annual_review: {
+    title: ['“Satisfactory”', '“进展合格”'],
+    body: ['Nine days after the faculty meeting, your letter arrives. “Satisfactory.” The next box says “Satisfactory with concerns.” Whose concerns?',
+      '全系开完会九天，评语终于到了。“进展合格。”下一个选项是“合格，但有顾虑”。谁的顾虑？'],
+    alternate: ['{advisor} forwards your annual review. Progress looks good. Your expected graduation date is “as discussed.” You’ve never discussed it.',
+      '{advisor}转发了年度评估。进展合格。预计毕业日期，“按此前商定”。你们压根没商量过。'],
+    labels: {
+      file: ['File the letter and keep working', '归档，接着干活'],
+      meaning: ['Ask my advisor about the other boxes', '问导师另外两栏是什么意思'],
+      write: ['Write my own account before next year', '下次开会前先交一份自述'],
+    },
+  },
+  fund_biosketch_reformat: {
+    title: ['Five CVs, four formats', '五份简历，四种格式'],
+    body: ['The funding agency changed the form again. {advisor} forwards five bios. Subject line, “When you have a minute.”',
+      '基金申请又换了模板。{advisor}转来五份合作者的简历。邮件标题是“抽空看一眼”。'],
+    alternate: ['Two PDFs, a CV from 2019, and a link to a homepage featuring a mountain. All five bios are due Monday.',
+      '两份没源文件的 PDF，一份 2019 年的简历，一个主页链接。主页上只有一座山。五份简历周一交。'],
+    labels: {
+      do_all: ['Reformat all five by hand', '手动重排五份简历'],
+      minimum: ['Fix only the two blocking submission', '只改卡住提交的两份'],
+      split: ['Ask a labmate to take three', '请同门接手三份'],
+    },
+  },
+  fund_encouraged_to_resubmit: {
+    title: ['“Please try again”', '“欢迎再次申请”'],
+    body: ['The grant gets rejected. The panel suggests a resubmission in seven weeks. {venue} is in seven weeks. “Good news, in a way,” writes {advisor}.',
+      '基金没批。评审鼓励你们七周后重投，正撞上 {venue} 截稿。{advisor}转发时附了句“也算个好消息”。'],
+    alternate: ['Same eleven pages. New CV format. New budget. A reply to last year’s panel for this year’s panel to read.',
+      '原来那十一页。简历重排，预算重算。还得写封回信，答上一轮评审的问题，给下一轮评审看。'],
+    labels: {
+      take: ['Take the budget and impact sections', '接下预算说明和社会影响'],
+      partial: ['Offer one figure and the related work', '只给一张图和相关工作'],
+      decline: ['Stick to my own deadline', '先赶自己的截稿日'],
+    },
+  },
+  cage_warlord_second_drawer: {
+    title: ['Under the stapler', '订书机底下'],
+    body: ['You find your advisor’s 1996 draft. “NOT YET A CONTRIBUTION.” {advisor} calls it a gift. Your own draft comes back in the same shade of red.',
+      '订书机下压着导师 1996 年的初稿。“还谈不上贡献。”{advisor}说这行红字帮了大忙。你接过自己的稿子，同一种红。'],
+    alternate: ['Thirty years later, {advisorFirst} still has that paper. “The reviewer was right.” You look down at the red ink on your own draft.',
+      '三十年过去，{advisorFirst} 还留着那份稿子。“那位评审说得对。”你低头看着自己稿上的红笔。'],
+    labels: {
+      put_back: ['Put it back quietly', '悄悄放回去'],
+      ask: ['Ask whether it helped', '问那行批注究竟有没有用'],
+      vow: ['Decide the tradition stops with me', '暗下决心，以后我带学生换种说法'],
+    },
+  },
+  cage_warlord_memorial_lecture: {
+    title: ['At the memorial lecture', '纪念讲座'],
+    body: ['{advisor} remembers a mentor who made them rewrite one paper eleven times. “The kindest thing anyone ever did for me.” Two rows up, {labmate} is on draft nine.',
+      '{advisor}回忆恩师让自己改了十一遍稿。“这辈子没人对我这么好。”前两排的 {labmate} 刚改到第九稿。'],
+    alternate: ['“He never once told me it was good,” says {advisor}. The audience laughs warmly. Everyone here has a version of that story.',
+      '“他一次也没夸过我。”{advisor}话音刚落，台下一片会心的笑声。每个人都有一个这样的故事。'],
+    labels: {
+      applaud: ['Join the applause', '跟大家一起鼓掌'],
+      ask_after: ['Ask later if it had to be eleven', '散会后问，非得改十一遍吗？'],
+      labmate: ['Find my labmate tonight', '晚上找同门聊聊'],
+    },
+  },
+  cage_ghost_folder: {
+    title: ['The spring you heard nothing', '没有回信的那个春天'],
+    body: ['A retiring administrator hands you a folder. Eleven emails from {advisor} fighting for your funding. Dated the spring you couldn’t get a single reply.',
+      '快退休的系秘书递来一个文件夹。十一封邮件，全是{advisor}在替你争取经费。日期，恰好是你等不到一封回信的那个春天。'],
+    alternate: ['“{advisor} spent an hour on a panel call fighting for you,” a program officer says. You count back to the months you called “the silence.”',
+      '项目主管说：“{advisor}在评审会上替你争了整整一个钟头。”你往回一算，正是导师几个月没理你的时候。'],
+    labels: {
+      thank: ['Thank my advisor, two years late', '补一句迟了两年的谢谢'],
+      both: ['Remember the help and the silence', '记住这份帮助，也记住当时的孤单'],
+      pocket: ['Keep this to myself', '先不提这件事'],
+    },
+  },
+  cage_empire_cleared_desk: {
+    title: ['The desk by the window', '靠窗那张空桌子'],
+    body: ['The desk is empty. {advisor} says the project is “on hold.” Nobody mentions the student. Two new machines arrive on another grant.',
+      '靠窗的桌子空了。{advisor}说项目“暂停了”。没人提那个学生。两台新机器倒是到了，走的另一笔经费。'],
+    alternate: ['{labmateFirst} has an industry job now. One grant expired in March. None of the three left could pay for that project. {advisor} asked twice.',
+      '{labmateFirst} 去了企业。三月一笔经费到期，余下三笔都不能付这个项目的工资。{advisor}替人问过两次。'],
+    labels: {
+      text: ['Text my labmate to check in', '发消息问问近况'],
+      ask: ['Ask which grant ran out', '问导师断了哪笔经费'],
+      quiet: ['Stay quiet at the meeting', '组会上先不开口'],
+    },
+  },
+  advisor_industry: {
+    title: ['Two years away', '导师要离开两年'],
+    body: ['Your advisor is taking two years off to join a company. Nobody mentions the salary. Everyone has estimated it. The lab has one afternoon to find new supervisors.',
+      '导师请假两年，去了一家公司。薪水没人提，人人都估过。组里只剩一个下午，给学生重排导师。'],
+    labels: {
+      follow_intern: ['Take a summer internship with them', '跟导师去做暑期实习'],
+      remote: ['Keep my advisor and meet remotely', '保留原导师，改成远程开会'],
+      reassign: ['Accept a new advisor', '接受重新分配的导师'],
+    },
+  },
+  advisor_dies: {
+    title: ['The 7:40 a.m. email', '清晨七点四十的邮件'],
+    body: ['The chair writes to say your advisor has died. At eleven the lab gathers in the meeting room. Their handwriting is still on the whiteboard. Nobody reaches for the eraser.',
+      '系主任来信，导师去世了。十一点，大家聚在会议室。白板上还留着导师的字。没人去拿板擦。'],
+    labels: {
+      committee: ['Ask the committee for support', '请委员会帮我继续读下去'],
+      finish_it: ['Return to the paper we started together', '接着写我们一起开头的那篇论文'],
+      leave: ['Leave the program', '离开博士项目'],
+    },
+  },
+  next_project: {
+    title: ['One question before you go', '散会前再问一句'],
+    body: ['The paper is out. For eleven minutes nobody has said “deadline.” Then your advisor smiles. “So what are you curious about next?”',
+      '论文发了。整整十一分钟，没人说“截稿”。导师笑眯眯地问：“那接下来，你对什么好奇？”'],
+    alternate: ['“Now that it’s published…” Half a second passes. That was your holiday. “What’s the next project?”',
+      '“既然这篇已经发了……”导师停了半秒。你的假期结束了。“下一题做什么？”'],
+    labels: {
+      ready: ['Pitch the idea I’ve been saving', '讲讲早就想好的新点子'],
+      blank: ['“I only finished on Tuesday.”', '“我周二才刚做完。”'],
+      rest: ['Ask for a month before starting again', '能不能先缓一个月？'],
+      their: ['Ask what they have in mind', '问问导师有什么想法'],
+    },
+  },
+  fired_after: {
+    title: ['Four words in drafts', '草稿里那四个字'],
+    body: ['Their code still runs every day. Their initials are in the comments. Their number is still in your phone. “How have you been?”',
+      '同门留下的代码每天还在跑。注释里有落款。手机里有号码。对话框里有四个字。“最近好吗？”'],
+    labels: {
+      message: ['Send the message', '发出去'],
+      draft: ['Leave it in drafts', '先留在草稿箱里'],
+      let: ['Let it go', '算了，不打扰了'],
+    },
+  },
+  export_control: {
+    title: ['Your account exists', '账号已开通'],
+    body: ['Your labmate can sign in to the new cluster. You can’t. A compliance check flagged your nationality. The officer apologizes. You’re still in the queue.',
+      '同门能登录新集群，你却进不去。合规审查卡在了国籍一栏。工作人员向你道歉。页面依然显示排队中。'],
+    labels: {
+      appeal: ['Apply for an exception', '提交例外申请'],
+      reroute: ['Move the work to the old cluster', '迁回老集群重跑'],
+      cede: ['Hand the heavy runs to a labmate', '把吃算力的实验交给同门'],
+    },
+  },
+  opt_countdown: {
+    title: ['The clock on your work permit', '工作许可倒计时'],
+    body: ['You filed for OPT on the first possible day. Your spreadsheet now tracks work authorization, days without a job, and which employers will sponsor you for the visa lottery.',
+      '第一天你就递交了 OPT 申请。求职表多出三列。工作许可何时到期，失业天数还剩多少，哪些雇主愿意帮你办签证。'],
+    labels: {
+      bigco: ['Prioritize reliable visa sponsors', '优先投愿意稳定办签证的公司'],
+      sprint: ['Take the best offer and risk the lottery', '选最好的工作，承担抽签风险'],
+      postdoc: ['Look for a postdoc as a backup', '先找个博后作备选'],
+      home: ['Start looking for jobs back home', '开始看回国的工作'],
+    },
+  },
+  removal_hearing: {
+    title: ['Nine minutes in court', '九分钟的听证'],
+    body: ['Ninety cases this afternoon. Yours takes nine minutes. Neither letter from campus is read aloud. Your lawyer says the outcome is still uncertain.',
+      '一下午九十个案子。轮到你，九分钟。系里和导师的信都没被当庭宣读。律师说，结果仍很难预料。'],
+    labels: {
+      fight: ['Contest the decision', '继续抗辩'],
+      depart: ['Choose voluntary departure', '选择自愿离境'],
+    },
+  },
+  perpetual: {
+    title: ['The badge still works', '门禁卡还能刷'],
+    body: ['The year-seven form needs two signatures. A new student asks if you work here. You’ve been here longer than the coffee machine and two of your three examiners.',
+      '第七年的表格只差两个签名。新生问你是不是教职工。你在这栋楼里待的时间，确实比咖啡机和三位委员中的两位都长。'],
+    labels: {
+      stay: ['Sign for another year', '再签一年'],
+      go: ['Hand in my keycard', '交回门禁卡'],
+    },
+  },
   candidacy_hangover: {
     title: ['The portal catches up', '系统终于更新了'],
     body: ['The registrar has updated your record. You log in to see what’s changed. Under “Student status,” you’re still a student.',

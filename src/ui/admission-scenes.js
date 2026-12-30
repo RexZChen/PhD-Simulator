@@ -1,6 +1,6 @@
 import { backgrounds, schools, topics } from '../data/catalog.js';
 import { origin,countryNames } from '../data/tradition.js';
-import { origins, personalFile } from '../data/nightline.js';
+import { origins } from '../data/nightline.js';
 import { lastName } from '../engine/state.js';
 import { shortlist } from '../engine/story.js';
 import { t } from '../i18n/index.js';
@@ -11,25 +11,33 @@ import { tr, local, chapter, prof } from './reader-text.js';
 // don't know the admissions results, the family file or the committee's odds.
 const comments={
   undergrad:{
-    note:['“Hang on. Your whole thesis is down here on page four?”','“等一下，你的毕业论文怎么放到第四页才讲？”'],
+    note:['“Your thesis starts on page four. What’s on the first three?”','“第四页才讲毕业论文？前三页你写了啥？”'],
     edit:['Your thesis makes page one. Your childhood goes.', '毕业论文挪到了第一页。“从小就”那段没了。'],
   },
   masters:{
-    note:['“Didn’t we edit this paragraph two years ago for your master’s?”','“这段咱俩是不是改过？两年前，你申硕士那会儿。”'],
+    note:['“This bit looks familiar. Didn’t we edit it for your master’s?”','“这段眼熟。你申硕士那会儿我就改过吧？”'],
     edit:['They find the old file. Same opening. Same typo.', '朋友翻出两年前的文档。开头一模一样，连拼写错误都还在。'],
   },
   industry:{
-    note:['“Change ‘we’ to ‘I’ here. You were the only one up that night.”','“这儿把‘我们’改成‘我’吧。上线那天晚上就你一个人没睡。”'],
+    note:['“‘We’? Who else was awake when it shipped?”','“‘我们’？上线那晚还有谁没睡？”'],
     edit:['They put your name back on three things you did.', '有三件你一个人做完的事，朋友都帮你把“们”字删了。'],
   },
   theory:{
-    note:['“I believe you love this problem. You can cut the half page of proof.”','“我信你喜欢这道题。后面半页证明就不用附了吧。”'],
+    note:['“I believe you love the problem. Is the proof necessary?”','“我信你喜欢这道题。倒也不用证明半页。”'],
     edit:['The proof goes. In the margin, “Tell me how you thought of it.”', '证明删了。旁边留了行小字，“讲讲你当时怎么想到的。”'],
   },
   changer:{
     note:['“Try ‘interdisciplinary’ instead of ‘starting over.’”','“要不把‘从头再来’换成‘跨学科’？”'],
     edit:['Your old job moves from a footnote to the opening paragraph.', '朋友把你上一份工作从脚注挪到了第一段。'],
   },
+};
+
+const motives={
+  question:['One question keeps me up. Maybe I can get paid to answer it.','有个问题想得我睡不着。听说读博能领钱接着想。'],
+  prove:['I want to prove I can. To whom? Good question.','想证明我能行。证明给谁看？好问题。'],
+  love:['I like research. I even read the footnotes.','我喜欢做研究。看到脚注还会点进去那种。'],
+  visa:['I need more time in the U.S. A PhD could give me a few years.','我想留在美国。读博能多争取几年。'],
+  stuck:['Everyone asks about my five-year plan. A PhD takes about five years.','人人都问我的五年规划。读博刚好能填五年。'],
 };
 
 function identity(s) {
@@ -39,9 +47,7 @@ function identity(s) {
   const path=international?[tr('International','国际生'),from].filter(Boolean).join(' · '):tr('U.S. citizen','美国籍');
   const cash=money(s.player.stats.money);
   const bio=[t(backgrounds[background]?.name),path,t(topics[topic]),tr(cash+' on hand','手头 '+cash)];
-  const motive=whyHere==='visa'?tr('I want to stay in the U.S. A PhD would buy me time.','我想留在美国。读博可以多争取几年。'):
-    whyHere==='stuck'?tr('I don’t really have a plan. I figured I’d apply and see.','我也没想好。先申请看看吧。'):
-    local(personalFile.whyHere[whyHere]);
+  const motive=local(motives[whyHere]);
   return bio.join(' · ')+'\n'+(motive?'“'+motive+'”':local(origins[background]));
 }
 
@@ -55,10 +61,10 @@ function writerLabel(s,writer) {
       break;
     case 'course professor (large lecture)':
       title=tr('lecturer','大课老师');
-      note=tr('Will promptly confirm your grade and attendance.','能很快证明你的成绩和出勤。');
+      note=tr('Fast. Can confirm you were there.','回信很快。能证明你来上过课。');
       break;
     case 'thesis advisor':
-      note=tr('Checked every proof twice. Can say a lot in a few lines.','每个证明都检查了两遍。信写得短，句句有分量。');
+      note=tr('Checked every proof twice. Writes three very good lines.','证明看了两遍。信写三行，句句顶用。');
       break;
     case 'co-author on the workshop paper':
       // A workshop draft can predate the applicant's first publication.
@@ -67,19 +73,19 @@ function writerLabel(s,writer) {
       break;
     case 'a famous professor whose class you took':
       title=tr('famous professor','上过课的名教授');
-      note=tr('Everyone knows the name. All they know is your grade.','谁都认识这位教授。教授只记得你的分数。');
+      note=tr('A famous name. Knows you as a grade.','人人都认识教授。教授只认识你的分数。');
       break;
     case 'the professor whose lab you volunteered in':
       title=tr('lab supervisor','带你做研究的教授');
-      note=tr('You worked evenings for free for eight months.','下班后去实验室白干了八个月。简历上只占一行。');
+      note=tr('Eight months of unpaid evenings. One line on your CV.','八个月的无薪夜班。简历上占一行。');
       break;
     case 'online-course instructor':
       title=tr('online instructor','网课讲师');
-      note=tr('Genuinely enthusiastic. Knows it won’t count for much.','热情是真的。也知道自己的话分量不大。');
+      note=tr('Very keen. Little clout.','热情满分，说话分量不大。');
       break;
     case 'research scientist on your team':
       title=tr('team scientist','组里的研究员');
-      note=tr('Has a PhD and papers. Knows what committees read for.','读过博，发过论文，知道评委想看什么。');
+      note=tr('Published researcher. Knows what gets read.','读过博，发过论文，懂评委。');
       break;
     case 'former manager':
       note=s.player.profile.background==='industry'?tr('Can tell them what you actually got out the door.','能说清楚那款产品到底是怎么上线的。'):
@@ -91,11 +97,11 @@ function writerLabel(s,writer) {
       break;
     case 'course professor (advanced)':
       title=tr('seminar professor','研讨课老师');
-      note=tr('One seminar. One very good final project.','一门研讨课，一个做得很漂亮的期末项目。');
+      note=tr('One seminar. One stellar final project.','只教过一门。你的大作业很拿得出手。');
       break;
     case 'visiting professor you worked with':
       title=tr('visiting professor','访问教授');
-      note=tr('A name they know. Currently six time zones away.','叫得响的名字。现在隔着半个地球，很难联系。');
+      note=tr('A big name. Six time zones away.','名气很大。时差也很大。');
       break;
   }
   return [name+' · '+title,note];
@@ -105,27 +111,23 @@ export function preparationView(s,{kind,options}) {
   if(kind==='route') {
     const second=!!s.flags.secondCycle;
     const title=second?tr('“Welcome back.”','“欢迎回来。”'):s.player.name;
-    const body=second?tr('Your old password still works. Your letters are on file. Which six schools this time?',
-      '去年的密码还能用。推荐信也都在。这回投哪六所？'):
-      identity(s)+'\n'+tr('You can apply to six schools. What matters most?','能投六所学校。你最在意什么？');
+    const body=second?tr('Your old password works. Your letters are still here. So are you.',
+      '去年的密码还能用。推荐信还在。你也还在。'):identity(s);
     return chapter('file',title,body,{
-      topic:tr('Find advisors in my field','优先找研究方向相近的导师'),
-      rent:tr('Put rent and funding first','先算津贴够不够付房租'),
+      topic:tr('Find labs that fit my research','先看方向，找对口的导师'),
+      rent:tr('Compare stipends after rent','先算房租，看津贴还剩多少'),
     },second?tr('Second attempt','第二次机会'):tr('You drew','这一局，你是'));
   }
   if(kind==='statement') {
     const comment=local(comments[s.player.profile.background]?.note);
-    return chapter('lab',tr('Four pages. They want two.','写了四页，只收两页。'),
-      tr('A friend left one comment. '+comment+' What will you do tonight?',
-        '朋友留了条批注。'+comment+'今晚先做什么？'),{
-        specific:tr('Read the lab’s papers. Open with a question.','读意向导师的论文，把开头改成研究问题'),
-        friend:tr('Give my friend editing access','给朋友开编辑权限，删掉套话'),
-        reread:tr('Read it aloud. Leave time to chase letters.','自己顺一遍，留点时间催推荐信'),
-      },tr('Statement of purpose','个人陈述'));
+    return chapter('lab',tr('Statement_final_v7','个人陈述_终版7'),comment,{
+      specific:tr('Read their papers. Lead with a question.','读导师的论文，从研究问题写起'),
+      friend:tr('Let my friend cut the fluff','给朋友开权限，替我删套话'),
+      reread:tr('Proofread, then chase my letters','自己顺一遍，留点时间催推荐信'),
+    },tr('A friend left a comment','朋友留下了一条批注'));
   }
-  if(kind==='writer') return chapter('lab',tr('One last letter','还差一封推荐信'),
-    tr('Two people said yes. You won’t get to read any of these letters. Who do you ask for the third?',
-      '两个人已经点头了。信写好直接寄给学校，你看不到。第三封请谁写？'),
+  if(kind==='writer') return chapter('lab',tr('Confidential','仅招生办可见'),
+    tr('The school gets the letter. You get a green check mark.','学校能读到三封信。你能看到三个绿勾。'),
     Object.fromEntries(options.map(({id,detail})=>[id,writerLabel(s,detail)])),tr('References','推荐人'));
 }
 

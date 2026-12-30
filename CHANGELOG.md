@@ -4,6 +4,17 @@ Notable changes to Academic OS. Format follows [Keep a Changelog](https://keepac
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), where a MINOR bump means
 new systems or content and a PATCH means fixes and balance.
 
+## [Unreleased]
+
+### Added
+- A recurring graduation conversation in new story runs. Advisor temperament, evidence and earlier answers affect when a number is offered. The agreed target determines eligibility and follows the student to the full desktop.
+- Illustrated paper decisions, a 16-stamp album, personal records, campus outfits and first-order vouchers for future lives. Sealed results stay private until opened.
+- An optional application helper, four one-tap monthly plans with shuffle and undo, and inbox previews that lead to the relevant conversation.
+
+### Changed
+- Fresh story draws start in Quick unless the player has chosen Full or hands-on scheduling. The first paper decision waits for the player, with an option to open every letter. Old bookmarks retain their original pacing and graduation rules.
+- Shorter English and Chinese scenes, varied replies and manuscript titles, and colour-coded speakers with icons in the story and journal.
+
 ## [2.3.0] — 2026-12-28
 
 ### Added

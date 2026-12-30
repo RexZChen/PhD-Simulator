@@ -1,6 +1,7 @@
 // A supervisor who can afford to keep a productive student for one more term.
 // This is a hold on the room request, not a change to the program minimum.
 import { connection, past, requirement } from '../data/degree.js';
+import { openQuestion, writtenDeal } from '../data/defense-talk.js';
 import { isReading } from '../data/journey.js';
 import { onSabbatical } from './advisor.js';
 import { circumstance, directive } from './callbacks.js';
@@ -41,7 +42,7 @@ function possibleChair(s) {
 }
 
 export function retentionScene(s) {
-  if(!isReading(s) || s.phase!=='playing' || s.stage!=='plan' || !s.advisor || !s.program ||
+  if(!isReading(s) || openQuestion(s) || s.phase!=='playing' || s.stage!=='plan' || !s.advisor || !s.program ||
     s.month<36 || s.month>55 || s.milestones.proposal!=='pass' || s.milestones.defenseMonth!=null ||
     s.event || s.thesis || s.leaveWeeks>0 || s.internship || s.pendingRelocation || s.journey.returning ||
     s.flags.remoteTerm || s.flags.remoteAdvisor || s.flags.fundingGap || s.raLost?.until>s.month ||
@@ -60,7 +61,7 @@ export function retentionScene(s) {
   const propensity=({warlord:.9,empire:.76,star:.51,ghost:.32})[pi.archetype] ?? .24;
   if(circumstance(s,0x71bc)>=(propensity+(extra?.08:0)+(grant?.12:0))*(s.month>43?.62:1)) return;
   const minutes=past(s,'minutes');
-  const signed=minutes?.choice==='copy' || (s.flags.committeeBacking && past(s,'refusal')?.choice==='committee') ||
+  const signed=writtenDeal(s) || minutes?.choice==='copy' || (s.flags.committeeBacking && past(s,'refusal')?.choice==='committee') ||
     (minutes?.choice==='mail' && minutes.result==='confirmed' && minutes.ref===pi.id);
   const chair=possibleChair(s);
   const ids=['handover',...(chair?['chair']:[]),'stay'];

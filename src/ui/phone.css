@@ -17,12 +17,26 @@
 .reader .j-shade .j-sheet { transform:translateY(var(--pull,0)); }
 .reader .j-bell { transform:translateY(var(--pull,0)); }
 @keyframes j-pull { from { opacity:.6; transform:translateY(-13px); } }
-.j-feed,.j-phone-tour { --hue:#97befe; }
+.j-feed,.j-phone-tour { --hue:#97befe; --pal:var(--friend,#98e6d4); }
 .j-feed { font-size:1rem; line-height:1.46; }
+.j-feed-hint {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem;
+  padding:.42rem .18rem .12rem; font-size:.86rem; color:#c2c9e6;
+}
+.j-feed-hint b { display:flex; align-items:center; gap:.38rem; font-weight:600; color:#97e3ce; }
+.j-feed-hint b::before {
+  content:''; width:3px; height:.74rem; margin-right:4px;
+  background:currentColor; box-shadow:5px 0 currentColor;
+}
 .j-feed-card { border-bottom:1px solid var(--rule); scroll-margin-top:.4rem; }
+.j-feed-card:first-of-type { scroll-margin-top:2.6rem; }
+.j-feed-card[open] {
+  background:#131831; border:1px solid #49577b; border-radius:1rem;
+  margin:.6rem 0 .4rem; padding:0 .9rem;
+}
 :is(.j-feed-card,.j-phone-tour)[data-service=slack] { --hue:#99e5d3; }
-:is(.j-feed-card,.j-phone-tour)[data-service=openreview] { --hue:#ffa99e; }
-:is(.j-feed-card,.j-phone-tour)[data-service=scholar] { --hue:#cfbaff; }
+:is(.j-feed-card,.j-phone-tour)[data-service=openreview] { --hue:#d5c1ff; --voice:var(--hue); }
+:is(.j-feed-card,.j-phone-tour)[data-service=scholar] { --hue:#aebeff; }
 :is(.j-feed-card,.j-phone-tour)[data-service=linkedin] { --hue:#99daf9; }
 /* First appearance only. On the wide layout the transcript already sits
    below the bell, so leave that space clear and use the gap in the top bar. */
@@ -49,29 +63,42 @@
   content:''; flex:none; margin:0 2px 3px 1px; width:6px; height:6px;
   border:solid var(--hue); border-width:0 2px 2px 0; transform:rotate(45deg);
 }
-.j-feed-info blockquote strong { color:var(--hue); }
+:is(.j-phone-tour,.j-feed) [data-voice=faculty] { --voice:var(--advisor,var(--wax)); }
+:is(.j-phone-tour,.j-feed) [data-voice=friend] { --voice:var(--pal); }
+.j-tour-copy b,.j-feed-info blockquote strong { color:var(--voice); }
 .j-feed-mark {
   display:grid; flex:none; place-items:center; width:2.45rem; height:2.45rem; color:var(--hue);
   background:#11152c; border-radius:.72rem;
 }
 .reader .j-feed-card>summary {
-  list-style:none; display:flex; align-items:center; width:100%; min-height:4.7rem;
-  padding:.88rem 0; gap:.77rem; line-height:1.42; user-select:none;
+  list-style:none; display:flex; align-items:center; width:100%; min-height:4.1rem;
+  padding:.69rem 0; gap:.72rem; line-height:1.38; user-select:none;
 }
+.j-feed-card>summary>span:last-child { min-width:0; flex:1; }
+.reader .j-feed-card[open]>summary { border-bottom:1px solid var(--rule); }
+.j-feed-card[open] .j-feed-mark { background:#272e4e; }
 .reader .j-feed-card>summary::after {
   content:''; width:7px; height:7px; border:2px solid currentColor; border-width:0 2px 2px 0;
   transform:rotate(45deg); margin:0 .28rem 0 auto; color:var(--hue); flex:none;
 }
 .reader .j-feed-card[open]>summary::after { transform:rotate(-135deg); }
-.j-feed-card summary b { display:block; font-size:1rem; color:var(--hue); }
+.j-feed-card summary b {
+  display:flex; align-items:center; flex-wrap:wrap; gap:.13rem .5rem; font-size:1rem; color:var(--hue);
+}
+.j-feed-tag {
+  color:#18213a; background:var(--hue); border-radius:.3rem;
+  font-size:.77rem; font-weight:650; padding:.04rem .35rem;
+}
+.j-feed-card[open] .j-feed-tag { display:none; }
 .j-feed-card>summary>span:last-child>span {
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
   color:#e4e6f4; font-size:.95rem;
 }
-.j-feed-info { padding:.04rem 0 1.15rem; }
-.j-feed-card .j-feed-line { font-size:1rem; margin:.5rem 0; }
+.j-feed-info { padding:.08rem 0 .95rem; }
+.j-feed-info>svg { display:block; margin-top:.68rem; }
+.j-feed-card .j-feed-line { font-size:1rem; margin:.62rem 0 0; }
 .j-feed-line :is(strong,small) { display:block; }
-.j-feed-line strong { color:var(--warm); font-weight:600; }
+.j-feed-line strong { color:var(--voice,var(--warm)); font-weight:600; }
 .j-feed-card[data-service=slack] .j-feed-line :is(strong,small) { display:inline; }
 .j-feed-card[data-service=slack] .j-feed-line small::after { content:''; display:block; }
 .j-feed-line small { font-size:.93rem; color:#d5daee; }
@@ -82,26 +109,36 @@
 }
 @keyframes j-mail { to { transform:rotate(360deg); } }
 .reader .j-feed-info blockquote {
-  color:#dbe4fb; padding:0 .8rem; border-left:2px solid var(--hue);
-  margin:0 0 1rem; font-size:.97rem;
+  color:#dbe4fb; padding:0 .68rem; border-left:2px solid var(--hue);
+  margin:.67rem 0; font-size:.97rem;
 }
 .reader .j-feed-do {
-  display:flex; width:100%; align-items:center; gap:1rem; min-height:46px; font-size:.98rem;
-  justify-content:space-between; margin-top:.75rem; background:#282f50; border:1px solid #414a70;
-  padding:.68rem .86rem; border-radius:.82rem; font-weight:600; color:var(--hue);
+  display:flex; width:100%; align-items:center; gap:.72rem; min-height:46px; font-size:1rem;
+  margin-top:.75rem; background:var(--hue); border:1px solid var(--hue);
+  padding:.62rem .8rem; border-radius:.74rem; font-weight:700; color:#161d34;
+  box-shadow:inset 0 1px #fff5,0 3px #070d21;
 }
-.reader .j-feed-ask { background:#151a32; color:#b7c8f2; border-color:transparent; }
-.j-feed-do small { display:block; font-size:.92rem; color:#e3e1ee; margin-top:.13rem; font-weight:400; }
+.j-feed-do>span { flex:1; min-width:0; }
+.j-feed-do small { display:block; font-size:.92rem; margin-top:.13rem; font-weight:480; }
+.reader .j-feed-ask { background:#293253; color:var(--pal); border-color:#46567e; }
+.j-feed-ask small { color:#f4f3fc; }
+.j-feed-ask .avatar { border-radius:50%; }
+.reader .j-feed-coffee {
+  min-height:44px; margin:.24rem 0 0; padding:.42rem .7rem;
+  font-size:.94rem; font-weight:620; border-radius:.65rem; background:#2e2a38; color:var(--wax);
+}
 .reader .j-feed-response:not(:empty) { margin-top:.85rem; }
-.reader .j-feed-receipt { color:var(--wax); }
+.reader .j-feed-receipt { color:var(--wax); background:#2e2a38; border-radius:.62rem; padding:.65rem .82rem; }
+.j-feed-receipt::before { content:'✓ '; font-weight:700; }
 .j-feed-reply { display:flex; flex-direction:column; gap:.65rem; margin-top:.75rem; }
 .j-feed-reply p { width:fit-content; max-width:91%; padding:.69rem .9rem; font-size:.97rem; }
 .j-feed-reply p:first-child { align-self:flex-end; background:#34436b; border-radius:.95rem .95rem .15rem .95rem; }
-.j-feed-reply p:last-child { background:#10162c; border-radius:.95rem .95rem .95rem .15rem; }
-.j-feed-reply strong { display:block; color:var(--hue); }
+.j-feed-reply p:last-child { background:#202744; border-radius:.95rem .95rem .95rem .15rem; }
+.j-feed-reply strong { display:block; color:var(--pal); }
 .j-feed-info .j-fold { margin-top:.45rem; }
 @media (hover:hover) {
-  .reader .j-feed-do:hover { border-color:var(--hue); }
+  .reader .j-feed-do:hover { filter:brightness(1.09); border-color:var(--warm); }
+  .reader .j-feed-coffee:hover { background:#4d3940; }
   .reader .j-phone-tour:hover { background:#252c4d; border-color:var(--hue); }
   .reader .j-feed-card>summary:hover .j-feed-mark { background:#353d61; }
 }
@@ -123,9 +160,12 @@
 @media (max-width:370px), (max-height:490px) {
   .reader .j-bell .j-ding svg { width:15px; height:15px; }
   .reader .j-shade .j-sheet-body { padding-inline:.86rem; }
+  .j-feed-card[open] { padding-inline:.66rem; }
+  .reader .j-feed-do { padding:.6rem .65rem; gap:.54rem; }
+  .reader .j-feed-card>summary { gap:.54rem; }
 }
 @media (max-width:360px) {
-  .reader .j-phone-tour { left:9px; padding-right:7px; max-width:calc(100% - 122px); }
+  .reader .j-phone-tour { left:9px; padding-right:7px; max-width:calc(100% - 90px); }
   .j-tour-copy { font-size:.82rem; }
   .j-tour-copy>span:first-child { font-size:.75rem; }
 }
@@ -134,7 +174,13 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   .reader:not(.j-still) .j-phone-tour { animation:j-introduce .22s ease-out; }
+  .reader:not(.j-still) .j-feed-response:not(:empty) { animation:j-introduce .18s ease-out; }
   @keyframes j-introduce { from { opacity:.58; transform:translateY(-3px); } }
+}
+/* On a short phone the floating numbers and the first-time preview use
+   the same pixels. Keep the bell and inbox live while the numbers clear. */
+@media (orientation:portrait) and (max-height:640px) and (prefers-reduced-motion:no-preference) {
+  .reader:not(.j-still) .j-phone-tour:has(~ .j-hud .j-delta) { visibility:hidden; animation:none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reader .j-shade *, .reader .j-shade *::before { animation:none; }

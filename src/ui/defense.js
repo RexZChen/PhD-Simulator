@@ -1,3 +1,4 @@
+import { negotiating, openQuestion, talks } from '../data/defense-talk.js';
 import { newCohort, requirement } from '../data/degree.js';
 import { dateLabel } from '../data/calendar.js';
 import { tr } from './reader-text.js';
@@ -6,6 +7,15 @@ import { tr } from './reader-text.js';
 export function defenseRecord(s) {
   const g = newCohort(s) && !s.thesis && s.milestones?.defense !== 'pass' && requirement(s, 'defense');
   if (!g) return '';
+  if(negotiating(s)) {
+    const n=talks(s).length;
+    if(openQuestion(s)) return !n?tr('No fixed number. Ask your advisor at your next check-in.',
+      '院里没写死篇数。下次见导师，记得把这个问题带上。'):
+      tr(`You've raised it ${n} time${n===1?'':'s'}. Still open. Your next meeting will come up in the story.`,
+        `谈了 ${n} 轮，篇数还没定。到时候会自动约下一次面谈。`);
+    return tr(`Agreed after ${n} talks · ${g.have}/${g.need} accepted lead papers. Your dissertation still needs approval.`,
+      `第 ${n} 轮谈妥 · 主导录用 ${g.have}/${g.need} 篇。毕业论文还需单独获批。`);
+  }
   const stretch = g.desired > g.need
     ? tr(` Your advisor hopes for ${g.desired}. The extra paper is optional.`,
       ` 导师希望有 ${g.desired} 篇，多的那篇不影响答辩资格。`) : '';

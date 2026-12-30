@@ -1,11 +1,11 @@
 // Play the reader with real decisions only. No injected progress or recovered
 // energy. Usage: npm run test:journey -- 12 [story|quick|all] [--bilingual]
-// [--varied] [--extras] [--phone] [--agenda] [--oral] [--hands-on] [--start=300]
+// [--varied] [--extras] [--phone] [--agenda] [--oral] [--hands-on] [--legacy] [--start=300]
 import assert from 'node:assert/strict';
 import { drawApplicant } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
 import { validRun } from '../src/engine/save.js';
-import { enterJourney, journeyMoment, choosePage } from '../src/engine/journey.js';
+import { enterJourney, newJourney, journeyMoment, choosePage } from '../src/engine/journey.js';
 import { setAppLanguage } from '../src/i18n/apply.js';
 import { statementText } from '../src/ui/statement.js';
 import { chapterView, chapterDate, historyTitle, consequence } from '../src/ui/chapter.js';
@@ -21,8 +21,14 @@ import { agenda as planner, selectDay } from '../src/ui/agenda.js';
 import { purchase, shelf } from '../src/engine/pocket.js';
 import { pocket } from '../src/ui/student-store.js';
 import { newCohort, requirement } from '../src/data/degree.js';
+import { agreement, talks } from '../src/data/defense-talk.js';
 import { oralStyle, questionCount } from '../src/data/oral.js';
 
+const legacy=process.argv.includes('--legacy');
+function start(seed,pace) {
+  const s=prepareRun(drawApplicant(seed));
+  return legacy?enterJourney(s,pace):newJourney(s,{readerPace:pace});
+}
 const agenda=process.argv.includes('--agenda');
 const oral=process.argv.includes('--oral');
 const handsOn=process.argv.includes('--hands-on');
@@ -141,7 +147,11 @@ function verifyProgress(s) {
   if(!newCohort(s) || !(s.milestones.defense==='pass' || s.milestones.graduated || s.ending?.id.startsWith('phd_'))) return;
   const g=requirement(s,'defense');
   const led=s.projects.filter(p=>!p.prior && ['main','side'].includes(p.kind) && p.status==='Accepted');
-  assert.equal(g.need,s.program.difficulty>=80 || s.advisor.ambition>=90?6:5);
+  if(legacy) assert.equal(g.need,s.program.difficulty>=80 || s.advisor.ambition>=90?6:5);
+  else {
+    assert.ok(talks(s).length>=2 && talks(s).length<=4);
+    assert.equal(g.need,agreement(s)?.value);
+  }
   assert.equal(led.length,g.have,'Lead-paper total differs from accepted manuscripts');
   assert.ok(led.length>=g.need,`Defended with ${led.length}/${g.need} accepted lead papers`);
 }
@@ -190,7 +200,7 @@ function audit(s,states) {
   }
   const at=forkIndex(s);
   if(at<0) {
-    if(agenda || oral) replay(s,enterJourney(prepareRun(drawApplicant(s.seed)),s.journey.pace),at,states);
+    if(agenda || oral) replay(s,start(s.seed,s.journey.pace),at,states);
     return;
   }
   const flow=rewind(s);
@@ -227,7 +237,7 @@ function visit(s,scene) {
 
 function play(seed,pace,lang,trace) {
   setAppLanguage(lang);
-  let s=enterJourney(prepareRun(drawApplicant(seed)),pace);
+  let s=start(seed,pace);
   const pages=[],states=[];
   const ticks=new Map();
   const stats={booked:0,moved:0,canceled:0};
@@ -262,7 +272,7 @@ function play(seed,pace,lang,trace) {
       pages.push([s.month,scene.key,id]);
       s=choosePage(s,id,{answers,handsOn});
       if(oral) assert.equal(s.journey.pages.at(-1).answers,answers);
-      if(agenda) verifyProgress(s);
+      verifyProgress(s);
       if (trace) {
         const snap=[s.rng,s.month,s.week,s.player.stats,s.counts,s.stage,scene.key,id];
         if(agenda) snap.push(s.journey.agenda,receipts(s),s.journey.phone.threads);
@@ -277,6 +287,7 @@ function play(seed,pace,lang,trace) {
     if(extras || agenda || oral) audit(s,states);
     if (process.argv.includes('--trace')) console.log(seed,pace,pages.map(p=>p[1]).join(' '));
     return {seed,pace,stops:pages.length,decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id,
+      ...(!legacy?{talks:talks(s).length,deal:agreement(s)?.month,need:agreement(s)?.value}:{}),
       ...(oral?{orals:s.journey.pages.filter(p=>p.answers).length}:{}),
       ...(agenda?{...stats,bought:s.journey.purchases?.length||0,phone:s.journey.phone.actions.length,lead:s.counts.accepted}:{})};
   } catch(e) {

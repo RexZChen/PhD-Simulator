@@ -275,8 +275,8 @@ export default [
         { result: 'Six years of lower income for a thing almost nobody gets to do. Written down, it is a defensible trade and it does not feel like one in a week with four messages in it.' }),
     ] },
   { id: 'mid_expertise', title: 'You are the person who knows', category: 'lab', scene: 'lab', probability: 0.62, cooldown: 9, conditions: { minMonth: 24, maxMonth: 50 },
-    text: ['A second-year asks you a question and you answer it completely, without checking anything, in about eleven seconds. Then you stand there for a moment afterwards.',
-      '{advisor} says “ask {you}, they know that part” — about a part you did not know existed two years ago.'],
+    text: ['A second-year asks a question. You answer it in eleven seconds without looking anything up. You’re the one left standing there.',
+      '“Ask {first}. That’s their specialty,” says {advisor}. Two years ago you didn’t know that specialty existed.'],
     choices: [
       c('teach', 'Sit down and explain it properly', 'An hour; a person who will remember', { energy: -5, teaching: 5, labBond: 6, hope: 4 }, { skill: { teaching: 1 }, achievement: 'mentor', result: 'It takes an hour and you enjoy every minute of it, which is information about what you should do next that you will ignore for another two years.' }),
       c('point', 'Point them at the documentation', 'Four minutes; the honest limit', { energy: -1, stress: -1 }, { result: 'There is no documentation. You both know there is no documentation. You write three lines of it, which is more than existed this morning.' }),

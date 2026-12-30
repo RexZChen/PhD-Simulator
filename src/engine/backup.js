@@ -1,3 +1,4 @@
+import { validBests, validStamps, canWear } from '../data/album.js';
 import { validNightItems, validDeskNote } from './nightline.js';
 import { VERSION } from './state.js';
 import { SAVE_MAX_BYTES, SLOTS, emptyMeta, readSaveEnvelope, saveRun, slotSummary, validRun, writeSaveText } from './save.js';
@@ -28,9 +29,12 @@ function safeTree(root) {
 
 function validMeta(meta) {
   if (!record(meta) || !validNightItems(meta.nightItems) || !validDeskNote(meta.nextNote) || !record(meta.settings) || !record(meta.eventCounts)) return false;
+  if (!validStamps(meta.paperStamps) || !validBests(meta.paperBests) ||
+    meta.settings.headwear!==undefined && !canWear(meta,meta.settings.headwear) ||
+    meta.settings.readerPace!==undefined && !['story','quick'].includes(meta.settings.readerPace)) return false;
   if (!['achievements', 'archetypes', 'endings', 'seenEvents'].every(k => Array.isArray(meta[k]) && meta[k].every(id => typeof id === 'string'))) return false;
   if (!Number.isSafeInteger(meta.runs) || meta.runs < 0 || !Object.values(meta.eventCounts).every(n => Number.isSafeInteger(n) && n >= 0)) return false;
-  for (const k of ['quiet', 'sound', 'music', 'effects', 'largeText', 'tips', 'untimedChoices', 'selfPaced', 'buddy', 'handsOn', 'oralUntimed']) {
+  for (const k of ['quiet', 'sound', 'music', 'effects', 'largeText', 'tips', 'untimedChoices', 'selfPaced', 'buddy', 'handsOn', 'handMail', 'oralUntimed']) {
     if (meta.settings[k] !== undefined && typeof meta.settings[k] !== 'boolean') return false;
   }
   return (meta.settings.lang === undefined || ['en', 'zh'].includes(meta.settings.lang))

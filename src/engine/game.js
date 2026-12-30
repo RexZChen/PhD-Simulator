@@ -4,6 +4,7 @@ import { schools, focuses } from '../data/catalog.js';
 import { examOdds, workRate, rhythm, funded, past } from '../data/degree.js';
 import { oralModifier, validAnswers } from '../data/oral.js';
 import { manuscripts } from '../data/manuscripts.js';
+import { discussAtDesk } from './defense-talk.js';
 import { isReading } from '../data/journey.js';
 import { useTime, closeTime } from './agenda.js';
 import { blockBudget } from '../data/transport.js';
@@ -1126,6 +1127,7 @@ function applyAction(s, a) {
       break;
     }
     case 'PAY_DEBT': payDebt(s, a.amount === 'all' ? s.debt : Number(a.amount) || 0); break;
+    case 'DEFENSE_TALK': discussAtDesk(s,a); break;
     case 'ASK_TIMELINE': openTimeline(s); break;
     case 'TIMELINE_MOVE': playTimelineMove(s, a.id); break;
     case 'TIMELINE_DOCUMENT': documentTimelineHandover(s, a.id, a.recipientId); break;

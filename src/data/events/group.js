@@ -14,9 +14,9 @@ export default [
   // cancels the other; that is the register this whole game is written in.
   { id: 'group_praise_public', tone: 'supportive', title: 'Before we start', category: 'lab', scene: 'lab', probability: 1, scheduledOnly: true, cooldown: 2,
     conditions: { flag: 'acceptPraise' },
-    text: ['“Before we start — {you} had a paper accepted at {venue}.” A round of applause that lasts about four seconds. Then: “This is what I mean by seeing a project through.”\n\nThe applause is for you. The second sentence comes with eye contact for the rest of the table.',
-      '“{you} got into {venue}.” They say the venue name slightly slowly, so that it lands. “A finished submission. That matters.” They look around the table on the last two words.\n\nTwo people write something down. One of them is not writing down congratulations.',
-      '“Everyone — {venue} for {you}.” Applause. Then, to the room, pleasantly: “It is a good venue. It is not out of reach for anybody sitting here.”\n\nThe compliment is yours. The sentence after it belongs to somebody else.'],
+    text: ['“Before we start, {first} got a paper into {venue}.” Four seconds of applause. “That’s how you see a project through.” The second sentence comes with eye contact for everyone else.',
+      '“{first} got into {venue}.” Your advisor slows down on the name. “Submitting matters.” Two people make a note. One is definitely not writing “Congratulations.”',
+      '“Everyone, {venue} for {first}!” Applause. “A good venue. Anyone here could do it.” The compliment is yours. The next sentence belongs to somebody else.'],
     choices: [
       c('take', 'Take the four seconds', 'They are yours; take them', { hope: 8, confidence: 8, satisfaction: 4 },
         { flags: { acceptPraise: false }, result: 'You take it. It is a good four seconds and you have earned every one of them, and you notice the second sentence and decide, deliberately, to let it be somebody else\'s problem today.' }),

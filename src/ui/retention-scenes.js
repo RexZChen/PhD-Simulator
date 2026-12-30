@@ -1,5 +1,6 @@
 import { chapter, local, prof, tr } from './reader-text.js';
 import { lastName } from '../engine/state.js';
+import { negotiating, openQuestion } from '../data/defense-talk.js';
 
 export function retentionName() {
   return tr('Already on the roster','下学期排班表');
@@ -16,7 +17,9 @@ const ties={
 
 export function retentionView(s,{info}) {
   const {chair,grant,signed,have,need}=info;
-  const count=tr(`Lead papers accepted · ${have}/${need}`,`主导论文录用 · ${have}/${need} 篇`);
+  const count=openQuestion(s)?tr(`Lead papers accepted · ${have}`,`主导论文录用 · ${have} 篇`):
+    negotiating(s)?tr(`Advisor agreement · ${have}/${need} lead papers accepted`,`与导师约好 · 主导录用 ${have}/${need} 篇`):
+    tr(`Lead papers accepted · ${have}/${need}`,`主导论文录用 · ${have}/${need} 篇`);
   const reason=grant?tr(
     'Your advisor opens the grant you helped win. “Stay another term? Otherwise we’ll have to explain the savings.”',
     '导师翻出你帮忙申请到的经费。“预算里有你。再留一学期吧，不然这笔钱为什么省下来了，还得写说明。”'):

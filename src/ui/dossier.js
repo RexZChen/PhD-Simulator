@@ -1,3 +1,4 @@
+import { openQuestion, negotiating } from '../data/defense-talk.js';
 import { contactsBook } from './circle.js';
 import { souvenirs } from './field-scenes.js';
 import { distinctionShelf } from './distinctions.js';
@@ -19,6 +20,7 @@ import { blockBudget } from '../data/transport.js';
 import { prof,examName,tr,local } from './reader-text.js';
 import { esc,money } from './helpers.js';
 import { applicantTrack, goalTrack, researchRecord } from './reader-progress.js';
+import { meetingNotes } from './defense-talk.js';
 import { defenseRecord } from './defense.js';
 import { marks } from './passage.js';
 
@@ -91,17 +93,19 @@ export function instruments(s,scene) {
 function targets(s) {
   if (s.milestones.graduated || s.phase!=='playing') return '';
   const g=requirement(s);
-  const goal=check(g.have>=g.need,(g.lab>g.school?tr('Lab · ','课题组 · '):tr('Department · ','学院 · '))+metric(g),g.have+'/'+g.need);
+  const negotiated=g.kind==='defense' && negotiating(s);
+  const pending=negotiated && openQuestion(s);
+  const goal=pending?check(false,tr('Lead papers','主导论文'),g.have+' / ?'):check(g.have>=g.need,(negotiated?tr('Agreement · ','谈定条件 · '):g.lab>g.school?tr('Lab · ','课题组 · '):tr('Department · ','学院 · '))+metric(g),g.have+'/'+g.need);
   const contract=defenseRecord(s);
   const marks=transcript(s);
   const record=g.kind!=='prelim'?'':check(marks.gpa>=3,tr('Course GPA','在读 GPA'),marks.gpa.toFixed(2)+' / 3.00')+
     check(marks.example,tr('Work sample','代表作或实验报告'))+
     (marks.assigned?check(!marks.teaching,tr('Teaching grades filed','助教成绩已提交')):'');
-  const advisor=g.advisorMet==null?'':check(g.advisorMet,prof(s.advisor)+' · '+expectation(g));
+  const advisor=negotiated || g.advisorMet==null?'':check(g.advisorMet,prof(s.advisor)+' · '+expectation(g));
   const late=g.kind==='defense' && s.milestones.defenseMonth==null;
   const ready=late && s.projects.some(p=>p.kind==='thesis' && p.status==='Ready');
-  const note=ready && g.have<g.need?tr('Dissertation approved. The lead paper requirement is still open. Funding ends ',
-    '毕业论文已获批。主导论文还没达到学院要求。经费截止于 ')+clock(s,g):
+  const note=pending?tr('Discuss a target with your advisor.','和导师商量答辩篇数。'):ready && g.have<g.need?tr('Dissertation approved. The lead paper requirement is still open. Funding ends ',
+    '毕业论文已获批。主导论文还没凑够。经费截止于 ')+clock(s,g):
     ready?tr('Dissertation approved. A defense date still needs to be booked. Funding ends ',
       '毕业论文已获批，答辩日期待定。经费截止于 ')+clock(s,g):
     late?tr('The committee needs an approved dissertation. Funding ends ','毕业论文先要获批。经费截止于 ')+clock(s,g):
@@ -135,6 +139,7 @@ function targets(s) {
     ${contract?`<h3>${tr('Before the defense','答辩门槛')}</h3><p>${esc(contract)}</p>
       <p>${tr('Work you joined as a coauthor and papers you arrived with stay on the CV. They don’t fill these slots.',
       '参与合写的论文和入学前的成果都写进简历，但不占主导论文的名额。')}</p>`:''}
+    ${meetingNotes(s)}
     ${researchRecord(s)}
     ${signed?`<h3>${tr('Offer on file','收到的录用')}</h3><p>${esc(signed)}</p>`:''}
     ${list.length?`<h3>${esc([label,dest].filter(Boolean).join(' · '))}</h3>${search?`<p>${esc(search)}</p>`:''}<ul>${list.map(g=>check(g.met,roleGoals()[g.id],progress(g))).join('')}</ul>`:''}`;

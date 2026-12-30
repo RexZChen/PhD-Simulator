@@ -1,6 +1,9 @@
 // The same applicant, simulation, inbox and transcript as the desktop. This
 // controller advances between decisions. Nothing runs on a timer or on render.
-import { isReading, quickRead, hasPlayed } from '../data/journey.js';
+import { isReading, quickRead, hasPlayed, lastPage } from '../data/journey.js';
+import { defenseTalkScene, playDefenseTalk } from './defense-talk.js';
+import { openQuestion } from '../data/defense-talk.js';
+import { revealedPapers } from '../data/album.js';
 import { validAnswers } from '../data/oral.js';
 import { introducePhone } from '../data/phone.js';
 import { petKinds } from '../data/pets.js';
@@ -67,6 +70,15 @@ export function enterJourney(s,pace) {
   if(s.summons?.from==='advisor' && !s.summons.answered) s.summons.block??=invitationTime(s);
   if(fromDesk) introducePhone(s,true);
   if (pace) s.journey.pace=pace;
+  return s;
+}
+
+// Only a fresh draw opts into the new pacing and advisor storyline. An
+// existing bookmark (even a quick one) must still open at the same question.
+export function newJourney(s,settings={},starterStamps=0) {
+  enterJourney(s,settings.handsOn || settings.readerPace==='story'?'story':'quick');
+  s.journey.highlights=true;
+  if(starterStamps) s.journey.starterStamps=starterStamps;
   return s;
 }
 
@@ -227,7 +239,11 @@ function research(s,b) {
     case 'schedule-defense': return signatureScene(s) || onward({type:'SCHEDULE_DEFENSE'});
     case 'submit-now': {
       const venues=openVenues(s,p);
-      return submissionScene(s,p,venues,quick || (!newCohort(s) && hasPlayed(s,'submit')) || venues.length===1);
+      // Offer the first choice and new venues. A repeat round at the same
+      // set of venues can be filed in the background. Deadlines still win.
+      const novel=quick && s.journey.highlights && venues.some(v=>!s.projects.some(x=>
+        !x.prior && x.submissionHistory?.some(a=>a.venueId===v.id)));
+      return submissionScene(s,p,venues,quick && !novel || (!newCohort(s) && hasPlayed(s,'submit')) || venues.length===1);
     }
     case 'rebut':
     case 'recycle': {
@@ -347,7 +363,7 @@ function playing(s,allowBuddy) {
       const last=s.journey.pages.at(-1);
       if(!['rebut','friday','deposit','recycle'].includes(b?.id) &&
         !(last?.kind==='submit' && last.result==='waiting')) {
-        const check=auditScene(s);
+        const check=defenseTalkScene(s) || auditScene(s);
         if(check) return check;
       }
       if(nextRound(s) && b?.id!=='references') return onward({type:'FACULTY'});
@@ -379,7 +395,8 @@ function next(s,allowBuddy=true) {
   if (sealedPaper(s)) {
     const read=story('read-paper');
     const held=s.story.mail.letters.some(({id,attempt})=>heldReview(s,id,attempt));
-    if (!held && ((!newCohort(s) && hasPlayed(s,'paper')) || quickRead(s))) return onward(read);
+    if (!held && !lastPage(s)?.handMail && ((!newCohort(s) && hasPlayed(s,'paper')) ||
+      quickRead(s) && (!s.journey.highlights || hasPlayed(s,'paper')))) return onward(read);
     return stop('paper',[option('open',read)],paperLetters(s));
   }
   const response=negotiationScene(s);
@@ -433,7 +450,7 @@ function bookmark(s,scene,choice) {
     page.before=sealedPaper(s) && s.journey.pages.at(-1)?.before || readings(s);
     if(newCohort(s)) {
       page.papers=visible(s,'accepted');
-      page.target=requirement(s,'defense').need;
+      if(!openQuestion(s)) page.target=requirement(s,'defense').need;
       page.week=s.week;
     }
   }
@@ -488,6 +505,7 @@ function advance(s,action,page,scene) {
       startManuscript(draft,page,info);
       return draft;
     }
+    if(page.kind==='defenseTalk') { playDefenseTalk(s,page,scene); return s; }
     if (['deadline','submit'].includes(page.kind)) return playDeadline(s,page);
     if(riteKinds.includes(page.kind)) {
       playRite(s,page);
@@ -561,7 +579,7 @@ function recordImpact(before,s,p) {
   if(Object.keys(diff).length) p.impact=diff;
 }
 
-export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false}={}) {
+export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false}={}) {
   const scene=journeyMoment(state);
   const choice=scene.options.find(o=>o.id===id);
   if (token!==scene.token || !choice) return blocked();
@@ -583,6 +601,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   delete s.journey.dives;
   // Save the preference on the turn that advances time. Opening Settings
   // or replaying an older week must never replace a question on screen.
+  if(handMail && quickRead(s)) page.handMail=true;
   if(agency(s) && handsOn && !quickRead(s)) page.handsOn=true;
   if(s.journey.replayable) {
     // Pace before and after the tap, generated dialogue off, real fork.
@@ -641,6 +660,12 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   for (const key of ['accepted','rejected']) {
     const delta=visible(s,key)-(newCohort(state)?visible(state,key):state.counts[key]);
     if(delta>0) completed[key]=delta;
+  }
+  if(s.journey.highlights && (completed.accepted || completed.rejected)) {
+    const seen=revealedPapers(state);
+    const opened=revealedPapers(s).filter(({project,attempt})=>
+      !seen.some(d=>d.project.id===project.id && d.attempt===attempt));
+    if(opened.length) completed.decisions=opened.map(({project,attempt})=>({id:project.id,attempt}));
   }
   introducePhone(s);
   return s;

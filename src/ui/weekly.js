@@ -49,7 +49,7 @@ export function blockExplanation(b,reason) {
   })[reason]||'';
 }
 
-const measures={
+export const measures={
   health:['Health','健康'],energy:['Energy','精力'],hope:['Hope','希望'],advisor:['Advisor','导师'],
   progress:['Research','实验'],draft:['Draft','写稿'],writingQuality:['Writing','文笔'],money:['Cash','现金'],
   coursework:['Classes','课程'],career:['Job prep','求职'],readiness:['Exam','备考'],

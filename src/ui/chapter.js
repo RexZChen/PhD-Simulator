@@ -6,7 +6,8 @@ import { nextMeetingTarget } from '../engine/deadline-meeting.js';
 import { negotiationView, negotiationName, negotiationReceipt } from './negotiation-scenes.js';
 import { interventionView, interventionName, intervalReceipt } from './intervention-scenes.js';
 import { supportName,supportView } from './support-scenes.js';
-import { labView, submissionBody, fileName, envelopeView, venueHint, openedMail, reviewScene } from './lab-scenes.js';
+import { labView, submissionView, fileName, envelopeView, venueHint, openedMail, reviewScene, responseLine } from './lab-scenes.js';
+import { talkView,talkTitle } from './defense-talk.js';
 import { clashCopy } from './agenda.js';
 import { admissionView, admissionName, letterReceipt, preparationView, preparationReceipt } from './admission-scenes.js';
 import { deadlineView, deadlineName } from './deadline-scenes.js';
@@ -51,7 +52,32 @@ import { money } from './helpers.js';
 
 const atSchool=id=>schools.find(a=>a.id===id)?.name;
 const advisor=(s,id)=>s.advisors.find(a=>a.id===id);
-const paperName=p=>tr('“'+p.title+'”','《'+p.title+'》');
+
+// Before the packet is opened only the sender and envelope count are public.
+const previews=[
+  ['Last one. Your thumb hovers over the screen.','最后一封。拇指悬在屏幕上。'],
+  ['Two left. Your tea has gone cold.','还剩两封。茶已经凉了。'],
+  ['You’re halfway through. The family chat is typing.','拆了一半。家庭群里有人正在输入。'],
+  ['You catch yourself counting exclamation marks.','你发现自己在数预览里的感叹号。'],
+  ['You’ve learned to skip the first paragraph.','你已经学会跳过整段客套话。'],
+  ['“Thank you for…” They all start like that.','“感谢您……”六封信，六个一模一样的开头。'],
+];
+
+// Each lunch follows the choice at the previous table. Only read that
+// earlier choice, so the journal keeps the same headline later in the run.
+const lunches=[
+  [['A seat at the table','有人拉开一把椅子'],['Half a slice','最后半块披萨']],
+  [['Zoom in again','还能再放大点吗？'],['The question on the napkin','餐巾纸上的问题']],
+  [['Credit to “Lab archive”','署名叫“组内资料”'],['A month on one problem','卡住的那一个月']],
+  [['One headshot for forty authors','四十位作者，一张近照'],['Friday, filmed on Tuesday','周二来拍周五']],
+  [['Every Friday?','真管饭啊？'],['The room in the video','宣传片里的空教室']],
+];
+const fridayTime=()=>tr('Friday, 12:04','周五 12:04');
+function lunchTitle(s,key) {
+  const i=Number(key.slice(6));
+  const choice=i?s.story.choices[i-1]:Number(s.story.route==='rent');
+  return local(lunches[i]?.[choice])||fridayTime();
+}
 
 export function chapterDate(s,page,compact=false) {
   const phase=page?.phase || s.phase,month=page?.month??s.month;
@@ -89,20 +115,33 @@ function event(s,e) {
       '校园提醒里写着 ICE 检查点。就在公交站和办公室之间。两名工作人员正在逐个查证件。'),
     port_of_entry:tr('Back from the conference, an officer sends you to another room. “Explain your research.” You have just given this talk. Nobody here has read the abstract.',
       '开完会回到机场，海关把你带到另一个房间。“讲讲你的研究。”刚讲过这场报告。这屋里没人看过摘要。'),
+    sevis_glitch:s.eventVariant%2?
+      tr('A one-credit course was coded wrong. The registrar dropped you from full-time status. An hour later your immigration record says “Terminated.”',
+        '一门课的代码填错了，教务系统把你移出了全日制名单。一小时后，身份记录显示“已终止”。'):
+      tr('Friday, 4:52 p.m. A clerical error has ended your student status and put your pay on hold. Reason 05. You click for details. “Other.”',
+        '周五下午 4:52。一处录入错误让你的学生身份失效，工资也停了。原因代码 05。点开详情，写着“其他”。'),
     fired_tell:fill(s,tr('{labmate} is back after nine days away. Their jacket never left the chair. “Does the handbook say anything about a written warning?”',
       '{labmate} 消失了九天。外套一直挂在椅背上。回来第一句是，“手册里写过书面警告的事吗？”')),
     fired_told:fill(s,tr('“Not a good fit.” {fired} leaves the office with an offer of a master’s and a date to get out. They head straight for the stairs.',
-      '“不太合适。”{fired} 走出办公室，得到一个硕士学位的承诺和一个离开的日期，径直进了楼梯间。')),
+      '导师说可以给个硕士学位，离组日期也定了。{fired} 走出办公室，转身进了楼梯间。')),
     fired_room:fill(s,tr('“{firedFirst} has decided to pursue other opportunities.” Your advisor moves on to hyperparameters. Nobody says a word. Someone has already cleared the desk.',
       '“{firedFirst} 决定去追求别的机会。”导师转头开始讲超参数。没人接话。那张桌子已经被清空了。')),
-    cs_preprint:fill(s,tr('{advisor} wants the preprint online by midnight. Two labs are close behind. {venue} has four paragraphs on anonymity and no clear answer.',
-      '另两组也快做出来了。{advisor} 催你午夜前挂预印本，抢个时间戳。{venue} 的匿名规则写了四段，没人看得懂。')),
+    cs_preprint:fill(s,tr('Two labs are close. {advisor} wants a timestamp by midnight. {venue} spends four paragraphs not saying if preprints are allowed.',
+      '另两组也快做出来了。{advisor}催你今晚发预印本抢先。{venue} 的匿名规则写了四段，愣是没说能不能发。')),
     cs_four_people:tr('Four people could tell you if Chapter 3 is right. Two are on your committee. One is anonymous. The last went into industry and stopped replying.',
       '全世界看得懂第三章的有四个人。两个在你委员会，一个匿名审稿，最后一个去了企业，再也没回邮件。'),
     ra_lost:fill(s,tr('{advisor} closes the door. “The grant didn’t renew. You’re paid through May. After that, you’ll have to teach. Same money.” Nobody mentions the hours.',
       '{advisor} 关上门。“经费没续上。五月之后，你得当助教。钱不会少。” 没说时间。')),
     thesis_decide:tr('Three ideas on a whiteboard. A line connects two. The third is the interesting one. What will your dissertation be about?',
       '白板上有三个想法，一条线连起了两个。偏偏第三个最有意思。你想让毕业论文围绕什么展开？'),
+    senior_now:fill(s,tr('A new student asks which printer works, how to log in to the cluster and whether {advisor} is nice. You can answer two of those.',
+      '新生一口气问了三个问题。哪台打印机能用？集群怎么登？{advisor}人好吗？你会答两道。')),
+    industry:fill(s,tr('{company} sent a job offer. You divide the salary by your stipend. Then you check which one was annual.',
+      '{company} 发来录用通知。你盯着薪水那一栏，掏出计算器，开始折算成多少个月的津贴。')),
+    conflict:tr('You and your advisor can’t agree on what you agreed to. The “Change Advisor” form gives you 200 words to explain why.',
+      '你和导师又没谈拢。争议点是上次到底谈拢了什么。换导师的申请表只留了两百字解释。'),
+    thesis_title:fill(s,tr('{advisor} suggests starting with “Towards.” You try it. Suddenly the title no longer promises you got there.',
+      '{advisor}建议题目开头用“迈向”。你试了一下。妙啊，迈向了就不用保证到达。')),
     job_market:tr('Your advisor has forwarded five job boards and a reminder that you still owe a draft. Where should your applications go?',
       '导师转来五个招聘网站，顺便提醒你还欠一版初稿。你打算往哪儿投简历？'),
   };
@@ -116,19 +155,43 @@ function event(s,e) {
     method:tr('One method, many applications','围绕一个方法，用在不同问题上'),
     artefact:tr('One system, chapter by chapter','围绕一套系统，逐章拆解'),
     later:tr('Wait for the next result','等下一批结果出来再说'),
+  },job_market:{
+    faculty:tr('Apply for research faculty jobs','投科研型教职'),
+    teaching:tr('Look for teaching positions','找教学岗'),
+    postdoc:tr('Apply for postdocs','申请博后'),
+    industry:tr('Apply to industry labs','投企业研究院'),
+    engineering:tr('Apply for engineering jobs','投工程岗'),
+    later:tr('Wait for the next hiring cycle','推迟一轮，明年再投'),
+  },industry:{
+    stay:tr('Turn it down and keep the email','婉拒，继续读博'),
+    leave:tr('Take the job','接受工作'),
+    master:tr('Ask to leave with an MS','争取拿硕士离校'),
+  },senior_now:{
+    mentor:tr('Sit down and walk them through it','坐下来，慢慢教'),
+    printer:tr('Point to the working printer','指给对方看哪台能打印'),
+  },cs_preprint:{
+    post:tr('Post it on arXiv tonight','今晚发到 arXiv'),
+    hold:tr('Wait until the reviews come in','等评审意见回来再发'),
+    policy:tr('Read the rules and ask the chairs','读细则，发信问大会主席'),
+  },sevis_glitch:{
+    chase:tr('Visit all four offices myself','自己跑四个办公室'),
+    adviser:tr('Ask the international office to handle it','请国际学生办公室处理'),
+    advisor:tr('Ask my advisor to call','请导师打个电话'),
   }}[e.id];
   const choices=Object.fromEntries(e.choices.map(c=>{
     const cost=c.effects?.money<0?money(c.effects.money):'';
-    const risk=c.ending?tr('Ends your PhD here','在此结束读博'):c.endingOnFail?tr('Your place is at risk','可能失去学籍'):cost;
-    return [c.id,[labels?.[c.id]||edit?.labels?.[c.id]||fill(s,c.text),risk]];
+    const risk=c.ending==='perpetual'?tr('Keep studying · the story ends here','继续读博 · 故事在这里结束'):
+      c.ending?tr('Ends your PhD here','在此结束读博'):c.endingOnFail?tr('Your place is at risk','可能失去学籍'):'';
+    const hint=[cost,risk].filter(Boolean).join(' · ');
+    return [c.id,[labels?.[c.id]||edit?.labels?.[c.id]||fill(s,c.text),hint]];
   }));
   if(e.id==='meet_deadline') {
     const next=nextMeetingTarget(s);
     if(next) choices.next=[choices.next[0],tr('If agreed · ','谈妥后 · ')+next.v.name+' · '+shortLabel(next.at,s)];
     choices.workshop=[choices.workshop[0],tr('Send the next version to the workshop','下一次投稿直接投 workshop')];
   }
-  if(e.id==='job_market') choices.blank=tr('Leave the career field blank','先不找工作，毕业去向留空');
-  const border=['ice_stop','federal_visit','port_of_entry','removal_hearing','federal_followup','sevis_glitch'].includes(e.id);
+  if(e.id==='job_market') choices.blank=tr('Leave the career field blank','暂不求职，去向留空');
+  const border=['ice_stop','federal_visit','port_of_entry','removal_hearing','federal_followup','sevis_glitch','export_control','opt_countdown'].includes(e.id);
   const title=e.id==='fired_tell'?tr('The jacket on the chair','椅背上的外套'):edit?.title||fill(s,e.title);
   return {...chapter(e.id==='port_of_entry'?'travel':art,title,compact[e.id] || eventText(s,e),choices,
     border?tr('Fictional event','虚构事件'):''),
@@ -165,6 +228,7 @@ export function chapterView(s,scene) {
   if(kind==='committee') return committeeView(s,scene);
   if(facultyKinds.includes(kind)) return facultyView(s,scene);
   if(kind==='retention') return retentionView(s,scene);
+  if(kind==='defenseTalk') return talkView(s,scene);
   if(blockKinds.includes(kind)) return blockView(s,scene);
   if(petKinds.includes(kind)) return petView(scene);
   if(termName(kind)) return termView(s,scene);
@@ -175,10 +239,10 @@ export function chapterView(s,scene) {
     case 'statement':
     case 'writer': return preparationView(s,scene);
     case 'reuse': return chapter('chat',tr('A familiar question','这题听着耳熟'),
-      tr(`${atSchool(b.app.schoolId)} sent an agenda. You’ve answered ${b.repeated.length} of these before. New questions will always stop the call.`,
-        `${atSchool(b.app.schoolId)} 发来面试提纲。有 ${b.repeated.length} 道题之前答过。遇到新题会停下来问你。`),{
-        same:tr('Reuse my answers to familiar questions','旧题沿用上次的回答'),
-        manual:tr('Take the whole call myself','这次逐题重新回答'),
+      tr(`${atSchool(b.app.schoolId)} sent a familiar list. You’ll always get to answer new questions.`,
+        `${atSchool(b.app.schoolId)} 的面试题好眼熟。新题都会留给你答。`),{
+        same:tr('Reuse my answers. Ask me the new ones.','照上次答，只问我新题'),
+        manual:tr('Take the whole call myself','这次逐题重新答'),
       },tr('Another interview','下一场面试'));
     case 'interview': {
       const {step,qs}=b.app.interview;
@@ -189,9 +253,9 @@ export function chapterView(s,scene) {
     }
     case 'letters': {
       const count=b.length;
-      const title=tr(count===1?'One last envelope':`${count} sealed letters`,`${count} 封未拆的信`);
-      const body=tr(`${atSchool(b[0].schoolId)} is first. The preview says “Thank you for…” They all start like that.`,
-        `最上面是 ${atSchool(b[0].schoolId)}。“感谢您……” 每封信都这么开头。`);
+      const title=atSchool(b[0].schoolId);
+      const body=s.april?tr('The waitlist moved. You’ve already got the rent tab open.','候补有消息了。你早就把租房网页打开了。'):
+        local(previews[Math.min(count,previews.length)-1]);
       return chapter('letter',title,body,{
         all:count===1?tr('Open the letter','拆开信封'):tr('Open them all','一次全拆开'),
         one:tr('Open just the first','先拆第一封'),
@@ -199,18 +263,18 @@ export function chapterView(s,scene) {
     }
     case 'offer': {
       const n=s.offers.length;
-      const question=n?tr(n===1?'A place with your name on it':'Which offer will you take?',n===1?'有人给你留了位置':'你想去哪儿读博？'):
+      const question=n?tr(n===1?'There’s a desk for you':'Now subtract the rent',n===1?'有张工位在等你':'先挑导师，顺便挑房东'):
         tr('Still on the waitlist','还在候补名单上');
-      const body=n?tr('Accepting a place picks your advisor too. The money left after rent is monthly, before tax.',
-        '接受录取就定下了学校和导师。扣完房租的月结余还没算税。'):
+      const body=n?tr('Signing picks your advisor too. Compare monthly pay after rent, before tax.',
+        '接受录取也就定了导师。下面是每月扣完房租的余额，税还没扣。'):
         tr('They’ll tell you in April. Your landlord would prefer March.','四月才有答复。房东希望你三月就给个准信。');
       return chapter('offer',question,body,labels((o,id)=>id==='wait'?tr('Wait for the April results','等到四月，看候补结果'):campus(s,o)));
     }
     case 'gift': return chapter('letter',local(deskNotes[b.id].label),local(deskNotes[b.id].body),{
       keep:tr('Take it with me','带在身上'),leave:tr('Leave it on the desk','留在桌上'),
     },tr('From the last occupant','上一位留下的'));
-    case 'friday': return chapter('lunch',tr('Friday, 12:04','周五，12:04'),
-      local(b.text(s.story.choices,s.story.route==='rent')),labels(o=>local(o.label)),s.program.name);
+    case 'friday': return chapter('lunch',lunchTitle(s,key),
+      local(b.text(s.story.choices,s.story.route==='rent')),labels(o=>local(o.label)),fridayTime()+' · '+s.program.name);
     case 'event': return event(s,b);
     case 'buddy': {
       const cost=b.a.effects.money;
@@ -236,8 +300,7 @@ export function chapterView(s,scene) {
     case 'crisis': return chapter('rain',t(b.title),t(b.text[(s.seed+s.month)%b.text.length]),labels(o=>[t(o.label),t(o.hint)]));
     case 'labLoop': return labView(s,b);
     case 'paper': return envelopeView(s,b);
-    case 'submit': return chapter('report',tr('Where to submit?','投到哪里？'),submissionBody(s,paperName(b),options.map(o=>o.detail)),
-      labels(v=>[v.name,venueHint(s,v)]),fileName(s,b));
+    case 'submit': return submissionView(s,scene);
     case 'review':
     case 'revise': return reviewScene(s,scene);
     case 'deposit': return chapter('grad',tr('Final_final.pdf','终稿_最终版.pdf'),
@@ -450,23 +513,13 @@ export function consequence(s,p) {
       if (!f) return '';
       return openedMail(s,p,f);
     }
-    case 'review': return p.choice==='note'?entryText(s,records.at(-1)):({
-      careful:tr('One reply per point. You thank them four times and mean it twice.','逐条回复。你写了四次感谢，有两次是真心的。'),
-      experiments:tr('The new result fits on one line. It took the entire night.','新结果写出来只有一行。它花了一整夜。'),
-      weakest:tr('You use the last character on the lowest score. The other tabs stay open.','最后一个字也留给了最低分。其他几个标签页还开着。'),
-    })[p.choice]||first();
+    case 'review': return p.choice==='note'?entryText(s,records.at(-1)):responseLine(s,p)||first();
     case 'revise': {
       if(p.choice==='note') return entryText(s,records.at(-1));
       const project=s.projects.find(x=>x.id===p.ref);
       if(!project || !p.value) return first();
       const name=fileName(s,project);
-      const result={
-        revise:tr('One more check.','又补了一组对照。'),
-        reframe:tr('Same numbers. A new opening paragraph.','数字没变，第一段重写了。'),
-        expand:tr('You pencil in another experiment.','多加了一组实验。'),
-      };
-      return name+' · '+(p.choice==='abandon'?tr('Shelved. You keep the folder.','封存了。文件夹没舍得删。'):
-        (result[p.choice]||'')+tr(` Next up, try ${p.value+1}.`,`准备第 ${p.value+1} 投。`));
+      return name+' · '+responseLine(s,p)+(p.choice==='abandon'?'':tr(` Next up, try ${p.value+1}.`,`准备第 ${p.value+1} 投。`));
     }
     case 'request': return ({
       do:tr('You finish the letter. Your advisor edits the signature.','推荐信写完了。导师改了一处，落款。'),
@@ -480,7 +533,7 @@ export function consequence(s,p) {
       if(file && venueById[file.venueId]) {
         const label=fileName(s,project)+' · '+venue;
         const date=venueHint(s,venueById[file.venueId],file.month);
-        if(p.value>1) return label+tr(` · Try ${p.value}. You keep the old receipt.`,` · 第 ${p.value} 投。旧回执还留着。`);
+        if(p.value>1) return label+tr(` · Try ${p.value}. ${date}`,` · 第 ${p.value} 投。${date}`);
         return label+tr(` · Submitted. ${date}`,` · 已投稿。${date}`);
       }
       return tr(`Sent to ${venue}. Checking the portal is now a hobby.`,`投给了 ${venue}。从此多了一项爱好，刷新投稿系统。`);
@@ -514,6 +567,7 @@ export function historyTitle(s,p) {
   if(p.kind==='committee') return committeeName();
   if(facultyKinds.includes(p.kind)) return facultyName(p);
   if(p.kind==='retention') return retentionName();
+  if(p.kind==='defenseTalk') return talkTitle(p);
   if(blockKinds.includes(p.kind)) return blockName(p);
   if(petKinds.includes(p.kind)) return local(petTitles[p.key]);
   if(p.kind==='event') {
@@ -528,7 +582,7 @@ export function historyTitle(s,p) {
     otherLife:tr('Graduate survey','毕业去向调查'),nextLife:local(lifeAfter[p.key]?.name),
     holiday:tr('A visit home','回家'),boarding:tr('Before the flight','登机之前'),returning:tr('Coming back','返程'),
     offer:p.choice==='wait'?tr('Waitlist','候补'):tr('Enrolment','入学'),
-    again:tr('Application season','申请季'),friday:tr('Friday, 12:04','周五，12:04'),
+    again:tr('Application season','申请季'),friday:p.kind==='friday'?fridayTime()+' · '+lunchTitle(s,p.key):'',
     exam:examName(p.key),
     after:p.key==='student_email'?local(applicantMail(s).subject):t(epilogueBeats.find(b=>b.id===p.key)?.subject||''),job:tr('First job','毕业去向'),
     review:tr('Rebuttal','回复审稿人'),revise:tr('After rejection','拒稿之后'),paper:'OpenRegret',submit:tr('Submission','投稿'),
@@ -536,7 +590,7 @@ export function historyTitle(s,p) {
     crisis:tr('Time off','休养'),deposit:tr('Dissertation','提交论文'),visa:tr('Visa','签证'),
   };
   return names[p.kind] || riteName(p.kind) || successionName(p.kind,p.key) || promiseName(p.kind) || admissionName(p.kind) ||
-    termName(p.kind) || careerName(p.kind) || tr('A page from the file','一页记录');
+    termName(p.kind,p.value) || careerName(p.kind) || tr('A page from the file','一页记录');
 }
 
 export function lastTime(s,scene) {

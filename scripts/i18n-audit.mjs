@@ -26,7 +26,7 @@ import { openPortals, listingsFor } from '../src/engine/jobsearch.js';
 import { venuesForTopic } from '../src/data/venues.js';
 import { canStartMain, canSubmitNow, writeBudget } from '../src/engine/paper.js';
 import { defensePaperGap } from '../src/engine/thesis.js';
-import { choosePage, enterJourney, journeyMoment } from '../src/engine/journey.js';
+import { choosePage, enterJourney, newJourney, journeyMoment } from '../src/engine/journey.js';
 import { emptyMeta } from '../src/engine/save.js';
 import { journeyScreen } from '../src/ui/journey.js';
 import { bookPages } from '../src/ui/yearbook-copy.js';
@@ -242,9 +242,10 @@ function playSeed(seed) {
 
 // Sample full reader runs independently. A reader graduation cannot count
 // towards desktop coverage. Render the choice, mail and final archive too.
-function playReader(seed, pace) {
+function playReader(seed, pace, fresh=false) {
   const meta = emptyMeta();
-  let s = enterJourney(prepareRun(drawApplicant(seed)), pace);
+  const applicant=prepareRun(drawApplicant(seed));
+  let s = fresh?newJourney(applicant,{readerPace:pace}):enterJourney(applicant, pace);
   const render = (ui = {}) => {
     const html = journeyScreen(s, { screen: 'game', ...ui }, meta, []);
     if (!cjk.test(html) || /\b(?:undefined|NaN)\b|\{(?:hint|month|name)\}/.test(html))
@@ -267,6 +268,7 @@ function playReader(seed, pace) {
     if (s.phase === 'playing') {
       render({ readerPanel: 'feed' });
       if (pages % 5 === 0) render({ readerPanel: 'file' });
+      if (fresh && (pages % 5 === 0 || scene.kind==='paper')) render({readerPanel:'album'});
     }
     const choice = scene.options.find(o => !o.detail?.ending && !o.detail?.endingOnFail) || scene.options[0];
     if (!choice) throw new Error(`Reader ${seed} stopped at ${scene.key}`);
@@ -316,8 +318,8 @@ const rows = [];
 for (let seed = 1; seed <= SEEDS; seed++) rows.push(playSeed(seed));
 
 // Missed proposal, mixed decisions, second cycle, revisions and a fast run.
-const readers = [[4, 'story'], [9, 'story'], [16, 'story'], [117, 'story'], [14, 'quick']]
-  .map(([seed, pace]) => playReader(seed, pace));
+const readers = [[4, 'story'], [9, 'story'], [16, 'story'], [117, 'story'], [14, 'quick'], [1,'quick',true], [4,'story',true]]
+  .map(([seed,pace,fresh]) => playReader(seed,pace,fresh));
 const readerGrads = readers.filter(r => r.degree && r.after > 0).length;
 const misses = [...globalThis.__I18N_MISS].filter(x => x && x.trim() && !cjk.test(x) && !PUNCT.test(x) && !PROPER.has(x));
 const ui = scanUi();
@@ -347,7 +349,7 @@ if (finished < FLOOR.finished) fail.push(`only ${finished} seeds reached an endi
 if (graduated < FLOOR.graduated) fail.push(`only ${graduated} seeds graduated (need ${FLOOR.graduated}) — the endgame prose is unaudited`);
 if (early > SEEDS / 4) fail.push(`${early} enrolled seeds never got past month 24`);
 if (readerGrads < 2) fail.push('fewer than two reader runs reached the post-graduation scenes');
-for (const kind of ['again', 'labLoop', 'submit', 'paper', 'revise']) {
+for (const kind of ['again', 'labLoop', 'submit', 'paper', 'revise', 'defenseTalk']) {
   if (!readers.some(r => r.kinds.has(kind))) fail.push(`reader never reached ${kind}`);
 }
 if (fail.length) {

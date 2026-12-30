@@ -52,6 +52,8 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   const extras=[...phone.actions,...(s.journey.purchases||[])].sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
   let draft=enterJourney(prepareRun(form?createRun(s.seed,form):drawApplicant(s.seed)));
+  if(s.journey.highlights) draft.journey.highlights=true;
+  if(s.journey.starterStamps) draft.journey.starterStamps=s.journey.starterStamps;
   if(s.degreeEdition==null) delete draft.degreeEdition;
   if(form) draft.originalForm={...form};
   draft.seenBefore={...s.seenBefore};
@@ -77,7 +79,8 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     }
     if(draft.history.length!==p.start) return mismatch();
     if(i===at) break;
-    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,handsOn:p.handsOn});
+    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,handsOn:p.handsOn,handMail:p.handMail});
+    if(p.delegated) draft.journey.pages.at(-1).delegated=true;
     yield i;
   }
   delete draft.journey.reconstructing;

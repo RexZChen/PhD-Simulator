@@ -463,7 +463,10 @@ function fillMap(s) {
     school: s.program?.name || t('the department'),
     company: s.company || t('a company'),
     project: p?.title || t('your project'),
-    venue: p?.targetVenue || (p?.venueId && venueById[p.venueId]?.name) || s.lastMissed || t('the deadline'),
+    // At the next group meeting the writer may already be drafting a
+    // different paper. The praise belongs to the last acceptance.
+    venue: (s.event==='group_praise_public' && s.lastAcceptVenue) ||
+      p?.targetVenue || (p?.venueId && venueById[p.venueId]?.name) || s.lastMissed || t('the deadline'),
     name: s.player.name,
     first: firstName(s.player.name),
   };

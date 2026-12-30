@@ -39,7 +39,7 @@ const rim='#abd6ed',rose='#ff836f',lip='#60273a';
 
 // Whole-pixel steps leave the HUD visible around the shoulders. The neck
 // stays anchored as the student nods, swallows or nods off.
-export function paintStudent(canvas,s,mood,frame=0) {
+export function paintStudent(canvas,s,mood,frame=0,style='plain') {
   const ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,40,40);
   const {h,hair,skin,shirt}=appearance(s?.player?.name);
@@ -168,6 +168,30 @@ export function paintStudent(canvas,s,mood,frame=0) {
       r(21-Math.floor(w/2),26,w,1,eye);
       if(sad || ease) {r(17,sad?27:25,2,1,eye);r(23,sad?27:25,2,1,eye);}
     }
+  }
+  // Keep the accessory on the moving head even while the student nods.
+  if(style==='sprout') {
+    r(19,5,3,6,ink);r(20,5,1,5,'#8dc94e');
+    box(11,2,9,6,ink,2);box(12,3,7,4,'#70bc47');
+    box(20,1,10,6,ink,2);box(21,2,8,4,'#b1e36c');
+    r(22,3,4,1,'#e4f59b');r(16,6,3,2,'#90d45d');
+  } else if(style==='ears') {
+    for(const x of [6,25]) {
+      box(x,2,9,12,ink,2);r(x+1,1,5,2,ink);box(x+1,4,7,8,'#f38946');
+      r(x+2,5,4,6,'#ffb2a1');r(x+2,5,2,2,white);
+    }
+    r(11,8,18,3,ink);r(12,8,16,2,'#ffa759');r(15,8,2,2,lip);r(23,8,2,2,lip);
+  } else if(style==='crown') {
+    box(9,6,22,7,ink);r(10,6,20,5,'#e28d30');r(10,6,20,2,gold);
+    for(const x of [9,18,27]) {box(x-1,2,6,6,ink);r(x,3,4,5,gold);r(x+1,3,2,2,white);}
+    r(18,1,4,4,gold);box(18,6,4,5,'#ce5355');r(19,6,2,2,white);r(11,10,18,1,'#ffefa7');
+  } else if(style==='halo') {
+    box(5,2,30,7,'#ad6848',3);box(5,1,30,6,gold,2);box(8,3,24,2,ink);
+    r(9,2,14,1,white);r(28,5,5,1,white);r(35,7,1,6,white);r(33,9,5,1,white);
+  } else if(style==='cosmos') {
+    box(9,2,22,11,ink,3);box(10,3,20,9,'#8761be',3);r(15,5,12,2,'#d796e9');
+    for(let i=0;i<8;i++) {r(4+4*i,11-i,5,3,ink);r(4+4*i,11-i,5,2,ice);}
+    r(7,2,1,5,gold);r(5,4,5,1,white);r(33,10,1,5,gold);r(31,12,5,1,white);
   }
   if(tense && breath<31) {
     const y=13+Math.floor(breath/3);

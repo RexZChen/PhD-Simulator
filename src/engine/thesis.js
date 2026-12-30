@@ -1,5 +1,6 @@
 // Defending is not finishing. This is the part between.
 import { t } from '../i18n/index.js';
+import { openQuestion } from '../data/defense-talk.js';
 import { newCohort, requirement } from '../data/degree.js';
 import { isReading } from '../data/journey.js';
 import { revisionItems, formatFaults, postDefensePings, hooding } from '../data/thesis.js';
@@ -33,6 +34,10 @@ export function defenseScheduleUnavailable(s) {
   if (degreeTransferPending(s)) return say(s, '', {pair:[
     'The new registrar will check your file when the transfer goes through next month.',
     '下个月学籍转过去，新校教务处才会核对答辩条件。',
+  ]});
+  if (openQuestion(s)) return say(s, '', {pair:[
+    'First agree on a paper target with your advisor in the PhD Manager.',
+    '先去博士管理器，跟导师谈好答辩篇数。',
   ]});
   // Keep the negotiated target provisional. Calling the committee in month
   // 64 leaves two months to convene and up to four for a formal extension.

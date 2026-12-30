@@ -1,6 +1,7 @@
 // A student review, the minutes of a meeting and a missing signature can all
 // turn into evidence years later. Their value depends on who was in the room.
 import { past,took,connection,requirement } from '../data/degree.js';
+import { openQuestion, writtenDeal } from '../data/defense-talk.js';
 import { quickRead } from '../data/journey.js';
 import { decision,narrate } from './terms.js';
 import { circumstance,directive } from './callbacks.js';
@@ -13,7 +14,7 @@ import { contactWith,hasReferral } from '../data/placements.js';
 export const promiseKinds=['evaluation','minutes','signature'];
 export function writtenAgreement(s) {
   const prior=past(s,'minutes');
-  return took(s,'refusal','committee') && s.flags.committeeBacking ||
+  return writtenDeal(s) || took(s,'refusal','committee') && s.flags.committeeBacking ||
     prior?.choice==='copy' || (prior?.choice==='mail' && prior.ref===s.advisor.id && prior.result==='confirmed');
 }
 
@@ -30,7 +31,7 @@ export function promiseScene(s) {
   if(s.month>=5 && s.month<26 && s.counts.taSemesters && !past(s,'evaluation') &&
     (!quickRead(s) || s.player.profile.ambition==='academic') && circumstance(s,0x3371)<.72)
     return decision('evaluation',['hours','rubric','close']);
-  if(s.milestones.proposal==='pass' && !past(s,'minutes') && !s.milestones.defenseMonth &&
+  if(!openQuestion(s) && !writtenDeal(s) && s.milestones.proposal==='pass' && !past(s,'minutes') && !s.milestones.defenseMonth &&
       !onSabbatical(s) && s.month<52 && (directive(s) || !quickRead(s) || connection(s)<50)) {
     const need=requirement(s,'defense').need;
     return decision('minutes',['mail','copy','verbal'],{need});

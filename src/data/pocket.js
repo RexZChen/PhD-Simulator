@@ -1,3 +1,5 @@
+import { coupons } from './album.js';
+
 // The first few visits have their own stories. Regulars can still have
 // dinner in year six. Their usual order gives a more modest lift.
 export const counter=[
@@ -111,6 +113,11 @@ export const stock=(item,orders,month)=>{
   return 'ready';
 };
 
+// Freeze these benefits on the first draw. Rewinding an old life after
+// unlocking a perk must not change its balance or its shopping receipts.
+export const itemPrice=(s,item,prior=s.journey.purchases||[])=>
+  (s.journey.starterStamps||0)>=coupons[item.id] && !prior.some(o=>o.id===item.id)?0:item.price;
+
 const within=(n,max)=>Number.isSafeInteger(n) && n>=0 && n<=max;
 export function validPurchases(s) {
   const j=s?.journey,orders=j?.purchases;
@@ -119,7 +126,7 @@ export function validPurchases(s) {
   const seen=[];
   for(const order of orders) {
     const item=catalog.find(o=>o.id===order?.id);
-    if(!item || Object.keys(order).length!==5 || order.price!==item.price || !within(order.month,s.month) ||
+    if(!item || Object.keys(order).length!==5 || order.price!==itemPrice(s,item,seen) || !within(order.month,s.month) ||
       !within(order.page,j.pages?.length) || !within(order.note,s.history?.length-1) ||
       stock(item,seen,order.month)!=='ready') return false;
     const prev=seen.at(-1),entry=s.history[order.note],pair=entry?.i18n?.pair;
@@ -131,7 +138,7 @@ export function validPurchases(s) {
        !pair.includes(entry.text) || j.phone?.actions?.some(a=>a.note===order.note)) return false;
     // Keep old receipts readable when a later build edits the punchline.
     if(!pair.every((line,i)=>typeof line==='string' && line.length<=420 &&
-       line.startsWith(item.name[i]+' · −$'+item.price+' · ') && /\n[^\n]+$/.test(line))) return false;
+       line.startsWith(item.name[i]+' · '+(order.price?'−$'+order.price:['Voucher','免单'][i])+' · ') && /\n[^\n]+$/.test(line))) return false;
     seen.push(order);
   }
   return true;

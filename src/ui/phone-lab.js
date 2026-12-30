@@ -6,8 +6,8 @@ import { t } from '../i18n/index.js';
 import { esc } from './helpers.js';
 import { prof, tr } from './reader-text.js';
 
-const line=(channel,who,text,detail='')=>
-  `<p class="j-feed-line"><strong>${esc(who)}</strong> <small><span class="j-feed-channel">${esc(channel)}</span>${detail?' · '+esc(detail):''}</small> ${esc(text)}</p>`;
+const line=(channel,who,text,detail='',voice=who==='LabChat'?'system':'friend')=>
+  `<p class="j-feed-line" data-voice="${voice}"><strong>${esc(who)}</strong> <small><span class="j-feed-channel">${esc(channel)}</span>${detail?' · '+esc(detail):''}</small> ${esc(text)}</p>`;
 const thread=(preview,...lines)=>({preview,html:lines.join('')});
 const recent=(s,month,limit=1)=>Number.isInteger(month) && month<=s.month && s.month-month<=limit;
 const ledger=s=>(s.journey?.phone?.actions||[]).filter(a=>a.service==='slack');
@@ -54,8 +54,8 @@ function invitation(s,room) {
   // well. No one has to burn out to see this part of the story.
   const close=kind || friend.bond>=45 || used.some(a=>a.id==='rejections' && a.month>(s.formerAdvisors?.at(-1)?.departedMonth??-1));
   if(close && !has('quiet') && s.month>=12 && (s.month%12===2 || (tired && s.month%3===0))) {
-    return {friend,action:{id:'quiet',label:tr('Join with my mic off','关麦，进语音房'),
-      hint:tr('Loneliness −7 · Hope ↑','孤独 −7 · 希望 ↑')},
+    return {friend,action:{id:'quiet',label:tr('Join '+name+' on mute','关麦，陪 '+name+' 待会儿'),
+      hint:tr('Loneliness −7 · Stress −3 · Closer ties','孤独 −7 · 压力 −3 · 交情 ↑')},
       ...thread(tr('#general2 · One person in the huddle','#general2 · 语音房里有 1 人'),
         line('#general2',name,tr('I’m leaving the call open while I write. Cameras off.','我写东西，语音房先不关。都不用开摄像头。'),'00:41'),
         line('#general2',name,tr('You can come in even if all you do is eat.','只想找个人陪着吃口饭也行。'),'00:43'))};
@@ -65,7 +65,7 @@ function invitation(s,room) {
     return {friend,action:{id:'rejections',label:n ?
       tr(`Add my ${n} rejection${n===1?'':'s'} anonymously`,`匿名填上我的 ${n} 次拒稿`) :
       tr('Add a column for rejections','加一列「被拒次数」'),
-      hint:tr('Private channel · Stress −4','只发小群 · 压力 −4')},
+      hint:tr('Private channel · Stress −4 · Closer ties','只发小群 · 压力 −4 · 交情 ↑')},
       ...thread(tr('#general2 · A copy of the lab spreadsheet','#general2 · 组里那张表的副本'),
         line('#papers',name,tr('The lab website lists every paper we got in.','组里主页列了咱们所有录用的论文。')),
         line('#general2',name,tr('I copied the sheet and took our names off. Anyone want to put the rest back in?',
@@ -82,11 +82,11 @@ function chatter(s,room,peer,away) {
   const mate=room[s.month%room.length];
   const name=firstName(mate.name), other=room.find(p=>p.id!==mate.id) || peer || mate;
   const back=firstName(other.name);
+  const pi=prof(s.advisor);
   const exchange=(title,speaker,post,reply,channel='#general')=>thread(channel+' · '+title,
-    line(channel,speaker,post),line('#general2',back,reply));
+    line(channel,speaker,post,'',speaker===pi?'faculty':'friend'),line('#general2',back,reply));
   const index=(s.month + s.seed)%11;
   if(!away && index%3===0) {
-    const pi=prof(s.advisor);
     if(index===0) return exchange(tr('Group meeting','组会'),pi,
       tr('One slide each. Include negative results.','每人一页。没做成的也写上。'),
       tr('Can the font go below eight?','字号能小于八吗？'));
@@ -121,6 +121,18 @@ function chatter(s,room,peer,away) {
       tr('Send it over. We’ll read past the abstract together.','发来吧。咱们一起往摘要后面读。')],
     [tr('Shared slides','共享幻灯片'),tr('Who has the final slides?','谁有最终版幻灯片？'),
       tr('Sort by last modified. Then go back one.','按修改时间排。然后往回退一版。')],
+    [tr('Coffee machine','咖啡机'),tr('Did anybody ever fix the coffee machine?','咖啡机修好了吗？'),
+      tr('Somebody cited the manual.','有人引用了说明书。')],
+    [tr('New lab rule','实验室新规'),tr('Nobody should work alone past midnight.','凌晨以后不要独自在实验室工作。'),
+      tr('I made a sign-up sheet for pairs.','我建了个通宵搭子接龙。')],
+    [tr('Reproducibility','复现'),tr('Why does my own code only work on my laptop?','为什么这段代码只在我的电脑上能跑？'),
+      tr('How much does your laptop weigh? Supplement limit is 50 MB.','你电脑多重？补充材料上限 50 MB。')],
+    [tr('Lab fridge','实验室冰箱'),tr('Did someone leave an experiment on shelf two?','二层放的是谁的实验样品？'),
+      tr('It started as my lunch.','最初是我的午饭。')],
+    [tr('Slide count','页数限制'),tr('Two slides max. Any questions?','每人最多两页。还有问题吗？'),
+      tr('Does a 20-minute GIF count as one?','放一张二十分钟的动图，算一页吧？')],
+    [tr('Printer','打印机'),tr('The printer wants cyan. It’s a black and white figure.','黑白图。打印机说缺青色。'),
+      tr('It’s expressing uncertainty.','它在表达不确定性。')],
   ];
   const i=(s.month+s.seed)%topics.length;
   const [title,post,reply]=topics[i];
@@ -135,7 +147,7 @@ function assignment(s,request) {
     Number.isInteger(weeks) ? tr(`Due in ${weeks} wk`,`${weeks} 周内交`) : tr('Requested','待办');
   const what=request.kind?t(request.kind):tr('Request','任务');
   return thread(`${pi} · ${what} · ${status}`,
-    line(tr('Direct message','私信'),pi,requestText(s,request),status));
+    line(tr('Direct message','私信'),pi,requestText(s,request),status,'faculty'));
 }
 
 function messages(s) {

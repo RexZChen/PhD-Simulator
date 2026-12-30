@@ -1,10 +1,12 @@
+import { openQuestion, talks } from '../data/defense-talk.js';
 import { requirement, transcript } from '../data/degree.js';
 import { sealedPaper } from '../data/story.js';
 import { lastPage } from '../data/journey.js';
 import { manuscripts, manuscriptNo, folio, underway, waiting } from '../data/manuscripts.js';
 import { shortLabel } from '../data/calendar.js';
 import { applicationProgress } from './application-progress.js';
-import { tr } from './reader-text.js';
+import { delegateButton } from './application-pass.js';
+import { paperTitle, tr } from './reader-text.js';
 import { esc } from './helpers.js';
 import { studentMood } from './student-mood.js';
 
@@ -18,6 +20,7 @@ export function applicantTrack(s,scene) {
   return `<div class="j-hud j-application" data-step="${x.current}">
     <div><b>${esc(x.stage)}</b><span>${count}</span><span class="j-track" aria-hidden="true">${marks(x.current,x.total,true)}</span></div>
     <div>${esc(x.goal)}</div>
+    ${delegateButton(s,scene)}
   </div>`;
 }
 
@@ -72,6 +75,7 @@ function research(s,g) {
 function task(s,scene,g) {
   const {kind,key,info:b}=scene||{};
   switch(kind) {
+    case 'defenseTalk': return key==='deal'?tr('Agree on a number','谈定答辩篇数'):tr('Ask about graduation','跟导师谈毕业条件');
     case 'labLoop': return tr(`Paper ${folio(b.no)} · Choose a plan`,`稿件 ${folio(b.no)} · 选一个做法`);
     case 'review': return folder(s,b)+tr(' · Reply to reviews',' · 回复评审');
     case 'revise': return folder(s,b)+tr(` · Revise for try ${b.submissionHistory.length+1}`,` · 准备第 ${b.submissionHistory.length+1} 投`);
@@ -111,31 +115,35 @@ function task(s,scene,g) {
 
 export function progressOf(s,scene) {
   const end=requirement(s,'defense');
+  const need=openQuestion(s)?null:end.need;
   if(sealedPaper(s)) {
     const letters=s.story.mail.letters,letter=letters[0];
     const p=s.projects.find(p=>p.id===letter.id);
     const task=letters.length>1?tr(`${letters.length} decisions waiting`,`有 ${letters.length} 封信没拆`):
       folder(s,p)+tr(` · Submission ${letter.attempt}`,` · 第 ${letter.attempt} 投`);
     return {name:tr('Open the decision','拆开决定信'),task,
-      have:lastPage(s)?.papers,need:end.need,hidden:true};
+      have:lastPage(s)?.papers,need,hidden:true};
   }
   const g=scene?.kind==='audit' || scene?.kind==='hearing'?scene.info.g:requirement(s);
   const open=g.kind==='defense' && s.milestones.defenseMonth==null;
   const stage=(g.kind==='proposal' || g.kind==='condition') && g.have<g.need?` ${g.have}/${g.need}`:'';
   const name=open?tr(`Funding · ${remaining(72-s.month)}`,`资助期 · ${remaining(72-s.month)}`):
     gateName(g.kind)+stage+' · '+remaining(g.date-s.month);
-  return {name,task:task(s,scene,g),have:end.have,need:end.need,urgent:g.date-s.month<4 && g.have<g.need};
+  return {name,task:task(s,scene,g),have:end.have,need,urgent:(g.kind!=='defense' || need!=null) && g.date-s.month<4 && g.have<g.need};
 }
 
 export function goalTrack(s,scene) {
   const g=progressOf(s,scene),mood=studentMood(s);
   const label=tr(...moodNames[mood]);
-  const count=g.have==null?'':tr(`Papers ${g.have}/${g.need}`,`主导 ${g.have}/${g.need} 篇`);
-  const detail=tr('Lead papers accepted for defense','答辩所需的主导论文录用数');
+  const pending=g.need==null;
+  const count=g.have==null?'':pending?tr(`Papers ${g.have} / ?`,`主导 ${g.have} / ? 篇`):tr(`Papers ${g.have}/${g.need}`,`主导 ${g.have}/${g.need} 篇`);
+  const n=pending?talks(s).length:0;
+  const hint=pending?(n?tr(`Talk ${n} · open`,`已谈 ${n} 轮`):tr('Ask advisor','等导师松口')):'';
+  const detail=pending?tr('Graduation target under discussion','答辩篇数尚未谈定'):tr('Lead papers accepted for defense','答辩所需的主导论文录用数');
   return `<span class="j-goal${g.urgent?' j-urgent':''}">
     <canvas width="40" height="40" data-mood="${mood}" role="img" aria-label="${label}" title="${label}"></canvas>
     <span class="j-mission"><strong>${esc(g.name)}</strong><span>${esc(g.task)}</span></span>
-    <span class="j-vitals" title="${detail}">${count?`<b aria-label="${detail} · ${count}">${count}</b><span class="j-track" aria-hidden="true">${marks(g.have,g.need)}</span>`:''}</span>
+    <span class="j-vitals" title="${detail}">${count?`<b aria-label="${detail} · ${count}">${count}</b>${pending?'<small class="j-undecided">'+hint+'</small>':'<span class="j-track" aria-hidden="true">'+marks(g.have,g.need)+'</span>'}`:''}</span>
     <span class="j-more-file" aria-hidden="true">›</span>
   </span>`;
 }
@@ -147,7 +155,7 @@ export function researchRecord(s) {
     const rounds=(p.submissionHistory||[]).map((a,i)=>`<li><b>${i+1}</b> ${esc(a.venue)} · ${esc(shortLabel(a.month,s))} · ${esc(a.outcome==='Under review'?tr('In review','在审'):
       a.outcome?.endsWith('Reject')?tr('Rejected','被拒'):tr('Accepted','录用'))}</li>`);
     return `<section><b>${esc(folder(s,p))} · ${esc(manuscriptStatus(s,p))}</b>
-      <p>${esc(p.title)}</p><small>${esc(shortLabel(p.startedMonth??0,s))} · ${esc((p.collaborators||[]).join(', '))}</small>
+      <p>${esc(paperTitle(p.title))}</p><small>${esc(shortLabel(p.startedMonth??0,s))} · ${esc((p.collaborators||[]).join(', '))}</small>
       ${rounds.length?`<ul>${rounds.join('')}</ul>`:''}</section>`;
   }).join('')}</details>`;
 }

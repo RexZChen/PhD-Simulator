@@ -59,7 +59,7 @@ export function fieldwork(s) {
   const t=s.trip;
   const started=onTrip(s,'trip');
   if(!started) {
-    if(quickRead(s) || t.day!==0) return;
+    if(t.day!==0 || quickRead(s) && (!s.journey.highlights || s.journey.pages.some(p=>p.kind==='trip'))) return;
     // A repeat venue can reuse the itinerary chosen there. A first visit,
     // a hands-on player and the rare keynote encounter always get a say.
     const prior=s.journey.trips?.findLast(v=>v.venue===t.venueName);
@@ -73,7 +73,7 @@ export function fieldwork(s) {
     return stop;
   }
   if(started.choice!=='enter') return;
-  if(quickRead(s) && s.journey.pages.at(-1)!==started) return restOfTrip;
+  if(quickRead(s) && s.journey.pages.at(-1)!==started && !(s.journey.highlights && (started.mode&2))) return restOfTrip;
   const guest=sighting(s);
   if(guest) return guest;
   if(t.day===t.talkDay && !t.talkDone)

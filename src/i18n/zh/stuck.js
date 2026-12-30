@@ -81,9 +81,9 @@ export const stuckZh = {
 
 // 导师画像里那几行提示（funding / ambition）——这两组是后加的，而审计脚本当时够不到这里。
 export const hintsZh = {
-  "summer is covered and nobody has to ask": "暑期是有钱的，而且不用谁去开口问",
-  "there is money for two of the three things you will want": "你会想要三样东西，钱够两样",
-  "they aim everything at the top venue and take the rejections personally": "他把所有东西都瞄准顶会，而且把拒稿当成针对自己",
-  "they would rather it be right than be first, which costs you a year and buys you a chapter": "比起抢先，他更想做对——这会花掉你一年，换来一章",
-  "they pick the venue by who is reviewing that cycle": "他按那一轮谁在审来挑投哪儿",
+  "summer is covered and nobody has to ask": "暑假照发工资，不用开口求",
+  "there is money for two of the three things you will want": "想做三件事，经费够做两件",
+  "they aim everything at the top venue and take the rejections personally": "每篇都得冲顶会，稿子没中，老师比你还难受",
+  "they would rather it be right than be first, which costs you a year and buys you a chapter": "老师宁愿慢一年也要做对，毕业论文能多写一章",
+  "they pick the venue by who is reviewing that cycle": "先打听谁审稿，再决定投哪儿",
 };

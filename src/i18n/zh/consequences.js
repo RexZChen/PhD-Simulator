@@ -43,9 +43,9 @@ export const consequencesZh = {
   'The family celebration waits until the degree is deposited.': '家里的庆祝要等学位论文存档后再举行。',
   'Inventor names are unavailable in this record.': '这份记录没有可确认的发明人姓名。',
   'The photograph can happen now': '现在可以拍那张照片了',
-  'Your degree is deposited. Your family returns to the idea of celebrating at home. Your uncle still has a room and a phone camera. Neither requires a committee signature.': '学位论文已经存档。家人又提起回家庆祝的打算。舅舅仍有场地和手机摄像头。这两样都不需要委员会签字。',
+  'Your degree is deposited. Your family returns to the idea of celebrating at home. Your uncle still has a room and a phone camera. Neither requires a committee signature.': '论文存档了。家里又提起庆祝的事。舅舅有场地，也有手机。两样都不用委员会签字。',
   'Make the trip': '回去一趟',
-  'At the family celebration, your uncle helps with the hood while someone else holds his phone. There are several photographs. For once, none is a required attachment.': '家里的庆祝会上，舅舅帮你披好学位兜帽，另一个人替他拿着手机。你们拍了好几张照片。终于，没有一张是必交附件。',
+  'At the family celebration, your uncle helps with the hood while someone else holds his phone. There are several photographs. For once, none is a required attachment.': '舅舅帮你披好学位兜帽，旁人接过手机。拍了好几张，没一张是必交附件。',
   'Leave the visit for another time': '以后再回去',
-  'You tell them the visit has to wait. They congratulate you on the call. The degree is finished; the family photograph can wait for a date that works.': '你告诉他们，这趟行程还得等等。他们在电话里向你道贺。学位已经完成；全家的合照可以等到合适的日子。',
+  'You tell them the visit has to wait. They congratulate you on the call. The degree is finished; the family photograph can wait for a date that works.': '你说还得等等。家人在电话里道了贺。学位到手了，全家照可以慢慢挑日子。',
 };

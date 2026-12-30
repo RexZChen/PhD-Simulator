@@ -3,11 +3,6 @@ import { events } from './events.js';
 // Local outcomes keep the pressure in the room without inventing a player's history or future.
 const patches = {
   "group_praise_public": {
-    "text": [
-      "“开始之前说一下——{you}有篇论文被{venue}录用了。”掌声持续了大约四秒。然后：“我说的把项目做到底，就是这个意思。”\n\n掌声是给你的。第二句话附带的眼神，分给了桌边其他人。",
-      "“{you}的论文中了{venue}。”导师把会议名念得稍慢，让它落到实处。“把稿子投出去。这很重要。”最后几个字，是看着整张桌子说的。\n\n两个人记了点东西。其中一个记的不是祝贺。",
-      null
-    ],
     "choices": {
       "uncomfortable": {
         "result": "夸奖是真的。给其他人的指令也是真的。你记下会议名；至于那番比较，就留在桌子另一边。"

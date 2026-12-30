@@ -1,4 +1,4 @@
-import { counter,specials,stock,validPurchases,visit } from '../data/pocket.js';
+import { counter,specials,stock,validPurchases,visit,itemPrice } from '../data/pocket.js';
 import { friendPage,homePage,householdPlan } from '../data/household.js';
 import { sealedPaper } from '../data/story.js';
 import { folio,manuscriptNo } from '../data/manuscripts.js';
@@ -82,6 +82,7 @@ const sameQuestion=(a,b)=>a.token===b.token && a.options.length===b.options.leng
 function quote(s,item,scene) {
   const prior=orders(s),status=stock(item,prior,s.month);
   if(status==='gone' || !available(s,item)) return;
+  if(!itemPrice(s,item,prior)) item={...item,price:0,occasion:['Album voucher · first one free','集邮奖励 · 首单免单']};
   const order=visit(item,prior.filter(r=>r.id===item.id).length);
   let occasion=item.occasion;
   const p=s.player;
@@ -135,7 +136,7 @@ function featured(s,scene) {
 }
 
 export function canShop(s) {
-  if(!atCounter(s) || orders(s).at(-1)?.month===s.month || !spendable(s)) return false;
+  if(!atCounter(s) || orders(s).at(-1)?.month===s.month) return false;
   const scene=sceneFor(s);
   return !!scene && (counter.some(item=>quote(s,item,scene)?.reason==='') || featured(s,scene)?.reason==='');
 }
@@ -159,7 +160,7 @@ export function purchase(state,{turn,id}={}) {
   apply(s,item,offer.order);
   const list=s.journey.purchases??=[];
   const story=offer.order.note;
-  const pair=story.map((text,i)=>item.name[i]+' · −$'+item.price+' · '+
+  const pair=story.map((text,i)=>item.name[i]+' · '+(item.price?'−$'+item.price:['Voucher','免单'][i])+' · '+
     (offer.hint[i]||['Keepsake','纪念品'][i])+'\n'+text);
   const note=s.history.length;
   log(s,say(s,'',{pair}),false,{pair});

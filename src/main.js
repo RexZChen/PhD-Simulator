@@ -8,14 +8,24 @@ import { redraw,canDive } from './engine/redraw.js';
 import './ui/phone.css';
 import './ui/passage.css';
 import './ui/agenda.css';
+import './ui/daily.css';
+import { canWear, stampIds } from './data/album.js';
+import { paintFittings, celebrateStamps } from './ui/album.js';
+import './ui/album.css';
+import './ui/decision-reveal.css';
+import './ui/application-pass.css';
+import { delegateApplications } from './engine/application-pass.js';
+import { showDecision, newBest } from './ui/decision-reveal.js';
 import './ui/venue-calendar.css';
 import './ui/student-store.css';
 import './ui/monthly-statement.css';
 import './ui/oral.css';
 import { mountOral } from './ui/oral.js';
 import './ui/circle.css';
+import './ui/voices.css';
 import { selectDay,contactDay } from './ui/agenda.js';
 import { setPlan, repeatPlan } from './engine/agenda.js';
+import { applyPreset } from './engine/agenda-presets.js';
 import { fillWeeks, undoWeeks } from './engine/plan-series.js';
 import { purchase } from './engine/pocket.js';
 import { showPassage } from './ui/passage.js';
@@ -27,7 +37,7 @@ import { respond } from './ui/phone.js';
 import { downloadSouvenir } from './ui/souvenir.js';
 import { downloadYearbook } from './ui/yearbook-poster.js';
 import { paintReader } from './ui/pixel-campus.js';
-import { enterJourney, leaveJourney, playPage, pendingTransition, journeyMoment } from './engine/journey.js';
+import { enterJourney, newJourney, leaveJourney, playPage, pendingTransition, journeyMoment } from './engine/journey.js';
 import { storage } from './platform/storage.js';
 import { createRun, drawApplicant, chatBody, mailSubject, mailSender, requestText, noticeText, entryText } from './engine/state.js';
 import { deliverDeskNote, leaveDeskNote } from './engine/nightline.js';
@@ -327,6 +337,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   const body = document.querySelector('.dialog .body'); if (body) body.scrollTop = modalScroll;
   mixAudio();
   paintReader(ui.screen==='game'?run:null,meta.settings);
+  if(ui.readerPanel==='album') paintFittings(root,run);
   const reader=document.querySelector('.reader');
   if(reader && readerScroll) reader.scrollTop=readerScroll;
   const sheet=document.querySelector('.j-sheet-body');
@@ -485,10 +496,13 @@ function perform(action, options = {}) {
   } catch (error) { notify(error.message || t('That action is unavailable.')); render(); }
 }
 function startRun(seed, answers, story = false, echo = null) {
+  const stamps=echo?run?.journey?.starterStamps:meta.paperStamps?.length;
+  ui.newStamps=[];
+  ui.newBest='';
   run = prepareRun(answers ? createRun(seed, answers) : drawApplicant(seed));
   if (answers) run.originalForm = { ...answers };
   if (ui.reader) {
-    enterJourney(run);
+    newJourney(run,meta.settings,stamps);
     run.journey.phone.edition=(meta.runs||0)>>>0;
     ui.phoneRead=null;
   }
@@ -599,7 +613,7 @@ async function changeOneChoice() {
     if(saved.error) throw new Error(t(saved.error));
     loaded.run=run=draft;
     loaded.meta=meta=saved.meta;
-    Object.assign(ui,{pace:null,yearPage:0,saveError:null,phoneRead:null,disclosures:{}});
+    Object.assign(ui,{pace:null,newStamps:[],newBest:'',yearPage:0,saveError:null,phoneRead:null,disclosures:{}});
   } catch(error) {
     ui.readerError=error.message||t('That action is unavailable.');
   } finally {ui.readerBusy=false;ui.readerPanel=null;}
@@ -609,20 +623,25 @@ async function changeOneChoice() {
 
 // Commit a whole span of time or none of it. A tap remains bound to its
 // original page even if it arrives after the next decision has been painted.
-async function advanceReader(target,{id=target.dataset.id,answers}={}) {
+async function advanceReader(target,{id=target.dataset.id,answers,delegate=false}={}) {
   if (!ui.reader || ui.readerBusy || !target.isConnected) return;
   const before=run,stage=root.querySelector('.j-stage');
   ui.readerBusy=true;
   ui.readerError=null;
   stage.setAttribute('aria-busy','true');
   try {
-    const turn=playPage(before,target.dataset.turn,id,{pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,
-      handsOn:meta.settings.handsOn===true,answers});
+    const settings={pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,handsOn:meta.settings.handsOn===true,handMail:meta.settings.handMail===true,answers};
+    const turn=delegate?delegateApplications(before,target.dataset.turn,settings):
+      playPage(before,target.dataset.turn,id,settings);
     run=await finishSpan(turn);
+    const priorStamps=meta.paperStamps||[];
+    const priorBests=meta.paperBests;
     ui.yearPage=0;
     ui.pace=null;
     ui.oralMode=null;
     persist();
+    ui.newStamps=(meta.paperStamps||[]).filter(key=>!priorStamps.includes(key));
+    ui.newBest=newBest(priorBests,meta.paperBests);
     if (!meta.settings.quiet) {
       const page=run.journey.pages.at(-1);
       if (sealedPaper(run) || run.phase==='admissions' && before.phase!=='admissions') play('notify');
@@ -641,7 +660,9 @@ async function advanceReader(target,{id=target.dataset.id,answers}={}) {
   render({preserveScroll:false,fresh:true});
   if(!ui.readerError) {
     showPassage(root,before,run,meta.settings);
-    showDistinction(root,before,run);
+    showDecision(root,before,run);
+    if(ui.newStamps?.length) celebrateStamps(root,ui.newStamps);
+    else showDistinction(root,before,run);
   }
   root.querySelector('#j-title')?.focus({preventScroll:true});
 }
@@ -717,8 +738,9 @@ root.addEventListener('change', e => {
       render();
       return;
     }
-    if (!['quiet', 'untimedChoices', 'selfPaced', 'oralUntimed', 'handsOn', 'buddy'].includes(key)) return;
+    if (!['quiet', 'untimedChoices', 'selfPaced', 'oralUntimed', 'handsOn', 'handMail', 'buddy'].includes(key)) return;
     meta.settings[key] = e.target.checked;
+    if(key==='handsOn' && e.target.checked && ui.reader && run?.journey) ui.pace='story';
     saveMeta(); render(); return;
   }
   if (e.target.id === 'eula') { ui.eula = e.target.checked; render(); }
@@ -866,7 +888,7 @@ root.addEventListener('click', event => {
   if (action !== 'start-menu') ui.startMenu = false;
   if (action !== 'menu' && !String(action).startsWith('text-size') && action !== 'sound' && action !== 'quiet') ui.menu = null;
   if (!['choice','continue','dismiss-report','boot-skip','wb-mark','sound','journey-buy','journey-turn',
-        'journey-schedule','journey-fill','journey-repeat','journey-unfill','journey-respond'].includes(action)) {
+        'journey-schedule','journey-preset','journey-fill','journey-repeat','journey-unfill','journey-respond'].includes(action)) {
     const cue={'journey-dive':'draw','journey-start':'draw','journey-sign':'stamp',
       'journey-confirm':ui.readerPanel==='rewind'?'rewind':'draw','journey-choose':'pen'}[action];
     play(cue||'click');
@@ -889,6 +911,7 @@ root.addEventListener('click', event => {
         render({preserveScroll:false});
       }
       return;
+    case 'journey-auto-apply':
     case 'journey-choose': {
       if(ui.readerPanel || !target.isConnected) return;
       const scene=journeyMoment(run);
@@ -899,7 +922,7 @@ root.addEventListener('click', event => {
         render();
         return;
       }
-      void advanceReader(target); return;
+      void advanceReader(target,{delegate:action==='journey-auto-apply'}); return;
     }
     case 'journey-sign': {
       if(ui.readerPanel!=='exit' || !target.isConnected || ui.exitChoice?.id!==id ||
@@ -921,6 +944,21 @@ root.addEventListener('click', event => {
       task?.scrollIntoView({block:'center'});
       return;
     }
+    case 'journey-stamp':
+      if(ui.readerPanel!=='album' || !target.isConnected || !stampIds.includes(id)) return;
+      ui.stamp=id;
+      render();
+      root.querySelector('.j-stamp-grid [aria-pressed=true]')?.focus({preventScroll:true});
+      root.querySelector('.j-stamp-info')?.scrollIntoView({block:'nearest'});
+      return;
+    case 'journey-wear':
+      if(ui.readerPanel!=='album' || !target.isConnected || !canWear(meta,id)) return;
+      meta.settings.headwear=id;
+      saveMeta(); render();
+      root.querySelector('.j-closet [aria-pressed=true]')?.focus({preventScroll:true});
+      return;
+    case 'journey-album':
+      ui.stamp=stampIds.includes(id)?id:null; ui.readerPanel='album'; render({preserveScroll:false}); return;
     case 'journey-wallet':
     case 'journey-agenda':
       ui.readerError=null;
@@ -967,6 +1005,7 @@ root.addEventListener('click', event => {
       }
       return;
     }
+    case 'journey-preset':
     case 'journey-fill':
     case 'journey-unfill':
     case 'journey-repeat':
@@ -980,7 +1019,11 @@ root.addEventListener('click', event => {
         if(buy) run=purchase(run,{turn,id});
         else {
           const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot),ref:target.dataset.ref};
-          if(action==='journey-fill') {
+          if(action==='journey-preset') {
+            const result=applyPreset(run,{id,turn},ui.calendar?.preset);
+            run=result.run;
+            ui.calendar={preset:result.preset};
+          } else if(action==='journey-fill') {
             const result=fillWeeks(run,block);
             run=result.run;
             ui.calendar={...ui.calendar,applied:result.added};
@@ -1000,13 +1043,15 @@ root.addEventListener('click', event => {
           }
         }
         ui.readerError=null;
-        persist();
+        if(before!==run) persist();
       } catch(error) {
         ui.readerError=error.message||t('That action is unavailable.');
       }
-      play(ui.readerError?'error':buy?'parcel':action==='journey-schedule'?'pencil':action==='journey-unfill'?'rewind':'fill');
-      render({preserveScroll:!buy && !ui.readerError});
-      const result=root.querySelector(buy?'.j-pocket-ticket':action==='journey-fill'?'.j-series':'.j-set');
+      const preset=action==='journey-preset';
+      const undo=action==='journey-unfill' || preset && id==='undo';
+      play(ui.readerError?'error':buy?'parcel':before===run?'click':action==='journey-schedule'?'pencil':undo?'rewind':'fill');
+      render({preserveScroll:!buy && !preset && !ui.readerError});
+      const result=root.querySelector(buy?'.j-pocket-ticket':preset?'.j-quick-plan':action==='journey-fill'?'.j-series':'.j-set');
       if(result) {
         if(buy && !ui.readerError) result.insertAdjacentHTML('beforeend',distinctionNotice(before,run));
         result.tabIndex=-1;
@@ -1015,8 +1060,10 @@ root.addEventListener('click', event => {
       }
       return;
     }
+    case 'journey-inbox':
     case 'journey-tour':
     case 'journey-feed':
+      ui.phoneFocus=null;
       ui.phoneRead=journeyMoment(run).token;
       ui.readerPanel='feed';
       render({preserveScroll:false,fresh:true});
@@ -1026,6 +1073,7 @@ root.addEventListener('click', event => {
       const {service}=target.dataset;
       try {
         run=respond(run,target.dataset,meta.settings.buddy!==false);
+        ui.phoneFocus=service;
         ui.readerError=null;
         persist();
       } catch(error) {
@@ -1068,7 +1116,9 @@ root.addEventListener('click', event => {
     case 'journey-fold':
     case 'journey-close': ui.readerPanel=null; render(); return;
     case 'journey-pace':
-      ui.pace=(ui.pace||run.journey.pace)==='quick'?'story':'quick'; render(); return;
+      ui.pace=(ui.pace||run.journey.pace)==='quick'?'story':'quick';
+      meta.settings.readerPace=ui.pace;
+      saveMeta(); render(); return;
     case 'skip-meeting-arrival': desktop.skipMeetingArrival(); return;
     case 'boot-skip': ui.screen = 'home'; render(); return;
     case 'home': ui.screen = 'home'; ui.minimized = false; ui.confirm = null; ui.dialog = null; ui.wizardStep = 0; render({ preserveScroll: false }); return;
@@ -1410,7 +1460,7 @@ root.addEventListener('click', event => {
       const loadedRun = readSlot(storage, Number(id));
       if (!loadedRun) { ui.saveNote = t('That slot could not be read.'); render({ preserveScroll: false }); return; }
       stopSceneTimer(); ui.dialog = null;
-      run = loadedRun;
+      run = loadedRun; ui.newStamps=[]; ui.newBest='';
       if(!ui.reader && pendingTransition(run)) {
         ui.saves=null;
         ui.saveNote=null;
@@ -1474,6 +1524,7 @@ root.addEventListener('click', event => {
     case 'clinic': perform({ type: 'CLINIC', id }); return;
     case 'budget': perform({ type: 'BUDGET', id }); return;
     case 'reflect': perform({ type: 'REFLECT' }); return;
+    case 'defense-talk': perform({type:'DEFENSE_TALK',key:target.dataset.key,id}); return;
     case 'ask-timeline':
     case 'timeline-move': {
       perform(action === 'ask-timeline' ? { type: 'ASK_TIMELINE' } : { type: 'TIMELINE_MOVE', id });

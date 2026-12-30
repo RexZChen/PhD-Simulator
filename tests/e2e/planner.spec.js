@@ -44,7 +44,7 @@ async function fits(page) {
     const rects=areas.map(el=>el.getBoundingClientRect()).filter(r=>r.height);
     return {
       overlap:rects.some((r,i)=>rects.slice(i+1).some(q=>r.bottom>q.top && r.top<q.bottom && r.right>q.left && q.right>r.left)),
-      cropped:[...document.querySelectorAll('.reader,.j-sheet,.j-sheet-body,.j-times button,.j-task,.j-planner')].some(el=>el.scrollWidth>el.clientWidth+1),
+      cropped:[...document.querySelectorAll('.reader,.j-sheet,.j-sheet-body,.j-times button,.j-task,.j-planner,.j-preset,.j-preset-estimate,.j-quick-tools,.j-quick-row')].some(el=>el.scrollWidth>el.clientWidth+1),
       small:areas.some(el=>el.tagName==='BUTTON' && el.getBoundingClientRect().height<43),
     };
   });
@@ -62,6 +62,7 @@ for(const [width,height,lang] of [[320,568,'en'],[390,844,'zh'],[568,320,'zh'],[
       await fits(page);
       await action(page,'agenda').tap();
       await expect(page.getByRole('dialog')).toBeVisible();
+      await action(page,'today').tap();
       await expect(action(page,'month').first()).toBeDisabled();
       await expect(day(page,1)).toHaveAttribute('aria-current','date');
       const top=(await day(page,6).boundingBox()).y;
@@ -124,6 +125,7 @@ test.describe('life between decisions',()=>{
   test('weekly repeat previews only the free Fridays and saves separate editable blocks',async({page})=>{
     await open(page);
     await action(page,'agenda').tap();
+    await action(page,'today').tap();
     await hour(page,1).tap();
     await action(page,'schedule','study').tap();
     const repeat=action(page,'repeat');
@@ -148,6 +150,7 @@ test.describe('life between decisions',()=>{
     test(`reserve a night off, meet the organizer and choose ${choice}`,async({page})=>{
       await open(page,{key:'friday1',lang:'zh'});
       await action(page,'agenda').tap();
+      await action(page,'today').tap();
       await action(page,'month').last().tap();
       await expect(action(page,'month').last()).toBeDisabled();
       await expect(page.locator('.j-month')).toContainText('2029 年 2 月');
@@ -229,3 +232,60 @@ test.describe('life between decisions',()=>{
     expect(await cues()).toEqual(seen);
   });
 });
+
+
+for(const [width,height,lang] of [[320,568,'zh'],[390,844,'en'],[568,320,'en']]) {
+  test.describe(`One-tap planning · ${width}px`,()=>{
+    test.use({viewport:{width,height},isMobile:true,hasTouch:true});
+    test('shuffle, book one month, undo, edit a block, then return to the same decision',async({page})=>{
+      await open(page,{lang,quiet:true});
+      const before=await read(page);
+      const preset=id=>action(page,'preset',id);
+      await action(page,'agenda').tap();
+      await expect(page.locator('.j-preset')).toHaveCount(4);
+      await expect(page.locator('.j-days')).toHaveCount(0);
+      await expect(preset('study')).toBeInViewport();
+      if(width>height) await expect(preset('social')).toBeInViewport();
+      await expect(preset('cash')).toContainText('+$44');
+      await expect(preset('social')).toContainText('−$5');
+      const original=await preset('study').innerText();
+      await fits(page);
+      await preset('shuffle').tap();
+      expect(await preset('study').innerText()).not.toBe(original);
+      expect(await read(page)).toEqual(before);
+      await preset('cash').tap();
+      await expect(page.locator('.j-quick-row')).toHaveCount(4);
+      const booked=await read(page);
+      expect(booked).toEqual({...before,agenda:expect.any(Array)});
+      expect(booked.agenda.map(a=>a.week)).toEqual([0,1,2,3]);
+      expect(booked.agenda[0].id).toBe('shift');
+      await fits(page);
+      await preset('next').tap();
+      await expect(preset('study')).toBeVisible();
+      await expect(preset('undo')).toHaveCount(0);
+      await preset('previous').tap();
+      await preset('undo').tap();
+      expect(await read(page)).toEqual(before);
+
+      await preset('study').tap();
+      await page.locator('.j-quick-row').first().tap();
+      await expect(page.locator('.j-set')).toBeVisible();
+      await action(page,'schedule','clear').tap();
+      const edited=await read(page);
+      expect(edited.agenda).toHaveLength(3);
+      await preset('back').tap();
+      await expect(preset('undo')).toHaveCount(0);
+      await preset('rest').tap();
+      await action(page,'fold').tap();
+      const saved=await read(page);
+      expect(saved.agenda.slice(0,3)).toEqual(edited.agenda);
+      expect(saved.agenda.at(-1)).toMatchObject({week:0,id:'swim'});
+      await page.reload();
+      await action(page,'start').tap();
+      expect(await read(page)).toEqual(saved);
+      await expect(page.locator('[data-key="lab1"]')).toBeVisible();
+      await action(page,'choose','check').tap();
+      expect((await read(page)).agenda.every(a=>a.result==='done')).toBe(true);
+    });
+  });
+}

@@ -1,4 +1,5 @@
 import { shortLabel } from '../data/calendar.js';
+import { negotiating, openQuestion } from '../data/defense-talk.js';
 import { folio,manuscriptNo } from '../data/manuscripts.js';
 import { activeProject,firstName } from '../engine/state.js';
 import { t } from '../i18n/index.js';
@@ -32,8 +33,10 @@ export function registrarSlip(s,scene) {
   const {g=scene.info,reason,pending=[]}=scene.info;
   const vote=reason==='vote';
   const date=shortLabel(g.date,s);
-  const mark=vote?tr('Not passed','未通过'):g.metric==='course'?tr('Coursework','课程进度'):tr('Accepted','主导录用');
-  const count=vote?tr('Attempt ','第 ')+s.milestones[g.kind+'Attempts']+tr('',' 次'):g.have+' / '+g.need;
+  const mark=vote?tr('Not passed','未通过'):g.metric==='course'?tr('Coursework','课程进度'):
+    g.kind==='defense' && negotiating(s) && !openQuestion(s)?tr('Agreed with advisor','与导师约好'):tr('Accepted','主导录用');
+  const count=vote?tr('Attempt ','第 ')+s.milestones[g.kind+'Attempts']+tr('',' 次'):
+    g.kind==='defense' && openQuestion(s)?g.have:g.have+' / '+g.need;
   const rows=pending.slice(0,2).map(p=>{
     const late=p.timeline.decision>g.date;
     return '<div class="i-row"><span>'+esc(pendingLine(s,p))+'</span><b class="'+(late?'i-late':'')+'">'+
@@ -46,8 +49,11 @@ export function registrarSlip(s,scene) {
 
 function audit(s,b) {
   const {g,shortfall:d,unbooked,draft,signer,renewal}=b;
+  const pending=g.kind==='defense' && openQuestion(s);
+  const agreed=g.kind==='defense' && negotiating(s) && !pending;
   const title=b.final?tr('The date is in ink','日期已经写死了'):renewal?tr('What will you do with it?','多出来的时间，给谁？'):
     g.metric==='course'?tr('An incomplete','还差一门课'):
+    pending?tr('A blank on the form','有一栏还是空的'):
     tr(d===1?'One paper short':d+' papers short','还差 '+d+' 篇');
   const body=(b.final?
     tr('The room still needs a name. The last paycheck already has a date.','答辩室门口还没贴你的名字。最后一张工资单已经有了日期。'):
@@ -55,8 +61,11 @@ function audit(s,b) {
     tr('The room booking moved. The last paycheck didn’t.','会议室往后挪了。最后一张工资单没挪。'):
     unbooked?tr('“When are you defending?” You ask the department. They ask you the same thing.',
       '你问系里什么时候能答辩。系里说，正想问你呢。'):
+    pending?tr('“What did your advisor say?” You show them an empty inbox.','“导师怎么说？”你把空荡荡的收件箱给教务员看。'):
+    agreed?tr('“What did you two agree on?” You unfold your copy.','“你和导师怎么约的？”你摊开手里的备份。'):
     tr('The registrar circles the number in red. “Everyone misses the small print.”','教务员拿红笔圈了个数。“这行小字，年年都有人漏看。”'))+
     (g.metric==='course'?tr(' You need the credits to sit the prelim.',' 学分不够，进不了预考。'):
+      pending?tr(' Settle the terms with your advisor before funding runs out.',' 资助到期前，得和导师谈妥答辩条件。'):
       tr(' Only acceptances count. Miss the cutoff and you could leave with an MS.',
         ' 只算录用。到期还缺篇数，可能只能拿硕士离校。'));
   const ready=draft && ['Ready','Advisor Review'].includes(draft.status);
@@ -142,10 +151,12 @@ function interval(s,scene) {
   const project=activeProject(s);
   const file=project?.kind==='thesis'?tr('Dissertation','毕业论文'):project && !project.prior?label(s,project):'';
   const title=season?tr('The next three months','接下来三个月'):tr('This month is yours','这个月，你来定');
-  const body=(elapsed>1?tr(elapsed+' months went by. ',elapsed+' 个月，一晃就过去了。'):'')+
+  const draft=Math.floor(project?.draft||0);
+  const body=(elapsed>1?tr(elapsed+' months went by. ',elapsed+' 个月过去了。'):'')+
     (file && ['Idea','Prototype','Experiments','Drafting'].includes(project.status)?
-      tr(file+' is at '+Math.floor(project.draft)+'%. Where should the time go?',file+' 写到 '+Math.floor(project.draft)+'% 了。这段时间给谁？'):
-      tr('Your calendar has a little white space. Who gets it?','日历上还剩一小块白。留给谁？'));
+      draft?tr(file+' is '+draft+'% written. What gets your time?',file+' 写到 '+draft+'%。这阵子先忙什么？'):
+        tr(file+' has a title and a blinking cursor. Where do you start?',file+' 有了标题，还有一个闪烁的光标。先干点什么？'):
+      tr('There’s a gap in your calendar. Quick, before anyone spots it.','日历上居然还有空。快，趁没人发现。'));
   const choices=scene.options.map(({id,detail})=>[id,plan[id]?plan[id].slice(0,2).map(local):[t(detail.name),t(detail.desc)]]);
   return chapter('lab',title,body,Object.fromEntries(choices),tr('Calendar','日历')+
     (manual?tr(' · My schedule',' · 自己排期'):''));

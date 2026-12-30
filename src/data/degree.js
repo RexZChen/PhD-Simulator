@@ -1,5 +1,6 @@
 // The reader's contract. The desktop runs on the same calendar and transcript,
 // but a player assigning individual weeks supplies their own workload.
+import { agreement, negotiating, openingBid } from './defense-talk.js';
 import { agency } from './intervention.js';
 import { isReading } from './journey.js';
 
@@ -63,6 +64,11 @@ export function requirement(s,kind) {
         current.some(p=>p.submissionHistory?.length || ['Submitted','Rebuttal','Accepted'].includes(p.status)):draft};
   }
   if(kind==='defense' && newCohort(s)) {
+    if(negotiating(s)) {
+      // Only a planning estimate until a student and their advisor agree.
+      const need=agreement(s)?.value??openingBid(s);
+      return {kind,date,metric:'papers',have:n,need,desired:need,advisorMet:n>=need};
+    }
     // The college and the lab can each insist on six. The same sixth
     // acceptance satisfies both. The PI's stretch goal only affects support.
     const school=s.program.difficulty>=80?6:5;

@@ -1,4 +1,7 @@
 import { esc, money, btn, bar, group, tag, note, signed, band, effectPills, gauge, gaugeRow, mood, faceFor, deltaBar, voiced, rollReadout } from '../helpers.js';
+import { openQuestion } from '../../data/defense-talk.js';
+import { defenseTalkScene } from '../../engine/defense-talk.js';
+import { talkView } from '../defense-talk.js';
 import { icon } from '../icons.js';
 import { avatar } from '../avatars.js';
 import { cohortYear, dateLabel, monthOf, semester, holidays, seasonalFlavor, phdYear, isTeachingTerm } from '../../data/calendar.js';
@@ -127,6 +130,17 @@ function timelineConditionPanel(s, condition) {
 
 // Year four onward: turn the conversation into a date and a specific next step.
 export function timelinePanel(s) {
+  const scene = defenseTalkScene(s);
+  if (scene && !s.journey.active) {
+    const view=talkView(s,scene);
+    const moves=scene.options.map(({id})=>{
+      const [choice,hint]=view.labels[id];
+      return `<button class="gradmove" data-action="defense-talk" data-id="${id}" data-key="${scene.key}">
+        <b>${esc(choice)}</b><small class="muted">${esc(hint)}</small></button>`;
+    });
+    return `<div class="gradtalk"><b>${esc(view.kicker)}</b>
+      <p class="small">${esc(view.body)}</p><div class="gradmoves">${moves.join('')}</div></div>`;
+  }
   const g = s.grad;
   const asked = !!(g && g.asked);
   if (!g?.settled && !feasibleGraduationTarget(s)) return `<div class="gradtalk"><b>${t('Finishing')}</b><p class="small">${t('No new defense target fits before funding ends. An agreement cannot extend the funding window.')}</p></div>`;
@@ -363,7 +377,7 @@ export function managerNextStep(s) {
     const booked = s.milestones.defenseMonth != null;
     const blocked = !booked && defenseScheduleUnavailable(s);
     const g = newCohort(s) && requirement(s, 'defense');
-    const short = g && g.have < g.need;
+    const short = g && !openQuestion(s) && g.have < g.need;
     if (short && (booked || blocked)) {
       const live = s.projects.filter(x => !x.prior && ['main', 'side'].includes(x.kind) && (editable(x) || x.status === 'Rebuttal'));
       const paper = live.find(x => x.status === 'Rebuttal') || live.find(x => x === p) || live[0];
@@ -507,8 +521,9 @@ export function readinessWidget(s) {
   const record = s.milestones?.proposal === 'pass' && defenseRecord(s);
   const note = record ? `<p class="small">${esc(record)}</p>` : '';
   if (!ms) return note;
-  const papers = record ? 100 * s.counts.accepted / requirement(s, 'defense').need : s.counts.accepted * 34;
+  const papers = record && !openQuestion(s) ? 100 * s.counts.accepted / requirement(s, 'defense').need : s.counts.accepted * 34;
   const rows = ms.kind === 'defense' ? [[t('Dissertation'), thesis?.draft || 0, 'gold'], [t('Papers'), Math.min(100, papers), 'green'], [t('Presentation'), s.readiness, '']] : [[t('Coursework'), s.coursework, ''], [t('Presentation'), s.readiness, 'gold'], [ms.kind === 'proposal' ? t('Papers') : t('Research'), ms.kind === 'proposal' ? Math.min(100, s.counts.accepted * 40 + best * .3) : best, 'green']];
+  if (ms.kind==='defense' && openQuestion(s)) rows.splice(1,1);
   return `<div class="readiness"><div class="row between"><b>${{ prelim: t('Prelim readiness'), proposal: t('Proposal readiness'), defense: t('Defense readiness') }[ms.kind]}</b><span class="tiny muted">${inTheMiddle(s) ? t('when you are ready') : dateLabel(ms.month, s)}</span></div>${rows.map(([l, v, c]) => gaugeRow(l, v, c)).join('')}${note}</div>`;
 }
 

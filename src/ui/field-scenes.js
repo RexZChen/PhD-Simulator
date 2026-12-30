@@ -1,7 +1,7 @@
 import { cities,questioners } from '../data/conference.js';
 import { t } from '../i18n/index.js';
 import { firstName } from '../engine/state.js';
-import { chapter,tr,local } from './reader-text.js';
+import { chapter,tr,local,visits,rotate } from './reader-text.js';
 import { esc,money } from './helpers.js';
 import { avatar } from './avatars.js';
 
@@ -15,16 +15,38 @@ export const fieldName=kind=>local(headings[kind]);
 const city=id=>cities[id]?t(cities[id].name):'';
 export const onSite=s=>s?.stage==='trip' && s.trip?.phase==='days';
 
+const breaks=[
+  ['A professor is still at the mic. A postdoc at the next poster has been trying to run your code since Tuesday.',
+    '一位教授还站在话筒旁。隔壁海报的博后说，周二就开始试跑你的代码了。'],
+  ['A professor waves you over. A postdoc has your code open. The coffee machine has the longest queue.',
+    '教授在向你招手。博后打开了你的代码。咖啡机前排的队比两边都长。'],
+  ['A professor wants to talk. A postdoc has a Python error. The hotel has blackout curtains.',
+    '教授想聊聊。博后的程序报了错。酒店有遮光窗帘。'],
+  ['A professor offers you a coffee. A postdoc offers you a bug report. Your hotel key is in your pocket.',
+    '教授递来一杯咖啡。博后递来一页报错。你摸到了口袋里的房卡。'],
+];
+
+const talks=[
+  ['The last speaker ran over. Your twelve minutes have become eight. Keep one slide.',
+    '上一位超时了。你的十二分钟只剩八分钟。哪一页一定要讲？'],
+  ['Someone in the front row has your paper open. They’ve gone straight to the appendix. Where do you start?',
+    '前排有人打开了你的论文，直奔附录。你打算从哪儿讲起？'],
+  ['Your slides are on the big screen. So is your cursor, circling the button marked “Start.”',
+    '幻灯片投上了大屏幕。光标也投上去了。它在「开始」上绕了三圈。'],
+  ['The chair gets your name right on the third try. Your timer started on the first.',
+    '主持人第三遍终于念对了你的名字。计时器从第一遍就开始走了。'],
+];
+
 export function fieldView(s,{kind,info:q}) {
   const town=city(s.trip?.cityId||q.city);
   const title=fieldName(kind);
   const venue=s.trip?.venueName;
   if(kind==='trip') return chapter('postcard',town,
     t(cities[s.trip.cityId].blurb),{
-      enter:[tr('Pick up my badge','挂上胸牌，进会场'),tr('Give the talk, take a question, wander','自己做报告、答问题、逛会场')],
-      learn:tr('Auto · Talks','托管 · 听报告'),
-      meet:tr('Auto · Coffee','托管 · 认识人'),
-    },tr('Four days · Auto repeats at this venue','四天会议 · 托管后同一会议会沿用安排'));
+      enter:[tr('Pick up my badge','领胸牌，亲自上场'),tr('Give my talk, take a question and explore','做报告、答问题、逛会场')],
+      learn:tr('Auto · Focus on talks','托管 · 多听报告'),
+      meet:tr('Auto · Meet people over coffee','托管 · 多认识人'),
+    },tr('Four days · Auto repeats at this venue','会期四天 · 同一会议沿用托管安排'));
   if(kind==='sighting') return chapter('encounter',q.name,
     tr('That surname is in half your bibliography. For once you know how to pronounce it. The elevator is three floors away.',
       '你参考文献里一半的论文都有这个姓。刚从主持人那儿学会怎么念。电梯还有三层。'),{
@@ -35,20 +57,18 @@ export function fieldView(s,{kind,info:q}) {
   if(kind==='mixer') {
     const prices=cities[q.cityId].attractions.map(a=>a.cost);
     const fare=money(Math.min(...prices))+'–'+money(Math.max(...prices));
-    return chapter('teaBreak',title,tr('A professor is still at the mic. A postdoc at the next poster has been trying to run your code since Tuesday.',
-      '刚才提问的教授还没走。隔壁海报的博后说，从周二起就在试着跑你的代码。'),{
-      question:tr('Introduce myself to the professor','找刚才的教授攀谈'),
-      dataset:tr('Debug it with the postdoc','帮博后看一眼代码'),
+    return chapter('teaBreak',title,rotate(breaks,visits(s,kind)),{
+      question:tr('Introduce myself to the professor','找教授聊聊'),
+      dataset:tr('Debug it with the postdoc','帮博后调代码'),
       tour:tr('Slip out · ','溜出去逛逛 · ')+fare,
       skip:tr('Leave the badge on the nightstand','回酒店补觉'),
     },town+tr(' · Coffee break',' · 茶歇'));
   }
   if(kind==='podium') return chapter('lectureHall',tr('The clicker is yours','翻页笔交给你了'),
-    tr('The last speaker ran over. Your twelve minutes have become eight. Keep one slide.',
-      '上一位超时了。你的十二分钟只剩八分钟。哪一页一定要讲？'),{
-      demo:tr('Run the live demo, on hotel Wi-Fi','连酒店的网，现场跑一次'),
-      limits:tr('Show exactly where it fails','讲清楚它什么时候会失效'),
-      pitch:tr('Lead with the record score','只放刷新纪录的那张表'),
+    rotate(talks,visits(s,kind)),{
+      demo:tr('Risk a live demo on hotel Wi-Fi','赌一把酒店的网，现场演示'),
+      limits:tr('Play it safe. Explain the limits.','稳一点，讲清局限'),
+      pitch:tr('Hype up the record score','亮出最高分，气势拉满'),
     },venue+tr(' · Room 3B',' · 3B 厅'));
   if(kind==='floor') return chapter('lectureHall',title,'“'+t(q.text)+'”',
     Object.fromEntries(Object.entries(q.options).map(([id,o])=>[id,t(o.label)])),

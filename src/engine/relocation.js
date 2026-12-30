@@ -1,3 +1,4 @@
+import { negotiating, openQuestion } from '../data/defense-talk.js';
 import { schools } from '../data/catalog.js';
 import { monthOf } from '../data/calendar.js';
 import { requirement } from '../data/degree.js';
@@ -68,7 +69,13 @@ export const transferSupportActive = s => !!s.transferSupport
 function transferReceipt(s,before) {
   if (!isReading(s)) return;
   const after = requirement(s, 'defense').need;
-  const ref = { pair: before === after ? [
+  const ref = { pair: negotiating(s) ? openQuestion(s) ? [
+    'New address, same committee. How many papers? Still up for discussion.',
+    '学籍转了，委员会照旧。几篇能毕业？还得接着谈。',
+  ] : [
+    `The committee carries over your agreement for ${after} accepted lead papers.`,
+    `委员会把之前谈好的条件一并转了过去，主导录用 ${after} 篇。`,
+  ] : before === after ? [
     `Your committee comes with you. ${s.program.name} also requires ${after} accepted lead papers to defend.`,
     `答辩委员照旧。新校也要求 ${after} 篇主导论文获录用。`,
   ] : [

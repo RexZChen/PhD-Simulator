@@ -1,4 +1,5 @@
 import { tr,local,chapter,prof } from './reader-text.js';
+import { negotiating, openQuestion } from '../data/defense-talk.js';
 
 export function promiseName(kind) {
   return local({
@@ -17,7 +18,12 @@ export function promiseView(s,{kind,info:b}) {
       rubric:tr('Write up the examples and grading criteria','把例题和评分标准整理出来'),
       close:tr('Postpone grading. Finish my paper.','晚点再改卷子，先写完论文'),
     },tr('Anonymous course reviews','匿名评教'));
-  if(kind==='minutes') return chapter('office',title,tr(
+  if(kind==='minutes') return chapter('office',title,openQuestion(s)?
+    tr('“We’ll settle the number before we book.” Everyone nods. The minutes say “Good discussion.”',
+      '“约答辩前，咱俩再谈篇数。”全场点头。会议纪要上写着“讨论充分”。'):
+    negotiating(s)?tr(
+      'Your advisor writes your agreement on the board. “'+b.need+' lead papers accepted, dissertation approved, then we book.” The minutes say “Good discussion.”',
+      '导师把你俩的约定写上白板。“主导录用 '+b.need+' 篇，毕业论文获批，就约答辩。”会议纪要只写了“讨论充分”。'):tr(
     '“Once you have '+b.need+' lead papers and an approved dissertation, we can book.” Everyone nods. The minutes say “Good discussion.”',
     '“主导的论文录用 '+b.need+' 篇，毕业论文获批，就能约答辩。”全场点头。会议纪要上写着“讨论充分”。'),{
       mail:tr('Email my advisor to confirm','给导师发一封确认邮件'),

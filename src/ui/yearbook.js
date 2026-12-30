@@ -4,6 +4,7 @@ import { esc } from './helpers.js';
 import { previousDraft } from '../data/story.js';
 import { forkIndex } from './rewind.js';
 import { distinctionShelf } from './distinctions.js';
+import { nextLifeGoal } from './album.js';
 import { bookPages } from './yearbook-copy.js';
 import { fileTitle } from './references.js';
 
@@ -47,7 +48,7 @@ function timeline(card) {
     `<li>${icon(i)}<div><small>${esc(date)}</small>${esc(text)}</div></li>`).join('')}</ol>`;
 }
 
-function contents(card) {
+function contents(card,meta) {
   const {kind,big,label,title,body,caption,choices,echo}=card;
   const pic=kind==='timeline'?timeline(card):
     `<div class="b-art"><canvas aria-hidden="true" width="360" height="180" data-plate="${kind}"></canvas></div>`;
@@ -60,6 +61,7 @@ function contents(card) {
     ${summary}
     ${card.stats?stats(card):''}
     ${echo?`<p class="b-echo">${esc(echo)}</p>`:''}
+    ${kind==='final'?nextLifeGoal(meta):''}
   </div>`;
 }
 
@@ -93,7 +95,7 @@ export function yearbook(s,ui,meta,alert,sheet) {
         ${back}<b>${label}</b><small>${count(at+1)} / ${count(pages.length)}</small>${last?'':skip}${speaker(meta.settings.sound)}${menu}
       </header>
       <article class="j-copy b-card" data-scene="end" data-key="end" aria-live="polite" aria-atomic="true">
-        ${contents(card)}
+        ${contents(card,meta)}
         ${card.kind==='life'?distinctionShelf(s,{yearbook:true}):''}
       </article>
       <footer class="j-choices b-actions">

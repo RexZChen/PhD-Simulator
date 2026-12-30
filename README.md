@@ -32,10 +32,10 @@ Changed your mind? **Draw again** before the first decision. On your third redra
 
 | While you read | 随时可以做的事 |
 | --- | --- |
-| **Speed up** skips more routine work. A new interview question still waits for you. | **快进** 会略过更多日常。面试遇到老题可以沿用上次的回答，新题会停下来。 |
-| **Plan** an afternoon. Check the arrows, then **Apply to all free weeks**. Your lab has already booked some of them. Tap **Game deadlines** for venues and estimated replies. | 点 **日程** 选个下午，看预计变化，再 **套用到全部空周**。展开 **模拟截稿** 看会议和预计回信月份。 |
+| A fresh draw starts in **Quick**. Pick a focus and let the cat **Auto-apply & interview**, or do it yourself. Tap **Quick** for the full story. | 新人生默认 **精简**。选好方向，点 **让猫代投＋面试**，回信自己拆。想仔细玩就点右上角的 **精简**，切到 **细玩**。 |
+| **Plan** fills the free weeks with a mix of activities. Check the costs, shuffle, undo, or open the calendar for individual afternoons. | 点 **花时间**，选个目标，一次排满空周。可以换一批、撤销，也可以展开日历逐周安排。 |
 | **Spend** some of your stipend. One purchase a month. Check the estimate for next month before you order dinner. | 点 **花钱**，先看看下个月扣完房租还能剩多少。每月可以买一次。 |
-| **Tap the picture** to bother the cat. Pull down on it or tap the **bell** when a classmate introduces an app. | **点插画** 看看猫理不理你。有人介绍过应用以后，下拉画面或点 **铃铛** 就能看通知。 |
+| **Inbox** shows a live preview. Tap it to reply, or pull down on the picture. The cat still responds to a tap. | **消息** 会预告谁来找你。点进去能回复，也能下拉插画看通知。单点插画还是可以摸猫。 |
 | **People** remembers who you met. Pick a name to set up coffee or write to a collaborator. | 在通知下方展开 **联系簿**，点名字约杯咖啡，或给合作者写封信。 |
 | **Tap the numbers** to see deadlines, expenses, your committee and the things you’ve brought home. | **点状态栏** 看学院要求、导师的期待、每月开销、委员名单和纪念品。 |
 | **Tap the previous reply** to see what happened between decisions. | **点上一句回音**，翻看这几个月发生的事。 |
@@ -48,9 +48,13 @@ Changed your mind? **Draw again** before the first decision. On your third redra
 <img src="docs/screens/journey-wallet.png" width="31%" alt="A few ways to spend a stipend, down to the last dollar.">
 </p>
 
-The dot on the first slide has a longer career than some of your labmates. Each time it comes back, you can rerun the experiment, cut the scope and work late, or ask someone to share the setup. New students in this fictional program need **five accepted papers they led**, sometimes six. Tap the goal under the window for the exact agreement. Earlier saves keep their original requirements.
+The dot on the first slide has a longer career than some of your labmates. Each time it comes back, you can rerun the experiment, cut the scope and work late, or ask someone to share the setup. **How many papers until you can defend?** On a new story draw, even your advisor needs a few meetings to answer. Bring alumni theses, invite the chair, or try a handshake. Tap the goal under the window to read your meeting notes. Earlier saves and runs started on the classic desktop keep their original requirements.
 
-开题组会上，导师圈了一个点。几年后，投影仪换了，那个点还在。你可以重做实验、熬夜缩小范围，也可以找人合作。游戏里新入学的学生要有 **五篇主导论文被录用**，部分学院或课题组要求六篇。点开窗下的目标，就能分清哪些是硬门槛，哪些是导师的愿望。旧档沿用原来的要求。
+开题组会上，导师圈了一个点。几年后，投影仪换了，那个点还在。**几篇能答辩？** 新人生里，导师要跟你谈上几轮才给准话。带上师姐的毕业论文、请系主任旁听，或者赌导师记得自己说过什么。点开窗下的目标，可以翻谈话记录。旧档和从经典桌面开局的存档沿用原来的要求。
+
+The first decision letter waits for you. You can ask to open every one in **…**. Tap a result for the **Paper album**. Collect 16 stamps across lives, try on headwear, earn first-order vouchers for future runs and chase your best acceptance streak. A rejection can earn a stamp, too.
+
+第一封论文回信一定等你亲手拆。想封封开奖，在 **…** 里勾选 **精简模式也亲手拆每封论文回信**。点结果打开 **论文集邮册**。16 枚邮票跨局保留，能换造型、解锁新人生的首单福利，还可以挑战自己的连中纪录。第一封拒信也有章。
 
 <div align="center">
 <img src="docs/screens/journey-bus.png" width="31%" alt="Waiting for the last 6C bus on campus.">

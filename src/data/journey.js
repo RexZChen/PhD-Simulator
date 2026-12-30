@@ -1,5 +1,7 @@
 // A reader's bookmark in the existing game. References into history survive a
 // language switch without keeping a second, translated copy of the simulation.
+import { stampIds } from './album.js';
+import { validTalks } from './defense-talk.js';
 import { validPhone } from './phone.js';
 import { petKinds } from './pets.js';
 import { validAnswers } from './oral.js';
@@ -13,7 +15,7 @@ export const kinds = [
   'audit','hearing','negotiate','pushback','interval',
   'circle','payday','sighting','mixer','podium','floor','byline','figure',
   'together','confide','reachOut','setback','paperwork','lease','flatmate',
-  'committee','retention','ride','groceries','neighbor',
+  'committee','retention','ride','groceries','neighbor','defenseTalk',
   'target','zoom','visit','shortlist',
   'route','interview','letters','offer','again','friday','event','night','buddy','review','paper',
   'revise','exam','policy','meeting','crisis','visa','trip','caught','job','after','resume','submit',
@@ -35,7 +37,13 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && (p.april===undefined || typeof p.april==='boolean')
   && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
+  && (p.handMail===undefined || p.handMail===true)
   && (p.handsOn===undefined || typeof p.handsOn==='boolean')
+  && (p.delegated===undefined || p.delegated===true && ['statement','writer','interview','reuse'].includes(p.kind))
+  && (p.decisions===undefined || (Array.isArray(p.decisions) && p.decisions.length>0 &&
+      p.decisions.length<=(p.accepted||0)+(p.rejected||0) &&
+      p.decisions.every(d=>d && code(d.id) && natural(d.attempt) && d.attempt>0 &&
+        s.projects.find(q=>q.id===d.id)?.submissionHistory?.[d.attempt-1])))
   && (p.impact===undefined || p.phase==='playing' && validImpact(p.impact))
   && (p.answers===undefined || p.kind==='exam' && p.phase==='playing' && validAnswers(p.key,p.choice,p.answers))
   && (p.hard===undefined || p.answers!==undefined && p.key!=='prelim' && typeof p.hard==='boolean')
@@ -70,8 +78,10 @@ export function validJourney(s) {
     && (j.dives===undefined || natural(j.dives) && j.dives<=3 && s.phase==='prep' &&
       Array.isArray(j.pages) && j.pages.every(p=>p?.kind==='gift'))
     && (j.replayable===undefined || typeof j.replayable==='boolean')
+    && (j.starterStamps===undefined || j.highlights && natural(j.starterStamps) && j.starterStamps<=stampIds.length)
+    && (j.highlights===undefined || typeof j.highlights==='boolean')
     && (s.flags.withheldBy===undefined || code(s.flags.withheldBy))
     && (s.flags.independentChair===undefined || code(s.flags.independentChair))
-    && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every(p=>validPage(s,p)) && validPhone(s)
+    && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every(p=>validPage(s,p)) && validTalks(s) && validPhone(s)
     && (j.prior===undefined || (j.prior && natural(j.prior.at) && j.prior.at===j.pages.length && code(j.prior.choice))));
 }

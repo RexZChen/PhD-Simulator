@@ -38,6 +38,8 @@ export function redraw(s,turn,input=null,seed=Date.now()>>>0) {
   if(seed===s.seed) seed=(s.seed+1)>>>0;
   const form=input && setup(input);
   let draft=enterJourney(prepareRun(form?createRun(seed,form):drawApplicant(seed)),s.journey.pace);
+  if(s.journey.highlights) draft.journey.highlights=true;
+  if(s.journey.starterStamps) draft.journey.starterStamps=s.journey.starterStamps;
   if(form) draft.originalForm=form;
   draft.seenBefore={...s.seenBefore};
   draft.journey.phone.edition=s.journey.phone?.edition??0;

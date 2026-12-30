@@ -131,3 +131,9 @@
   .reader .j-pocket-tag { min-width:3.55rem; padding:.3rem .44rem; }
   .j-pocket-ticket { padding-inline:.82rem; }
 }
+.j-pocket-stock .j-pocket-pick {
+  margin:.6rem -.48rem .22rem; padding:.65rem .48rem;
+  background:linear-gradient(120deg,#453040,#2e2942); border:1px solid #925c53; border-radius:12px;
+}
+.j-pocket-pick .j-pocket-occasion { color:#ffd18d; }
+.j-pocket-pick+.j-pocket-row { border-top:0; }

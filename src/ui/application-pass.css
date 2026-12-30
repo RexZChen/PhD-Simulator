@@ -1,0 +1,15 @@
+.reader .j-auto-apply {
+  width:100%; min-height:44px; margin-top:.4rem; padding:.25rem .55rem;
+  display:flex; flex-wrap:wrap; gap:.1rem .42rem; align-items:center; justify-content:center;
+  border:1px solid #6abfb2; border-radius:11px; background:#1b3c42;
+  color:#b6f7e9; font-size:.94em; font-weight:690; line-height:1.26; text-align:center;
+}
+.j-auto-apply strong { font-weight:600; color:#ffe0a6; white-space:nowrap; }
+.reader .j-auto-apply:is(:hover,:focus-visible) { background:#23555c; border-color:#a6f1dc; }
+.j-stage[aria-busy=true] .j-auto-apply { opacity:.7; pointer-events:none; }
+@media (max-width:360px), (orientation:landscape) and (max-height:580px) {
+  .reader .j-auto-apply { gap:.1rem .28rem; font-size:.88em; padding-inline:.25rem; }
+}
+@media (orientation:landscape) and (max-height:580px) {
+  .j-application>div:first-child .j-track { flex:1; min-width:42px; }
+}

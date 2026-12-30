@@ -1,0 +1,97 @@
+import { talks } from '../data/defense-talk.js';
+import { shortLabel } from '../data/calendar.js';
+import { entryText } from '../engine/state.js';
+import { esc } from './helpers.js';
+import { tr, chapter, prof, local } from './reader-text.js';
+
+const titles={
+  ask:['“How many papers?”','“老师，几篇能毕业？”'],
+  proof:['“What’s the story?”','“先把故事讲圆。”'],
+  delay:['“One more thing.”','“还差一点感觉。”'],
+  deal:['A number, in ink','终于有个数了'],
+};
+export const talkTitle=p=>local(titles[p.key]);
+
+const opening={
+  ghost:['The calendar says “15 minutes.” At minute fourteen a message arrives. “Can you email me the question?”',
+    '日历上约了十五分钟。第十四分钟，导师发来一句：“方便邮件说吗？”'],
+  chaos:['“Great question.” Your advisor starts a shared doc. You watch the cursor blink. Then a second cursor opens another doc.',
+    '“问得好。”导师新建了一个共享文档。光标闪了几下。导师又新建了一个。'],
+  star:['“I’ve got until boarding.” You hear an announcement for the final call.',
+    '“登机前都可以聊。”电话那头已经在广播最后一次登机。'],
+  empire:['Your advisor sends you a spreadsheet of former students. The column marked “Why they graduated” is blank.',
+    '导师发来一张历届学生表。里面有“什么时候毕业”，没有“为什么能毕业”。'],
+  warlord:['“Why? Are you planning to leave?” You thought that was what a degree was for.',
+    '“怎么，已经打算走了？”你一直以为这是读博的正常结局。'],
+  parent:['“Let me show you what a finished thesis looks like.” A small avalanche of hardbacks follows.',
+    '“来，看看毕业论文长什么样。”导师拉开柜门。你接住了四位师姐的青春。'],
+};
+
+const memory={
+  date:['Your advisor opens the agenda. You put the question first.','导师打开议程。你把那个问题放在了第一行。'],
+  sample:['You spread out three alumni theses. “Those were three different projects.”','你摊开三本往届论文。“他们的课题都不一样嘛。”'],
+  listen:['You explain your paper in one walk home. “Great. Now do the whole dissertation.”','回家路上，你讲完了整篇论文。“好。现在把整本毕业论文讲一遍。”'],
+  outline:['The outline is back, with one chapter crossed out.','大纲又回到你手里。那一章还划着。'],
+  work:['You brought the result. Your advisor is already asking what comes next.','你带来了上次要的结果。导师已经开始问下一步了。'],
+  chair:['The chair pulls up a chair. Everyone starts speaking in complete sentences.','系主任在场。大家突然都能说完整句子了。'],
+  ally:['A committee member asks for a number in the minutes.','委员敲敲桌面，要求把数字写进纪要。'],
+  minutes:['You project the email. There is a very long pause over “Agreed.”','你把旧邮件投上大屏。光标在“对”字旁边停了很久。'],
+  wait:['It’s a new semester. Same office. Same question.','又一学期。办公室没换，问题也没换。'],
+};
+export function talkView(s,{key,info:b}) {
+  const title=talkTitle({key});
+  const name=prof(s.advisor);
+  const label=tr(`${name} · Graduation talk ${b.round}`,`${name} · 第 ${b.round} 次谈毕业`);
+  const lead=b.changed?tr('New advisor. You put the notes from the old meetings on the desk.','换了导师。你把以前的谈话记录摊在桌上。'):
+    local(memory[b.previous]);
+  const view=(body,labels)=>chapter('office',title,body,labels,label);
+  if(key==='ask') return view(local(opening[s.advisor.archetype]||opening.chaos),{
+    date:[tr('Book a follow-up now','当场约下一次谈话'),tr('Meet sooner · Energy −3','早点追问 · 精力 −3')],
+    sample:[tr('Borrow alumni theses','找师兄师姐要毕业论文'),tr('Bring precedents · Energy −4','攒谈判筹码 · 精力 −4')],
+    listen:[tr('“What counts as a good paper?”','“那您觉得，什么算好论文？”'),tr('Build trust','先攒点信任')],
+  });
+  if(key==='proof') return view(lead+'\n'+tr('“Show me how the papers fit together.”','“你这几篇，怎么串成一本毕业论文？”'),{
+    outline:[tr('Draw a chapter map','把每篇画成一章，摊开谈'),tr('Stronger case · Energy −6','攒谈判筹码 · 精力 −6')],
+    chair:[tr('Invite the chair next time','下次请系主任一起听'),tr('Quicker answer · Trust −6','早点定下来 · 信任 −6')],
+    work:[tr('Bring one more result first','再带个结果回来'),tr('Build trust · May take longer','导师满意，可能还得等')],
+  });
+  if(key==='delay') return view(lead+'\n'+tr('“Let’s circle back.” You’ve done a full lap.','“咱们回头再谈。”你已经回了两次头。'),{
+    minutes:[tr('Quote the previous meetings','把前两次的原话贴进邮件'),tr('Written evidence · Energy −4','留下证据 · 精力 −4')],
+    ally:[tr('Bring in a committee member','请委员帮忙定个日子'),tr('Meet sooner · Trust −4','早点定下来 · 信任 −4')],
+    wait:[tr('Let it rest for a term','等一学期再提'),tr('Less stress · Longer wait','少点压力，多等一阵')],
+  });
+  const n=b.bid;
+  const intro=b.venue?tr(`The ${b.venue} acceptance is on top of the pile.`,`${b.venue} 的录用信摆在最上面。`):lead;
+  return view(intro+'\n'+tr(`“Let’s say ${n} accepted papers you led, plus an approved dissertation.”`,
+    `“这样吧，主导的论文录用 ${n} 篇，毕业论文也批下来，就可以约答辩。”`),{
+    agree:[tr(`Shake on ${n}`,`就 ${n} 篇，成交`),tr('Build trust · Verbal agreement','信任上升，口头约定')],
+    cut:[tr(`Counter with ${n-1} and confirm by email`,`还到 ${n-1} 篇，邮件确认`),b.backing?
+      tr('Use your evidence · Energy −4','用上谈判筹码 · 精力 −4'):
+      tr('Push hard · Trust −8','硬着头皮谈 · 信任 −8')],
+    witness:[tr(`Put ${n} in the committee minutes`,`请委员把 ${n} 篇写进纪要`),tr('Protect the date · Trust −3','以后好催签字 · 信任 −3')],
+  });
+}
+
+export function meetingNotes(s) {
+  const history=talks(s);
+  if(!history.length) return '';
+  const row=p=>{
+    const text=entryText(s,s.history[p.note]);
+    return `<li><strong>${esc(shortLabel(p.month,s))} · ${esc(talkTitle(p))}</strong><p>${esc(text)}</p></li>`;
+  };
+  return `<details class="j-minutes"><summary>${tr('Meeting notes','翻谈话记录')} · ${history.length}</summary>
+    <ol>${history.map(row).join('')}</ol></details>`;
+}
+
+export function dealReceipt(s) {
+  const p=s.journey?.pages.at(-1);
+  if(p?.kind!=='defenseTalk' || p.result!=='signed') return '';
+  const n=p.value;
+  const path=p.choice==='cut'?tr(`Email confirms · ${n+1} → ${n}`,`邮件存证 · ${n+1} → ${n} 篇`):
+    p.choice==='witness'?tr('In the minutes','委员见证'):tr('Verbal agreement','口头约定');
+  return `<button type="button" class="j-deal" data-action="journey-file" aria-haspopup="dialog">
+    <strong>${tr('Agreed','谈妥')} ✓</strong>
+    <span><b>${tr(`${n} accepted lead papers`,`答辩目标 · 主导录用 ${n} 篇`)}</b>
+      <small>${tr('Talk '+talks(s).length,'第 '+talks(s).length+' 轮')} · ${path}</small></span><i aria-hidden="true">›</i>
+  </button>`;
+}

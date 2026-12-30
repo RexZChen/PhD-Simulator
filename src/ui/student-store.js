@@ -87,8 +87,32 @@ function icon(id) {
     ${Object.entries(paths).map(([k,d])=>`<path fill="${dyes[k]}" d="${d}"/>`).join('')}</svg>`;
 }
 
+// Pick from real, affordable offers. The outside price tag and the first
+// row use the same quote, including cooldowns and diminishing returns.
+const signs={
+  bowl:['Noodles','热汤面'], wash:['Laundry','代洗衣服'], pool:['Swim','游泳'],
+  compute:['Cloud','租算力'], mock:['Mock','模拟面试'], pin:['Dot pin','红点徽章'],
+  print:['Reprints','印论文'], parcel:['Parcel','寄包裹'], sofa:['Sofa','换沙发'],
+  till:['Printer','小票机'], dinner:['Dinner','请客'], chair:['Chair','换椅子'],
+};
+export function walletPick(s,store=shelf(s)) {
+  const available=store?.items.filter(o=>!o.reason);
+  if(!available?.length) return;
+  const {energy,health,hope}=s.player.stats;
+  const {stress}=s.player.hidden;
+  const wants=energy<28?['wash','bowl']:health<55 || stress>65?['pool','bowl']:
+    hope<45?['print','pin','dinner']:s.month===0?['bowl']:[];
+  const wanted=wants.map(id=>available.find(o=>o.item.id===id)).find(Boolean);
+  const recent=s.journey.purchases?.slice(-2) || [];
+  const other=available.filter(o=>!recent.some(r=>r.id===o.item.id));
+  const picks=other.length?other:available;
+  const offer=available.find(o=>!o.item.price) || wanted || picks[(s.month+s.seed)%picks.length];
+  const {id,price}=offer.item;
+  return {offer,label:local(signs[id])+' '+(price?money(price):tr('Free','免单'))};
+}
+
 const amounts=parts=>parts.map(value=>`<span>${esc(value)}</span>`).join(' · ');
-function offerRow(s,{item,reason,hint,restock,occasion},turn) {
+function offerRow(s,{item,reason,hint,restock,occasion},turn,picked) {
   const messages={
     busy:tr('After this decision','先答完眼前这题'),
     later:reason==='later'?tr('Back in ','下次可买 · ')+shortLabel(restock,s):'',
@@ -98,13 +122,14 @@ function offerRow(s,{item,reason,hint,restock,occasion},turn) {
   };
   const detail=messages[reason]||local(hint)||tr('Keepsake','留作纪念');
   const context=local(occasion);
-  const label=[tr('Buy ','购买')+local(item.name),context,money(item.price),detail].filter(Boolean).join(' · ');
-  const tag=context?`<span class="j-pocket-occasion">${esc(context)}</span>`:'';
-  return `<li class="j-pocket-row${context?' j-pocket-special':''}">
+  const price=item.price?money(item.price):tr('Free','免单');
+  const label=[tr('Buy ','购买')+local(item.name),context,price,detail].filter(Boolean).join(' · ');
+  const tag=picked && !context?`<span class="j-pocket-occasion">${tr('On the sign outside','门口招牌款')}</span>`:context?`<span class="j-pocket-occasion">${esc(context)}</span>`:'';
+  return `<li class="j-pocket-row${picked?' j-pocket-pick':''}${context?' j-pocket-special':''}">
     ${icon(item.id)}
     <div>${tag}<strong>${esc(local(item.name))}</strong><small>${amounts(detail.split(' · '))}</small></div>
     <button type="button" class="j-pocket-tag" data-action="journey-buy" data-turn="${esc(turn)}" data-id="${item.id}"
-      aria-label="${esc(label)}"${reason?' disabled':''}>${money(item.price)}</button>
+      aria-label="${esc(label)}"${reason?' disabled':''}>${price}</button>
   </li>`;
 }
 
@@ -131,8 +156,10 @@ export function pocket(s) {
   const title=fresh?tr('Paid · One order per month','已付款 · 每月限一单'):
     tr('One order per month. Tap a price to buy.','每月限一单，点价签直接购买。');
   const debt=s.debt>0?`<small>${esc(tr('Cash ','现金 ')+money(s.player.stats.money)+' − '+tr('debt ','欠款 ')+money(s.debt))}</small>`:'';
+  const first=walletPick(s,store)?.offer;
+  const items=first?[first,...store.items.filter(o=>o!==first)]:store.items;
   const display=fresh?`<div role="status">${ticket(s,all.at(-1))}</div>`:
-    store.items.length?`<ul class="j-pocket-stock">${store.items.map(o=>offerRow(s,o,store.turn)).join('')}</ul>`:
+    store.items.length?`<ul class="j-pocket-stock">${items.map(o=>offerRow(s,o,store.turn,o===first)).join('')}</ul>`:
       `<p>${tr('Nothing left on the shelf today.','今天货架空了。')}</p>`;
   return `<div class="j-pocket">
     <div class="j-pocket-balance"><div>${tr('Available','可花余额')}${debt}</div><b>${esc(money(balance))}</b></div>

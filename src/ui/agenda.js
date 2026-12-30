@@ -8,48 +8,28 @@ import { repeatPreview } from '../engine/plan-series.js';
 import { tasks as kinds, taskName, activityIcon, prediction, blockExplanation, allWeeks, seriesCost } from './weekly.js';
 import { contactPicker,correspondents } from './circle.js';
 import { venueCalendar } from './venue-calendar.js';
+import { quickPlanner, backToPresets } from './agenda-presets.js';
 import { sealedPaper } from '../data/story.js';
 import { manuscripts, folio, waiting, underway } from '../data/manuscripts.js';
 import { requirement } from '../data/degree.js';
 import { daysIn, firstWeekday, calendarOf, MONTHS, SHORT, holidays, shortLabel } from '../data/calendar.js';
-import { canShop, spendable } from '../engine/pocket.js';
 import { entryText,activePeers,firstName } from '../engine/state.js';
 import { tr, local, prof } from './reader-text.js';
 import { esc } from './helpers.js';
 import { t } from '../i18n/index.js';
 
-const cash=`<svg viewBox="0 0 24 22" width="25" height="23" shape-rendering="crispEdges" aria-hidden="true">
+export const cash=`<svg viewBox="0 0 24 22" width="25" height="23" shape-rendering="crispEdges" aria-hidden="true">
   <path fill="#66b197" d="M2 5h2V3h8V2h8v9H2z"/><path fill="#c6ecad" d="M8 5h3V4h7v4H8z"/>
   <path fill="#ed984e" d="M1 6h20v2h2v11h-2v2H3v-2H1z"/><path fill="#ffcc72" d="M2 6h19v3H2zM3 9h2v10H3z"/>
   <path fill="#ad594b" d="M14 11h9v7h-9v-1h-1v-5h1z"/><path fill="#fff3c1" d="M16 13h3v3h-3z"/>
 </svg>`;
-const clock=`<svg viewBox="0 0 24 22" width="25" height="23" shape-rendering="crispEdges" aria-hidden="true">
+export const clock=`<svg viewBox="0 0 24 22" width="25" height="23" shape-rendering="crispEdges" aria-hidden="true">
   <path fill="#92bbdf" d="M2 4h20v16h-2v1H4v-1H2z"/><path fill="#fff1cd" d="M2 8h19v11H2z"/>
   <path fill="#ff8373" d="M2 3h20v6H2z"/><path fill="#d2e7ec" d="M6 1h2v5H6zm10 0h2v5h-2z"/>
   <path fill="#845878" d="M5 11h3v2H5zm5 0h3v2h-3zm5 0h3v2h-3zM5 15h3v2H5z"/><path fill="#e26556" d="M10 15h3v2h-3z"/>
 </svg>`;
-export const panelName=k=>k==='agenda'?tr('Spend your time','安排时间'):tr('Spend your money','花点钱');
+export const panelName=k=>k==='agenda'?tr('Spend your time','花时间'):tr('Spend your money','花点钱');
 export const focusDates=s=>plans(s).filter(a=>a.result && a.note>=(s.journey.pages.at(-1)?.start??0));
-export function shortcuts(s) {
-  if(s.phase!=='playing' || !s.program || s.milestones.graduated) return '';
-  const pending=sealedPaper(s);
-  const recent=pending?[]:focusDates(s);
-  const badge=recent.some(a=>a.result==='lost' || a.result==='rest')?'!':recent.length?'✓':'';
-  const button=(id,icon,label,enabled,why='',dot='')=>{
-    const title=panelName(id)+(why?' · '+why:'');
-    return `<button type="button" class="j-shortcut" data-action="journey-${id}" aria-label="${esc(title)}" title="${esc(title)}"
-      aria-haspopup="dialog" ${enabled?'':'disabled'}>${icon}<span>${label}</span>${dot?`<b aria-hidden="true">${dot}</b>`:''}</button>`;
-  };
-  const shopping=!pending && canShop(s);
-  const cause=pending?tr('Open the letter first','先拆信'):shopping?'':
-    !spendable(s)?tr('No cash left','没有可用余额'):s.journey.purchases?.at(-1)?.month===s.month?
-      tr('Paid this month','这月已消费'):tr('Unavailable right now','暂时不可用');
-  return `<div class="j-tool-anchor"><div class="j-tools">
-    ${button('wallet',cash,tr('Spend','花钱'),shopping,cause)}
-    ${button('agenda',clock,tr('Plan','日程'),canPlan(s) || !pending && !!recent.length,pending?cause:'',badge)}
-  </div></div>`;
-}
-
 const locks={
   past:['Past','已过去'],lab:['Lab meeting','组会'],advisor:['One-on-one','导师例会'],summons:['“Five minutes?”','“就五分钟”'],
   prelim:['Prelim','预考'],proposal:['Qualifying exam','资格考'],defense:['Defense','答辩'],
@@ -84,7 +64,7 @@ const dateAttrs=(m,d)=>`data-month="${m}" data-day="${d}"`;
 export function agendaSwitch(s,ui) {
   if(!canPlan(s)) return '';
   const count=plans(s).filter(a=>!a.result).length;
-  const label=ui.calendarList?tr('Calendar','月历'):tr('To-do','待办')+(count?' '+count:'');
+  const label=ui.calendarList?tr('Plan','安排'):tr('To-do','待办')+(count?' '+count:'');
   const icon=ui.calendarList?'<path d="M3 5h14v12H3z M3 9h14 M7 2v5 M13 2v5"/>':
     '<path d="M1 5l2 2 4-5 M9 5h9 M2 13h4v4H2z M9 15h9"/>';
   return nav('agenda-switch',label,`<svg viewBox="0 0 20 20" width="17" height="17" stroke="currentColor"
@@ -373,8 +353,16 @@ export function agenda(s,ui,settings={}) {
       ${recent.length>6?`<details class="j-fold"><summary>${tr('Earlier','更早的安排')} · ${recent.length-6}</summary>${list(s,recent.slice(6),true)}</details>`:''}
     </section>`;
   }
+  const digest=latest?list(s,[latest],true,true):'';
+  if(!clash && !ui.calendar?.day) {
+    const state=ui.calendar?.preset;
+    return `<section class="j-planner j-compact">
+      ${digest}${quickPlanner(s,state,cash,clock)}
+      ${reminders(s,state?.month??selected.month)}
+    </section>`;
+  }
   return `<section class="j-planner">
-    ${latest?list(s,[latest],true,true):''}
+    ${backToPresets(s)}${digest}
     ${monthGrid(s,selected.month,selected.day)}${selectedDay(s,selected,ui.calendar||{})}
     <label class="j-item j-personal"><span>${tr('Ask me about each free block','每段空档都问我')}
       <small>${tr('Choose my main task at normal speed. Fast-forward handles routine work.',

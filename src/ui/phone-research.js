@@ -5,7 +5,7 @@ import { myProfile, otherProfiles } from '../engine/scholar.js';
 import { reviewView } from '../engine/paper.js';
 import { t } from '../i18n/index.js';
 import { esc } from './helpers.js';
-import { tr } from './reader-text.js';
+import { local, paperTitle, tr } from './reader-text.js';
 
 const line=(heading,body='',detail='')=>
   `<p class="j-feed-line"><strong>${esc(heading)}</strong> ${detail?`<small>${esc(detail)}</small> `:''}${esc(body)}</p>`;
@@ -64,11 +64,11 @@ export function scholar(s) {
   const preview=tr(`Cited by ${me.total} · h-index ${me.h}`,`被引 ${me.total} 次 · h 指数 ${me.h}`);
   const papers=me.papers.slice(0,2).map(p=>{
     const venue=p.status==='Accepted'?p.venue:tr('Preprint','预印本');
-    return line(p.title,'',`${venue} · ${p.year} · `+tr(`Cited by ${p.n}`,`被引 ${p.n} 次`));
+    return line(paperTitle(p.title),'',`${venue} · ${p.year} · `+tr(`Cited by ${p.n}`,`被引 ${p.n} 次`));
   }).join('');
   const summary=me.total?chart(me.byYear):
-    line(tr('Citation alerts','引用提醒'),tr('You check that the email address is right. It is.',
-      '你又核对了一遍邮箱地址，没填错。'));
+    line(tr('Citation alerts','引用提醒'),tr('You check the email address again. Tragically, it’s correct.',
+      '你又核对了一遍邮箱。很遗憾，没填错。'));
   return {preview,html:summary+papers,action:scholarAction(s,published)};
 }
 
@@ -87,7 +87,7 @@ function reviewAction(s,current,invite) {
       hint:tr('Stress −2 · Same odds','压力 −2 · 录用概率不变')};
   }
   if(invite && !s.leaveWeeks && !reviewed(s)) {
-    return {id:'review',label:tr('Read it and send a careful review','接下这篇，认真写份意见'),
+    return {id:'review',label:tr('Review a paper for '+invite.file.venue,'给 '+invite.file.venue+' 审一篇稿'),
       hint:tr('Stress +3 · Service on your CV','压力 +3 · 简历添一笔审稿经历')};
   }
 }
@@ -101,6 +101,13 @@ function excerpt(reports) {
   const scores=reports.map(r=>r.score).join(' / ');
   return line(`${view.name} · ${review.score}/10`,view.text,tr('All scores','全部评分')+' · '+scores);
 }
+
+const refresh=[
+  ['The PDF opens. You try the link again in a private window.','链接能打开。你又开了个无痕窗口，点了一遍。'],
+  ['You hit refresh. The only thing that changes is your screen time.','猛刷十次，只有屏幕使用时长更新了。'],
+  ['“Your session has expired.” At least one of you got a break.','“会话已过期。”你和系统，总得有一个下班。'],
+  ['The site remembers your password. So does your left hand.','网站记住了密码，你的左手也是。'],
+];
 
 export function openreview(s) {
   const cases=submissions(s);
@@ -117,11 +124,10 @@ export function openreview(s) {
   const preview=`${file.venue} · ${status}`;
   const dates=[tr(`Submission #${attempt}`,`第 ${attempt} 次投稿`),shortLabel(file.month,s)];
   if(pending && Number.isInteger(p.timeline?.decision)) dates.push(tr('Decision expected ','预计出结果 ')+shortLabel(p.timeline.decision,s));
-  let html=line(p.title,'',dates.join(' · '));
+  let html=line(paperTitle(p.title),'',dates.join(' · '));
   if(file.reviewers?.length) html+=excerpt(file.reviewers);
   else if(pending) {
-    html+=line(tr('Author console','作者端'),tr('Your PDF opens. You try the link once more from a private window.',
-      '链接能打开。你又开了个无痕窗口，点了一遍。'));
+    html+=line(tr('Author console','作者端'),local(refresh[(s.month-file.month)%refresh.length]));
     const prev=p.submissionHistory.at(-2);
     if(prev?.reviewers?.length) html+=line(tr('Previous round','上一轮')+' · '+prev.venue)+excerpt(prev.reviewers);
   } else if(file.outcome.endsWith('Reject')) {
@@ -129,8 +135,8 @@ export function openreview(s) {
   }
   if(action?.id==='review') {
     html+=line(tr('Reviewer invitation','审稿邀请')+' · '+invite.file.venue,tr(
-      '“We’re short one report. Could you read a paper by Sunday? It’s only eight pages.”',
-      '“还差一份意见，周日前能帮忙看一篇吗？正文就八页。”'));
+      '“Could you do one by Sunday? Just eight pages.” The appendix starts on page nine and ends on page 73.',
+      '“周日能交吗？就八页。”附录从第九页开始，到第七十三页结束。'));
   }
   return {preview,html,action};
 }

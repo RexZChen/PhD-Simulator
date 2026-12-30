@@ -1,5 +1,6 @@
 import { validNightLine, nightIndex, validNightItems, validDeskNote, validMoments } from './nightline.js';
 import { validBuddy } from './buddy.js';
+import { paperBests, revealedPapers, stampsFor, validBests, validStamps } from '../data/album.js';
 import { validStory } from '../data/story.js';
 import { validJourney } from '../data/journey.js';
 import { validAgenda } from '../data/agenda.js';
@@ -174,7 +175,9 @@ export const readSaveEnvelope = storage => {
   if (!record(data) || (data.slots !== undefined && !record(data.slots))) throw new Error('invalid save');
   if (data.recovery !== undefined && (!Array.isArray(data.recovery) || !data.recovery.every(raw => typeof raw === 'string'))) throw new Error('invalid recovery');
   if (data.meta !== undefined) {
-    if (!record(data.meta) || !validNightItems(data.meta.nightItems) || !validDeskNote(data.meta.nextNote) || (data.meta.settings !== undefined && !record(data.meta.settings))) throw new Error('invalid meta');
+    if (!record(data.meta) || !validStamps(data.meta.paperStamps) || !validBests(data.meta.paperBests) ||
+      !validNightItems(data.meta.nightItems) || !validDeskNote(data.meta.nextNote) ||
+      (data.meta.settings !== undefined && !record(data.meta.settings))) throw new Error('invalid meta');
     for (const key of ['achievements', 'archetypes', 'endings', 'seenEvents']) {
       if (data.meta[key] !== undefined && (!Array.isArray(data.meta[key]) || !data.meta[key].every(id => typeof id === 'string'))) throw new Error('invalid meta');
     }
@@ -229,6 +232,13 @@ export function saveRun(storage, run, meta) {
   if (run && !validRun(run)) return { meta, error: READ_ERROR };
   try {
     const next = structuredClone(meta);
+    if(run?.projects?.length) {
+      const papers=revealedPapers(run);
+      const earned=stampsFor(run,papers);
+      if(earned.length) next.paperStamps=[...new Set([...(next.paperStamps||[]),...earned])];
+      const best=paperBests(papers,next.paperBests);
+      if(best) next.paperBests=best;
+    }
     if (run?.nightLine?.length && !next.nightItems?.includes(nightIndex(run))) (next.nightItems ||= []).push(nightIndex(run));
     for (const id of run?.achievements || []) if (!next.achievements.includes(id)) next.achievements.push(id);
     if (run?.advisor && !next.archetypes.includes(run.advisor.archetype)) next.archetypes.push(run.advisor.archetype);

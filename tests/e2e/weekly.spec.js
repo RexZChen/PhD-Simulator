@@ -38,6 +38,7 @@ async function resume(page) {
   await action(page,'start').tap();
   await action(page,'agenda').tap();
   await expect(page.getByRole('dialog')).toBeVisible();
+  await action(page,'today').tap();
 }
 
 const read=page=>page.evaluate(async()=>{
