@@ -49,7 +49,8 @@ export function customForm(s,scene) {
   return '<form id="j-create" data-turn="'+esc(scene.token)+'"><p class="j-note">'+
     tr('Three withdrawals. The admissions office has made you an editor.',
       '第三次撤回申请以后，招生办给你开通了编辑权限。')+'</p>'+
-    '<label>'+tr('Name','名字')+'<input autocomplete="off" name="name" maxlength="40" value="'+esc(s.player.name)+'"></label>'+
+    '<label>'+tr('Name (blank for a suggested name)','名字（留空自动匹配背景）')+'<input autocomplete="off" name="name" maxlength="40" placeholder="'+
+    tr('Match my background','留空自动匹配背景')+'" value="'+esc(s.player.name)+'"></label>'+
     '<div class="j-fields">'+rows.join('')+'</div><button class="j-go" type="submit">'+
     tr('Open this file','打开这份档案')+' →</button></form>';
 }

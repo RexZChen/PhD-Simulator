@@ -1,0 +1,47 @@
+// Names in the application file. Native names retain surname-first
+// readings in Chinese. A chosen English given name stays in front.
+export const nativeGiven={
+  Zhiqiu:'知秋',Siyuan:'思源',Yining:'一宁',Wenbo:'文博',Mingyue:'明月',Ziheng:'子恒',
+  Jingyi:'静怡',Yunfei:'云飞',Ruoning:'若宁',Yuan:'远',Muen:'沐恩',Yinuo:'以诺',Jiaen:'佳恩',
+  Jisoo:'智秀',Minjun:'敏俊',Yejin:'艺真',Hyunwoo:'贤宇',Eunji:'恩智',Jiho:'志浩',Yohan:'约翰',
+  Haruka:'遥',Sota:'飒太',Aoi:'葵',Ren:'莲',Misaki:'美咲',Yuna:'优奈',Rina:'里奈',Hana:'荷娜',Wei:'维',
+};
+export const applicantGiven={
+  ...nativeGiven,
+  Nora:'诺拉',Cameron:'卡梅伦',Tessa:'泰莎',Miles:'迈尔斯',Leona:'莉奥娜',Evan:'埃文',Wesley:'韦斯利',
+  Joyce:'乔伊丝',Eric:'埃里克',Vivian:'薇薇安',Amira:'阿米拉',Yasin:'亚辛',Leila:'蕾拉',Zain:'扎因',
+  Naomi:'娜奥米',Eli:'伊莱',Maya:'玛雅',Ariella:'阿丽拉',Esther:'以斯帖',Noah:'诺亚',Ruth:'露丝',Gabriel:'加布里埃尔',
+  Mira:'米拉',Rohan:'罗汉',Ananya:'阿南雅',Neel:'尼尔',Kiran:'基兰',Aditi:'阿迪蒂',Isha:'伊莎',Kevin:'凯文',
+  Riya:'莉娅',Sana:'萨娜',Bilal:'比拉尔',Ayesha:'阿伊莎',Imran:'伊姆兰',Sarah:'莎拉',Ezra:'以斯拉',Hannah:'汉娜',
+  Joel:'乔尔',Maria:'玛丽亚',Noel:'诺埃尔',Leah:'莉亚',Luiza:'路易莎',Caio:'卡约',Beatriz:'贝娅特丽丝',
+  Thiago:'蒂亚戈',Marina:'玛丽娜',Lucas:'卢卡斯',Lara:'拉拉',Renato:'雷纳托',Samira:'萨米拉',Rami:'拉米',
+  Raquel:'拉克尔',Bento:'本托',Lia:'利娅',Clara:'克拉拉',Rafael:'拉斐尔',Isabel:'伊莎贝尔',Lucia:'露西亚',
+  Emilio:'埃米利奥',Renata:'雷娜塔',Diego:'迭戈',Natalia:'娜塔莉娅',Elena:'艾莲娜',Karim:'卡里姆',Nour:'努尔',
+  Samir:'萨米尔',Sara:'萨拉',Daniel:'丹尼尔',Camille:'卡米耶',Owen:'欧文',Evelyn:'伊芙琳',Laurent:'洛朗',
+  Adele:'阿黛尔',Chloe:'克洛伊',Nathan:'内森',Alice:'爱丽丝',Hiba:'希芭',Gabrielle:'加布里埃尔',Theo:'西奥',
+  Maja:'玛雅',Lukas:'卢卡斯',Finn:'芬恩',Lena:'莱娜',Johanna:'约翰娜',Mai:'梅',Elif:'艾利芙',Emir:'埃米尔',
+  Derya:'德里娅',Noam:'诺姆',Jonas:'约纳斯',Matthias:'马蒂亚斯',Mariam:'玛丽娅姆',Chidi:'奇迪',Amaka:'阿玛卡',
+  Tola:'托拉',Seyi:'谢伊',Adaeze:'阿黛泽',Grace:'格蕾丝',Kemi:'凯米',Amina:'阿米娜',Musa:'穆萨',Hauwa:'豪瓦',
+  Zainab:'扎伊纳布',Chisom:'奇索姆',Emeka:'埃梅卡',Samuel:'塞缪尔',Freya:'芙蕾雅',Ellis:'埃利斯',Isla:'艾拉',
+  Oliver:'奥利弗',Zara:'扎拉',Ahmad:'艾哈迈德',Amin:'阿明',Ines:'伊内斯',Niko:'尼科',Tariro:'塔里罗',Sofia:'索菲亚',Sami:'萨米',
+};
+export const applicantFamily={
+  Hayes:'海斯',Ward:'沃德',Palmer:'帕尔默',Foster:'福斯特',Brooks:'布鲁克斯',Spencer:'斯宾塞',
+  Wu:'吴',Tang:'唐',Han:'韩',Nguyen:'阮',Mahmoud:'马哈茂德',Qureshi:'库雷希',Rahman:'拉赫曼',Carter:'卡特',
+  Levine:'莱文',Kaplan:'卡普兰',Cohen:'科恩',Rosen:'罗森',Cole:'科尔',Turner:'特纳',Parker:'帕克',Lewis:'刘易斯',
+  Shen:'沈',Gu:'顾',Xu:'徐',Liang:'梁',Lin:'林',Luo:'罗',Ma:'马',Hui:'回',Bai:'白',Jin:'金',Zhao:'赵',
+  Nair:'奈尔',Patel:'帕特尔',Iyer:'艾耶尔',Joshi:'乔希',Menon:'梅农',Rao:'拉奥',Wong:'黄',Chen:'陈',Khan:'汗',
+  Ansari:'安萨里',Mir:'米尔',Shaikh:'谢赫',Reuben:'鲁本',Benjamin:'本杰明',Isaac:'艾萨克',Mathew:'马修',
+  Varghese:'瓦尔盖斯',Dsouza:'德索萨',Thomas:'托马斯',Kang:'姜',Choi:'崔',Kwon:'权',Yoon:'尹',Seo:'徐',
+  Ribeiro:'里贝罗',Almeida:'阿尔梅达',Lima:'利马',Mendes:'门德斯',Duarte:'杜阿尔特',Kim:'金',Haddad:'哈达德',
+  Nasser:'纳赛尔',Levy:'莱维',Souza:'索萨',Rocha:'罗沙',Vega:'维加',Cortes:'科尔特斯',Solis:'索利斯',Molina:'莫利纳',
+  Rojas:'罗哈斯',Lee:'李',Vargas:'巴尔加斯',Katz:'卡茨',Moreno:'莫雷诺',Ortiz:'奥尔蒂斯',Gagnon:'加尼翁',
+  Mitchell:'米切尔',Roy:'鲁瓦',Bouchard:'布沙尔',Caron:'卡龙',Chan:'陈',Tran:'陈',Lam:'林',Greenberg:'格林伯格',
+  Weber:'韦伯',Fischer:'菲舍尔',Becker:'贝克尔',Krause:'克劳泽',Weiss:'魏斯',Yilmaz:'耶尔马兹',Kaya:'卡亚',
+  Demir:'德米尔',Stein:'施泰因',Adler:'阿德勒',Berger:'贝格尔',Schmidt:'施密特',Klein:'克莱因',
+  Mori:'森',Fujita:'藤田',Takeda:'武田',Ishida:'石田',Arai:'新井',Eze:'埃泽',Obi:'奥比',Adeyemi:'阿德耶米',
+  Lawal:'拉瓦尔',Okafor:'奥卡福',Bello:'贝洛',Ibrahim:'易卜拉欣',Sani:'萨尼',Clarke:'克拉克',Hughes:'休斯',
+  Bennett:'贝内特',Morgan:'摩根',Campbell:'坎贝尔',Cheung:'张',Lau:'刘',Hussain:'侯赛因',Malik:'马利克',
+  Goldstein:'戈德斯坦',Costa:'科斯塔',Popov:'波波夫',Marin:'马林',Moyo:'莫约',Lim:'林',Mansour:'曼苏尔',
+  Farah:'法拉',Khalil:'哈利勒',Mizrahi:'米兹拉希',Levi:'利维',
+};

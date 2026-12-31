@@ -1,3 +1,4 @@
+import { proofScene, editProof, followSubmission } from './proofs.js';
 import { lastYearScene,playLastYear } from './last-year.js';
 // The same applicant, simulation, inbox and transcript as the desktop. This
 // controller advances between decisions. Nothing runs on a timer or on render.
@@ -257,7 +258,10 @@ function research(s,b) {
     }
     case 'start-project': return labLoop(s) || onward({type:'START_PROJECT'});
     case 'schedule-defense': return signatureScene(s) || onward({type:'SCHEDULE_DEFENSE'});
+    case 'send-advisor': return proofScene(s,p) || onward({type:'SEND_ADVISOR'});
     case 'submit-now': {
+      const proof=proofScene(s,p);
+      if(proof) return proof;
       const venues=openVenues(s,p);
       // Offer the first choice and new venues. A repeat round at the same
       // set of venues can be filed in the background. Deadlines still win.
@@ -276,7 +280,7 @@ function research(s,b) {
       const first=revision?act('RECYCLE','revise'):act('REBUT','careful');
       const gate=agency(s) && paperCutoff(s);
       const critical=gate && gate.date>=s.month && gate.date-s.month<=5 && (revision || p.timeline?.decision<=gate.date);
-      const live=heldReview(s,p.id,p.submissionHistory.length);
+      const live=heldReview(s,p.id,p.submissionHistory.length) || followSubmission(s,p.id,p.submissionHistory.length,kind);
       const personal=agency(s) && !quick && (s.journey.pages.at(-1)?.handsOn ||
         (!revision && s.journey.pages.filter(x=>x.kind==='review').length<2));
       if (!extras.length && !critical && !live && !personal &&
@@ -421,7 +425,7 @@ function next(s,allowBuddy=true) {
   if(photo) return photo;
   if (sealedPaper(s)) {
     const read=story('read-paper');
-    const held=s.story.mail.letters.some(({id,attempt})=>heldReview(s,id,attempt));
+    const held=s.story.mail.letters.some(({id,attempt})=>heldReview(s,id,attempt) || followSubmission(s,id,attempt,'paper'));
     if (!held && !lastPage(s)?.handMail && ((!newCohort(s) && hasPlayed(s,'paper')) ||
       quickRead(s) && (!s.journey.highlights || hasPlayed(s,'paper')))) return onward(read);
     return stop('paper',[option('open',read)],paperLetters(s));
@@ -532,6 +536,7 @@ function advance(s,action,page,scene) {
   if(page?.kind==='exam') return sitExam(s,page);
   if (action.type==='PAGE') {
     if(page.kind==='trip' || liveKinds.includes(page.kind)) return playFieldwork(s,page,scene);
+    if(page.kind==='proof') { editProof(s,page); return s; }
     if(page.kind==='labLoop') {
       const {info}=labLoop(s,true);
       const draft=applyStoryDraft(s,{type:'START_PROJECT'});
@@ -626,11 +631,15 @@ export function pageChoice(scene,id) {
   return scene.options.find(o=>o.id===id);
 }
 
-export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,schoolPlan}={}) {
+export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan}={}) {
   const scene=journeyMoment(state);
   const choice=pageChoice(scene,id);
   if (token!==scene.token || !choice) return blocked();
   const page=bookmark(state,scene,choice);
+  if(replyEdits!==0) {
+    if(scene.kind!=='review' || ![1,2].includes(replyEdits)) return blocked();
+    page.replyEdits=replyEdits;
+  }
   if(schoolPlan!==undefined) {
     if(scene.kind!=='route' || !objectiveRun(state) || !validSchoolPlan(schoolPlan)) return blocked();
     page.schoolPlan=structuredClone(schoolPlan);
@@ -652,6 +661,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   delete s.journey.dives;
   // Save the preference on the turn that advances time. Opening Settings
   // or replaying an older week must never replace a question on screen.
+  if(paperWork && s.journey.objectives && s.phase==='playing') page.paperWork=true;
   if(handMail && quickRead(s)) page.handMail=true;
   if(agency(s) && handsOn && !quickRead(s)) page.handsOn=true;
   if(s.journey.replayable) {

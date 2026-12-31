@@ -123,3 +123,29 @@ test('a predecessor’s gift precedes all redraws and a stale button cannot repl
   await expect(button(page,'choose','keep')).toHaveCount(0);
   await expect(button(page,'choose','topic')).toBeVisible();
 });
+
+test('changing the home country and tradition updates a suggested name but keeps a typed one',async({page})=>{
+  await open(page);
+  for(let n=0;n<3;n++) await button(page,'dive').tap();
+  await button(page,'custom').tap();
+  const form=page.locator('#j-create');
+  const name=form.locator('[name=name]');
+  const country=form.locator('[name=origin]');
+  const first=await country.inputValue();
+  await country.selectOption(first==='cn'?'in':'cn');
+  await expect(name).toHaveValue('');
+  await country.selectOption('cn');
+  await form.locator('[name=tradition]').selectOption('choir');
+  await form.locator('[type=submit]').tap();
+  const generated=await saved(page);
+  expect(generated.name).toMatch(/^(Muen Xu|Yinuo Liang|Jiaen Lin|Wenbo Gu)$/);
+  await resume(page);
+  expect(await saved(page)).toEqual(generated);
+  await button(page,'custom').tap();
+  await name.fill('林知夏');
+  await country.selectOption('ca');
+  await form.locator('[name=tradition]').selectOption('iftar');
+  await expect(name).toHaveValue('林知夏');
+  await form.locator('[type=submit]').tap();
+  expect((await saved(page)).name).toBe('林知夏');
+});

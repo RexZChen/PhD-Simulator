@@ -80,7 +80,7 @@ function reaction({file,attempt},index) {
       local(celebrations[index%celebrations.length]);
   }
 }
-function outcome(file) {
+export function outcome(file) {
   if(file.outcome==='Accept') return tr('Accepted!','录用了！');
   if(file.outcome==='Reject') return tr('Rejected','被拒了');
   if(file.outcome==='Oral') return tr('Accepted · Oral','录用 · 口头报告');

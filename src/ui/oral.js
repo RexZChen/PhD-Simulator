@@ -1,22 +1,16 @@
 import { oralStyle, questionCount } from '../data/oral.js';
 import { secondsPerQuestion } from './oral-script.js';
 import { noClock, oralPace, oralRound } from './oral-view.js';
-import { paintExaminer, paintOralFrame } from './pixel-campus.js';
+import { paintExaminer } from './pixel-campus.js';
+import { afterPaper, projectExam, quickExam, welcomeAt } from './oral-film.js';
+import { tr } from './reader-text.js';
 import { play } from './sound.js';
-
-const duration=4800,frameMs=1000/12;
-const cues={
-  prelim:[[650,'door'],[970,'door'],[1500,'pen'],[2500,'pen'],[3400,'pen'],[4200,'pen']],
-  proposal:[[650,'door'],[970,'door'],[3000,'pen'],[3500,'pen'],[4000,'pen']],
-  defense:[[650,'door'],[970,'door'],[2000,'pen'],[4000,'pen']],
-  welcome:[[800,'latch']],
-};
 
 // This owns only the current sitting. Until its final answer the game's
 // bookmark remains at the door, including on reload or a change of mode.
 export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=()=>settings.sound}) {
   const room=root.querySelector('[data-oral]');
-  if(!room) return;
+  if(!room) return quickExam(root,s,settings);
   const key=room.dataset.oral;
   const stage=room.querySelector('.o-stage');
   const media=matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,35 +18,36 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=(
   const span=secondsPerQuestion[key]*1000;
   let mode='intro',answers='',untimed=noClock(settings),closed=false;
   let tick=0,unlock=0,voice=0,remaining=span,deadline=0;
-  let elapsed=0,previous=0,cue=0;
-  const stop=()=>{clearInterval(tick);clearTimeout(unlock);clearInterval(voice);};
-
-  function project() {
-    const now=performance.now();
-    elapsed=still()?duration:Math.min(duration,elapsed+now-previous);
-    previous=now;
-    const t=elapsed/duration;
-    paintOralFrame(stage.querySelector('canvas'),s,key,t);
-    stage.style.setProperty('--remaining',t);
-    if(key==='welcome' && elapsed>=2750 && !stage.classList.contains('o-arrived')) {
-      stage.classList.add('o-arrived');
-      if(!still()) play('voted');
-      stage.querySelector('.o-until').hidden=true;
-      stage.querySelector('#j-title').hidden=false;
-    }
-    while(cue<cues[key].length && elapsed>=cues[key][cue][0]) {
-      const [at,sound]=cues[key][cue++];
-      if(!still() && elapsed-at<230) play(sound);
-    }
-    if(t>=1) clearInterval(tick);
+  let reel,atEnd=false;
+  const control=stage.querySelector('.o-screen');
+  const stop=()=>{clearInterval(tick);clearTimeout(unlock);clearInterval(voice);reel?.stop();};
+  function show(manual=false) {
+    if(mode!=='intro' || closed) return;
+    const canvas=stage.querySelector('canvas');
+    const label=tr('Skip film','跳过过场');
+    control.hidden=still();
+    control.setAttribute('aria-label',label);
+    control.title=label;
+    atEnd=false;
+    stage.classList.remove('o-done');
+    reel=projectExam(canvas,s,key,settings,{turn:manual?null:stage.dataset.turn,update(t) {
+      stage.style.setProperty('--remaining',t);
+      if(key==='welcome' && t>=welcomeAt && !stage.classList.contains('o-arrived')) {
+        stage.classList.add('o-arrived');
+        stage.querySelector('.o-until').hidden=true;
+        stage.querySelector('#j-title').hidden=false;
+      }
+      if(t>=1) {
+        atEnd=true;
+        const replay=tr('Replay film','回放过场');
+        control.setAttribute('aria-label',replay);
+        control.title=replay;
+        control.hidden=still();
+        stage.classList.add('o-done');
+      }
+    }});
   }
-  function roll() {
-    if(mode!=='intro' || closed || document.hidden) return;
-    clearInterval(tick);
-    previous=performance.now();
-    project();
-    if(elapsed<duration) tick=setInterval(project,frameMs);
-  }
+  const cancelStart=afterPaper(stage,show);
 
   function clock() {
     remaining=Math.max(0,deadline-performance.now());
@@ -115,14 +110,12 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=(
     },220);
   }
   function pause() {
-    if(mode==='intro') clearInterval(tick);
     if(mode!=='ask' || untimed) return;
     if(deadline) remaining=Math.max(0,deadline-performance.now());
     round(remaining?'pause':'silence');
   }
   function visibility() {
     if(document.hidden) pause();
-    else roll();
   }
   function resize() {
     if(mode==='ask' && !untimed && !fits()) pause();
@@ -130,12 +123,10 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=(
   function close() {
     closed=true;
     stop();
-    media.removeEventListener('change',roll);
+    cancelStart();
     document.removeEventListener('visibilitychange',visibility);
     window.removeEventListener('blur',pause);
-    window.removeEventListener('focus',roll);
     window.removeEventListener('pagehide',pause);
-    window.removeEventListener('pageshow',roll);
     window.removeEventListener('resize',resize);
   }
   function answer(id) {
@@ -152,7 +143,10 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=(
   function act(node) {
     if(closed || !stage.contains(node) || node.disabled) return;
     const action=node.dataset.action;
-    if(action==='oral-brief' && (mode==='intro' || mode==='pause')) {
+    if(action==='oral-screen' && mode==='intro') {
+      if(atEnd) show(true);
+      else reel?.finish();
+    } else if(action==='oral-brief' && (mode==='intro' || mode==='pause')) {
       close();
       onExit(stage.dataset.turn,stage.classList.contains('o-arrived'));
     } else if(action==='oral-pace' && key!=='welcome' && (mode==='intro' || mode==='pause')) {
@@ -178,13 +172,9 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=(
     const control={intro:'brief',ask:'pause',pause:'resume'}[mode];
     if(control) stage.querySelector(`[data-action="oral-${control}"]`)?.click();
   }
-  media.addEventListener('change',roll);
   document.addEventListener('visibilitychange',visibility);
   window.addEventListener('blur',pause);
-  window.addEventListener('focus',roll);
   window.addEventListener('pagehide',pause);
-  window.addEventListener('pageshow',roll);
   window.addEventListener('resize',resize);
-  roll();
   return {act,escape,close};
 }

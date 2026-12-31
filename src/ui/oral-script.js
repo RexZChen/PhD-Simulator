@@ -25,17 +25,17 @@ function firstWednesday(topic) {
       ['“Four vertices. Which one breaks your proof?”','“一共就四个点。哪个点让你的证明不成立？”'],
       ['Draw the missing edge','把漏掉的那条边画出来'],
       ['“It’s the edge. I missed it.”','“是边。我漏画了一条。”'],
-      ['“The bound holds for large graphs.”','“图够大，上界就成立。”'],
+      ['“The bound holds for large graphs.”','“这条结论只对大图成立。”'],
     ],
     ml:[
       ['“Lovely result. How did the other nineteen seeds do?”','“跑得不错。另外十九个种子呢？”'],
-      ['Put up all twenty runs','投出全部二十次的结果'],
-      ['“None beat the baseline.”','“都没跑赢基线。”'],
-      ['“This one shows what’s possible.”','“这次说明了潜力。”'],
+      ['Put up all twenty runs','展示全部二十次结果'],
+      ['“None beat the baseline.”','“都没跑赢旧方法。”'],
+      ['“This one shows what’s possible.”','“至少证明有一次能赢。”'],
     ],
     systems:[
-      ['“Eleven seconds for one request. Whose clock?”','“那次请求等了十一秒。看的是谁的钟？”'],
-      ['Line up both logs','把两端的日志对齐'],
+      ['“Eleven seconds for one request. Whose clock?”','“这十一秒，是服务器测的还是用户那边测的？”'],
+      ['Line up both logs','比较两台机器的计时记录'],
       ['“We only timed the client.”','“我们只计了客户端的时间。”'],
       ['“One in ten thousand is negligible.”','“万分之一，可以忽略。”'],
     ],
@@ -48,7 +48,7 @@ function firstWednesday(topic) {
     robotics:[
       ['“The arm drops the cup at four. What happens at four?”','“机械臂四点摔杯子。四点有什么特别？”'],
       ['Show the glare on the lens','给他们看镜头里的反光'],
-      ['“I can’t rule out the light yet.”','“目前还排除不了光照。”'],
+      ['“I can’t rule out the light yet.”','“还不知道是不是光照的影响。”'],
       ['“Our demo is at three.”','“演示约在三点。”'],
     ],
     hci:[
@@ -64,13 +64,13 @@ function firstWednesday(topic) {
 function prelim({pages,again,concerns,topic},a) {
   if(!a) {
     if(again) return ask(0,
-      ['“You’ve had six months. Which sentence did you take out?”','“给了你半年。上次那句话，删了哪句？”'],
-      ['Show the two drafts side by side','两版并排，投出删改记录'],
+      ['“You’ve had six months. Which sentence did you take out?”','“给了你半年。上次那篇稿子，你删了哪句？”'],
+      ['Show the two drafts side by side','对照两版，展示删掉的那句'],
       ['“The one that said ‘always’.”','“写着‘总是’的那句。”'],
       ['“I can defend it now.”','“我现在能证明它了。”']);
     if(concerns.includes('sample')) return ask(0,
       ['“The slot for a work sample is blank. What can we look at?”','“代表作这一栏是空的。我们看什么？”'],
-      ['Show a reproducible failure','演示怎么稳定地复现失败'],
+      ['Show a reproducible failure','当场演示实验在哪一步失败'],
       ['“It failed. I kept the logs.”','“没做成。日志还在。”'],
       ['Pitch the paper you might write','讲讲打算怎么写这篇论文']);
     if(pages.some(p=>p.kind==='labLoop')) {
@@ -79,7 +79,7 @@ function prelim({pages,again,concerns,topic},a) {
     }
     return ask(0,
       ['“Two years. What here did you do yourself?”','“两年了。这里面哪部分是你自己做的？”'],
-      ['Point to the control','指给他看那组对照'],
+      ['Point to the control','指出我做的那组对照实验'],
       ['“Just the last experiment.”','“只有最后一组实验。”'],
       ['Claim the idea behind all of it','说整套思路都出自自己']);
   }
@@ -90,8 +90,8 @@ function prelim({pages,again,concerns,topic},a) {
     _:['“Let me put it another way. Which part can we trust?”','“我换个问法。哪部分是我们可以信的？”'],
   }[a],
   ['Show where the results agree','圈出结果一致的地方'],
-  ['Qualify the claim, out loud','当着他们的面，补上限定条件'],
-  ['Stand by the abstract','摘要怎么写的，就怎么说']);
+  ['Qualify the claim, out loud','“只在这组条件下成立。”'],
+  ['Stand by the abstract','坚持摘要里写的结论']);
   if(concerns.includes('ta')) return ask(1,
     ['“One more thing. Where are my students’ grades?”','“哦对了。我那门课的成绩单呢？”'],
     ['Show the marked stack','拿出已经改完的那一摞'],
@@ -105,7 +105,7 @@ function prelim({pages,again,concerns,topic},a) {
     r:['“Your abstract says ‘general’. How would I prove you wrong?”','“摘要说‘普适’。我怎么证明你错了？”'],
     _:['“Start small. What would you try first?”','“从小处说。第一步你会试什么？”'],
   }[a[1]],
-  ['Test a known failure case','拿一个已知会失败的例子试试'],
+  ['Test a known failure case','拿以前失败的案例再测一次'],
   ['“I don’t know yet. I’d test the assumption.”','“还不知道。先验证那个假设。”'],
   ['Defend the assumption itself','坚持这个假设没问题']);
 }
@@ -125,7 +125,7 @@ function workshop({pages,mood,again},a) {
     const line=again?['“We filled a board last time. Which idea did you keep?”','“上次写满了一块白板。后来用了哪条建议？”']:
       prompts[prep?.result]||prompts.desk;
     return ask(0,line,
-      ['Put the relevant steps on the board','把关键步骤画在白板上'],
+      ['Put the relevant steps on the board','在白板上重做关键步骤'],
       ['“That’s the bit I should have spelled out.”','“这正是我没写清的地方。”'],
       ['“It’s in the appendix.”','“附录里写了。”']);
   }
@@ -139,7 +139,7 @@ function workshop({pages,mood,again},a) {
       r:['“I missed it too. Let’s move it to page one. What comes out?”','“我也没看见。挪到第一页吧。腾掉哪句？”'],
       _:['A second marker squeaks. “How about a one-line claim?”','另一支笔吱地响了。“先写一句结论，怎么样？”'],
     }[a],
-    ['Replace the first claim with a testable one','第一句换成能验证的结论'],
+    ['Replace the first claim with a testable one','把摘要第一句改成能验证的结论'],
     ['“We can’t claim it works in every case.”','“还不能说所有情况都成立。”'],
     ['“Let’s keep ‘universal’ in the title.”','“题目里还是保留‘通用’吧。”']);
   }
@@ -149,7 +149,7 @@ function workshop({pages,mood,again},a) {
     cold:['“We just spent an hour on this. Why give you another term?”','“我们已经花了一小时。凭什么再给你一学期？”'],
   }[mood],
   ['Ask for an independent check','请同门独立验证一次'],
-  ['Name the weak spot I’ll fix myself','点出漏洞，说明自己怎么补'],
+  ['Name the weak spot I’ll fix myself','说明自己会补哪个实验'],
   ['“A better set of reviewers.”','“换一批审稿人就行。”']);
 }
 
@@ -201,10 +201,10 @@ function pressure(ctx,a) {
   return ask(1,{
     backs:['“I’ve seen the rest of the work. Tell them what happens if it’s rejected.”','“剩下的活我都看过了。告诉他们，被拒了你怎么办？”'],
     neutral:['“We vote today. The reviewers can take months. Why should I vote yes?”','“审稿人能拖几个月，我今天就得投票。凭什么投你过？”'],
-    cold:['“Under review buys you a seat here. Why keep a desk for you next year?”','“在审够你坐在这儿。明年凭什么还给你留工位？”'],
+    cold:['“Under review buys you a seat here. Why keep a desk for you next year?”','“论文在审，够你参加预考。明年凭什么还给你留工位？”'],
   }[ctx.mood],
-  ['Lay out the next experiment','画出下一组实验'],
-  ['Name the biggest risk and a fallback','讲清最大的风险和退路'],
+  ['Lay out the next experiment','列出下一组实验的步骤'],
+  ['Name the biggest risk and a fallback','说清最怕哪儿出错，准备怎么补救'],
   ['“It won’t be rejected.”','“这篇不会被拒。”']);
 }
 
@@ -213,33 +213,33 @@ function newStudies({again,pages,hard},a) {
     const plan=pages.findLast(p=>p.kind==='proposalTalk' && p.key==='plan')?.choice;
     const study={
       test:['“What if you find no counterexample? Can you still map the limits and build a fix?”',
-        '“要是找不到反例呢？怎么画边界、补漏洞？”'],
+        '“要是一直找不到反例，你怎么证明这方法在哪儿管用？”'],
       bridge:['“You take out a step and the method works better. What do you replicate?”',
-        '“删掉一个步骤，效果反而好了。那你跨领域复现什么？”'],
+        '“删一步效果反而更好。换到别的领域，你打算重做哪个版本？”'],
       field:['“The prototype survives the stress test. Nobody uses it. What’s study three?”',
-        '“原型扛住了压测。没人肯用。第三项追踪谁？”'],
+        '“软件通过了压力测试，可没人肯用。第三项研究找谁做？”'],
     };
-    const line=again?['“You’ve had time to redraw the plan. Where do the three studies end?”','“方案重新画过了。这三项研究，做完什么就停？”']:
+    const line=again?['“You’ve had time to redraw the plan. Where do the three studies end?”','“新方案有三项。每一项怎样才算做完？”']:
       study[plan]||(hard?['“Suppose study two fails. Where does that leave study three?”','“第二项做砸了。第三项怎么办？”']:
         ['“Three new papers. Convince me the last two can stand on their own.”','“再做三篇。要是第一篇没做成，后两篇还能成立吗？”']);
     const fallback={
-      test:['Map the cases we can rule out, then test the boundary','画出能排除的区域，再验证边界'],
-      bridge:['Test both versions in a new setting','换个领域，对照验证两个版本'],
-      field:['Interview the people who declined','访谈拒绝使用的人，查明原因'],
+      test:['List what works. Test the extreme cases.','列出已验证的情况，再测极端情况'],
+      bridge:['Test both versions in a new setting','在新领域把两个版本各跑一遍'],
+      field:['Interview the people who declined','去问他们为什么不肯用'],
     };
     return ask(0,line,
-      !again && fallback[plan]||['Give each study its own test and endpoint','逐项写下独立的验证办法和终点'],
-      ['Narrow the last study and explain why','把最后一项收窄，解释原因'],
+      !again && fallback[plan]||['Give each study its own test and endpoint','说明三项各自怎么做、怎么验收'],
+      ['Narrow the last study and explain why','缩小第三项的范围，说清理由'],
       ['“I’m sure we can do all three this year.”','“三篇今年肯定都能做完。”']);
   }
   return ask(2,{
-    b:['“The third test is a tie. Do we need a fourth study?”','“第三项打了个平手。要不要加第四项？”'],
+    b:['“The third test is a tie. Do we need a fourth study?”','“第三项里两种方法效果一样。要再做第四项吗？”'],
     h:['“The part you just cut sounds promising. A fourth paper?”','“刚砍掉那部分不错啊。单独写第四篇？”'],
-    r:['“A whole year to spare, then. Shall we add a fourth?”','“那还富余一整年。给你加第四篇？”'],
+    r:['“A whole year to spare, then. Shall we add a fourth?”','“这么快？那再写第四篇吧？”'],
     _:['The chair writes “4?” in the margin. “Where do you stop?”','主席在页边写下「4？」。“你准备做到哪儿停？”'],
   }[a],
-  ['Write down a stopping rule for the three studies','把三项研究的停止条件写上白板'],
-  ['“I’d leave that for the discussion.”','“我想把这点放进讨论部分。”'],
+  ['Show why three studies are enough','在白板上写明为什么三项就够了'],
+  ['“I’d discuss it in the paper we have.”','“这点放进讨论部分，不另开一篇。”'],
   ['“Sure. That could be a paper on its own.”','“行，这个能单独再写一篇。”']);
 }
 
@@ -262,9 +262,9 @@ function proposal({again,pages,hard},a) {
       ['Cut the last aim to make room','砍掉最后一项，腾时间做它'],
       ['Promise the whole thing this term','承诺这学期全部做完']);
     return ask(0,line,
-      ['Specify a test that could rule it out','给出一个能推翻它的检验'],
-      ['Scale back to one answerable question','收窄到一个能回答的问题'],
-      ['Bet the thesis on one big experiment','押在那个最大的实验上']);
+      ['Specify a test that could rule it out','设计一个能推翻假设的实验'],
+      ['Scale back to one answerable question','只研究最有把握的那个问题'],
+      ['Bet the thesis on one big experiment','押上整篇论文，做一次大实验']);
   }
   return ask(2,{
     b:['“Suppose both sides tie. Do you still get a Chapter Four?”','“最后打了个平手。你还有第四章吗？”'],
@@ -272,7 +272,7 @@ function proposal({again,pages,hard},a) {
     r:['“I like it. You have half the time and one machine.”','“挺好。现在时间减半，机器只有一台。”'],
     _:['“Your last slide says ‘Questions?’ I have one. Where do you stop?”','“最后一页写‘有问题吗’。有。做到哪儿算完？”'],
   }[a],
-  ['Draw a stopping rule on the board','在白板上写下停止条件'],
+  ['Draw a stopping rule on the board','写清做到哪一步就算完成'],
   ['Keep a smaller chapter. Say why.','保留一个小章节，解释取舍'],
   ['“We could make that a second paper.”','“那个可以再写一篇。”']);
 }
@@ -287,7 +287,7 @@ function defense({again,pages,hard,scope},a) {
       ['Start from slide one','从第一页开始铺垫']);
     if(hard) return ask(2,
       ['“Back to slide twelve. Could this be a measurement error?”','“回到第十二页。有没有可能是测量误差？”'],
-      ['Show the independent check','亮出独立验证的结果'],
+      ['Show the independent check','展示另一个人重做实验的结果'],
       ['“It could. Here’s the margin.”','“有可能。误差范围在这里。”'],
       ['“Two reviewers asked me that.”','“有两位审稿人也这么问。”']);
     return snacks?ask(2,
@@ -315,22 +315,31 @@ function defense({again,pages,hard,scope},a) {
       ['“Your appendix has six pages of failed runs. Which one would you keep?”','“附录里六页失败记录。只能留一条，你留哪条？”'];
     const line=reaction.map((text,i)=>text+(i?'':' ')+callback[i]);
     return scripts?ask(1,line,
-      ['Show exactly which claim the check supports','指出复现验证了哪条结论'],
+      ['Show exactly which claim the check supports','指出这次重跑证实了哪条结论'],
       ['“Same inputs. We still need fresh data.”','“输入也一样。还得换批数据试。”'],
       ['Ask for their machine so it never changes','申请把那台电脑封存']):
       ask(1,line,
       ['Show the run that disproved my first guess','挑出推翻最初假设的那次'],
-      ['Explain the failure I still can’t pin down','讲讲至今没找到的原因'],
+      ['Explain the failure I still can’t pin down','挑出至今弄不懂的一次失败'],
       ['“The one that cost the most GPU hours.”','“最费显卡的那条。”']);
   }
   if(scope) {
     const callback=scope.need===4?['“The fourth study we added at your proposal. Was it worth it?”','“开题时多加的第四项。现在看，值吗？”']:
       promise==='h'?['“You saved that point for the discussion. What did you conclude?”','“你说要留到讨论部分。现在有结论了吗？”']:
       ['“Three studies. Which result changed your mind?”','“三项研究做下来，哪条结果让你改了主意？”'];
-    return ask(1,reaction.map((text,i)=>text+(i?'':' ')+callback[i]),
+    const question=reaction.map((text,i)=>text+(i?'':' ')+callback[i]);
+    if(scope.need===4) return ask(1,question,
+      ['“Yes. It showed where the method fails.”','“值。它证明了这方法在哪儿会失效。”'],
+      ['“It took months. The conclusion held.”','“多做了几个月，结论没变。”'],
+      ['“Enough for a fifth. After I graduate.”','“还够写第五篇。等我毕业再写。”']);
+    if(promise==='h') return ask(1,question,
+      ['Show the new paragraph and the evidence','翻到讨论那段，给他们看证据'],
+      ['“We still need fresh data to tell.”','“还没定论，得换批数据再试。”'],
+      ['“That deserves its own paper.”','“这问题值得再写一篇。”']);
+    return ask(1,question,
       ['Show the one result that surprised me','展示最出乎意料的结果'],
       ['Explain what I would do differently','讲讲重来一遍会怎么做'],
-      ['Open thirty backup slides','打开备用的三十页']);
+      ['Open thirty backup slides','打开三十页备用幻灯片']);
   }
   const next=promise==='r'?['“You mentioned a second paper. How’s it coming?”','“你说也许还能写一篇。写到哪儿了？”']:
     promise==='b'?['“The stopping rule you wrote on that board. Have you met it?”','“资格考写在白板上的停止条件，达到了吗？”']:
@@ -338,9 +347,9 @@ function defense({again,pages,hard,scope},a) {
     ['“So. What will you do next?”','“那，接下来干嘛？”'];
   const line=reaction.map((text,i)=>text+(i?'':' ')+next[i]);
   if(promise==='b') return ask(1,line,
-    ['Match the results to the rule','把结果一条条对上去'],
-    ['“For this thesis, yes.”','“对这本论文来说，达到了。”'],
-    ['Open thirty backup slides','打开备用的三十页']);
+    ['Match the results to the rule','逐条对照当时写下的条件'],
+    ['“For this thesis, yes.”','“论文要求达到了，还能继续做。”'],
+    ['Open thirty backup slides','打开三十页备用幻灯片']);
   if(promise==='h') return ask(1,line,
     ['Open the table of contents','翻到目录那一页'],
     ['“Six pages. Two are figures.”','“六页。两页是图。”'],

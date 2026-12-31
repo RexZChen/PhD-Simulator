@@ -32,41 +32,41 @@ function pressure(s,again) {
       '“恭喜。挑一张图讲讲你做了什么。讲完咱们去吃饭。”'),{
       balanced:tr('Show the figure I made','展示自己做的那张图'),
       honest:tr('Name my part and credit the others','讲清自己和同伴各做了什么'),
-      bold:tr('Take credit for the whole idea','把整个思路都算在自己头上'),
+      bold:tr('Claim the whole idea as mine','把整个思路都算在自己头上'),
     });
   if(status==='rejected') return view(
     tr('The chair projects your rejection. “Let’s write a reply together.”','主席打开拒信。“今天咱们一起写回复。”'),
     tr('A reader grabs a marker. “We can’t change that decision. What can we fix before the next submission?”',
       '一位委员抢过白板笔。“这轮改不了结果。下一轮投出去之前，咱们能改哪儿？”'),{
-      balanced:tr('Ask for a test the room agrees on','请大家一起定个验证办法'),
-      honest:tr('Name the gap. Draft a more precise claim.','认下漏洞，一起改准那句结论'),
-      bold:tr('Argue the reviewers read it wrong','坚持是审稿人读错了'),
+      balanced:tr('Ask which experiment to add','请委员推荐最值得补的实验'),
+      honest:tr('Admit I overstated it. Rewrite that line.','承认这句说过头了，重写结论'),
+      bold:tr('Show the sentence the reviewer misread','找出原文，说明审稿人误会了'),
     });
   return view(tr('“Still under review?” Your title slide lasts two seconds.','“还在审？”你的标题页只活了两秒。'),
     again?tr('“I still have your old draft. Which page should I compare first?”','“上次的稿子我留着呢。先对照哪一页？”'):
       tr('“Two years for one submission? Take out your strongest assumption. What survives?”',
-        '“投篇稿花了两年？把你最强的那个假设拿掉，还剩什么？”'),{
-      balanced:tr('Show a counterexample and a control','拿出反例和对照'),
-      honest:tr('Admit the limit. Say how I’d test it.','认下局限，讲清怎么验证'),
-      bold:tr('Defend every word in the abstract','摘要写的，每个字我都认'),
+        '“两年才投一篇？不靠这个假设，你还能证明什么？”'),{
+      balanced:tr('Show a counterexample and a control','展示失败案例和对照实验'),
+      honest:tr('Admit the limit. Say how I’d test it.','承认这里还没证实，说明怎么测'),
+      bold:tr('Defend every word in the abstract','坚持摘要里的结论都成立'),
     });
 }
 
 function scope(s,again) {
   const line=again?tr('“Three new papers. Last time we almost made it four. Where does this plan stop?”',
-    '“往后再做三篇的量。上回差点给你加到四篇。今天把边界讲清楚。”'):
+    '“上次差点给你加到四篇。今天说清楚，为什么三篇就够了？”'):
     tr('“Three first-author papers got you in here. Propose three more.” The chair uncaps a pen. “Leave a gap and we may add a fourth.”',
-      '“三篇一作够你来开题。往后再做三篇的量。”主席拔掉笔帽。“答不圆的地方，可能得另写一篇。”');
+      '“你发的三篇一作够开题了。毕业前还得做三篇。”主席拔掉笔帽。“说不清楚的地方，可能得单写一篇。”');
   const question=hardQuestion(s,'proposal')?
     tr('“The second experiment fails. What can you still put in the thesis?”','“第二个实验失败了。毕业论文里还能写什么？”'):
     tr('“You’ve put a whole paper under Future Work. Does that fit inside these three?”',
-      '“你在「未来工作」里藏了一整篇。那也算在这三篇里？”');
+      '“‘未来工作’这一页就够写一篇。你算进这三篇了吗？”');
   return chapter('exam',examName('proposal'),line+'\n'+question,{
-    balanced:tr('Put a test and an endpoint under each paper','逐篇写清验证办法和停止条件'),
-    honest:tr('Narrow the claim and give a fallback','收窄结论，说明备选方案'),
-    bold:tr('“There’s enough here for another paper.”','“这块能单独再写一篇。”'),
+    balanced:tr('Say what each paper must prove to count','逐篇说明做什么、怎样才算做完'),
+    honest:tr('Replace the riskiest study with a smaller one','砍掉最难的一项，换个可行的方案'),
+    bold:tr('“That’s worth a fourth paper.”','“这块值得单独写第四篇。”'),
     master:leave(),
-  },tr('Qual · Three new studies','资格考 · 开题后三篇'));
+  },tr('Qual · Three new studies','资格考 · 开题后再做三篇'));
 }
 
 function prelim(s,again) {
@@ -85,7 +85,7 @@ function prelim(s,again) {
       tr('“Show us one thing that works.” You turn to the negative results. Someone closes the binder.',
         '“给我们看一个做成的东西。”你翻到负结果那页。有人合上了文件夹。');
   return chapter('exam',examName('prelim'),warning+'\n'+ask,{
-    balanced:tr('Show the failure case and a new control','展示反例，补一组对照实验'),
+    balanced:tr('Show the failure case and a new control','展示失败案例和对照实验'),
     honest:took(s,'course','class')?tr('“I don’t know yet.” Stress the “yet.”','“我暂时不知道。”重读“暂时”'):tr('“I don’t know yet. Here’s how I’d find out.”','“我暂时不知道。可以这样验证。”'),
     bold:tr('Argue that the assumption is necessary','坚持那个假设有必要'),
     master:leave(),
@@ -135,9 +135,9 @@ function defend(s,again) {
     tr('“Is that cake for us?” A labmate nods. You still have twenty slides.',
       '“那块蛋糕是给我们的吗？”同门点了点头。你还剩二十页。');
   return chapter('exam',examName('defense'),room+'\n'+question,{
-    balanced:tr('Show the control. Wrap up.','讲完对照，翻到结论'),
-    honest:tr('Talk through the limitations','讲讲实验回答不了的问题'),
-    bold:tr('Open the backup slides','打开备用的三十页'),
+    balanced:tr('Show the control. Wrap up.','出示对照实验，直接总结'),
+    honest:tr('Talk through the limitations','坦白实验还有哪些没验证'),
+    bold:tr('Open the backup slides','打开三十页备用幻灯片'),
   },tr('Rite III · Room 214','第三道仪式 · 214 室'));
 }
 

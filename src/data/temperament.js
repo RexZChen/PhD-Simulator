@@ -2,7 +2,7 @@
 // redraw, on switching language, or on walking back through the yearbook.
 export const temperTypes={
   question:{
-    name:['The skeptic','“我再验一遍”型'],
+    name:['“Let me check again.”','“我再验一遍”'],
     line:['You check the footnote before the headline.','看到“显然可得”，你下意识翻到附录找证明。'],
     pitch:'test',
     task:['Try to break the claim with a tiny example','先造个最小反例，试试能不能推翻它'],
@@ -12,7 +12,7 @@ export const temperTypes={
       '只放两个样本就翻车了。导师擦掉“对于任意”，把粉笔递给你。'],
   },
   build:{
-    name:['The tinkerer','“先跑起来再说”型'],
+    name:['“Let’s make it work.”','“先跑起来再说”'],
     line:['Your first draft usually has a power button.','别人问“有思路吗”，你通常直接发个试用链接。'],
     pitch:'field',
     task:['Put a prototype in a labmate’s hands','搭个最小原型，交给同门试用'],
@@ -22,7 +22,7 @@ export const temperTypes={
       '同门一按返回，演示崩了。测试集里多了个全组没想到的用法。'],
   },
   teach:{
-    name:['The explainer','“我给你画个图”型'],
+    name:['“I’ll draw it for you.”','“我给你画个图”'],
     line:['A whiteboard and one confused friend are all you need.','身边的人一皱眉，你就开始借笔。'],
     pitch:'bridge',
     task:['Teach the method at the whiteboard','拿白板给新生讲一遍方法'],
@@ -32,7 +32,7 @@ export const temperTypes={
       '“刚刚那个变量去哪儿了？”你默默补上。第一次有效同行评审耗时十一秒。'],
   },
   mix:{
-    name:['The connector','“我认识一个人”型'],
+    name:['“I know someone.”','“我认识一个人”'],
     line:['Your group chats keep discovering each other.','你拉的群里，大家先交换了三种对同一个词的定义。'],
     pitch:'bridge',
     task:['Ask another lab to try their method on it','去隔壁组，借他们的方法跑一次'],

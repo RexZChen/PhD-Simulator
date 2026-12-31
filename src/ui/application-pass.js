@@ -7,11 +7,12 @@ import { esc, money } from './helpers.js';
 import { tr } from './reader-text.js';
 
 export function applicationChecklist(s,scene) {
+  if(['motivation','temper'].includes(scene.kind)) return '';
   const pending=new Set(fileSteps(s).map(p=>p.kind));
   const docs=[['cv','CV'],['statement','SOP'],['writer',tr('Letters','推荐信')],['route',tr('Schools','选校单')]];
   const count=docs.filter(([kind])=>!pending.has(kind)).length;
   const title=s.flags.secondCycle?tr('Reapply','再申一次'):
-    scene.kind==='motivation'?tr('Gather these four','凑齐这四样就能投'):tr('Application file','申请材料');
+    scene.kind==='cv'?tr('Gather these four','凑齐这四样就能投'):tr('Application file','申请材料');
   const progress=docs.map(([kind,label])=>{
     const active=scene.kind===kind;
     const done=!pending.has(kind);

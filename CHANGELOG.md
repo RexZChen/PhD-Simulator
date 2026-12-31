@@ -7,7 +7,11 @@ new systems or content and a PATCH means fixes and balance.
 ## [Unreleased]
 
 ### Added
-- A three-question motivation quiz with four possible profiles, background-specific CV, statement and letter choices, and an editable list of one to six schools. A dream school gets extra attention.
+- Four dinner conversations with a friend lead into the application. Suggested names account for home region and family traditions. A custom name stays as entered.
+- Edits that affect the submitted paper, individual reviewer comments, rewritable rebuttal openings and replayable films for writing, reviews, responses and decisions.
+- Five full-screen apps behind the Inbox icons. Browse past submissions and private notes in OpenRegret, or sort papers on Gaggle Scholar.
+- Replayable entrances to all three exams in Quick, with a separate shot after the defense. The question clock waits for the player.
+- Background-specific CV, statement and letter choices and an editable list of one to six schools. A dream school gets extra attention.
 - Interview prep, timed follow-ups and occasional second rounds with a lab member or another professor. The journal remembers the conversation through a new application cycle. The clock can be disabled.
 - A first-year course project, spring make-up work and a second-year midterm. A classmate can send a marked practice paper. Study plans and quick actions help with the next assessment.
 - A running conversation about graduation. The prelim asks for a real submission and a 3.50 GPA. A rejection can lead to a group rebuttal. Three first-author acceptances unlock the qualifying conversation. The proposal starts a separate three- or four-study ledger, with credit for work in review negotiated before defense. The signed agreement follows the student to the desktop.

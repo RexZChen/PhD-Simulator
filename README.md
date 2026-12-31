@@ -20,9 +20,9 @@ Appending “Ph.D.” to your name in six years<sup>*</sup>.
 
 You’ve spent a year trying to get into this lab. Now you’re trying to get out of it for lunch.
 
-Tap **Draw a life**. A friend has just subtracted rent from the stipend. They want to know why you still want a PhD. Your answers shape your research instincts in the lab. Nothing runs while you’re away.
+Tap **Draw a life**. You tell a friend over dinner that you might do a PhD. Your table could be in a noodle shop, a pizza place, the dining hall or a late-night diner. The conversation can come back to you in a lab meeting or the qualifying exam.
 
-点 **抽一份人生**。朋友用博士津贴减去房租，又减了一遍，以为第一次按错了。轮到你解释为什么还要读博。三道小题会影响你以后做实验、讲开题的习惯。
+点 **抽一份人生**。面馆的叫号屏上，“还要三分钟”已经挂了半小时。朋友问你，既然想读博，要不要先研究一下这三分钟怎么算的？也可能约在披萨店、食堂或夜宵摊。饭桌上说过的话，开组会和开题时还用得上。
 
 **CV → SOP → 推荐信 → 选校单**。把哪个项目挪到简历第一页？请哪位老师替你作证？先挑一套选校策略，再点校名换校或删校。留 1 到 6 所，点 ☆ 主攻一所梦校。看看扣完房租能剩多少，再看申请费。
 
@@ -48,6 +48,7 @@ Changed your mind? **Draw again** before the first decision. On your third redra
 | **Plan** fills the free weeks with a mix of activities. Check the costs, shuffle, undo, or open the calendar for individual afternoons. | 点 **花时间**，选个目标，一次排满空周。可以换一批、撤销，也可以展开日历逐周安排。 |
 | **Spend** some of your stipend. One purchase a month. Check the estimate for next month before you order dinner. | 点 **花钱**，先看看下个月扣完房租还能剩多少。每月可以买一次。 |
 | **Inbox** shows a live preview. Tap it to reply, or pull down on the picture. The cat still responds to a tap. | **消息** 会预告谁来找你。点进去能回复，也能下拉插画看通知。单点插画还是可以摸猫。 |
+| **Tap an app icon in the Inbox** to open its own page. OpenRegret groups reviews by submission. Gaggle Scholar sorts papers by citations or year. | **点消息页顶部的应用图标**，单独打开应用。OpenRegret 可逐轮读评审，Gaggle Scholar 可按年份或引用数排序。 |
 | **People** remembers who you met. Pick a name to set up coffee or write to a collaborator. | 在通知下方展开 **联系簿**，点名字约杯咖啡，或给合作者写封信。 |
 | **Tap a stat** to see three suggestions at a time. Tap **More** to browse the rest for free. One extra move per month, shared across stats. Some ideas can backfire. | **点数值**，浮窗里挑一招，或点「换一批」接着挑。每月共一次，挑选不消耗次数。拍导师马屁有时管用，有时会被要求讲讲那篇论文的勘误。 |
 | **Tap the goal** for coursework, manuscripts, the committee, the monthly bill and more stats. | **点阶段目标**，看成绩、稿件、导师谈话、委员会和月账单。点实验、写稿或求职准备，直接动手。 |
@@ -65,6 +66,10 @@ The dot on the first slide has a longer career than some of your labmates. Each 
 
 开题组会上，导师圈了一个点。几年后，投影仪换了，那个点还在。**几篇能答辩？** 新人生里，导师要跟你谈上几轮才给准话。带上师姐的毕业论文、请系主任旁听，或者赌导师记得自己说过什么。点开窗下的目标，可以翻谈话记录。旧档和从经典桌面开局的存档沿用原来的要求。
 
+**One more edit.** Cut an overclaim, add a comparison or spend the night checking the code. Tap a score to read the review. Try **Soften it** before sending a response. Quick pauses for key rounds, Full lets you work on each submission. Open **… → Story so far** to replay the late nights, decision letters and three exams.
+
+**再改最后一遍。** 摘要里那句“一定”敢不敢留？要不要熬夜再补一组对照？出分后点分数读评语，回信前可以点 **再客气点**，看看能把自己写得多卑微。精简模式只问关键几次，想每篇都改就切到细玩。点 **… → 回顾故事**，可以重看改稿、出分、回信、开奖和三场考试。
+
 The first decision letter waits for you. You can ask to open every one in **…**. Tap a result for the **Paper album**. Collect 16 stamps across lives, try on headwear, earn first-order vouchers for future runs and chase your best acceptance streak. A rejection can earn a stamp, too.
 
 第一封论文回信一定等你亲手拆。想封封开奖，在 **…** 里勾选 **精简模式也亲手拆每封论文回信**。点结果打开 **论文集邮册**。16 枚邮票跨局保留，能换造型、解锁新人生的首单福利，还可以挑战自己的连中纪录。第一封拒信也有章。
@@ -77,9 +82,9 @@ The first decision letter waits for you. You can ask to open every one in **…*
 
 The person who clears the passenger seat so you can get groceries may need a practice audience the night before a talk. Someone who remembers your work may sign a letter years later. Someone else may remember that you were in the office at 11:47 p.m.
 
-A night bus needs seven seconds of sound. A jammed printer has acquired a new labmate. Each run follows one of these stories across several years. Open the journal to replay a cutscene.
+Mo, the night bus driver, needs your help to save the route. In another life, a labmate makes a paper robot walk across the printer. Each run follows one of these stories across several years. Open the journal to replay a cutscene.
 
-末班车司机想借你七秒钟，卡纸的打印机里也可能钻出新同门。每局有一条跨学年的支线。还有八种个人习惯和节日记忆，和谁一起过、有没有回信，都会影响下一次假期。点上一句回音，能重看过场。
+夜七路要停运了，司机老莫想请你帮忙保住末班车。另一局里，你也可能遇到隔壁组的阿黎，一起做个会走路的纸人。每局有一条跨学年的支线。还有八种个人习惯和节日记忆，和谁一起过、有没有回信，都会影响下一次假期。点上一句回音，能重看过场。
 
 ## Poster Tube, Carry-on · 海报筒算一件随身行李
 

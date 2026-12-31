@@ -1,7 +1,10 @@
 // Display names belong to the view. A sentence may be localized long
 // after it was stored, or when the person in it has moved away.
 import { getLanguage } from './index.js';
-import { given, family, keynotes } from './zh/people.js';
+import { given as castGiven, family as castFamily, keynotes } from './zh/people.js';
+import { applicantGiven, applicantFamily, nativeGiven } from './zh/applicants.js';
+const given={...castGiven,...applicantGiven};
+const family={...castFamily,...applicantFamily};
 
 const raw=who=>typeof who==='string'?who:typeof who?.name==='string'?who.name:'';
 const chairFamily=Object.fromEntries(Object.entries(keynotes).map(([name,label])=>
@@ -28,6 +31,7 @@ function chinese(name) {
   if(title && Object.hasOwn(chairFamily,full)) return chairFamily[full]+honorific(title);
   const [a,b,...rest]=parts(name);
   if(!rest.length) {
+    if(Object.hasOwn(nativeGiven,a) && Object.hasOwn(applicantFamily,b)) return family[b]+given[a]+honorific(title);
     if(Object.hasOwn(given,a) && Object.hasOwn(family,b)) return given[a]+'·'+family[b]+honorific(title);
     if(!b && Object.hasOwn(family,a)) return family[a]+honorific(title);
     if(!b && Object.hasOwn(given,a)) return given[a]+honorific(title);
@@ -171,7 +175,7 @@ function highlighter({people,exact,stories}) {
       add('Professor '+last,role);
       add('Prof. '+name,role);
     }
-    const label=alias.split('·').at(-1);
+    const label=Object.hasOwn(nativeGiven,pair[0])?family[last]||last:alias.split('·').at(-1);
     if(label!==name && alias!==name) add(label,role);
     const cn=alias===name?last:label;
     for(const ending of (role==='player'?['博士']:['老师','教授','博士'])) {

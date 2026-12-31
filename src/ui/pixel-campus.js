@@ -22,6 +22,7 @@ import { animateRoom } from './room-motion.js';
 import { animateCampus } from './campus-motion.js';
 import { paintStreet,animateStreet } from './six-c.js';
 import { tableArt,paintTable,animateTable } from './table-art.js';
+import { dinnerMenu } from './dinner.js';
 import { dormArt,paintDorm,animateDorm } from './dorm-art.js';
 import { sideArt,paintSideStory,animateSideStory } from './side-art.js';
 import { paintVroom,animateVroom } from './vroom.js';
@@ -840,9 +841,9 @@ function picturePoint(canvas,top,event) {
 // The base is static. A second 360 px canvas owns one shared 8 fps clock.
 // A new private brush per frame keeps the wood grain still and leaves the
 // committee's actual roll untouched, even if the player replays a reel.
-export function paintOralFrame(canvas,s,kind,t) {
+export function paintOralFrame(canvas,s,kind,t,status) {
   const p=paint(canvas,(s.seed+s.month*17)>>>0);
-  paintExamFilm(p,s,kind,t,portrait);
+  paintExamFilm(p,s,kind,t,portrait,status);
 }
 
 export function paintExaminer(canvas,s,seat,frame=0) {
@@ -985,7 +986,7 @@ export function paintReader(s,{quiet=false,headwear}={}) {
         desk?{x:287,y:161}:{x:180,y:140};
       tap={...point,count:++taps,age:still?5:0,still};
       play(({busStop:'bus',transferBus:'bus',market:'bus',postcard:'shutter',encounter:'shutter',photoExit:'shutter',
-        noodles:'bowl',teaBreak:'bowl',paycheck:'parcel',moving:'tap',chat:'send',office:'door',labSlide:'pencil',nightTape:'bus',paperBot:'pencil'})[scene]||'tap');
+        noodles:'bowl',supper:'bowl',teaBreak:'bowl',paycheck:'parcel',moving:'tap',chat:'send',office:'door',labSlide:'pencil',nightTape:'bus',paperBot:'pencil'})[scene]||'tap');
       if(still) {
         clear();
         animate(m,s,scene,frame,tap,height);
@@ -1041,7 +1042,8 @@ export function paintReader(s,{quiet=false,headwear}={}) {
         const t=Math.max(0,(performance.now()-start-55)/325);
         if(t>=1) {reveal=false;begin();return;}
         clear();
-        caseCover(m,t*t);
+        if(scene==='supper') dinnerMenu(m,t*t);
+        else caseCover(m,t*t);
         animation=requestAnimationFrame(unseal);
       };
       unseal();

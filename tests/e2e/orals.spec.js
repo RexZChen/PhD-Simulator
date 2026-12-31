@@ -8,16 +8,17 @@ const frame=p=>p.locator('.o-projection canvas').evaluate(c=>c.toDataURL());
 const readout=p=>p.locator('[role="timer"] b');
 const answer=(p,id)=>p.locator(`.o-answer[data-id="${id}"]`).tap();
 
-async function open(page,key,{seed=1,lang='en',pace='story',settings={},policy={}}={}) {
+async function open(page,key,{seed=1,lang='en',pace='story',settings={},policy={},current=false}={}) {
   await page.goto('/');
-  await page.evaluate(async({key,seed,lang,pace,settings,policy})=>{
+  await page.evaluate(async({key,seed,lang,pace,settings,policy,current})=>{
     const {drawApplicant}=await import('/src/engine/state.js');
     const {prepareRun}=await import('/src/engine/game.js');
     const {emptyMeta,saveRun}=await import('/src/engine/save.js');
-    const {enterJourney,journeyMoment,choosePage}=await import('/src/engine/journey.js');
+    const {enterJourney,newJourney,journeyMoment,choosePage}=await import('/src/engine/journey.js');
     const meta=emptyMeta();
     Object.assign(meta.settings,{lang,sound:false,...settings});
-    let s=enterJourney(prepareRun(drawApplicant(seed)),pace);
+    const applicant=prepareRun(drawApplicant(seed));
+    let s=current?newJourney(applicant):enterJourney(applicant,pace);
     for(let i=0;i<148;i++) {
       const m=journeyMoment(s);
       if(m.kind==='exam' && m.key===key || m.kind===key) break;
@@ -28,7 +29,7 @@ async function open(page,key,{seed=1,lang='en',pace='story',settings={},policy={
     }
     const result=saveRun(localStorage,s,meta);
     if(result.error) throw Error(result.error);
-  },{key,seed,lang,pace,settings,policy});
+  },{key,seed,lang,pace,settings,policy,current});
   await page.reload();
   await tap(page,'journey-start');
   await expect(page.locator('[data-key]')).toHaveAttribute('data-key',key);
@@ -181,7 +182,7 @@ test('a vote survives reload, opens the door only for a pass and still leads to 
   await expect(page.locator('.o-until')).toBeVisible();
   await expect(page.locator('#j-title')).toBeHidden();
   await page.clock.fastForward(5100);
-  await expect(page.locator('#j-title')).toHaveText('“Congratulations, Dr. Dunmore.”');
+  await expect(page.locator('#j-title')).toHaveText(`“Congratulations, Dr. ${(await run(page)).player.name.split(' ').at(-1)}.”`);
   const vote=await run(page);
   expect(vote.milestones.defense).toBe('pass');
   await tap(page,'oral-brief');
@@ -303,7 +304,7 @@ test('immediately skipping the door still delivers the name and the verdict exac
   await expect(page.locator('.o-until')).toBeVisible();
   await expect(action(page,'oral-brief')).toHaveAccessibleName('Open the door');
   await tap(page,'oral-brief');
-  await expect(page.locator('#j-title')).toHaveText('“Congratulations, Dr. Dunmore.”');
+  await expect(page.locator('#j-title')).toHaveText(`“Congratulations, Dr. ${(await run(page)).player.name.split(' ').at(-1)}.”`);
   await expect(page.locator('.j-choice')).toHaveCount(3);
 });
 
@@ -329,4 +330,91 @@ test('a pointer double tap cannot answer a second question or commit the room tw
   const after=await run(page);
   expect(after.journey.pages).toHaveLength(before.journey.pages.length+1);
   expect(after.journey.pages.at(-1).answers).toBe('bhb');
+});
+
+for(const [key,film,lang,width,height] of [
+  ['prelim','prelim','zh',320,568], ['proposal','proposal','en',568,320],
+  ['defense','defense','zh',390,844], ['photoExit','welcome','en',1366,800],
+]) {
+  test(`quick ${key} · an automatic short film, replay and skip cost no answer or time`,async({page})=>{
+    await page.setViewportSize({width,height});
+    await page.clock.install();
+    await open(page,key,{current:true,policy:{deal:'cut'},lang});
+    const before=await run(page);
+    const filmPage=page.locator(`[data-exam-film="${film}"]`);
+    await expect(filmPage).toBeVisible();
+    const shot=await frame(page);
+    const firstLine=await filmPage.locator('p').textContent();
+    await page.keyboard.press('1');
+    await page.clock.fastForward(3400);
+    expect(await frame(page)!==shot).toBe(true);
+    await expect(filmPage.locator('p')).not.toHaveText(firstLine);
+    await expect(readout(page)).toHaveCount(0);
+    expect(await filmPage.evaluate(el=>[el.scrollWidth-el.clientWidth,el.scrollHeight-el.clientHeight])).toEqual([0,0]);
+    if(key==='prelim') await page.clock.fastForward(3000);
+    else await page.keyboard.press('Escape');
+    await expect(filmPage).toHaveCount(0);
+    await expect(page.locator('#j-title')).toBeFocused();
+    expect(await run(page)).toEqual(before);
+    await page.reload();
+    await tap(page,'journey-start');
+    await page.clock.runFor(250);
+    await expect(filmPage).toHaveCount(0);
+    await tap(page,'oral-replay');
+    await expect(filmPage).toBeVisible();
+    await filmPage.locator('button').tap();
+    await expect(filmPage).toHaveCount(0);
+    await expect(action(page,'journey-choose')).toBeVisible();
+    expect(await run(page)).toEqual(before);
+  });
+}
+
+test('reduced motion can still visit a static past exam straight from its journal entry',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.clock.install();
+  await open(page,'prelim',{pace:'quick',lang:'zh'});
+  await expect(page.locator('[data-exam-film]')).toHaveCount(0);
+  await tap(page,'journey-choose');
+  const before=await run(page);
+  await tap(page,'journey-journal');
+  const replay=page.locator('.j-journal [data-action=oral-replay]').first();
+  await replay.tap();
+  await expect(page.locator('[data-exam-film=prelim]')).toBeVisible();
+  const picture=await frame(page);
+  await page.clock.fastForward(7500);
+  expect(await frame(page)===picture).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(replay).toBeFocused();
+  await expect(page.locator('.j-journal')).toBeVisible();
+  expect(await run(page)).toEqual(before);
+});
+
+test('a same-turn letter finishes before Room 214, and a replay does not start the exam clock',async({page})=>{
+  await page.addInitScript(()=>{
+    const observer=new MutationObserver(()=>{
+      const room=document.querySelector('[data-oral=prelim]');
+      if(!room) return;
+      observer.disconnect();
+      const letter=document.createElement('div');
+      letter.dataset.paperFilm='1';
+      room.append(letter);
+    });
+    observer.observe(document,{subtree:true,childList:true});
+  });
+  await page.clock.install();
+  await open(page,'prelim');
+  const before=await run(page);
+  await page.clock.fastForward(5100);
+  await expect(page.locator('.o-stage')).not.toHaveClass(/o-done/);
+  await page.locator('[data-paper-film]').evaluate(el=>el.remove());
+  await page.clock.runFor(250);
+  const door=await frame(page);
+  await tap(page,'oral-screen');
+  await expect(page.locator('.o-stage')).toHaveClass(/o-done/);
+  expect(await frame(page)!==door).toBe(true);
+  await tap(page,'oral-screen');
+  await expect(page.locator('.o-stage')).not.toHaveClass(/o-done/);
+  await page.clock.fastForward(6000);
+  await expect(readout(page)).toHaveCount(0);
+  expect(await run(page)).toEqual(before);
 });

@@ -9,7 +9,7 @@ const run={
   journey:{pages:[]},milestones:{},month:25,
 };
 
-function frame(kind,seconds,s=run) {
+function frame(kind,seconds,s=run,status) {
   const shots=[],faces=[];
   let seed=291;
   const p={
@@ -28,7 +28,7 @@ function frame(kind,seconds,s=run) {
     assert.ok(typeof who==='string' && who);
     assert.ok([x,y,k].every(Number.isFinite));
     faces.push({who,x,y,k,left});
-  });
+  },status);
   return {shots,faces};
 }
 
@@ -84,4 +84,12 @@ test('the door opens on the actual chair and two distinct readers only in the we
   assert.deepEqual(cast(4.8),['Prof. Luna','Prof. Bose',chair,run.player.name]);
   assert.ok(frame('welcome',4.8).faces.some(a=>a.who===run.advisor.name));
   assert.deepEqual(frame('welcome',4.8,{...run,flags:undefined,committee:undefined}).faces.length,4);
+});
+
+test('journal replays use the submission status recorded at the prelim',()=>{
+  const later={...run,journey:{pages:[],objectives:true},counts:{accepted:5}};
+  for(const [status,color] of Object.entries({accepted:'#216d62',review:'#bb2545',rejected:'#324887'})) {
+    const {shots}=frame('prelim',4.8,later,status);
+    assert.ok(shots.some(a=>a[0]==='line' && a[5]===color));
+  }
 });

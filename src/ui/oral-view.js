@@ -9,6 +9,7 @@ import { secondsPerQuestion, examiner, oralQuestion, silence, minutes } from './
 const icon=path=>`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
 const next=icon('M4 12h16m-7-7 7 7-7 7');
 const skip=icon('M4 5l9 7-9 7ZM19 5v14');
+const film=icon('M4 5h16v14H4ZM9 9l6 3-6 3Z');
 const timer=icon('M9 2h6m-3 0v3m6 2 2-2m-8 4v5m8-1a8 8 0 1 1-16 0 8 8 0 1 1 16 0');
 const pause=icon('M8 5v14m8-14v14');
 const numerals={prelim:'I',proposal:'II',defense:'III',welcome:'III'};
@@ -22,19 +23,26 @@ const button=(id,label,cls='',attrs='')=>`<button type="button" class="${cls}" d
 const primary=(id,label)=>button(id,`<span>${label}</span>${next}`,'o-primary','data-default="1"');
 export const noClock=settings=>settings.oralUntimed??!!(settings.selfPaced || settings.untimedChoices);
 
-export function oralMinutes(s,p) {
+export function oralMinutes(s,p,index=s.journey.pages.indexOf(p)) {
+  if(!['exam','photoExit'].includes(p.kind)) return '';
+  const label=p.kind==='exam'?examName(p.key):tr('After the vote','表决之后');
+  const replay=button('replay',film+tr('Replay · ','回放 · ')+label,'o-clip',`data-page="${index}"`);
   const lines=minutes(s,p);
-  if(!lines.length) return '';
+  if(!lines.length) return replay;
   const count=lines.length;
-  return `<details class="j-fold o-minutes"><summary>${tr(`Oral transcript · ${count} questions`,`口试记录 · ${count} 问`)}</summary>
+  return replay+`<details class="j-fold o-minutes"><summary>${tr(`Oral transcript · ${count} questions`,`口试记录 · ${count} 问`)}</summary>
     ${oralVerdict(s,p)}
     ${lines.map(({line,reply},i)=>`<p><b>${i+1}.</b> ${esc(line)}</p><blockquote>${esc(reply)}</blockquote>`).join('')}</details>`;
 }
 
 // There is always a route back into the room, even from the quick version.
-export function oralInvite(scene) {
-  if(scene.kind!=='exam') return '';
-  return button('open',`${timer}${tr('Take the oral in Room 214','进 214 室口试')}${next}`,'o-invite',`data-turn="${esc(scene.token)}"`);
+export function oralInvite(scene,auto=true) {
+  if(!['exam','photoExit'].includes(scene.kind)) return '';
+  const key=scene.kind==='photoExit'?'welcome':scene.key;
+  const reel=button('replay',film+tr('Watch film','看过场'),'o-clip',
+    `data-reel-key="${key}"`+(auto?` data-reel-turn="${esc(scene.token)}"`:''));
+  const invite=key==='welcome'?'':button('open',`${timer}${tr('Take the oral in Room 214','进 214 室口试')}${next}`,'o-invite',`data-turn="${esc(scene.token)}"`);
+  return `<div class="o-options">${invite}${reel}</div>`;
 }
 
 export function oralPace(key,untimed) {
@@ -109,6 +117,7 @@ export function oralOpening(s,scene,view,settings,date,alert) {
       </header>
       <div class="o-cinema">
         <div class="o-projection"><canvas width="360" height="270" aria-hidden="true"></canvas>
+          ${button('screen',skip,'o-screen',`aria-label="${tr('Skip film','跳过过场')}"`)}
           <div class="o-track"><i></i></div></div>
         <div class="o-credit"><span>${esc(playerName(s))}</span><i></i><span>${credit(s,kind)}</span></div>
       </div>
@@ -166,7 +175,7 @@ export function oralVerdict(s,page) {
   const pages=s.journey.pages;
   const corridor=page.kind==='corridor';
   const exam=corridor?pages[pages.indexOf(page)-1]:page;
-  if(exam?.kind!=='exam' || !exam.answers) return '';
+  if(exam?.kind!=='exam') return '';
   const next=pages[pages.indexOf(exam)+1];
   const result=exam.ref==='waiting' && next?.kind==='corridor'?next.ref:exam.ref;
   const text={

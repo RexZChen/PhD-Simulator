@@ -6,7 +6,7 @@ import { chapter, local, prof, tr } from './reader-text.js';
 
 const tasks={
   grant:{
-    name:['The renewal','续经费'],
+    name:['The renewal','帮导师续经费'],
     beat:['Your results are preliminary until they go in a grant.','你的结果还不够发论文，写进经费申请倒刚好。'],
     do:['Write the two paragraphs','把结果写进申请书'],
     gain:['Build trust','争取信任'],
@@ -14,27 +14,27 @@ const tasks={
   },
   cover:{
     name:['Guest lecturer','代课'],
-    beat:['The syllabus lists one instructor.','课程大纲上只有一位授课老师。'],
-    do:['Take the class','这节课我来上'],
+    beat:['The syllabus lists one instructor.','课表上还是导师的名字。站上讲台的可能是你。'],
+    do:['Take the class','替导师上这节课'],
     gain:['Teaching practice','积累教学经验'],
     done:['You give the lecture. The students call you Professor. Just for today.','你上完了课。学生叫了你一声教授。仅限今天。'],
   },
   review:{
-    name:['Two reviews','两份审稿'],
+    name:['Two reviews','替导师审两篇论文'],
     beat:['Their name on the invitation. Your weekend on the line.','邀请函上是导师的名字，要搭进去的是你的周末。'],
-    do:['Read both papers','两篇都审'],
+    do:['Read both papers','周末帮导师审完两篇'],
     gain:['Research practice','练习评审'],
     done:['You send two reports. Both start with something kind.','两份审稿意见发出去了。你给两篇都写了句好话开头。'],
   },
   slides:{
-    name:['The speaker line','主讲人一栏'],
-    beat:['The title slide is done. So is the speaker line.','第一页已经做好了，主讲人也填好了。'],
-    do:['Make the slides','做好发过去'],
+    name:['The speaker line','替导师做报告幻灯片'],
+    beat:['The title slide is done. So is the speaker line.','导师已经做完了最重要的一页。封面，主讲人是导师自己。'],
+    do:['Make the slides','把剩下的幻灯片做完发给导师'],
     gain:['Presentation practice','练习汇报'],
-    done:['Your figures have a speaking engagement. You don’t.','你的图接到了报告邀请。你没有。'],
+    done:['Your figures have a speaking engagement. You don’t.','导师出门作报告，带上了你的图，没带你。'],
   },
   reschedule:{
-    name:['A free square','日历上的空格'],
+    name:['A free square','导师临时改了开会时间'],
     beat:['You had mistaken a blank square on the calendar for time off.','你一直以为日历上空着的地方归自己。'],
     do:['Make the new time work','按新时间开会'],
     gain:['Keep the peace','让导师满意'],
@@ -43,16 +43,16 @@ const tasks={
   babysit:{
     name:['On call','替机器值夜班'],
     beat:['The cluster has an alert system. You are the second half of it.','集群有自动报警系统。你负责醒。'],
-    do:['Watch the runs','我来盯着'],
+    do:['Watch the runs','夜里也起来检查实验'],
     gain:['Keep the runs going','守住实验进度'],
     done:['You sleep with the laptop open. In the morning it gets a restart.','你开着电脑睡了。早上，电脑获准重启。'],
   },
   seeds:{
-    name:['Five seeds','五个随机种子'],
-    beat:['The table gets four more rows. Your week stays the same size.','表格多了四行。这周没多一天。'],
-    do:['Rerun all five','五组都跑'],
+    name:['Five seeds','同一套实验再跑五遍'],
+    beat:['The table gets four more rows. Your week stays the same size.','导师想看换五个随机种子，结果还能不能复现。电脑有五个任务，你只有一个周末。'],
+    do:['Rerun all five','换五个随机种子，重跑实验'],
     gain:['Stronger evidence','补足实验依据'],
-    done:['There are error bars now. You know exactly what they cost.','现在有误差棒了。你很清楚那两小截线花了多少工夫。'],
+    done:['There are error bars now. You know exactly what they cost.','五次结果都标在图上。上下两截误差线，值你一个周末。'],
   },
   letter_draft:{
     name:['A reference','推荐信'],
@@ -62,28 +62,28 @@ const tasks={
 
 const questions={
   timeline:{
-    name:['Put a date on it','给个准日子'],
-    date:[['Give a date I can meet','报个能兑现的日期'],['More trust and pressure','争取信任，压力也上来']],
-    soon:[['“Soon.”','“快了。”'],['Leave room at a cost to trust','给自己留余地，损失信任']],
-    their:[['Promise their date','照导师的日期交'],['Approval now, stress later','导师满意，自己焦虑']],
+    name:['Put a date on it','导师追问进度'],
+    date:[['Give a date I can meet','报一个自己能按时完成的日期'],['More trust and pressure','争取信任，压力也上来']],
+    soon:[['“Soon.”','“快了。”先不承诺具体日期'],['Leave room at a cost to trust','给自己留余地，损失信任']],
+    their:[['Promise their date','答应按导师定的日期交'],['Approval now, stress later','导师满意，自己焦虑']],
   },
   evidence:{
-    name:['The other column','另一列数据'],
-    show:[['Show the whole table','把整张表给导师看'],['Build trust and confidence','争取信任，也给自己点底气']],
-    partial:[['Show the better half','只给好看的一半'],['Approval at a cost to trust','导师满意，信任下降']],
-    later:[['“I’ll send it later.”','“晚点发您。”'],['More stress tonight','今晚压力更大']],
+    name:['The other column','难看的数据给不给导师看？'],
+    show:[['Show the whole table','好坏都说，把完整结果给导师看'],['Build trust and confidence','争取信任，也给自己点底气']],
+    partial:[['Show the better half','只展示效果好的几组实验'],['Approval at a cost to trust','导师满意，信任下降']],
+    later:[['“I’ll send it later.”','“晚点发您。”今晚再整理一次'],['More stress tonight','今晚压力更大']],
   },
   why:{
     name:['Why this problem?','为什么做这个？'],
-    defend:[['Make the case','讲清为什么值得做'],['Build trust and confidence','争取信任，增强信心']],
-    honest:[['“I’m not sure anymore.”','“我也开始怀疑了。”'],['More trust, less hope','多点信任，少点希望']],
-    freeze:[['Talk around the question','绕开问题说几句'],['Confidence takes a hit','信心受挫']],
+    defend:[['Make the case','举个实际例子，说明这题值得做'],['Build trust and confidence','导师更信任你，你也更有底气']],
+    honest:[['“I’m not sure anymore.”','“我也开始怀疑这题值不值得做了。”'],['More trust, less hope','多点信任，少点希望']],
+    freeze:[['Talk around the question','避开选题，接着讲实验细节'],['Confidence takes a hit','信心受挫']],
   },
   more:{
-    name:['One more experiment','再做一个实验'],
-    scope:[['Name one specific addition','说清只加哪一项'],['4 energy · more work','消耗 4 精力，增加工作量']],
-    push:[['Explain why it’s enough','坚持已经够了，讲清理由'],['Stand my ground','给自己一点底气']],
-    fold:[['Agree to the whole list','整份清单都接下'],['8 energy · more stress','消耗 8 精力，压力上升']],
+    name:['One more experiment','导师嫌实验不够'],
+    scope:[['Name one specific addition','只补一个关键实验，约好日期'],['4 energy · more work','消耗 4 精力，增加工作量']],
+    push:[['Explain why it’s enough','拿现有结果说服导师，不加实验'],['Stand my ground','给自己一点底气']],
+    fold:[['Agree to the whole list','导师想加的实验，全都答应'],['8 energy · more stress','消耗 8 精力，压力上升']],
   },
 };
 
@@ -110,11 +110,11 @@ export function negotiationView(s,scene) {
     reply.senderId===s.advisor.id && reply.month===s.month && reply.week===s.week;
   const quote=answered?chatBody(s,reply):requestText(s,r);
   const detail=short?tr(`This takes ${cost} energy. You have ${energy}.`,`这件事要 ${cost} 点精力。你还剩 ${energy} 点。`):
-    r.pushed?tr('The due date stays put.','截止日期没动。'):local(task.beat);
-  const decline=spec.penalty.trust?tr('Protect the time · trust at risk','保住时间，可能损失信任'):
+    r.pushed?tr('The due date stays put.','导师不同意延期。现在得决定接不接。'):local(task.beat);
+  const decline=spec.penalty.trust?tr('Protect the time · trust at risk','腾出时间，可能损失导师信任'):
     s.advisor.toxicity>55?tr('Keep the time · expect friction','保住时间，关系可能变僵'):
     tr('Keep the time · risk disapproval','保住时间，导师可能不满');
-  const ask=r.tone==='sharp'?tr('“What can I move?”','“那哪件事可以往后挪？”'):
+  const ask=r.tone==='sharp'?tr('“What can I move?”','“要按时交这个，能把别的任务往后挪吗？”'):
     s.advisor.caring>=65?tr('“I’m at capacity. Later?”','“我这周排满了，能缓缓吗？”'):
     tr('“Could this wait?”','“这件事能往后挪吗？”');
   return chapter('chat',prof(s.advisor),quote+'\n'+detail,{

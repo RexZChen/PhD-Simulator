@@ -1,3 +1,4 @@
+import { reportsOf,lowestIndex,memory,unsent,workTime } from './proof-copy.js';
 import { t } from '../i18n/index.js';
 import { manuscripts, manuscriptNo, folio, waiting } from '../data/manuscripts.js';
 import { objectiveRun } from '../data/objectives.js';
@@ -36,13 +37,17 @@ export function reviewScene(s,{kind,info:p,options}) {
   const review=kind==='review';
   const note=options.find(o=>o.id==='note')?.detail;
   const attempt=p.submissionHistory.at(-1);
-  const reports=p.reviewers?.length?p.reviewers:attempt?.reviewers || [];
-  const lowest=reports.reduce((i,r,n)=>r.score<reports[i].score?n:i,0);
+  const reports=reportsOf(p);
+  const lowest=lowestIndex(reports);
   const r=reports[lowest];
   const critic=r && reviewView(r,lowest);
-  const quote=critic?.text?'“'+critic.text+'”':quotes(p);
+  const n=p.submissionHistory.length;
   const title=rotate(review?replyTitles:revisionTitles,visits(s,kind));
-  const body=(critic?critic.name+' · '+r.score+'/10\n':'')+quote+
+  const glance=review?memory(s,p,n):unsent(s,p,n);
+  const status=review?tr('Tap a score to read the review. How will you reply?','点分数看原评语。这轮怎么回？'):
+    reports.length?tr('Which criticism can you fix before the next deadline?', '下一次截稿前，先改哪儿？'):
+    tr('The paper came back without any reports. What now?', '稿子被退回，没附评语。接下来怎么办？');
+  const body=quotes(p)+'\n'+(glance?glance+' ':'')+status+
     (note?tr('\nFriday notes · ','\n周五笔记 · ')+local(note.line):'');
   const cost=n=>tr('−'+n+' energy','精力 −'+n);
   const reply=(id,en,zh)=>{
@@ -52,11 +57,11 @@ export function reviewScene(s,{kind,info:p,options}) {
   return chapter('report',title,body,{
     note:note && [note.met?tr('Use the lunch note together','和饭搭子一起用那条笔记'):tr('Use my Friday notes','用上周五的笔记'),cost(note.cost)],
     revise:[tr('Test it again and resubmit','补实验，接着投'),cost(6)+tr(' · stronger evidence',' · 证据更扎实')],
-    reframe:[tr('Rewrite the pitch','换套说法再投'),cost(4)+tr(' · clearer pitch, bigger claims',' · 好读了，口气也大了')],
-    abandon:[tr('Retire the paper','让它安享晚年'),tr('Less stress · end this project','封存课题 · 压力下降')],
-    careful:[tr('Reply point by point','逐条回，保持礼貌'),reply('careful','Writing and stamina matter','靠文笔和体力')],
+    reframe:[tr('Rewrite the introduction','重写引言，再投一次'),cost(4)+tr(' · clearer pitch, bigger claims',' · 好读了，口气也大了')],
+    abandon:[tr('Shelve this project','放下这篇，换题'),tr('Less stress · end this project','封存课题 · 压力下降')],
+    careful:[tr('Reply point by point','逐条回，附上原文页码'),reply('careful','Writing and stamina matter','越有精力，越有说服力')],
     experiments:[tr('Run one more experiment','连夜补实验'),reply('experiments','Stronger evidence','补强证据')],
-    weakest:[tr('Focus on '+(critic?.name||'the lowest score'),critic?'只回'+critic.name:'只回最低分'),reply('weakest','Skip the other reviews','其余意见暂且略过')],
+    weakest:[tr('Focus on '+(critic?.name||'the lowest score'),critic?'优先回最低分的'+critic.name:'只回最低分'),reply('weakest','Skip the other reviews','其余意见暂且略过')],
   },['OpenRegret',fileName(s,p),attempt?.venue,!review && t(attempt?.outcome||'')].filter(Boolean).join(' · '));
 }
 
@@ -222,7 +227,7 @@ export function envelopeView(s,letters) {
   }
   const [en,zh,note,aside]=envelopes[((s.seed>>>0)+count)%envelopes.length];
   const open=attempt===1?tr('Open the decision','拆开决定信'):tr(`See how try ${attempt} went`,`看看第 ${attempt} 投的结果`);
-  return chapter('letter',tr(en,zh),quotes(p)+'\n'+tr(note,aside),{open},'OpenRegret · '+file.venue);
+  return chapter('letter',tr(en,zh),quotes(p)+'\n'+(unsent(s,p,attempt)||tr(note,aside)),{open},'OpenRegret · '+file.venue+' · '+workTime(s,p));
 }
 
 export function submissionView(s,{info:p,options}) {
@@ -337,7 +342,7 @@ export function openedMail(s,page,f) {
 
 const responses={
   careful:[
-    ['One reply per point. You thank them four times and mean it twice.','逐条回复。你写了四次感谢，有两次是真心的。'],
+    ['One reply per point. You thank them four times and mean it twice.','逐条回复。你每条都写了“感谢”，有两条是真心的。'],
     ['You replace “as we already said” with a page number.','把“我们早就说过了”替换成了页码。'],
     ['The final draft contains zero exclamation marks. A personal best.','回复里一个感叹号都没剩。个人最好成绩。'],
   ],

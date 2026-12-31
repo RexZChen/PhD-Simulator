@@ -1,3 +1,4 @@
+import { proofView } from './proof-copy.js';
 import { lastYearView,lastYearTitle } from './last-year-scenes.js';
 import { temperTitle,temperReceipt,temperView } from './temperament.js';
 import { dreamSchool } from '../data/school-list.js';
@@ -337,6 +338,7 @@ function sceneCopy(s,scene) {
       do:tr('Send a draft','替导师写好初稿'),push:tr('Ask for more time','商量晚点交'),no:tr('Decline','婉拒'),
     },'LabChat');
     case 'crisis': return chapter('rain',t(b.title),t(b.text[(s.seed+s.month)%b.text.length]),labels(o=>[t(o.label),t(o.hint)]));
+    case 'proof': return proofView(s,scene);
     case 'labLoop': return labView(s,b);
     case 'paper': return envelopeView(s,b);
     case 'submit': return submissionView(s,scene);
@@ -615,6 +617,7 @@ function pageTitle(s,p) {
   if(['negotiate','pushback'].includes(p.kind)) return negotiationName(p);
   if(['audit','hearing','interval'].includes(p.kind)) return interventionName(p);
   if(p.kind==='circle' || p.kind==='payday') return supportName(p);
+  if(p.kind==='proof') return tr('Editing the paper · Try ','论文改稿 · 第 ')+p.value+tr('',' 投');
   if(p.kind==='labLoop') return tr('Wednesday meeting · Paper ','周三组会 · 稿件 ')+p.value;
   if(personalKinds.includes(p.kind)) return personalName(p);
   if(p.kind==='setback') return setbackName(p);
@@ -625,7 +628,7 @@ function pageTitle(s,p) {
   if(p.kind==='retention') return retentionName();
   if(p.kind==='lastYear') return lastYearTitle(p);
   if(p.kind==='defenseTalk') return talkTitle(p);
-  if(p.kind==='temper') return temperTitle(p);
+  if(p.kind==='temper') return temperTitle(s,p);
   if(p.kind==='roots') return tableTitle(p);
   if(p.kind==='sideStory') return sideStoryTitle(p);
   if(p.kind==='prelimPrep') return prelimTitle(p);
@@ -639,7 +642,7 @@ function pageTitle(s,p) {
   }
   const names={
     deadline:p.kind==='deadline'?deadlineName(p):'',
-    motivation:tr('Why a PhD?','读博动机'),cv:tr('CV','学术简历'),filing:tr('Send','递交申请'),
+    motivation:tr('Dinner with a friend','和朋友吃晚饭'),cv:tr('CV','学术简历'),filing:tr('Send','递交申请'),
     route:tr('Choosing schools','选校'),interview:tr('Interview','面试'),letters:tr('Decisions','来信'),
     statement:tr('Statement of purpose','个人陈述'),writer:tr('References & applications','推荐信和申请'),reuse:tr('Second call','又一场面试'),
     otherLife:tr('Graduate survey','毕业去向调查'),nextLife:local(lifeAfter[p.key]?.name),

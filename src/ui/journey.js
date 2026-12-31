@@ -1,3 +1,4 @@
+import { paperButtons } from './proof-film.js';
 import { temperBadge } from './temperament.js';
 import { schoolPicker } from './school-list.js';
 import metadata from '../../package.json' with {type:'json'};
@@ -28,13 +29,13 @@ import { endingEcho, wasMyOffer } from './echoes.js';
 import { endingCopy } from './ending-copy.js';
 import { esc, money } from './helpers.js';
 import { statementPages } from './statement.js';
-import { reviewNotes } from './paper-mail.js';
+import { proofStrip,reportPanel } from './proof-copy.js';
 import { spanText,impactLine } from './passage.js';
 import { instruments, dossier, drawer } from './dossier.js';
 import { sideStoryNotes, sideStoryAfterword } from './side-stories.js';
 import { transitionGallery } from './transitions.js';
 import { unlockedPhones } from '../data/phone.js';
-import { dateButton, notifications, feedTitle, phoneTour } from './phone.js';
+import { dateButton, notifications, feedTitle, phoneTour, phonePage } from './phone.js';
 import { dealReceipt } from './defense-talk.js';
 import { decisionReceipt } from './decision-reveal.js';
 import { album, albumTitle, albumLabel, stampTarget } from './album.js';
@@ -95,7 +96,7 @@ function extraDetails(s,scene) {
   }
   if(['review','revise'].includes(scene.kind)) {
     const p=scene.info;
-    return reviewNotes(p.reviewers?.length?p.reviewers:p.submissionHistory.at(-1)?.reviewers);
+    return reportPanel(s,p,scene.kind==='review');
   }
   if (scene.kind!=='event') return '';
   const c=scene.info.choices;
@@ -149,7 +150,7 @@ function choices(s,scene,view) {
       (scene.options.length===1?arrow:chevron),cls,
       `data-id="${esc(id)}" data-turn="${esc(scene.token)}" data-hotkey="${i+1}"`+(scene.options.length===1?' data-default="1"':''));
   });
-  const primary=list.length>3 && !['submit','interval','hearing','mixer','audit','payday','temper','labLoop','holiday'].includes(scene.kind)?2:list.length;
+  const primary=list.length>3 && !['review','revise','submit','interval','hearing','mixer','audit','payday','temper','labLoop','holiday'].includes(scene.kind)?2:list.length;
   const more=list.length-primary;
   const show=tr(`${more} other options`,`另外 ${more} 个选择`);
   return `<div class="j-choices">${list.slice(0,primary).join('')}
@@ -213,13 +214,14 @@ function reading(s,ui,scene,view,meta) {
       photo || scene.kind==='temper'?'':mail+(dealReceipt(s)||(!mail || keepNote?receipt(s,!!mail):''))}
     ${speaker(s,scene,view.kicker)}
     <h1 id="j-title" tabindex="-1">${esc(view.title)}</h1>
+    ${scene.kind==='proof'?proofStrip(s,scene.info):''}
     <div class="j-prose">${scene.kind==='filing'?schoolPicker(s,scene):prose(view.body,s)}</div>
     ${registrarSlip(s,scene)}
     ${advance?`<small class="j-note">${advance}</small>`:''}
     ${echo?`<small class="j-note">${tr('Last time','上一次')} · ${esc(echo)}</small>`:''}
     ${view.letter?fold(tr('Read the forwarded email','展开转发的原邮件'),lines(view.letter)):''}
     ${extraDetails(s,scene)}
-    ${oralInvite(scene)}
+    ${oralInvite(scene,ui.oralMode?.turn!==scene.token)}
     ${stampTarget(scene,meta,s)}
     ${interviewClock(scene,meta.settings)}
     ${choices(s,scene,view)}
@@ -253,7 +255,8 @@ function journal(s,meta) {
     return `${gap?`<li>${gap}</li>`:''}<li data-voice="${voice(p)}">${kicker(p,chapterDate(s,p))}<h3>${esc(historyTitle(s,p))}</h3>
       ${text?prose(text,s):''}${mail?`<p>${mail}</p>`:''}
       ${transcript}
-      ${oralMinutes(s,p)}
+      ${paperButtons(p,i)}
+      ${oralMinutes(s,p,i)}
       ${impactLine(s,p,true)}
       ${span?`<small class="j-elapsed">${esc(span)}</small>`:''}
       ${note?`<blockquote>${esc(note.sender)} · ${esc(chatBody(s,note))}</blockquote>`:''}
@@ -292,6 +295,7 @@ function menu(s,ui,meta) {
     ${item('journey-album',albumLabel(meta))}
     ${game && unlockedPhones(s).length?item('journey-feed',feedTitle()):''}
     ${game && s?.program?item('journey-file',tr('My file & keepsakes','档案和纪念品')):''}
+    ${option('paperWork',tr('Edit papers & answer reviews · key rounds in Quick','亲自改稿和回复评审 · 精简模式只问关键几次'),settings.paperWork!==false)}
     ${option('handMail',tr('Open every paper decision in Quick mode','精简模式也亲手拆每封论文回信'),settings.handMail)}
     ${option('handsOn',tr('Ask me about each free block · normal speed','每段空档都问我 · 正常速度'),settings.handsOn)}
     ${item('saves',tr('Saved runs & backups','存档与备份'))}
@@ -348,6 +352,7 @@ function otherDate(s,selected) {
 function sheet(s,ui,meta) {
   const id=ui.readerPanel;
   if (!id) return '';
+  if(id==='phone') return phonePage(s,ui,meta.settings.buddy!==false,warning(ui,[]));
   const at=id==='rewind' && (ui.rewindTo??forkIndex(s));
   const review=id==='journal',replay=id==='replay',fork=id==='rewind' && s.journey.pages[at];
   const tool=id==='agenda' || id==='wallet';

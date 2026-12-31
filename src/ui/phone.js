@@ -14,6 +14,7 @@ import { outlook, linkedin, networkAction } from './phone-network.js';
 import { everydayMail } from './everyday-mail.js';
 import { slack, labAction } from './phone-lab.js';
 import { openreview, scholar, researchAction } from './phone-research.js';
+import { appDock, appScreen } from './phone-pages.js';
 import { tr, local, prof, rotate } from './reader-text.js';
 import { esc } from './helpers.js';
 import { t } from '../i18n/index.js';
@@ -258,14 +259,26 @@ function coffee(s,scene,last) {
       data-id="${esc(last.peer)}" data-turn="${esc(planToken(s))}">${esc(label)} ›</button>`;
 }
 
-function card(s,scene,{key:k,v,action,recent,last},first,send,open) {
-  const now=last?.month===s.month;
-  const pair=last && `<div class="j-feed-reply"><p>${esc(question(s,k,last.month))}</p>
+function exchange(s,k,last) {
+  return `<div class="j-feed-reply"><p>${esc(question(s,k,last.month))}</p>
     <p><strong>${esc(personName(last))}</strong> ${esc(asideText(last))}</p></div>`;
+}
+
+function controls(s,scene,{key:k,action,recent,last},send) {
+  const now=last?.month===s.month;
+  const pair=last && exchange(s,k,last);
   const ask=send?button(k,scene,'ask',tr('DM ','私聊 ')+givenName(send),
     question(s,k,s.month),'j-feed-ask',avatar(send.id,30)):'';
   const reply=action?button(k,scene,action.id,action.label,action.hint):'';
   const update=recent?.month===s.month?`<p class="j-feed-receipt">${esc(castText(s,entryText(s,s.history[recent.note])))}</p>`:'';
+  const response=`<div class="j-feed-response" role="status">${update}${now?pair:''}</div>
+    ${now?coffee(s,scene,last):''}`;
+  return {now,pair,ask,reply,update,response};
+}
+
+function card(s,scene,item,first,send,open) {
+  const {key:k,v,action,last}=item;
+  const {now,pair,ask,reply,update,response}=controls(s,scene,item,send);
   const who=k===first && !update && !now && guide(s,scene,k);
   const greeting=who?`<blockquote><strong data-voice="${who.faculty?'faculty':'friend'}">${esc(who.name)}${who.role?' · '+esc(who.role):''}</strong>
     ${esc(intro(s,k,action?.id,send)[1])}</blockquote>`:'';
@@ -277,8 +290,7 @@ function card(s,scene,{key:k,v,action,recent,last},first,send,open) {
   return `<details name="services" class="j-feed-card" data-service="${k}"${open?' open':''}>
     <summary>${mark(k)}<span><b>${apps[k][0]}${badge}</b><span>${esc(v.preview)}</span></span></summary>
     <div class="j-feed-info">
-      ${greeting}<div class="j-feed-response" role="status">${update}${now?pair:''}</div>
-      ${now?coffee(s,scene,last):''}
+      ${greeting}${response}
       ${long?'':v.html}${reply}${ask}${long?v.html:''}
       ${k==='outlook'?everydayMail(s):''}
       ${last && !now?`<details class="j-fold"><summary>${tr('Last DM','上条私信')} · ${esc(personName(last))}</summary>${pair}</details>`:''}
@@ -289,6 +301,7 @@ function card(s,scene,{key:k,v,action,recent,last},first,send,open) {
 export function notifications(s,enabled=true,focus) {
   const scene=journeyMoment(s);
   const {cards,lead,count,first,send}=inbox(s,scene,enabled);
+  const dock=appDock(cards.map(c=>[c.key,apps[c.key][0]]));
   const active=cards.find(c=>c.key===focus) || lead;
   // Retain the response on the screen even if another app now has priority.
   // A fresh visit leads with the next opportunity.
@@ -297,7 +310,22 @@ export function notifications(s,enabled=true,focus) {
     .map(c=>card(s,scene,c,first,send,c===active)).join('');
   const hint=count?`<div class="j-feed-hint"><b>${tr('No time cost','回复不耗时')}</b>
     ${send?tr('One DM per month','每月可私聊一次'):''}</div>`:'';
-  return `<div class="j-feed">${hint}${content || `<p>${tr('No new messages.','暂时没有消息。')}</p>`}${contactsBook(s)}</div>`;
+  return `<div class="j-feed">${dock}${hint}${content || `<p>${tr('No new messages.','暂时没有消息。')}</p>`}${contactsBook(s)}</div>`;
+}
+
+// Recheck the exact same visibility rules as the shade. In particular,
+// a stale app selection must not reveal a paper before the envelope opens.
+export function phonePage(s,ui,enabled=true,warning='') {
+  const scene=journeyMoment(s);
+  const {cards,send}=inbox(s,scene,enabled);
+  const item=cards.find(c=>c.key===ui.phoneFocus);
+  if(!item) return appScreen(s,null,'',{},warning);
+  const {key:k}=item;
+  const parts=controls(s,scene,item,send);
+  const lines=sealedPaper(s)?[]:(s.journey.phone?.threads||[])
+    .filter(a=>a.service===k && a.month!==s.month)
+    .map(a=>[a.month,exchange(s,k,a)]);
+  return appScreen(s,item,apps[k][0],{...parts,lines,sort:ui.phoneSort},warning);
 }
 
 export function respond(s,data,enabled=true) {

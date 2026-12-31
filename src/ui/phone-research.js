@@ -16,7 +16,7 @@ const used=(s,service,id)=>s.journey?.phone?.actions?.some(a=>a.service===servic
 // The application may already list a paper. Only a submission in this
 // doctorate can unlock either service. Never render even an old score while
 // there's another unopened decision in the packet.
-function submissions(s) {
+export function submissions(s) {
   if(sealedPaper(s)) return [];
   return s.projects.filter(p=>!p.prior && p.kind!=='prior' && p.kind!=='thesis' && Array.isArray(p.submissionHistory))
     .map(project=>({project,file:project.submissionHistory.at(-1)}))
@@ -28,7 +28,7 @@ const accepted=({project,file})=>project.status==='Accepted' &&
 
 // Scholar groups citations by the year of the paper they refer to.
 // There is no time series of incoming citations in a v1 save.
-function chart(byYear) {
+export function chart(byYear) {
   const values=Object.entries(byYear).slice(-7);
   const max=Math.max(...values.map(([,n])=>n));
   if(!max) return '';
@@ -109,6 +109,13 @@ const refresh=[
   ['The site remembers your password. So does your left hand.','网站记住了密码，你的左手也是。'],
 ];
 
+export function submissionStatus(p,file) {
+  if(p.status==='Rebuttal') return tr('Reviews are in','审稿意见已出');
+  if(file.outcome==='Under review' && p.afterRebuttal)
+    return p.rebuttalDone?tr('Response sent','已提交回复'):tr('Response window closed','回复已截止');
+  return t(file.outcome);
+}
+
 export function openreview(s) {
   const cases=submissions(s);
   if(!cases.length) return null;
@@ -118,9 +125,7 @@ export function openreview(s) {
   const invite=cases.find(accepted);
   const action=reviewAction(s,current,invite);
   const pending=file.outcome==='Under review';
-  const status=p.status==='Rebuttal'?tr('Reviews are in','审稿意见已出'):
-    pending && p.afterRebuttal?(p.rebuttalDone?tr('Response sent','已提交回复'):tr('Response window closed','回复已截止')):
-    t(file.outcome);
+  const status=submissionStatus(p,file);
   const preview=`${file.venue} · ${status}`;
   const dates=[tr(`Submission #${attempt}`,`第 ${attempt} 次投稿`),shortLabel(file.month,s)];
   if(pending && Number.isInteger(p.timeline?.decision)) dates.push(tr('Decision expected ','预计出结果 ')+shortLabel(p.timeline.decision,s));

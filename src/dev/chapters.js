@@ -6,7 +6,7 @@ import { newJourney,journeyMoment,choosePage } from '../engine/journey.js';
 import { emptyMeta,saveRun,validRun } from '../engine/save.js';
 
 export const stops=[
-  ['start',6,'motivation','ink','Why a PhD?','读博动机小测','Three questions before your CV','三道题，然后动手写 CV'],
+  ['start',6,'motivation','ink','Dinner with a friend','和朋友吃晚饭','You mention the PhD over dinner','吃着吃着，聊到读博的事'],
   ['schools',6,'filing','ink','Pick a dream school','梦校和选校策略','Edit your list and check the bill','换学校、选梦校、算申请费'],
   ['interview',1,'pack','pi','The night before','初面前一晚','Prep, then a 30-second clock','选好准备方式，再开 30 秒倒计时'],
   ['student',6,'returnCall','peer','The lab calls back','复试 · 组里博士生','They have your first-round answers','听说导师把初面记录转给了同门'],

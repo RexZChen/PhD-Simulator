@@ -1,4 +1,4 @@
-import { createRun,drawApplicant } from '../engine/state.js';
+import { recreateApplicant } from '../engine/state.js';
 import { prepareRun } from '../engine/game.js';
 import { journeyMoment,enterJourney,playPage,pageChoice } from '../engine/journey.js';
 import { validRun } from '../engine/save.js';
@@ -52,7 +52,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   const {pages,phone}=s.journey;
   const extras=[...phone.actions,...(s.journey.purchases||[]),...(s.journey.boosts||[])].sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
-  let draft=enterJourney(prepareRun(form?createRun(s.seed,form):drawApplicant(s.seed)));
+  let draft=enterJourney(prepareRun(recreateApplicant(s)));
   if(s.journey.highlights) draft.journey.highlights=true;
   if(s.journey.extraYear) draft.journey.extraYear=true;
   if(s.journey.objectives) { draft.journey.objectives=true; draft.milestones.proposalMonth=null; }
@@ -85,7 +85,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     }
     if(draft.history.length!==p.start) return mismatch();
     if(i===at) break;
-    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail});
+    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail,paperWork:p.paperWork,replyEdits:p.replyEdits});
     if(p.delegated) draft.journey.pages.at(-1).delegated=true;
     yield i;
   }

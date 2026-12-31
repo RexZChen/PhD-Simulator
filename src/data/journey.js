@@ -1,3 +1,4 @@
+import { validEdits } from './proofs.js';
 import { totalMonths } from './horizon.js';
 import { validLastYear } from './last-year.js';
 import { validInterviewReference } from './interview-story.js';
@@ -23,7 +24,7 @@ export const hasPlayed = (s,kind) => !!s.journey?.pages.some(p => p.kind === kin
 export const lastPage = s => s.journey?.pages.at(-1);
 export const kinds = [
   ...petKinds,
-  'lastYear','audit','hearing','negotiate','pushback','interval',
+  'proof','lastYear','audit','hearing','negotiate','pushback','interval',
   'circle','payday','sighting','mixer','podium','floor','byline','figure',
   'together','confide','reachOut','setback','paperwork','lease','flatmate',
   'committee','retention','ride','groceries','neighbor','defenseTalk','prelimPrep','proposalTalk','sideStory',
@@ -53,6 +54,8 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && (p.april===undefined || typeof p.april==='boolean')
   && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
+  && (p.replyEdits===undefined || p.kind==='review' && [1,2].includes(p.replyEdits))
+  && (p.paperWork===undefined || p.paperWork===true && s.journey.objectives && p.phase==='playing')
   && (p.handMail===undefined || p.handMail===true)
   && (p.handsOn===undefined || typeof p.handsOn==='boolean')
   && (p.delegated===undefined || p.delegated===true && ['statement','writer','filing','interviewPrep','interview','reuse'].includes(p.kind))
@@ -107,6 +110,6 @@ export function validJourney(s) {
     && (s.flags.withheldBy===undefined || code(s.flags.withheldBy))
     && (s.flags.independentChair===undefined || code(s.flags.independentChair))
     && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every(p=>validPage(s,p)) &&
-       validTalks(s) && validLastYear(s) && validScope(s) && validQuickActions(s) && validSideStories(s) && validPhone(s) && validTable(s) && validTemper(s) && validClasses(s)
+       validEdits(s) && validTalks(s) && validLastYear(s) && validScope(s) && validQuickActions(s) && validSideStories(s) && validPhone(s) && validTable(s) && validTemper(s) && validClasses(s)
     && (j.prior===undefined || (j.prior && natural(j.prior.at) && j.prior.at===j.pages.length && code(j.prior.choice))));
 }

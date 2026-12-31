@@ -1,3 +1,6 @@
+import './ui/proof.css';
+import { showPaper, replayPaper } from './ui/proof-film.js';
+import { selectReport,editOpening } from './ui/proof-copy.js';
 import { editSchoolPlan } from './engine/school-list.js';
 import './styles.css';
 import './ui/journey.css';
@@ -7,6 +10,7 @@ import { distinctionNotice,showDistinction } from './ui/distinctions.js';
 import './ui/redraw.css';
 import { redraw,canDive } from './engine/redraw.js';
 import './ui/phone.css';
+import './ui/phone-pages.css';
 import './ui/passage.css';
 import './ui/agenda.css';
 import './ui/daily.css';
@@ -26,6 +30,7 @@ import './ui/student-store.css';
 import './ui/monthly-statement.css';
 import './ui/oral.css';
 import { mountOral } from './ui/oral.js';
+import { replayExam } from './ui/oral-film.js';
 import { syncInterviewClock } from './ui/interview-clock.js';
 import './ui/interview-clock.css';
 import './ui/circle.css';
@@ -50,7 +55,7 @@ import { downloadYearbook } from './ui/yearbook-poster.js';
 import { paintReader } from './ui/pixel-campus.js';
 import { enterJourney, newJourney, leaveJourney, playPage, pendingTransition, journeyMoment } from './engine/journey.js';
 import { storage as deviceStorage } from './platform/storage.js';
-import { createRun, drawApplicant, chatBody, mailSubject, mailSender, requestText, noticeText, entryText } from './engine/state.js';
+import { createRun, drawApplicant, recreateApplicant, chatBody, mailSubject, mailSender, requestText, noticeText, entryText } from './engine/state.js';
 import { deliverDeskNote, leaveDeskNote } from './engine/nightline.js';
 import { dispatch, prepareRun } from './engine/game.js';
 import { enterStory, storyDispatch } from './engine/story.js';
@@ -525,7 +530,7 @@ function startRun(seed, answers, story = false, echo = null) {
   const stamps=echo?run?.journey?.starterStamps:meta.paperStamps?.length;
   ui.newStamps=[];
   ui.newBest='';
-  run = prepareRun(answers ? createRun(seed, answers) : drawApplicant(seed));
+  run = prepareRun(echo ? recreateApplicant(run) : answers ? createRun(seed, answers) : drawApplicant(seed));
   if (answers) run.originalForm = { ...answers };
   if (ui.reader) {
     newJourney(run,meta.settings,stamps);
@@ -656,7 +661,9 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
   ui.readerError=null;
   stage.setAttribute('aria-busy','true');
   try {
-    const settings={pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,handsOn:meta.settings.handsOn===true,handMail:meta.settings.handMail===true,answers};
+    const settings={pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,handsOn:meta.settings.handsOn===true,handMail:meta.settings.handMail===true,paperWork:meta.settings.paperWork!==false,answers};
+    const opening=stage.querySelector('.pf-opening');
+    if(opening) settings.replyEdits=Number(opening.dataset.version);
     const turn=delegate?delegateApplications(before,target.dataset.turn,settings):
       playPage(before,target.dataset.turn,id,settings);
     run=await finishSpan(turn);
@@ -671,7 +678,7 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
     if (!meta.settings.quiet) {
       const page=run.journey.pages.at(-1);
       if (sealedPaper(run) || run.phase==='admissions' && before.phase!=='admissions') play('notify');
-      else if (sealedPaper(before)) play(paperLetters(before).some(({file})=>!file.outcome.endsWith('Reject'))?'accept':'reject');
+      else if (sealedPaper(before)) { /* The decision sound belongs to the reveal below. */ }
       else if (run.phase==='ending') play('flip');
       else if (page?.kind==='sighting' && page.choice==='photo' || page?.kind==='photoExit') play('shutter');
       else if (page?.kind==='submit') play('submit');
@@ -686,10 +693,17 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
   render({preserveScroll:false,fresh:true});
   if(!ui.readerError) {
     showPassage(root,before,run,meta.settings);
-    showDecision(root,before,run);
-    if(ui.newStamps?.length) celebrateStamps(root,ui.newStamps);
-    else showDistinction(root,before,run);
-    showTransition(root,before,run,meta.settings);
+    const afterFilm=()=>{
+      showDecision(root,before,run);
+      if(ui.newStamps?.length) celebrateStamps(root,ui.newStamps);
+      else showDistinction(root,before,run);
+    };
+    if(!showPaper(root,run,journeyMoment(run),meta.settings,afterFilm)) {
+      if(!meta.settings.quiet && sealedPaper(before) && !sealedPaper(run))
+        play(paperLetters(before).some(({file})=>!file.outcome.endsWith('Reject'))?'accept':'reject');
+      afterFilm();
+      showTransition(root,before,run,meta.settings);
+    }
   }
   root.querySelector('#j-title')?.focus({preventScroll:true});
 }
@@ -757,6 +771,11 @@ function updateSchools(target) {
   (focus || root.querySelector('.j-school-list select'))?.focus({preventScroll:true});
 }
 root.addEventListener('change', e => {
+  if(e.target.matches('#j-create select:is([name=origin],[name=tradition])')) {
+    const name=e.target.form.elements.namedItem('name');
+    if(!run.originalForm?.name && name.value===run.player.name) name.value='';
+    return;
+  }
   if(e.target.matches('select[data-school-select]')) return updateSchools(e.target);
   if(e.target.hasAttribute('data-fork') && ui.readerPanel==='rewind' && !ui.readerBusy) {
     const at=Number(e.target.value);
@@ -782,7 +801,7 @@ root.addEventListener('change', e => {
       render();
       return;
     }
-    if (!['quiet', 'untimedChoices', 'selfPaced', 'oralUntimed', 'handsOn', 'handMail', 'buddy'].includes(key)) return;
+    if (!['quiet', 'untimedChoices', 'selfPaced', 'oralUntimed', 'handsOn', 'handMail', 'paperWork', 'buddy'].includes(key)) return;
     meta.settings[key] = e.target.checked;
     if(key==='handsOn' && e.target.checked && ui.reader && run?.journey) ui.pace='story';
     saveMeta(); render(); return;
@@ -812,6 +831,11 @@ document.addEventListener('keydown', e => {
   if (ui.reader && !ui.saves && !ui.confirm) {
     if (e.key==='Escape') {
       if(oral) {e.preventDefault();if(!e.repeat)oral.escape();return;}
+      if(ui.readerPanel==='phone') {
+        e.preventDefault();
+        if(!e.repeat) root.querySelector('[data-action="journey-phone-back"]')?.click();
+        return;
+      }
       ui.readerPanel=ui.readerPanel?null:'menu'; render();
     } else if(!activeModal && root.querySelector('.b-stage') && ['ArrowLeft','ArrowRight'].includes(e.key)) {
       e.preventDefault();
@@ -902,6 +926,8 @@ root.addEventListener('toggle',event=>{
   const node=event.target;
   if(!node.matches('.j-feed-card[open]') || !node.isConnected) return;
   const body=node.closest('.j-sheet-body');
+  // The app dock is above the first notification. Keep it on screen on entry.
+  if(!body.scrollTop && !node.previousElementSibling?.matches('.j-feed-card')) return;
   if(node.offsetHeight>body.clientHeight || node.getBoundingClientRect().top<body.getBoundingClientRect().top)
     node.scrollIntoView({block:'start'});
   else node.scrollIntoView({block:'nearest'});
@@ -933,6 +959,7 @@ root.addEventListener('click', event => {
     if(on) play('send');
     return;
   }
+  if(action==='oral-replay') {replayExam(root,target,run,meta.settings);return;}
   if(action==='oral-open') {switchOral(target.dataset.turn,true);return;}
   if(action.startsWith('oral-')) {
     if(!meta.settings.quiet) play(action==='oral-answer'?'pen':'click');
@@ -1155,8 +1182,27 @@ root.addEventListener('click', event => {
       ui.readerPanel='feed';
       render({preserveScroll:false,fresh:true});
       return;
-    case 'journey-respond': {
+    case 'journey-phone':
       if(ui.readerPanel!=='feed' || !target.isConnected) return;
+      ui.phoneFocus=target.dataset.service;
+      ui.phoneSort='cites';
+      ui.readerPanel='phone';
+      render({preserveScroll:false});
+      root.querySelector('.j-phone-app')?.classList.add('j-phone-enter');
+      return;
+    case 'journey-phone-back':
+      if(ui.readerPanel!=='phone' || !target.isConnected) return;
+      ui.readerPanel='feed';
+      render({preserveScroll:false});
+      root.querySelector(`.j-app-dock [data-service="${ui.phoneFocus}"]`)?.focus({preventScroll:true});
+      return;
+    case 'journey-sort':
+      if(ui.readerPanel!=='phone' || ui.phoneFocus!=='scholar' || !target.isConnected) return;
+      ui.phoneSort=id;
+      render();
+      return;
+    case 'journey-respond': {
+      if(!['feed','phone'].includes(ui.readerPanel) || !target.isConnected) return;
       const {service}=target.dataset;
       try {
         run=respond(run,target.dataset,meta.settings.buddy!==false);
@@ -1168,7 +1214,7 @@ root.addEventListener('click', event => {
       }
       render();
       play(ui.readerError?'error':'send');
-      const response=root.querySelector(`.j-feed-card[data-service="${service}"] .j-feed-response`);
+      const response=root.querySelector(`[data-service="${service}"] .j-feed-response`);
       if(response && response.textContent) {
         response.tabIndex=-1;
         response.focus({preventScroll:true});
@@ -1177,6 +1223,9 @@ root.addEventListener('click', event => {
       return;
     }
     case 'journey-menu': ui.readerPanel='menu'; render(); return;
+    case 'journey-paper-film': replayPaper(root,run,target,meta.settings); return;
+    case 'journey-soften': editOpening(target); return;
+    case 'journey-report': selectReport(target); return;
     case 'journey-film': replayTransition(root,run,id,meta.settings); return;
     case 'journey-turn': turnYearbook(Number(id)); return;
     case 'journey-bookmark':

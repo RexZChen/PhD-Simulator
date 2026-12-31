@@ -9,10 +9,10 @@ import { tr, local, prof, chapter, examName } from './reader-text.js';
 export function termName(kind,index) {
   if(kind==='term' && plans[index]) return local(plans[index].title);
   const title={
-    petition:['The unsigned form','空着的签字栏'],course:['Room 214','记住 214 教室'],
+    petition:['The unsigned form','申请延期，还是离校？'],course:['Room 214','记住 214 教室'],
     term:['A square on the calendar','日历上的空格'],interrupt:['“Are you free?”','“现在方便吗？”'],
-    fund:['Two forms due tonight','今晚交，两份'],
-    gap:['Next semester’s payroll','下学期的工资表'],joint:['“A small collaboration”','“帮个小忙”'],
+    fund:['Two forms due tonight','两份申请，今晚都截止'],
+    gap:['Next semester’s payroll','下学期的工资表'],joint:['“A small collaboration”','有人邀你合作写论文'],
     illness:['The thermometer beeps','体温计响了'],sickDay:['Wednesday, 9:58 a.m.','周三，上午 9:58'],
     nextPaper:['Re: Congratulations!', '回复：恭喜！'],againPlease:['“Let me rephrase.”','“我换个问法。”'],
     key:['“Still there?”','“还在吗？”'],
@@ -26,8 +26,8 @@ const plans=[
   {
     title:['Required reading?','附录也要读吗？'],
     prompt:['Two Saturday premieres. The film you’ve waited a year for, and a reading group with a 90-page appendix.',
-      '周六两场首映。等了一年的电影，和读书会上九十页的附录。'],
-    activity:['Join the reading group','去读书会'],
+      '周六，你等了一年的电影首映。偏偏读书会也在这天，领读人刚发来 90 页附录，说看完再来。'],
+    activity:['Join the reading group','读完附录，去读书会'],
     benefit:['+7 course points · exam prep','课程进度 +7 · 备考'],
     sprint:['Skip both and work weekends','两边都鸽，周末赶论文'],
     weekend:['See the film · $16','去看电影 · $16'],
@@ -35,8 +35,8 @@ const plans=[
   {
     title:['“It works on my machine.”','“我电脑上能跑啊。”'],
     prompt:['A workshop offers to try your code on a second machine. The hiking club offers a mountain with no reception.',
-      '复现工作坊想换台电脑试试你的代码。徒步社想带你上山，山上没信号。'],
-    activity:['Test it at the workshop','去工作坊复现实验'],
+      '周末的工作坊可以帮你检查代码，看看换台电脑还能不能跑出同样的结果。朋友约你去爬山，山上收不到导师的消息。'],
+    activity:['Test it at the workshop','带上电脑，让别人试跑一次'],
     benefit:['Stronger evidence · progress +10','补强证据 · 研究进度 +10'],
     sprint:['Spend weekends on new results','周末留给新实验'],
     weekend:['Hike with friends · $85','跟朋友上山 · $85'],
@@ -53,11 +53,11 @@ const plans=[
   {
     title:['The new kid found your code','祖传代码'],
     prompt:['“Who wrote this?” The new student sends a screenshot. You did. A dinner invitation arrives at a very good time.',
-      '新生发来截图。“这代码谁写的？”你写的。朋友约饭的消息来得正是时候。'],
-    activity:['Own up and mentor them','认领代码，带带新生'],
+      '新生发来截图。“这代码谁写的？”你认出了自己当年那行注释：“有空再改。”朋友刚好约你出去吃饭。'],
+    activity:['Own up and mentor them','承认是我写的，教新生怎么用'],
     benefit:['Teaching +6 · closer to the lab','教学 +6 · 拉近同门关系'],
     sprint:['Hide in the lab on weekends','周末躲进实验室赶稿'],
-    weekend:['Go to dinner · $47','去吃饭 · $47'],
+    weekend:['Go to dinner · $47','跟朋友去吃饭 · $47'],
   },
   {
     title:['Sleep debt, plus interest','睡眠债开始算利息了'],
@@ -71,8 +71,8 @@ const plans=[
   {
     title:['One last edit','真的只改最后一遍'],
     prompt:['The library editor offers a Friday slot. Your draft has three bibliographies. There’s also a bus to the coast.',
-      '图书馆的论文编辑周五有空。你的毕业论文有三份参考文献。去海边的大巴正好有票。'],
-    activity:['Take the draft to the editor','带着论文找编辑'],
+      '三章合成一本毕业论文，文末也多出了三份参考文献列表。周五编辑有空帮你改。去海边的大巴也刚好有票。'],
+    activity:['Take the draft to the editor','请编辑帮我整理毕业论文'],
     benefit:['Draft +15 · less stress','初稿 +15 · 压力下降'],
     sprint:['Work through the weekends myself','自己周末加班改稿'],
     weekend:['Spend a weekend by the sea · $180','去海边过周末 · $180'],
@@ -112,9 +112,9 @@ export function termView(s,{kind,info:b}) {
     case 'course': {
       if(objectiveRun(s))return chapter('lab',title,tr(
         '“Room 214. That’s where I took my prelim.” A fifth-year points to the syllabus. “Watch the grading. You need a 3.5 GPA to get in.”\nOne course slot left.',
-        '“214，我预考就在这儿。”师姐指了指你手里的课表。“最后这门先看怎么给分。GPA 不到 3.5，预考都不让进。”'),{
+        '“214，我预考就在这儿。”师姐指了指你的选课单。“还差一门吧？先看给分。GPA 不到 3.5，连预考都不让进。”'),{
         class:[tr('Take the foundations class','选基础课，专心刷分'),tr('Best for GPA · energy −6 · slower research','最能拉高 GPA · 精力 −6 · 研究放慢')],
-        pair:[tr('Find a partner for the project','找个搭档做课设'),tr('Meet a classmate · boost research','认识同学 · 推进研究')],
+        pair:[tr('Find a partner for the project','选项目课，和同学组队做研究'),tr('Meet a classmate · boost research','认识同学 · 推进研究')],
         office:[tr('Take the small seminar','选小班研讨课'),tr('Meet a professor · prep for the oral · energy −5','认识教授 · 练口试 · 精力 −5')],
       },s.program.name);
       const g=requirement(s,'prelim');
@@ -126,30 +126,30 @@ export function termView(s,{kind,info:b}) {
       },s.program.name);
     }
     case 'fund': return chapter('lab',title,tr('Your advisor’s grant or your own fellowship? Both forms ask how you manage your time.',
-      '导师的基金申请和你的奖学金申请，都问了同一个问题。“你如何管理时间？”'),{
-        apply:[tr('Apply for my own fellowship','申请独立奖学金'),tr('Funding I can take with me · energy −14','经费跟人走 · 精力 −14')],
+      '导师让你帮忙写基金申请。你自己的奖学金也在今晚截止。两张表都问：“你如何管理时间？”'),{
+        apply:[tr('Apply for my own fellowship','申请独立奖学金'),tr('Funding I can take with me · energy −14','申请成功，换导师也有资助 · 精力 −14')],
         help:[tr('Write up results for the grant','替导师写基金申请'),tr('Build trust · energy −14','导师信任上升 · 精力 −14')],
         paper:[tr('Finish my own figure','画完自己论文里的图'),tr('Draft +12 · energy −7','初稿 +12 · 精力 −7')],
       },tr('Research office','科研处'));
     case 'gap': return chapter('lab',title,b.safe?tr('Your advisor’s award ends in June. A line with your fellowship number sits beneath the empty payroll row.',
-      '导师的经费六月到期了。空白工资栏下面，印着你的奖学金编号。'):tr('The grant is gone. Graduate Studies needs proof of support to renew your appointment.',
-      '经费断了。学院说，要续聘就得交下学期的经费证明。'),{
+      '导师的经费六月到期。好在你拿到了奖学金，下学期可以靠它领工资。'):tr('The grant is gone. Graduate Studies needs proof of support to renew your appointment.',
+      '导师的经费断了。学院来信说，下学期的工资有着落，才能继续读。'),{
         cover:tr('Use my fellowship','用自己的奖学金保住学籍'),
-        teach:tr('Take the guaranteed teaching section','接下有保障的助教课'),
-        bridge:[tr('Petition the chair for bridge funding','向系主任申请过渡经费'),tr('A refusal ends your PhD','被拒会结束读博')],
+        teach:tr('Take the guaranteed teaching section','当助教领工资，少做些研究'),
+        bridge:[tr('Petition the chair for bridge funding','请系主任批一笔过渡经费'),tr('A refusal ends your PhD','申请被拒就得退学')],
         exit:tr('Leave when funding ends','经费到期就离开'),
       },tr('Payroll','工资办公室'));
     case 'joint': return chapter('lab',title,tr(`${contactLabel(b)} sends a spreadsheet. “A couple of hours, tops.” It has a table of contents.`,
-      `${b.kind==='prof'?prof(b):contactLabel(b)}发来一个表格。“最多两小时。”你头一回见到带目录的表格。`),{
-        paper:[tr('Sign on as a coauthor','接下合作论文'),tr('Middle author · my own draft loses a month','中间作者 · 自己的稿子停一个月')],
-        intro:tr('Ask for an industry introduction','请对方引荐业界朋友'),
-        pass:tr('Keep this month for my own work','这个月留给自己的课题'),
+      `${b.kind==='prof'?prof(b):contactLabel(b)}发来一份数据表。“帮忙分析下？最多两小时，论文算你一份。”你头一回见到带目录的表格。`),{
+        paper:[tr('Sign on as a coauthor','帮忙分析数据，一起写论文'),tr('Middle author · my own draft loses a month','中间作者 · 自己的稿子停一个月')],
+        intro:tr('Ask for an industry introduction','不接论文，请对方介绍业界朋友'),
+        pass:tr('Keep this month for my own work','婉拒合作，先写自己的论文'),
       },tr('Inbox','收件箱'));
     case 'interrupt': return chapter('lab',title,tr('Saturday, 8:03. “Ten minutes to go over slides?” Four files arrive. All four say FINAL.',
-      '周六 8:03。“花十分钟过一下幻灯片？”导师发来四份文件。全叫终稿。'),{
+      '周六早上 8:03，导师问：“能上线十分钟，帮我改下幻灯片吗？”四个附件，个个都叫终稿。'),{
         protect:tr('“How about Monday?” Keep my plans.','“周一行吗？”照原计划过周末'),
         cancel:tr('Cancel my plans and join','取消安排，现在就上线'),
-        delay:tr('Send comments and try for next weekend','先发批注，争取下周末再休'),
+        delay:tr('Send comments and try for next weekend','只发修改意见，争取下周末再休'),
       },a+' · LabChat');
     case 'illness': return chapter('lab',title,sickAtHome(s),{
         tell:tr('Ask my advisor for a few days off','跟导师说病了，休息几天'),
@@ -163,28 +163,28 @@ export function termView(s,{kind,info:b}) {
       tr('“Hope you’re getting some rest. We can do your update first so you can go right back to bed.”',
         '“怕耽误你休息，今天让你第一个讲。讲完就能接着睡了。”'),{
         rest:tr('“Still sick. I’ll be back Friday.”','“还在发烧。周五回来。”'),
-        send:tr('Forward last week’s slide','转发上周那页幻灯片'),
-        join:tr('Join with the camera off','关摄像头进去讲'),
+        send:tr('Forward last week’s slide','不参会，把上周那页幻灯片发给导师'),
+        join:tr('Join with the camera off','带病上线汇报，关掉摄像头'),
       },a+' · LabChat');
     case 'nextPaper': return chapter('lab',title,tr('Monday · “It’s in! Go celebrate. Take a few days.”\nWednesday · “Thoughts on the next one? Two baselines in the shared folder.”',
-      '周一　“中了！去吃顿好的，歇两天。”\n周三　“两天了。下一篇呢？共享盘放了俩对照实验。”'),{
-        replicate:tr('“I’ll run it tonight.”','“今晚就跑。”'),own:tr('Pitch my own question','说说自己想做的题目'),
+      '周一，导师来信：“论文录用了！去吃顿好的，歇两天。”\n周三：“两天了。下一篇呢？共享盘里那两个对照实验，先跑起来？”'),{
+        replicate:tr('“I’ll run it tonight.”','答应导师，今晚就跑实验'),own:tr('Pitch my own question','先不跑，提议做我自己的选题'),
         rest:tr('“Can we talk on Monday?”','“能等到下周一再聊吗？”'),
       },a+' · LabChat');
     case 'againPlease': return chapter('lab',title,tr('“Of the two baselines I sent you, which one did you want to run first?”',
-      '“共享盘那两个对照实验，你想先跑哪个？”'),{
-        plan:tr('Pick one and get started','挑一个，开工'),
-        refuse:tr('“I meant what I said.”','“我还是刚才那个意思。”'),
-        minutes:tr('Get a smaller run and a date in writing','少跑几组，白纸黑字约好交付日'),
+      '导师跳过了你的提议。“所以，共享盘那两个对照实验，你先跑哪个？”'),{
+        plan:tr('Pick one and get started','听导师的，挑一个马上跑'),
+        refuse:tr('“I meant what I said.”','这次不接，重申自己的安排'),
+        minutes:tr('Get a smaller run and a date in writing','少跑几组，发邮件约好下周五交'),
       },a);
     case 'key': return chapter('lab',title,tr('“Forgot my keys. Could you let me in?” The sensor lights have just gone out.',
-      '“忘带钥匙了。能来开个门吗？”走廊的感应灯刚灭。'),{
+      '你刚锁好实验室，导师发来消息：“我忘带钥匙了，能回来开个门吗？”'),{
         open:tr('Go back and open the door','回去给导师开门'),
         offline:tr('Head down the stairs without replying','没回消息，走楼梯离开'),
       },a+' · 23:47');
     case 'petition': return chapter('office',title,
       (b.months?tr('“We can hold this for '+b.months+' more months.” The registrar keeps a finger on the signature line. “Once.”',
-        '“可以再给你 '+b.months+' 个月。”教务员的手指还按在签字栏上。“就一次。”'):tr('No further extension is available. The committee won’t hear the case.',
+        '“材料还没齐，可以再给你 '+b.months+' 个月补。”教务员指着签字栏。“只批这一次。经费不跟着延。”'):tr('No further extension is available. The committee won’t hear the case.',
         '学院没有批准延期，委员会不予受理。')),{
         extend:[tr('Take the extension','接受延期'),tr('Keep working · no extra funding','争取补齐材料，经费照常到期')],
         master:[tr('Leave with a master’s','以硕士学位离开'),tr('End this PhD','结束博士生涯')],

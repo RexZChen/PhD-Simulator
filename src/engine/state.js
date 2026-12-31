@@ -7,6 +7,8 @@ import { venueById } from '../data/venues.js';
 import { random, pick, jitter, clamp, shuffle, pickWeighted } from './probability.js';
 import { nextChatTime } from './conversation.js';
 import { isReading } from '../data/journey.js';
+import { origin, tradition } from '../data/tradition.js';
+import { applicantName } from '../data/applicant-names.js';
 
 export const VERSION = 3;
 export const WEEKS = 4;
@@ -52,6 +54,12 @@ export function newName(s, { surnameOnly = false } = {}) {
   const takenFirst = new Set(used.map(n => n.split(' ')[0]));
   const roster=s.player?castSurnames:surnames;
   const takenLast = new Set(used.map(n => castSurname(n.split(' ').at(-1))));
+  // Keep the seat originally drawn from the shared cast reserved. A
+  // different applicant name must not reshuffle any advisor or offer.
+  if(typeof s.player?.castSlot==='string') {
+    takenFirst.add(firstName(s.player.castSlot));
+    takenLast.add(castSurname(lastName(s.player.castSlot)));
+  }
   for (let i = 0; i < 40; i++) {
     const first = pick(s, firstNames);
     const last = pick(s, roster);
@@ -103,11 +111,30 @@ function makeAdvisors(s) {
   }));
 }
 
+function nameApplicant(s) {
+  s.player.castSlot=s.namesUsed[0];
+  s.namesUsed[0]=s.player.name=applicantName(s.seed,origin(s),tradition(s));
+}
+
+// Old bookmarks keep the name that was actually printed on the file.
+// Replaying a seed must not turn a generated name into a manual entry
+// (manual entries don't consume the initial two random draws).
+export function recreateApplicant(previous) {
+  const {seed,originalForm}=previous;
+  const s=originalForm?createRun(seed,originalForm):drawApplicant(seed);
+  if(s.player.castSlot) {
+    s.namesUsed[0]=s.player.name=previous.player.name;
+    if(s.player.name===s.player.castSlot) delete s.player.castSlot;
+  }
+  return s;
+}
+
 // Only the blind draw supplies personal answers automatically. The questionnaire
 // must continue to respect every field a player explicitly chose to skip.
 export function drawApplicant(seed) {
   const s = createRun(seed);
   s.drawn = true;
+  nameApplicant(s);
   const p = s.player.profile;
   const reasons = ['question', 'prove', 'love', 'stuck'];
   if (p.international) reasons.push('visa');
@@ -168,11 +195,9 @@ export function createRun(seed = Date.now() >>> 0, answers = {}) {
     profile.means=answers.means;
     profile.tradition=answers.tradition;
   }
+  const enteredName=String(answers.name || '').trim().slice(0,40);
   s.player = {
-    // "Randomize My Academic Fate" generates the schools, the recommenders and the advisors and
-    // then called you Alex Student, which is the placeholder from the form you skipped. If nobody
-    // typed a name, draw one from the same pool everybody else in the building comes from.
-    name: String(answers.name || newName(s)).trim().slice(0, 40) || 'Alex Student',
+    name: enteredName || newName(s),
     profile,
     stats: { hope: jitter(s, base.hope, 5), confidence: jitter(s, 60, 12), energy: base.energy, health: jitter(s, 84, 7), money: base.money + (answers.buffer === 'comfortable' ? 2000 : answers.buffer === 'tight' ? -1000 : 0), academicCapital: answers.publications === 'yes' ? 8 : 0 },
     hidden: { stress: 18, burnoutRisk: 0, loneliness: profile.international ? 34 : 22 },
@@ -183,6 +208,7 @@ export function createRun(seed = Date.now() >>> 0, answers = {}) {
   if (answers.strength && skillNames.includes(answers.strength)) s.player.skills[answers.strength] = clamp(s.player.skills[answers.strength] + 12);
   if (profile.experience === 'extensive') s.player.skills.research = clamp(s.player.skills.research + 8);
   if (profile.experience === 'none') s.player.skills.research = clamp(s.player.skills.research - 5);
+  if(!enteredName && profile.origin) nameApplicant(s);
   s.advisors = makeAdvisors(s);
   s.prep = null; s.threads = {};
   seedPriorWork(s);

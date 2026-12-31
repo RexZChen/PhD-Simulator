@@ -374,7 +374,7 @@ function gradingHand(p,who,x,y,[,,color,barrel,glint]) {
   box(x+19,y-3,10,8,'#ffdfbc7d',2);r(x+21,y-2,5,1,'#fff6dc93');
 }
 
-function prelim(p,s,t) {
+function prelim(p,s,t,status) {
   const {r,line,grad,oval,box,light,n}=p;
   timber(p,0,270,['#1a263e','#5b555f','#344359','#172236']);
   // A chipped mug and its ring, seen straight down from above the table.
@@ -435,7 +435,7 @@ function prelim(p,s,t) {
   line(21,211+off,42,208+off,'#6f2c3345');line(42,208+off,48,210+off,'#6f2c3345');
   box(-3,242+off,72,41,ink,6);r(0,245+off,65,26,shirt);r(0,249+off,65,2,'#fbddb364');
   light(163,78,130,'#ffeda623');
-  const pen=objectiveRun(s) && pens[prelimRecord(s).status]||pens.review;
+  const pen=objectiveRun(s) && pens[status??prelimRecord(s).status]||pens.review;
   const [x,y]=markup(p,t,pen);
   gradingHand(p,chair(s),x,y,pen);
 }
@@ -721,10 +721,10 @@ function defense(p,s,t,portrait) {
   toast(p,readers(s)[0],t);
 }
 
-export function paintExamFilm(p,s,kind,t,portrait) {
+export function paintExamFilm(p,s,kind,t,portrait,status) {
   const time=part(t,0,1)*4.8;
   if(kind==='welcome' || time<1.2) threshold(p,s,kind,time,portrait);
-  else if(kind==='prelim') prelim(p,s,time);
+  else if(kind==='prelim') prelim(p,s,time,status);
   else if(kind==='proposal') proposal(p,s,time,portrait);
   else defense(p,s,time,portrait);
 }

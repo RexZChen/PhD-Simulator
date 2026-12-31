@@ -68,7 +68,7 @@ export function showPassage(root,from,s,settings) {
   if(!stage || !from || !s || from===s || reduced(settings)) return;
   const page=lastPage(s), fast=s.journey.pace==='quick';
   const picture=stage.querySelector('.j-picture');
-  if(picture && !fast && (page?.kind==='exam' || page?.kind==='corridor') &&
+  if(picture && (page?.kind==='exam' || page?.kind==='corridor') &&
     !(page.ref==='pass' && s.milestones.defense==='pass')) {
     const mark=oralVerdict(s,page);
     if(mark) {
@@ -78,7 +78,8 @@ export function showPassage(root,from,s,settings) {
       sheet.innerHTML=mark;
       sheet.addEventListener('animationend',()=>sheet.remove(),{once:true});
       picture.append(sheet);
-      play('stamp');
+      // Direct votes already make their stamp sound when the turn commits.
+      if(page.kind==='corridor') play('stamp');
     }
   }
   if(fast) stage.classList.add('j-quick');

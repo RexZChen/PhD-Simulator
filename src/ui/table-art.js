@@ -1,8 +1,9 @@
 // The same object comes back with a few new marks on the next visit.
+import { dinnerSpot, paintDinner, animateDinner } from './dinner.js';
 import { tableKeys,firstTable } from '../data/roots.js';
 
 const dark='#18172e',wine='#793a48',gold='#ffd170',cream='#fff0c1',paper='#f2c08a',mint='#78d1b3';
-export const tableArt=tableKeys.map(k=>'keepsake-'+k);
+export const tableArt=['supper',...tableKeys.map(k=>'keepsake-'+k)];
 const keyOf=scene=>scene.slice(9);
 function star(p,x,y,c=gold) {
   p.r(x-3,y,7,1,c);p.r(x,y-3,1,7,c);p.r(x-1,y-1,3,3,c);
@@ -11,7 +12,8 @@ function star(p,x,y,c=gold) {
 function feast(p,tools,s,key) {
   const {skyline,tabletop,windowFrame,plant}=tools;
   const {r,line,oval,light,slope}=p;
-  skyline(p,key==='moon'?'night':'evening',false,s.program?.id);
+  const time=key==='moon' || key==='soup'?'night':key==='noodles'?'rain':'evening';
+  skyline(p,time,false,s.program?.id);
   windowFrame(p,false);tabletop(p,144);
   // A checked cloth with a stitched edge, warm diagonal pools of light.
   for(let i=0;i<94;i++){
@@ -186,8 +188,9 @@ function family(p,portrait,returning) {
 }
 
 export function paintTable(p,s,scene,tools) {
-  const key=keyOf(scene),returning=!!firstTable(s);
+  const key=scene==='supper'?dinnerSpot(s):keyOf(scene),returning=!!firstTable(s);
   feast(p,tools,s,key);
+  if(scene==='supper') return paintDinner(p,s,tools);
   switch(key) {
     case 'iftar': return pot(p,returning);
     case 'moon': return cake(p,returning);
@@ -209,6 +212,7 @@ export function paintTable(p,s,scene,tools) {
 export function animateTable(p,s,scene,frame,tap) {
   const {r,oval,light}=p,key=keyOf(scene);
   for(const [x,y] of [[38,96],[320,82]])light(x,y,34+4*Math.sin(frame*.4),'#ffb85263');
+  if(scene==='supper') return animateDinner(p,s,frame,tap);
   if(['iftar','solo','reunion'].includes(key)) {
     const positions={iftar:[[145,103],[186,108],[168,104]],reunion:[[200,166],[263,166]],solo:[[134,116],[219,116]]};
     for(const [x,y] of positions[key])for(let i=0;i<4;i++) {

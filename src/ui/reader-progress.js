@@ -92,6 +92,7 @@ function task(s,scene,g) {
   switch(kind) {
     case 'defenseTalk': return key==='deal'?tr('Agree on a number','谈定答辩篇数'):tr('Ask about graduation','跟导师谈毕业条件');
     case 'labLoop': return tr(`Paper ${folio(b.no)} · Choose a plan`,`稿件 ${folio(b.no)} · 选一个做法`);
+    case 'proof': return folder(s,b)+tr(' · Final edits',' · 改完这版就交');
     case 'review': return folder(s,b)+tr(' · Reply to reviews',' · 回复评审');
     case 'revise': return folder(s,b)+tr(` · Revise for try ${b.submissionHistory.length+1}`,` · 准备第 ${b.submissionHistory.length+1} 投`);
     case 'submit': return folder(s,b)+tr(' · Pick a venue',' · 选投稿去处');

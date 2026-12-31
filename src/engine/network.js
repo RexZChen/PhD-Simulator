@@ -22,7 +22,7 @@ export const openTasks = s => activeContacts(s).flatMap(c => (c.task ? [{ ...c.t
 function freshName(s) {
   const used = new Set([
     ...(s.labmates || []).map(x => x.name), ...(s.peers || []).map(x => x.name),
-    ...ensureNetwork(s).map(x => x.name), s.advisor?.name, s.player?.name,
+    ...ensureNetwork(s).map(x => x.name), s.advisor?.name, s.player?.name, s.player?.castSlot,
   ].filter(Boolean).map(n => String(n).split(' ')[0]));
   for (let i = 0; i < 40; i++) {
     const first = pick(s, firstNames);

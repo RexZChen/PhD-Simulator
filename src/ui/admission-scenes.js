@@ -1,3 +1,4 @@
+import { dinnerView,dinnerAnswer,dinnerReply } from './temperament.js';
 import { backgrounds, schools, topics } from '../data/catalog.js';
 import { objectiveRun } from '../data/objectives.js';
 import { dreamSchool } from '../data/school-list.js';
@@ -44,13 +45,14 @@ const motives={
   stuck:['Everyone asks about my five-year plan. A PhD takes about five years.','人人都问我的五年规划。读博刚好能填五年。'],
 };
 
-function identity(s) {
+function identity(s,short=false) {
   const {background,international,topic,whyHere}=s.player.profile;
   const home=origin(s);
   const from=home && home!=='other'?local(countryNames[home]):'';
   const path=international?[tr('International','国际生'),from].filter(Boolean).join(' · '):tr('U.S. citizen','美国籍');
   const cash=money(s.player.stats.money);
   const bio=[t(backgrounds[background]?.name),path,t(topics[topic]),tr(cash+' on hand','手头 '+cash)];
+  if(short) return bio.join(' · ');
   const motive=local(motives[whyHere]);
   return bio.join(' · ')+'\n'+(motive?'“'+motive+'”':local(origins[background]));
 }
@@ -178,13 +180,7 @@ function schoolList(s) {
 }
 
 export function preparationView(s,{kind,options}) {
-  if(kind==='motivation') return chapter('file',s.player.name,
-    identity(s)+'\n'+tr('Your friend just checked a PhD stipend against your rent. “Okay. What do you get out of it?”',
-      '朋友拿博士津贴减了下房租，问你：“图啥？说实话。”'),{
-      question:tr('“I need to know why that result is wrong.”','“有个结果我越想越不对，想查到底。”'),
-      build:tr('“I want to build something people use.”','“想做个真有人用的东西。”'),
-      teach:tr('“I want to be the one teaching that class.”','“那门课，以后我想自己讲。”'),
-    },tr('Why a PhD? · 1/3','读博动机小测 · 1/3'));
+  if(kind==='motivation') return dinnerView(s,identity(s,true));
   if(kind==='cv') return chapter('file',tr('Eight seconds','八秒钟'),
     tr('You spent two hours picking a font. They’ll give your CV eight seconds. What goes first?',
       '你选字体用了两小时。老师看简历只给八秒。第一行放什么？'),
@@ -257,11 +253,7 @@ function listReceipt(s,p) {
 }
 
 export function preparationReceipt(s,p) {
-  if(p.kind==='motivation') return ({
-    question:tr('You put the puzzle in the first line of your pitch.','那道悬案，成了你申请的开场白。'),
-    build:tr('Your pitch ends with a user, brave enough to click.','你写下了第一个敢点“试用”的人会是谁。'),
-    teach:tr('You start with the class you’d love to teach.','你用一门将来想开的课，介绍了自己。'),
-  })[p.choice];
+  if(p.kind==='motivation') return dinnerAnswer(s,p.choice);
   if(p.kind==='cv') return ({
     record:tr('You spell out the course names. Nobody knows what CS 497 was.','你把课名写全了。谁知道 CS 497 是什么。'),
     portfolio:tr('You test the link while logged out. Good catch.','你退出账号试了试链接。幸好试了。'),
@@ -347,11 +339,7 @@ function reaction(s,p,yes,wait) {
     if(firstGen==='yes') return tr(' A voice note from home. “They pay you to study?”',' 家里回了条语音。“读书还给你发钱呀？”');
     if(household==='partnerFar') return tr(' Before you call your partner, you check the distance on a map.',' 给对象打电话前，你先查了查两地的距离。');
     if(fear==='money') return tr(' You open the rent calculator before replying.',' 你先点开了租房网站。');
-    if(objectiveRun(s)) return local(({
-      question:[' You reopen the problem you promised to solve.',' 你翻出了申请时夸口要解的那道题。'],
-      build:[' You draw the first screen of that tool you pitched.',' 你画出申请里那个工具的第一个界面。'],
-      teach:[' You name the course you once promised to teach.',' 你给申请时想教的那门课起了名字。'],
-    })[s.journey.pages.find(x=>x.kind==='motivation')?.choice]);
+    if(objectiveRun(s) && s.journey.pages.some(x=>x.kind==='motivation')) return ' '+dinnerReply(s);
   } else if(wait) {
     return tr(' You add the city to your weather app. Just in case.',' 你还是把那座城市加进了天气预报。万一呢。');
   } else if(fear==='letdown') {

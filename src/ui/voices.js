@@ -10,7 +10,7 @@ const channels={
     'illness','sickDay','minutes','signature','approval','retention','meeting','rupture','refusal','letterHome'],
   friend:['motivation','temper','friday','statement','circle','buddy','joint','groceries','ride','neighbor','flatmate','together',
     'confide','reachOut','mixer','byline','figure'],
-  paper:['paper','review','revise','submit','deadline','trip','podium','sighting','floor'],
+  paper:['proof','paper','review','revise','submit','deadline','trip','podium','sighting','floor'],
   home:['roots','payday','boarding','holiday','returning','lease','visa','gap','sunday'],
   career:['career','target','zoom','visit','shortlist','direction','portfolio','internSearch','practice','internOffer',
     'summerTalk','package','region','referral','clock','job','after','alumni','otherLife','nextLife'],

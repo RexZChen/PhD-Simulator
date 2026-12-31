@@ -10,3 +10,15 @@
   .j-trait-card { font-size:.91rem; margin:.1rem 0 .2rem; padding:.3rem .6rem }
   .j-trait-card small { font-size:.82rem }
 }
+.reader .j-copy[data-scene="motivation"] .j-prose p:first-child {
+  font-size:.9em; color:#c7cfee; line-height:1.55; margin-bottom:.8em;
+}
+.reader .j-copy:is([data-scene="motivation"],[data-scene="temper"]) .j-prose p:last-child {
+  padding:.55em .85em; border-left:3px solid var(--friend); background:#192c38;
+  border-radius:0 .7em .7em 0; line-height:1.58;
+}
+.reader .j-copy[data-scene="cv"] .j-trait-card span { color:var(--friend) }
+@media (orientation:portrait) and (max-height:730px) {
+  .reader.j-life .j-picture[data-paint="supper"] { min-height:158px; }
+  .reader.j-life .j-picture[data-paint="supper"] canvas { object-position:50% 28%; }
+}
