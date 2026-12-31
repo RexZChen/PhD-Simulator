@@ -70,7 +70,7 @@ test('a conditional prelim expires before September mail, even in a second appli
   try {
     setAppLanguage('zh');
     assert.match(venueHint(s,venueById.workshop),/赶得上.*2032年8月/);
-    assert.match(venueHint(s,venueById.aaaight),/赶不上补条件.*2032年10月/);
+    assert.match(venueHint(s,venueById.aaaight),/赶不上预考补交期限.*2032年10月/);
     assert.match(submissionBody(s,'稿件',venues(s)),/2032年8月.*补条件.*1 篇录用/);
     s.milestones.proposalMonth=34;
     assert.equal(paperCutoff(s).kind,'proposal');

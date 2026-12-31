@@ -41,11 +41,11 @@ function appeal(s,p) {
     s.milestoneKind=null;
     effects(s,{hope:-7,stress:10,trust:-5});
     narrate(s,p,`${n} more months. The new date is in ink. The funding end date hasn’t moved.`,
-      `多了 ${n} 个月。新日期用签字笔写死了。经费截止日没动。`);
+      `多了 ${n} 个月。教务员把新日期写进表格，经费到期日还是原来那天。`);
     return;
   }
   const master=p.choice==='master';
-  const title=master?['A smaller envelope','信封小了一号']:['The last course','最后一门课'];
+  const title=master?['A smaller envelope','离校手续']:['The last course','最后一门课'];
   const body=master?
     ['The committee counts the credits twice. There are enough for a master’s. You pick up your diploma from the same window that issued your first student card.',
       '委员会把学分算了两遍，够换一张硕士文凭。领证的窗口，就是当初给你办学生卡的那个。']:
@@ -53,7 +53,7 @@ function appeal(s,p) {
       '学院关闭了你的档案。解释原因的邮件还没送达，学校邮箱就先登不上了。'];
   finish(s,p.choice,say(s,'',{pair:title}),say(s,'',{pair:body}));
   s.ending.pairs={title,body};
-  narrate(s,p,'The department closed the file without a hearing.','材料没达到学院门槛，没能上会。');
+  narrate(s,p,'The department closed the file without a hearing.','材料没交齐，学院没让你进考场。');
 }
 
 export function termScene(s) {
@@ -189,7 +189,7 @@ function support(s,p) {
     s.flags.extraTA=true;
     effects(s,{energy:-10,stress:8,progress:-8,skill:{teaching:6}});
     narrate(s,p,'The department finds you a class. A hundred and twelve people now know your email.',
-      '学院给你找了门课。现在多了 112 个人知道你的邮箱。');
+      '学院给你安排了助教岗。现在多了 112 个人知道你的邮箱。');
   } else if (p.choice==='bridge' && roll(s,.24+connection(s)/220+s.player.skills.teaching/370)) {
     effects(s,{energy:-7,hope:7,trust:4});
     s.advisor.funding=Math.max(s.advisor.funding,61);
@@ -198,7 +198,7 @@ function support(s,p) {
   } else {
     const title=['The last funded Friday','最后一个发薪日'];
     const body=['There’s a desk for you next fall. There’s no salary attached to it. You leave your key at reception and keep the mug.',
-      '下学期仍有你的座位。没有附带工资。你把钥匙留在前台，带走了杯子。'];
+      '下学期你还能注册。工资那一栏是空的。你把钥匙留在前台，带走了杯子。'];
     finish(s,'funding_exit',say(s,'',{pair:title}),say(s,'',{pair:body}));
     s.ending.pairs={title,body};
     narrate(s,p,'Your appointment ends in May.','你的聘期到五月为止。');
@@ -268,7 +268,7 @@ function term(s,p) {
     if (!onSabbatical(s) && roll(s,odds)) {
       p.result='clash';
       narrate(s,p,i===4?'You turn off the alarm. The phone lights up.':'The reservation is non-refundable. Your phone vibrates.',
-        i===4?'你关了闹钟。手机亮了。':'预订不可退款。手机震了一下。');
+        i===4?'你刚关掉闹钟，导师的消息就把你叫醒了。':'预订不可退款。手机震了一下。');
     } else weekend(s,p,p.choice);
     return;
   }

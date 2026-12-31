@@ -119,17 +119,17 @@ const answers={
   listen:[{trust:5,satisfaction:3,hope:3},'“One idea I can explain on the walk home.” For the first time, your advisor walks home with you.',
     '“好论文嘛，走回家这段路能讲明白。”那天导师第一次和你一起走回家。'],
   outline:[{energy:-6,readiness:5},'Your advisor draws a line through one chapter. “That one belongs in the appendix.” A small, beautiful funeral.',
-    '导师划掉一章。“这个放附录。”你第一次参加这么令人欣慰的葬礼。'],
+    '导师划掉一章。“这部分放附录。”你又把剩下的数了一遍，怕自己高兴早了。'],
   chair:[{trust:-6,dependency:-4},'The chair accepts the invitation. Your advisor finds a free hour that did not exist ten minutes ago.',
     '主任点了接受。导师凭空多出一小时，十分钟前还没有。'],
   work:[{trust:5,satisfaction:6,stress:3},'“Let’s see the next result.” You add a column to the spreadsheet for what “next” means this week.',
     '“看下一个结果吧。”你给表格加了一列，专门记本周的「下一个」指什么。'],
   minutes:[{energy:-4,readiness:4},'Your email quotes the last two meetings. “Good catch.” This is now evidence.',
-    '你贴出前两次谈话的原话。导师回了个“对”。证据链终于有了一个汉字。'],
+    '你把前两次的原话贴进邮件。导师回了个“对”。头一次觉得一个字也值得备份。'],
   ally:[{trust:-4,dependency:-6},'A committee member joins the thread. Your message acquires a reply before it acquires a typo correction.',
     '委员进了邮件组。你还没来得及撤回错别字，导师已经回复了。'],
   wait:[{trust:6,stress:-5},'You have a pleasant meeting about the weather. The forecast for graduation remains cloudy.',
-    '你们愉快地聊了天气。毕业前景仍然局部多云。'],
+    '这回没提毕业，你们聊了半天的天气。下学期再问吧。'],
 };
 
 export function playDefenseTalk(s,p,{info}) {
@@ -173,7 +173,7 @@ export function playDefenseTalk(s,p,{info}) {
   if(p.choice==='cut') {
     effects(s,info.backing?{energy:-4,hope:7}:{trust:-8,satisfaction:-4,stress:5,hope:4});
     narrate(s,p,`From ${info.bid} to ${n} lead acceptances. Your advisor replies “Agreed.” You back it up in three places.`,
-      `从 ${info.bid} 篇谈到 ${n} 篇主导录用。导师回了“同意”。你做了三份异地备份。`);
+      `从 ${info.bid} 篇谈到 ${n} 篇一作录用。导师回了“同意”。你做了三份异地备份。`);
   } else if(p.choice==='witness') {
     effects(s,{trust:-3,dependency:-8,hope:6});
     narrate(s,p,`The committee signs off on ${n} lead acceptances. Someone takes a photo before the board gets wiped.`,
@@ -181,7 +181,7 @@ export function playDefenseTalk(s,p,{info}) {
   } else {
     effects(s,{trust:6,satisfaction:5,stress:-4});
     narrate(s,p,`You agree on ${n} lead acceptances. There's a number in your notebook where the question mark used to be.`,
-      `说定了，主导录用 ${n} 篇。笔记本里那个问号终于能退休了。`);
+      `说定了，一作录用 ${n} 篇。笔记本里那个问号终于能退休了。`);
   }
 }
 

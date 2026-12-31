@@ -52,13 +52,13 @@ function check(s,p) {
       '你录入最后一份成绩。学生回信道谢，终于知道那两分扣在哪儿了。'],
     marks:[{coursework:9,energy:-9,progress:-6},
       'The revised assignment counts. Your GPA moves two decimal places. You take a screenshot.',
-      '补交的作业算分了。你对照小数点后两位看了很久，截了张图。'],
+      '补交的作业算分了。你把新旧两张成绩单并排放大。小数点后第二位，动了！'],
     sample:[{readiness:6,energy:-9,stress:5},
       'You write up the failed experiment, including the part you had planned to leave out. It takes three pages.',
       '你把失败的实验写了下来，连原本想略过的部分也写了。足足三页。'],
     submit:[{stress:-3,energy:5},
       'The upload works. A green check mark is all the portal is prepared to promise you.',
-      '文件上传成功。一个绿勾。系统愿意承诺的只有这么多。'],
+      '上传成功。绿勾旁边还有一行小字。「已收到，不代表已通过。」'],
   }[p.choice];
   effects(s,changes[0]);
   narrate(s,p,...changes.slice(1));
@@ -87,7 +87,7 @@ function photograph(s,p) {
       '朋友递来纸盘。“可以不用笑了。”你最后留下来的，偏偏是那张糊的。'],
     list:[{stress:8,energy:-6,readiness:3},
       'You type “1.” The cursor waits. It occurs to you that nobody has asked for a list.',
-      '你敲下“1.”。光标在等。过了一会儿你才发现，根本没人让你列清单。'],
+      '你敲下“1.”，手指在键盘上悬了半天。没人再等你列下周的计划了。'],
     rest:[{stress:-9,health:5,hope:4},
       'You leave the laptop in your bag. Halfway home, you touch the zipper to check it’s still there.',
       '电脑留在包里。走到半路，你隔着拉链摸了一下，确认它还在。'],
@@ -103,9 +103,9 @@ function sunday(s,p) {
     const old=s.story.joined?.advisorId!==s.advisor?.id;
     narrate(s,p,...(old?
       ['You send an update to your last advisor. “It’s Sunday,” they write. Both of you are online.',
-        '你给最后一位导师发了进展。“今天周日啊。”对方回道。两个人的头像都是绿的。']:
+        '你把周报发给了带你毕业的那位导师。对方秒回，“今天周日啊。”你们俩的头像都绿着。']:
       ['“Thanks, but go enjoy your weekend.” You read the sentence twice, trying to find the task.',
-        '“谢谢。去过周末吧。”你读了两遍，试图从这句话里找出任务。']));
+        '“收到。周末愉快。”你读了两遍，又点了一下「展开全文」。真没派活。']));
     return;
   }
   if(p.choice==='walk') {

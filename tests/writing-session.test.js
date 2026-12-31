@@ -55,7 +55,7 @@ test('editor guidance distinguishes a locked review from insufficient research a
       p.status = 'Ready'; p.approvedWithout = true;
       for (const browserTab of ['overgrief', 'openregret']) {
         const ready = browserApp(s, { browserTab });
-        assert.match(ready, lang === 'zh' ? /跳过导师最终审阅/ : /without the advisor’s final read/);
+        assert.match(ready, lang === 'zh' ? (browserTab === 'overgrief' ? /你跳过了导师终审/ : /导师没看终稿/) : /without the advisor’s final read/);
         assert.doesNotMatch(ready, /Approved by your advisor|Approved\. Open|通过了。等有投稿场所/);
       }
     }

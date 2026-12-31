@@ -6,15 +6,15 @@ export function successionName(kind,key) {
     absence:['Out of office','自动回复'],
     timezone:['2:17 a.m.','凌晨两点十七分'],
     rupture:['“This isn’t working.”','“这样不行。”'],
-    mediation:['Three chairs, two signatures','三把椅子，两处签名'],
-    departure:['The other side of the desk','桌子那头的人'],
+    mediation:['Three chairs, two signatures','转组调解会'],
+    departure:['The other side of the desk','找谁接着带我？'],
     successor:['A second signature','下一位签字的人'],
   }[kind];
   if(kind!=='departure') return local(title);
   return local(({
-    move:['The attachment','那份附件'],retired:['The last group meeting','最后一次组会'],
+    move:['The attachment','转学名单'],retired:['The last group meeting','最后一次组会'],
     tenure:['The vote','表决结果'],denied:['The last office hour','最后一次答疑'],
-    deceased:['7:40 a.m.','早上七点四十分'],industry:['An indefinite leave','没有归期的假'],
+    deceased:['7:40 a.m.','早上七点四十分'],industry:['An indefinite leave','导师去企业了'],
     return:['One last flight','最后一段航程'],
   })[key]||title);
 }
@@ -51,12 +51,12 @@ function departure(s,key,info,title) {
         `${a} 在收拾办公室。门上已经换了“荣休教授”的牌子，你的导师变更表还是空的。`),{
         reader:tr('Ask them to keep reading my drafts','请导师退休后偶尔帮忙看稿'),
         handover:tr('Maintain the archive for three months of funding','接手实验室资料，换三个月经费'),
-        release:tr('Thank them and start fresh','道谢，让这次交接彻底一点'),
+        release:tr('Thank them and start fresh','向导师道别，不再请教'),
       },s.program.name);
     case 'industry': return chapter('office',title,
       tr(`${a} is leaving to run research at ${s.company}. The university calls it a leave. Your lab is being reassigned this Thursday.`,
-        `${a} 要去 ${s.company} 带研究团队。学校称之为“休假”。组里的学生这周四就要分给别的导师。`),{
-        reference:tr('Ask for a future introduction','留个能联系到导师的邮箱'),
+        `${a} 要去 ${s.company}带研究团队。学校管这叫“休假”。组里的学生这周四就要换导师。`),{
+        reference:tr('Ask for a future introduction','问导师以后往哪个邮箱写信'),
         data:tr('Secure the right to finish the project','先拿到继续使用数据的授权'),
       },s.program.name);
     case 'deceased': return chapter('letter',title,
@@ -87,7 +87,7 @@ function departure(s,key,info,title) {
     case 'return': return chapter('travel',title,
       tr(`Your lab is at ${info.host}. Your defense room is at ${s.program.name}. You open a second tab to check flights.`,
         `实验室在 ${info.host}。答辩教室在 ${s.program.name}。你打开第二个窗口查机票。`),{
-        book:tr('Red-eye · $215','坐红眼航班 · $215'),
+        book:tr('Red-eye · $215','坐夜班飞机回校 · $215'),
         earlier:tr('Arrive early and rehearse · $520','提早到校，排练一次 · $520'),
       },tr('Visiting appointment','访问生'));
   }
@@ -108,12 +108,12 @@ function successor(s,info,title) {
       tr(`Ask ${lead.by} to take me to ${host}`,`请 ${lead.by} 引荐给 ${host}`);
   }
   return chapter('file',title,basis,{
-    intro,chair:tr('Have the chair protect my timeline','请系主任出面，保留毕业时间表'),
+    intro,chair:tr('Have the chair protect my timeline','请系主任出面，保住原定毕业时间'),
     funded:tr('Bring my fellowship to another lab here','带着独立奖学金在校内转组'),
     rotation:[tr('Start a rotation in a new lab','先去新组轮转'),tr('Lose time on the draft','自己的研究暂时放慢')],
     campus:quote&&tr(`Take the fellowship to ${quote.schoolName} · ${money(quote.cost)}`,
       `带奖学金转到 ${quote.schoolName} · ${money(quote.cost)}`),
-    teach:tr('Take on a class for a supported spot','接一门助教课，换一个有资助的位置'),
+    teach:tr('Take on a class for a supported spot','接下助教岗，换一个有资助的名额'),
   },s.program.name);
 }
 
@@ -132,20 +132,20 @@ export function successionView(s,{kind,key,info}) {
     case 'timezone': return chapter('chat',title,
       tr('Eight weeks without a meeting. “Did I miss an update? I have ten minutes now.”',
         '八周没开例会了。“我漏看了你的进度汇报？我现在有十分钟。”'),{
-        morning:tr('Schedule my reply for nine','定时到上午九点发送'),
-        now:tr('Get up and open the laptop','爬起来开电脑'),
+        morning:tr('Schedule my reply for nine','写好回信，定时早九点发'),
+        now:tr('Get up and open the laptop','现在爬起来跟导师开会'),
         forward:tr('Forward the minutes with my reader copied','转发纪要，抄送帮忙看稿的委员'),
       },a);
     case 'rupture': return chapter('office',title,
       tr(`${a} removes your name from next month’s plan. “We need to talk about whether you still belong in this lab.”`,
         `${a} 把你的名字从下月计划里划掉。“我们得谈谈你还适不适合留在这个组。”`),{
-        repair:tr('Offer weekly progress reports','提议每周书面汇报，试着修复关系'),
-        file:tr('Tell them it’s over and ask for mediation','摊牌，请学院介入调解'),
+        repair:tr('Offer weekly progress reports','提议每周写进度报告，争取留组'),
+        file:tr('Tell them it’s over and ask for mediation','请学院介入，调解师生矛盾'),
       },s.program.name);
     case 'mediation': return chapter('office',title,
       tr('The graduate director proposes one project and a second reader. Your advisor adds “and related tasks.” The pen stops moving.',
         '研究生主任提出只留一个课题，再找一位老师帮忙。导师在后面添了“及相关任务”。笔停住了。'),{
-        terms:tr('Try once more to agree on a written limit','最后再谈一次，把工作范围写死'),
+        terms:tr('Try once more to agree on a written limit','再谈一次，写清以后只做哪些事'),
         release:tr('Decline those terms and request a release','拒绝这份协议，请学院确认调解失败'),
       },s.program.name);
   }

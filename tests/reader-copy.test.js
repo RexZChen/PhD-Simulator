@@ -223,3 +223,28 @@ for(const lang of ['en','zh']) {
     } finally {setAppLanguage('en');}
   });
 }
+
+test('Chinese event buttons stay distinct and map to the same actions after a language switch',()=>{
+  const s=readUntil(1,'labLoop');
+  const actions=()=>Object.values(templateById).map(e=>[e.id,e.choices.map(c=>c.id)]);
+  const original=actions();
+  try {
+    setAppLanguage('zh');
+    assert.deepEqual(actions(),original);
+    for(const e of Object.values(templateById)) {
+      s.event=e.id;
+      s.eventVariant=0;
+      const {labels}=chapterView(s,{kind:'event',key:e.id,info:e,options:e.choices});
+      const seen=new Set();
+      for(const choice of e.choices) {
+        const [label]=labels[choice.id];
+        const ref=e.id+'/'+choice.id;
+        assert.match(label,han,ref);
+        assert.doesNotMatch(label,/undefined|NaN|\[object Object\]|\{\w+\}/,ref);
+        assert.ok(!seen.has(label.trim()),ref+' repeats '+label);
+        seen.add(label.trim());
+      }
+    }
+  } finally {setAppLanguage('en');}
+  assert.deepEqual(actions(),original);
+});

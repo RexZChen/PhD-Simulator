@@ -129,7 +129,7 @@ function prepare(s,p) {
         '你建了个叫“独立研究”的文件夹。它自动同步到了导师的共享盘。'],
       industry:['You start a résumé. The last time it fit on one page, you were applying here.',
         '新建了一份简历。上次能写到一页里的时候，你正在申请来这里。'],
-      open:['You leave the box blank. No doors close today.','你把那一栏留空了。今天还来得及。'],
+      open:['You leave the box blank. No doors close today.','你暂时没选求职方向。两场讲座的报名邮件倒是都留着。'],
     }[id];
     narrate(s,p,...line);
   } else if (p.kind==='portfolio') {
@@ -151,9 +151,9 @@ function prepare(s,p) {
     }
     const line={
       research:['Your statement has a question you could still work on in a different lab. You keep that sentence.',
-        '研究陈述里终于有了一个换个实验室也能做的问题。你留下了那句话。'],
+        '你把研究计划从头读了一遍，终于有个题目换了实验室也能接着做。'],
       teach:['You write about the student who came back to explain recursion to you. You still have their diagram.',
-        '你写了那个回头教你递归的学生。那张图还在。'],
+        '你写到教递归的那堂课。讲到一半，是学生画了张图把你教会了。'],
       peer:['A professor reads your job talk and crosses out every “we.” You have a portfolio now.',
         '一位教授看了你的试讲稿，把每个“我们”都划掉了。你的个人作品集成形了。'],
     }[id];
@@ -212,11 +212,11 @@ function prepare(s,p) {
       ['“I can confirm that we met.” You reread the word “confirm.”','“我可以证明我们见过面。”你又读了一遍“证明”两个字。']:
       id==='external' && p.result==='no'?
       ['“I’d ask someone who knows your work better.” It takes a minute to recognize a kindness.',
-        '“建议找更了解你研究的人写。”过了一会儿，你才意识到这是一种善意。']:
+        '“建议找更了解你研究的人写。”至少你及时知道，这封信有多短。']:
       ['The portfolio goes out. Research, teaching, service. You write the last section on a Sunday.',
         '材料备齐。研究、教学、服务。最后一项写在周日。']));
     else narrate(s,p,...(id==='alumni'?
-      ['A former student forwards the résumé to an actual person.','毕业的师兄把简历转给了一个活人。']:
+      ['A former student forwards the résumé to an actual person.','毕业的师兄帮你把简历递给了招聘经理。终于绕开了自动筛选。']:
       ['One page and forty practice problems. “Reverse a linked list” is now a reflex.',
         '一页简历，四十道题。反转链表已经成了条件反射。']));
   }
@@ -252,7 +252,7 @@ function summer(s,p) {
       }
       narrate(s,p,'Forty applications, six automated replies. You still have the résumé.',
         '投了四十份，收了六封自动回复。至少简历留下来了。');
-    } else narrate(s,p,'The job folder is finally larger than its icon.','求职文件夹的大小终于超过了它的图标。');
+    } else narrate(s,p,'The job folder is finally larger than its icon.','简历写好了。求职文件夹从 0 字节变成了 78 KB。');
     return;
   }
   if(p.kind==='internOffer') {
@@ -315,7 +315,7 @@ function clock(s,p) {
         '导师打开日历。第一次有了书面的答辩目标。论文还是得写完。');
     } else {
       p.result='refused';
-      narrate(s,p,'“You’re not ready.” They close the calendar.','“You’re not ready.” 导师把日历关了。');
+      narrate(s,p,'“You’re not ready.” They close the calendar.','“你还没准备好。”导师把日历关了。');
     }
     return;
   }
@@ -351,7 +351,7 @@ function clock(s,p) {
     offer.stage='withdrawn';
     effects(s,{hope:-12,stress:-3,satisfaction:8});
     narrate(s,p,'You let the offer go. The reply from HR is kinder than the one from your lab.',
-      '你放弃了 offer。人事回信比组里那封温和。');
+      '你谢绝了这份工作。人事回了封信，比导师那封客气得多。');
   } else {
     if(timelineMoves(s).some(o=>o.id==='accept')) playTimelineMove(s,'accept');
     if(s.jobs.regional?.employerId===past(s,'clock').ref) s.jobs.regional.startBy=lastMonth(s);

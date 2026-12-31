@@ -104,7 +104,7 @@ export function playLastYear(s,p,{info:{g,focus,paper}}) {
       writingSession(s,paper?'paper':'prep',20);
       effects(s,{hope:6});
       return narrate(s,p,'You keep the publication plan. Your advisor replies to a draft before you can send “Sorry, wrong attachment.”',
-        '照原约定冲发表。你还没来得及发“抱歉，附件传错了”，导师就回了批注。');
+        '还是按原来的约定争取录用。你还没来得及发“抱歉，附件传错了”，导师就回了批注。');
     case 'edit':
       writingSession(s,focus,0);
       effects(s,{energy:-7});

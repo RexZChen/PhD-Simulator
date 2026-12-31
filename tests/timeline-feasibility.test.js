@@ -71,12 +71,12 @@ test('English and Chinese panels distinguish a feasible target from a booking an
       const html = timelinePanel(s);
       assert.match(html, lang === 'zh' ? /约定的答辩目标/ : /Agreed defense target/);
       assert.match(html, lang === 'zh' ? /2034年3月/ : /March 2034/);
-      assert.match(html, lang === 'zh' ? /并非正式预约/ : /not a booking/);
+      assert.match(html, lang === 'zh' ? /初稿获批后要另约答辩/ : /not a booking/);
       s.month = 67;
       assert.match(timelinePanel(s), lang === 'zh' ? /此前的目标日期已过/ : /earlier target has passed/);
       assert.match(timelinePanel(s), /data-action="ask-timeline"/);
       const final = candidate(71);
-      assert.match(timelinePanel(final), lang === 'zh' ? /资助结束前/ : /before funding ends/);
+      assert.match(timelinePanel(final), lang === 'zh' ? /资助到期前已经排不下/ : /before funding ends/);
       assert.doesNotMatch(timelinePanel(final), /data-action="ask-timeline"/);
     }
   } finally { setAppLanguage('en'); }

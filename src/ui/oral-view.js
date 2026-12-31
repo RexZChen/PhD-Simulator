@@ -47,7 +47,7 @@ export function oralInvite(scene,auto=true) {
 
 export function oralPace(key,untimed) {
   const count=questionCount[key],seconds=secondsPerQuestion[key];
-  const hint=untimed?tr('No clock. Your last answer sets the tone.','不限时，最后一答定策略。'):
+  const hint=untimed?tr('No clock. Your last answer sets the tone.','不限时，最后一题决定答题策略。'):
     tr('Time out and they move on.','超时记作沉默。');
   const label=untimed?tr('Turn timer on','开启限时'):tr('No timer','取消限时');
   return `<span><b>${untimed?tr(`${count} questions`,`共 ${count} 问`):tr(`${count} questions · ${seconds}s each`,`共 ${count} 问 · 每问 ${seconds} 秒`)}</b>
@@ -97,7 +97,7 @@ function credit(s,kind) {
     if(kind==='proposal') return tr('Three new studies · Both answers count','开题后三篇 · 两问都算数');
     if(kind==='prelim') return {
       accepted:tr('Paper accepted','论文已录用'),
-      rejected:tr('Group rebuttal','集体回应审稿意见'),
+      rejected:tr('Group rebuttal','全组一起改审稿回复'),
       review:tr('Under review · Pressure interview','论文在审 · 压力面'),
     }[prelimRecord(s).status]||tr('File review','材料核对');
   }
@@ -108,7 +108,7 @@ function credit(s,kind) {
 export function oralOpening(s,scene,view,settings,date,alert) {
   const kind=scene.kind==='photoExit'?'welcome':scene.key;
   const welcome=kind==='welcome';
-  const skipLabel=tr('Skip Q&A','跳过问答');
+  const skipLabel=tr('Skip Q&A','跳过问答，直接选策略');
   return `<main class="reader o-room ${settings.quiet?'j-still':''}" data-oral="${kind}" aria-label="${welcome?tr('Room 214','214 室'):esc(view.title)}">
     <section class="j-stage o-stage" data-scene="${scene.kind}" data-key="${scene.key}" data-turn="${esc(scene.token)}" data-step="intro">
       <header class="o-top">
@@ -145,7 +145,7 @@ export function oralRound(s,key,answers,left,mode,untimed,sound=true) {
     `<p class="o-waiting" role="status">${silence(key)}</p>${primary('next',at===of?tr('Let them vote','请委员表决'):tr('Next question','听下一问'))}`:
     paused?`${primary('resume',tr('Resume','接着答'))}
       <div class="o-rules">${oralPace(key,untimed)}</div>
-      ${button('brief',tr('Discard these answers and choose a strategy','放弃本场回答，改选策略'),'o-back')}`:
+      ${button('brief',tr('Discard these answers and choose a strategy','放弃刚才的回答，直接选策略'),'o-back')}`:
     Object.entries(replies).map(([id,label],i)=>button('answer',
       `<span aria-hidden="true">${i+1}</span><b>${esc(label)}</b>`,'o-answer',`data-id="${id}" data-hotkey="${i+1}" data-index="${at}"`)).join('');
   return `<header class="o-top">

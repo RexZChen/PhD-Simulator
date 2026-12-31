@@ -83,7 +83,7 @@ test('all six scenes request context rechecking and Chinese preserves gates, cos
   try {
     assert.deepEqual(ids.map(mechanics), before);
     for (const id of ids) assert.equal(templateById[id].recheckContext, true);
-    assert.match(templateById.firstyear_life_first_check.text[0], /无需偿还/);
+    assert.match(templateById.firstyear_life_first_check.text[0], /只能选一笔，都得交收据，都不用还/);
     assert.doesNotMatch(JSON.stringify(templateById.life_ongoing_pet_schedule), /胰岛素|糖尿病|两单位/);
     assert.doesNotMatch(JSON.stringify(templateById.life_ongoing_health_deferred), /148|二十九|血压/);
     assert.doesNotMatch(JSON.stringify(templateById.life_ongoing_hobby_return), /卖.*音箱|第二年|好几个春天/);

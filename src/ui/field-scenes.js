@@ -6,9 +6,9 @@ import { esc,money } from './helpers.js';
 import { avatar } from './avatars.js';
 
 const headings={
-  trip:['Badge pickup','领取胸牌'],podium:['On the record','轮到你了'],
+  trip:['Badge pickup','领取胸牌'],podium:['On the record','轮到你做报告了'],
   floor:['One quick question','一个小问题'],sighting:['In the elevator','等电梯'],
-  mixer:['An hour off','空出一小时'],byline:['Author proofs','校样'],
+  mixer:['An hour off','茶歇一小时'],byline:['Author proofs','校对论文，确认署名'],
   figure:['Re: Fig. 3','回复 · 图三'],
 };
 export const fieldName=kind=>local(headings[kind]);
@@ -17,11 +17,11 @@ export const onSite=s=>s?.stage==='trip' && s.trip?.phase==='days';
 
 const breaks=[
   ['A professor is still at the mic. A postdoc at the next poster has been trying to run your code since Tuesday.',
-    '一位教授还站在话筒旁。隔壁海报的博后说，周二就开始试跑你的代码了。'],
+    '教授还在台上等人提问。隔壁海报前的博后抱着电脑来找你。“周二就开始跑你的代码了。今天终于换了种报错。”'],
   ['A professor waves you over. A postdoc has your code open. The coffee machine has the longest queue.',
     '教授在向你招手。博后打开了你的代码。咖啡机前排的队比两边都长。'],
   ['A professor wants to talk. A postdoc has a Python error. The hotel has blackout curtains.',
-    '教授想聊聊。博后的程序报了错。酒店有遮光窗帘。'],
+    '教授想找你聊聊。博后的程序又报错了。你想起酒店的床，只睡过三个小时。'],
   ['A professor offers you a coffee. A postdoc offers you a bug report. Your hotel key is in your pocket.',
     '教授递来一杯咖啡。博后递来一页报错。你摸到了口袋里的房卡。'],
 ];
@@ -43,48 +43,48 @@ export function fieldView(s,{kind,info:q}) {
   const venue=s.trip?.venueName;
   if(kind==='trip') return chapter('postcard',town,
     t(cities[s.trip.cityId].blurb),{
-      enter:[tr('Pick up my badge','领胸牌，亲自上场'),tr('Give my talk, take a question and explore','做报告、答问题、逛会场')],
-      learn:tr('Auto · Focus on talks','托管 · 多听报告'),
-      meet:tr('Auto · Meet people over coffee','托管 · 多认识人'),
-    },tr('Four days · Auto repeats at this venue','会期四天 · 同一会议沿用托管安排'));
+      enter:[tr('Pick up my badge','领胸牌，自己参会'),tr('Give my talk, take a question and explore','做报告、答问题、逛会场')],
+      learn:tr('Auto · Focus on talks','自动参会，重点听报告'),
+      meet:tr('Auto · Meet people over coffee','自动参会，重点认识同行'),
+    },tr('Four days · Auto repeats at this venue','会期四天 · 选自动参会，下次来同一会议也会照办'));
   if(kind==='sighting') return chapter('encounter',personName(q),
     tr('That surname is in half your bibliography. For once you know how to pronounce it. The elevator is three floors away.',
-      '你参考文献里一半的论文都有这个姓。刚从主持人那儿学会怎么念。电梯还有三层。'),{
+      '电梯口那位教授，光你论文的参考文献里就出现了八次。刚才听了主持人介绍，你终于知道人家的名字怎么念了。电梯还有三层。'),{
       photo:tr('Ask for a picture together','“方便一起拍张照吗？”'),
-      ask:tr('Show them the outlier in Figure 3','翻出图三那个离群点，问问看法'),
-      poster:tr('Stay with the student guarding the posters','留下来陪隔壁守海报的学生聊聊'),
+      ask:tr('Show them the outlier in Figure 3','拿出图三，请教那个异常值'),
+      poster:tr('Stay with the student guarding the posters','留在海报区，跟隔壁的学生聊'),
     },town+tr(' · After the keynote',' · 大会报告散场'));
   if(kind==='mixer') {
     const prices=cities[q.cityId].attractions.map(a=>a.cost);
     const fare=money(Math.min(...prices))+'–'+money(Math.max(...prices));
     return chapter('teaBreak',title,rotate(breaks,visits(s,kind)),{
-      question:tr('Introduce myself to the professor','找教授聊聊'),
-      dataset:tr('Debug it with the postdoc','帮博后调代码'),
-      tour:tr('Slip out · ','溜出去逛逛 · ')+fare,
+      question:tr('Introduce myself to the professor','去跟教授做个自我介绍'),
+      dataset:tr('Debug it with the postdoc','帮博后找代码里的错误'),
+      tour:tr('Slip out · ','溜出去逛景点 · ')+fare,
       skip:tr('Leave the badge on the nightstand','回酒店补觉'),
     },town+tr(' · Coffee break',' · 茶歇'));
   }
   if(kind==='podium') return chapter('lectureHall',tr('The clicker is yours','翻页笔交给你了'),
     rotate(talks,visits(s,kind)),{
-      demo:tr('Risk a live demo on hotel Wi-Fi','赌一把酒店的网，现场演示'),
-      limits:tr('Play it safe. Explain the limits.','稳一点，讲清局限'),
-      pitch:tr('Hype up the record score','亮出最高分，气势拉满'),
+      demo:tr('Risk a live demo on hotel Wi-Fi','连酒店 Wi-Fi，冒险现场演示'),
+      limits:tr('Play it safe. Explain the limits.','稳妥点，讲清方法的局限'),
+      pitch:tr('Hype up the record score','大吹特吹破纪录的成绩'),
     },venue+tr(' · Room 3B',' · 3B 厅'));
   if(kind==='floor') return chapter('lectureHall',title,'“'+t(q.text)+'”',
     Object.fromEntries(Object.entries(q.options).map(([id,o])=>[id,t(o.label)])),
     tr('Q&A · ','现场问答 · ')+t(q.who));
   if(kind==='byline') return chapter('lab',title,tr(
     givenName(q.person)+' kept the map from '+town+'. That line of code is in their paper. So is your name, in sixth place. “Could you check the proof?”',
-    givenName(q.person)+'还留着'+town+'那张会场地图。背面那行代码进了论文。你的名字也在，第六个。“方便帮忙核一下校样吗？”'),{
-    yes:[tr('Check the code and sign off','核对代码，确认署名'),tr('One coauthored paper · no lead credit','合作论文 +1 · 不抵主导论文')],
-    thanks:tr('“The acknowledgments will do.”','“放致谢就行。”'),
+    givenName(q.person)+'还留着'+town+'那张会场地图。当时你在背面补的那行代码，进了对方的论文。你也进了作者名单，排第六。“帮忙核一下校样？”'),{
+    yes:[tr('Check the code and sign off','核对代码，确认当第六作者'),tr('One coauthored paper · no lead credit','合作论文 +1 · 不算一作')],
+    thanks:tr('“The acknowledgments will do.”','不当作者，写进致谢就好'),
   },personName(q.person)+tr(' · Two attachments',' · 两个附件'));
   return chapter('labSlide',title,tr(
     'Your draft still says “Great meeting you in '+town+'.” They asked for the point you cut from Figure 3. The old run is gone.',
-    '草稿还停在「很高兴在'+town+'见到您」。对方要看图三删掉的那个点。上次的运行记录已经清掉了。'),{
-    plot:[tr('Run it again tonight','今晚重跑'),tr('−9 energy · send the whole plot','精力 −9 · 寄出完整的图')],
-    pdf:tr('Send the camera-ready PDF','发论文终稿'),
-    later:tr('Keep it in drafts for now','先留在草稿箱里'),
+    '回信写到「很高兴在'+town+'见到您」就卡住了。教授想看图三里被删掉的那个点，可你已经清空了实验记录。'),{
+    plot:[tr('Run it again tonight','今晚重跑实验，补上那个点'),tr('−9 energy · send the whole plot','精力 −9 · 发完整图给教授')],
+    pdf:tr('Send the camera-ready PDF','只发论文终稿，不补图'),
+    later:tr('Keep it in drafts for now','先不回信，留在草稿箱里'),
   },personName(q.person));
 }
 

@@ -208,9 +208,9 @@ test('home celebrations stay optional and charge once only after a real deposit,
       assert.equal(s.player.stats.money, 3000);
       s = reload(s);
       const planLine = entryText(s, s.history.at(-1));
-      assert.match(planLine, lang === 'zh' ? /还没买.*还没发生/ : /No ticket is bought and no ceremony has happened/);
+      assert.match(planLine, lang === 'zh' ? /机票还没买，庆祝也还没办.*等终稿交了再订票/ : /No ticket is bought and no ceremony has happened/);
       completeDegree(s); familyBeat(s);
-      assert.match(beatText(s, currentBeat(s)), lang === 'zh' ? /900美元/ : /\$900/);
+      assert.match(beatText(s, currentBeat(s)), lang === 'zh' ? /900 ?美元/ : /\$900/);
       const money = s.player.stats.money;
       const result = answerBeat(s, choice);
       assert.equal(s.player.stats.money, money - (choice === 'go' ? 900 : 0));

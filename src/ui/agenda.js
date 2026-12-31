@@ -33,14 +33,14 @@ export const clock=`<svg viewBox="0 0 24 22" width="25" height="23" shape-render
 export const panelName=k=>k==='agenda'?tr('Spend your time','花时间'):tr('Spend your money','花点钱');
 export const focusDates=s=>plans(s).filter(a=>a.result && a.note>=(s.journey.pages.at(-1)?.start??0));
 const locks={
-  past:['Past','已过去'],lab:['Lab meeting','组会'],advisor:['One-on-one','导师例会'],summons:['“Five minutes?”','“就五分钟”'],
+  past:['Past','已过去'],lab:['Lab meeting','组会'],advisor:['One-on-one','导师例会'],summons:['“Five minutes?”','导师临时加会'],
   prelim:['Prelim','预考'],proposal:['Qualifying exam','资格考'],defense:['Defense','答辩'],
   leave:['Leave','休假中'],trip:['Conference','参加会议'],
 };
 const results={
   rest:['Rest instead','临时改为休息'],
-  lost:['Your advisor took this slot','导师临时叫去开会，没做成'],short:['Kept the meeting short · done','把会开短了，照常完成'],
-  trip:['Away at conference','出差，未完成'],leave:['On leave','休假暂停'],hearing:['Committee booking','考核占用'],
+  lost:['Your advisor took this slot','导师临时加会，没做成'],short:['Kept the meeting short · done','会议缩短，按计划完成'],
+  trip:['Away at conference','出差，未完成'],leave:['On leave','休假，已暂停'],hearing:['Committee booking','考核占用'],
   moved:['Postponed','待重新安排'],done:['Done','已完成'],closed:['Retired','已归档'],
 };
 const weekdays=()=>tr(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],['日','一','二','三','四','五','六']);
@@ -54,8 +54,8 @@ export function planSummary(s) {
   const recent=sealedPaper(s)?[]:focusDates(s);
   if(!recent.length) return '';
   const hit=recent.find(a=>a.result==='lost');
-  if(hit) return tr('Meeting took ','临时会议挤掉了')+taskName(s,hit);
-  if(recent.some(a=>a.result==='rest')) return tr('Your plan gave way to rest','身体替你把安排改成了休息');
+  if(hit) return tr('Meeting took ','导师临时加会，取消了 · ')+taskName(s,hit);
+  if(recent.some(a=>a.result==='rest')) return tr('Your plan gave way to rest','原计划没办成，改为休息');
   if(recent.length===1) return taskName(s,recent[0])+' · '+local(results[recent[0].result]);
   const done=recent.filter(a=>['done','short'].includes(a.result)).length;
   return tr(`Calendar · ${done}/${recent.length} done`,`日程 · 完成 ${done}/${recent.length} 项`);
@@ -100,7 +100,7 @@ function reminders(s,month) {
     const number=tr('Paper ','稿件 ')+folio(index+1);
     if(waiting(p) && p.timeline) {
       const name=[number,p.submissionHistory?.at(-1)?.venue].filter(Boolean).join(' · ');
-      if(!p.rebuttalDone && !p.afterRebuttal) add(p.timeline.rebuttal,name+tr(' · Reviews',' · 返评'));
+      if(!p.rebuttalDone && !p.afterRebuttal) add(p.timeline.rebuttal,name+tr(' · Reviews',' · 返评（看评语）'));
       add(p.timeline.decision,name+tr(' · Decision',' · 出结果'));
     } else if(p.targetVenue) add(p.targetMonth,number+' · '+p.targetVenue+tr(' · Submit',' · 投稿'));
   });
@@ -195,14 +195,14 @@ function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite}={}) 
       `aria-pressed="${usable && i===slot}" ${usable?'':'disabled'}${!reason && !usable?' class="j-unavailable"':''}`);
   });
   const span=firstDay(w)+'–'+lastDay(s,w);
-  const block=tr(`${span} · one 2h block`,`${span} 日 · 限一项 2 小时`);
+  const block=tr(`${span} · one 2h block`,`${span} 日 · 本周限排一项，时长 2 小时`);
   const top=`<div class="j-appointment"><strong>${calendarName(s,m,d)}</strong>
     <span>${holiday?esc(t(holiday.name)):block}</span></div>
     <div class="j-times">${details.join('')}</div>`;
   let notice='';
   if(item) {
     const when=calendarName(s,monthFor(w),item.day)+' · '+range(item.slot);
-    const text=lockOld?tr('Locked by the organizer','已被组织者锁定'):
+    const text=lockOld?tr('Locked by the organizer','固定日程，不能改'):
       lockedAt(s,w,item.day,item.slot)?tr('Conflict · pick another time','有冲突，另选空档'):tr('Scheduled','已安排');
     notice=`<div class="j-set${lockOld?' j-held':''}" role="status"><div><b>${text} · ${esc(taskName(s,item))}</b><small>${when}</small></div>
       ${lockOld?lock:nav('schedule',tr('Remove this block','取消这项安排'),tr('Remove','取消'),buttonData(s,w,item.day,item.slot,'clear'))}
@@ -215,7 +215,7 @@ function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite}={}) 
   const pi=reserved.includes('summons')?'summons':reserved.find(kind=>['lab','advisor'].includes(kind));
   const owner=pi?`<p class="j-organizer">${lock} ${esc(prof(s.advisor))} · ${tr('Organizer','组织者')}${pi==='summons'?tr(' · New invitation',' · 临时邀请'):''}</p>`:'';
   if(slot<0 || lockOld || booked?.result) return top+owner+notice+`<p class="j-plan-note">${lockOld?
-    tr('Return to the story to answer this invitation. Other weeks are still yours.','回到故事里答复这份邀请。其他周还可以安排。'):
+    tr('Return to the story to answer this invitation. Other weeks are still yours.','回到故事里回复导师。其他周照常排。'):
     tr('This block is reserved. Pick another date.','这段时间已被占用，换个日期看看。')}</p>`;
   const note=holiday?.note?`<p class="j-holiday">${esc(t(holiday.note))}</p>`:'';
   return top+owner+notice+taskPicker(s,{m,d,w,slot},item,category,invite)+note;
@@ -231,14 +231,14 @@ function taskPicker(s,{m,d,w,slot},item,category,invite) {
   const peers=activePeers(s);
   const friend=peers.find(w=>w.id===s.story?.tablePeer)||peers[0];
   const hints={
-    crunch:tr('Health −7 · energy −16','健康 −7 · 精力 −16'),
+    crunch:tr('Health −7 · energy −16','健康 −7 · 精力 −16 · 压力 +10'),
     shift:tr('+$44 · energy −6','+$44 · 精力 −6'),
-    paper:tr(slot===2?'Extra work · health −2':'Extra work · health −1',slot===2?'加班赶稿 · 健康 −2':'多做一点 · 健康 −1'),
-    study:(g.kind==='prelim' && g.have<g.need?tr('Coursework','课程进度'):tr('Exam prep','考核准备'))+value('study'),
-    jobs:tr('Job prep','求职准备')+value('jobs',3),practice:tr('Advisor support','维护导师关系'),
+    paper:tr(slot===2?'Extra work · health −2':'Extra work · health −1',slot===2?'夜间赶稿 · 健康 −2 · 精力 −5':'赶论文 · 健康 −1 · 精力 −3'),
+    study:(g.kind==='prelim' && g.have<g.need?tr('Coursework','课程进度'):tr('Exam prep','备考进度'))+value('study'),
+    jobs:tr('Job prep','求职准备')+value('jobs',3),practice:tr('Advisor support','导师好感 ↑ · 精力 −3'),
     friend:friend?tr('Walk with '+firstName(friend.name),'和 '+firstName(friend.name)+' 散步'):tr('Call home','给家里打电话'),
     break:rest===blockValue(s,w,'break')?tr('Health','健康')+' +'+rest:rest?
-      tr('Crunch · health +','加班中 · 健康 +')+rest:tr('Stress −','压力 −')+blockValue(s,w,'break',6),
+      tr('Crunch · health +','赶工期间 · 健康 +')+rest:tr('Stress −','压力 −')+blockValue(s,w,'break',6),
   };
   const visible=visibleActivities(s,w);
   const seasonal=visible.find(id=>seasonalActivities.includes(id));
@@ -291,7 +291,7 @@ export function clashCopy(s) {
   const name=taskName(s,a);
   const date=calendarName(s,monthFor(a.week),a.day);
   return tr(`${date} at ${slots[a.slot]}. You’d booked two hours for “${name}.” The new invitation has no end time.`,
-    `${date}，${slots[a.slot]}。你的日历写着「${name}」。新邀请没填结束时间。`);
+    `${date}，${slots[a.slot]}。原本排了两小时「${name}」，导师又约你开会。结束时间那一栏，空着。`);
 }
 
 function list(s,items,done,preview=false) {
@@ -347,7 +347,7 @@ export function agenda(s,ui,settings={}) {
   const recent=rows.filter(a=>a.result).reverse();
   const latest=focusDates(s).find(a=>a.result==='lost')||recent[0];
   if(ui.calendarList || !canPlan(s)) {
-    const empty=tr('Pick a free block on the calendar. It will show up here.','在月历上选个空档，加的事会出现在这里。');
+    const empty=tr('Pick a free block on the calendar. It will show up here.','点月历上高亮的日期，加一项日程。');
     return `<section class="j-planner j-checklist">
       ${canPlan(s)?(list(s,pending,false)||`<p class="j-plan-note">${empty}</p>`):''}
       ${canPlan(s)?reminders(s):''}
@@ -367,12 +367,12 @@ export function agenda(s,ui,settings={}) {
   return `<section class="j-planner">
     ${backToPresets(s)}${digest}
     ${monthGrid(s,selected.month,selected.day)}${selectedDay(s,selected,ui.calendar||{})}
-    <label class="j-item j-personal"><span>${tr('Ask me about each free block','每段空档都问我')}
+    <label class="j-item j-personal"><span>${tr('Ask me about each free block','每段空档都让我选')}
       <small>${tr('Choose my main task at normal speed. Fast-forward handles routine work.',
-        '平时由我选这段时间的重心。快进时自动安排。')}</small></span>
+        '平时自己选这段时间做什么，快进时自动安排。')}</small></span>
       <input type="checkbox" data-comfort="handsOn" ${settings.handsOn?'checked':''}></label>
     <p class="j-plan-note">${tr('Pick one extra block per shaded week. Repeats help less in the same month.',
-      '高亮日期里可加一件事，同月重复做，收益会递减。')}</p>
+      '选高亮日期，每周可排一项。同月重复做，收益会递减。')}</p>
     <div class="j-legend"><span>${tr('Reserved','固定安排')}</span><span>${tr('Mine','我的安排')}</span><span>${tr('Campus dates','校历')}</span></div>
   </section>`;
 }

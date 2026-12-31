@@ -22,6 +22,7 @@ new systems or content and a PATCH means fixes and balance.
 - A development-only scene gallery at `?demo=1`. Its sixteen starts use temporary storage and actual choices from the simulation.
 
 ### Changed
+- Simplified Chinese choices now name the action first. Revised dialogue, hints, and follow-ups cover applications, coursework, lab meetings, peer review, exams, and the job search.
 - Fresh story draws start in Quick unless the player has chosen Full or hands-on scheduling. The first paper decision waits for the player, with an option to open every letter. Old bookmarks retain their original pacing and graduation rules.
 - Shorter English and Chinese scenes, varied replies and manuscript titles, and role-coloured names with icons in the story and journal. Chinese name puns now follow professors, friends and guests across scenes. Player-entered names are preserved.
 

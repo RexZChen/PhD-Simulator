@@ -15,21 +15,21 @@ function change(label,current,amount) {
   return delta?label+' '+(delta<0?'−':'+')+Math.abs(delta):'';
 }
 const energy=(s,n)=>change(tr('Energy','精力'),s.player.stats.energy,n);
-const readiness=(s,n)=>change(tr('Readiness','准备度'),s.readiness,n) || tr('Fully prepared','准备度已满');
+const readiness=(s,n)=>change(tr('Readiness','备考进度'),s.readiness,n) || tr('Fully prepared','备考进度已满');
 
 export function tableView(s,{key,info}) {
   const b=tables[key];
   const {friend,worked,month,write,rest}=info;
   const {price,shift,share,save}=tableTerms(s,info);
   const who=friend?givenName(friend):tr('Neighbour','邻居');
-  const bill=worked?tr('Planned · $0','日程已备 · $0'):shift?local(b.trade):money(price);
+  const bill=worked?tr('Planned · $0','已提前准备，免单'):shift?local(b.trade):money(price);
   const extra=rest?change(tr('Health','健康'),s.player.stats.health,save.health):
-    write?change(tr('Draft','写作'),activeProject(s).draft,save.draft) || tr('Finish draft','写完初稿'):
+    write?change(tr('Draft','初稿进度'),activeProject(s).draft,save.draft) || tr('Finish draft','写完初稿'):
     readiness(s,save.readiness);
-  const title=month===s.month?tr('Off the clock','课表之外'):tr('From the first year','入学第一年');
+  const title=month===s.month?tr('Off the clock','课后聚会'):tr('From the first year','入学第一年');
   return chapter('keepsake-'+key,local(b.title),local(b.body),{
     share:[local(b.share),line(who,bill,energy(s,share.energy))],
-    send:[local(b.send),tr('Free · Video call next break','免费 · 下次能开视频')],
+    send:[local(b.send),tr('Free · Video call next break','免费 · 下次聚会可选视频参加')],
     save:[local(b.save),line(extra,energy(s,save.energy)) || tr('Health and energy full','健康和精力已满')],
   },title);
 }
@@ -44,13 +44,13 @@ function message(s,b) {
     home==='parent'?tr('“I moved my checkup to Friday. If you’re home, can you come with me?”',
       '“复诊挪到周五了。要是能回来，陪我去一趟？”'):
     home==='partnerFar'?tr('Your partner finally got leave. You have ten days in common.',
-      '异地的那位总算请到假。两个人的日历正好重合十天。'):
+      '异地的伴侣总算请到假。你们对了对日历，整整十天都能一起过。'):
     deadline?.choice==='work'?tr('“What day is the deadline? We can move dinner.”',
       '“这次哪天截稿？咱们可以提前一天吃。”'):
     s.player.profile.firstGen==='yes'?tr('“That lab meeting. Can you call in from here?”',
       '“你说的那个组会，在家也能开吗？”'):
     first.choice==='send'?tr('“Should I set up the laptop or pick you up?”',
-      '“我是把电脑支起来，还是去接你？”'):
+      '“你确定能回来吗？到时我是去接你，还是开视频？”'):
     tr('“I need a head count by Thursday. Are you coming?”','“周四就要报人数了。算上你吗？”');
   return tr(picture+' '+request,picture+request);
 }
@@ -62,18 +62,18 @@ export function homecomingView(s,{plan:b,strict,intl}) {
   const bill=line(owed!==cost && money(cost),owed && tr(money(owed)+' on credit','刷卡 '+money(owed)));
   const savings=ride && tr(givenName(friend)+' gives you a lift. You save '+money(ride)+'.',
     givenName(friend)+'捎你一程，省 '+money(ride)+'。');
-  const discount=prep && tr('Planning ahead saved '+money(prep)+'.','提前张罗省了 '+money(prep)+'。');
-  const pi=strict?tr('Your advisor texts, “Stay for lab. You’re presenting.”','导师发来消息：“下次组会你主讲，先别走。”'):
-    tr('Lab meeting as usual.','组会照开。');
-  const border=intl && !s.program?.country && tr('Another border crossing on the way back.','返校还得过海关。');
+  const discount=prep && tr('Planning ahead saved '+money(prep)+'.','提前准备省了 '+money(prep)+'。');
+  const pi=strict?tr('Your advisor texts, “Stay for lab. You’re presenting.”','导师发来消息。“下次组会你主讲，得留下来。”'):
+    tr('Lab meeting as usual.','正好撞上组会。');
+  const border=intl && !s.program?.country && tr('Another border crossing on the way back.','返校还得重新过海关。');
   const story=message(s,b)+'\n'+[pi,border,savings,discount].filter(Boolean).join(tr(' ',''));
   return chapter(near?'keepsake-'+first.key:'travel',near?local(card.again):tr('Ten days at home?','能回家待十天吗？'),story,{
-    visit:[near?local(card.visit):tr('Go home for ten days','回家十天'),
+    visit:[near?local(card.visit):tr('Go home for ten days','回家待十天'),
       line(bill,tr('Miss lab','缺席组会'),energy(s,near?7:11))],
-    short:[near?local(card.short):tr('Go home and call in to lab','回家，照常线上开会'),
+    short:[near?local(card.short):tr('Go home and call in to lab','回家过节，线上参加组会'),
       line(bill,energy(s,near?-4:-10))],
     video:[near?local(card.video):tr('Join my family by video','和家里开视频'),line(tr('Free','免费'),energy(s,-4))],
-    stay:[tr('Stay and run through my slides','留下试讲一遍'),line(readiness(s,9),energy(s,-5))],
+    stay:[tr('Stay and run through my slides','留校准备组会，试讲一遍'),line(readiness(s,9),energy(s,-5))],
   },tableTitle(first));
 }
 

@@ -27,18 +27,18 @@ export function wasMyOffer(s,scene,id) {
 
 const marked={
   fund:{
-    apply:['You applied in your own name.','你投了自己的奖学金。'],
-    help:['You wrote the grant section.','你帮导师写了本子。'],
-    paper:['You kept the night for your figure.','那晚，你留给了自己的图。'],
+    apply:['You applied in your own name.','你申请了自己的奖学金。'],
+    help:['You wrote the grant section.','你帮导师写了基金申请。'],
+    paper:['You kept the night for your figure.','那晚，你选了画完自己的论文配图。'],
   },
   internSearch:{
     tell:['You told your advisor first.','你先告诉了导师。'],
-    private:['You kept the interview off the lab calendar.','那场面试没写进组里的日历。'],
-    pass:['You gave the summer to the paper.','那个夏天，你留给了论文。'],
+    private:['You kept the interview off the lab calendar.','你先去面试，没告诉导师。'],
+    pass:['You gave the summer to the paper.','那个夏天，你留在组里赶论文。'],
   },
   rupture:{
     repair:['You asked to try again.','你决定再谈一次。'],
-    file:['You took it to the department.','你找了系里。'],
+    file:['You took it to the department.','你请系里出面帮忙。'],
   },
   referral:{
     call:['You let them make the call.','你让导师打了那通电话。'],
@@ -47,7 +47,7 @@ const marked={
   direction:{
     academic:['You started an academic portfolio.','你开始准备教职材料。'],
     industry:['You wanted to try industry.','你想先试试业界。'],
-    open:['You left this box blank.','这一栏，你留了白。'],
+    open:['You left this box blank.','当时你还没定求职方向。'],
   },
   photoExit:{
     eat:['You shared the last slice.','你和同门分了蛋糕。'],
@@ -64,7 +64,7 @@ export function decisionEcho(s,scene) {
   const f=old.facts;
   const kind=scene.kind;
   if(kind==='motivation') return tr('“'+t(old.title)+'”. What brings you back?',
-    '「'+t(old.title)+'」。这趟打算图点什么？');
+    '「'+t(old.title)+'」。这次打算怎么选？');
   if(kind==='route') {
     const route=s.flags.secondCycle?(f?.again && old.route):f?f.first:old.route;
     if(!route || !selectable(scene,route)) return '';
@@ -80,7 +80,7 @@ export function decisionEcho(s,scene) {
   if(!f) return '';
   if(kind==='term' && scene.key==='term0' && old.schoolId===s.program?.id && f.advisor===s.advisor?.id) {
     const choice=f.terms[0];
-    if(choice==='sprint' && selectable(scene,'sprint')) return tr('You gave your Saturdays to the paper.','你把周六交给了论文。');
+    if(choice==='sprint' && selectable(scene,'sprint')) return tr('You gave your Saturdays to the paper.','你留在实验室赶了一个周六的稿。');
     if(['kept','lost'].includes(choice) && selectable(scene,'movie')) return tr('You made plans to see the film.','你打算去看那场电影。');
     return '';
   }
@@ -106,7 +106,7 @@ function result(a,b) {
   if(a.degree!==b.degree) {
     if(a.degree==='applicant') return tr('Last time, admissions was the last chapter. This time you made the class list.',
       '上次，故事停在申请季。这次，点名册上有你了。');
-    if(b.degree==='applicant') return tr('In the other copy, there was a September on campus.','另一份档案里，有一个开学的九月。');
+    if(b.degree==='applicant') return tr('In the other copy, there was a September on campus.','上一局的九月，你已经入学了。');
     if(b.degree==='phd') return tr('This copy has a doctoral diploma tucked inside.','这回，文件夹里多了一张博士学位证。');
     if(a.degree==='phd') return tr('The other copy has a doctorate in it.','另一份档案里，夹着一张博士学位证。');
     if(b.degree==='ms') return tr('This time you took home a master’s.','这回，你带走了硕士学位。');
@@ -118,8 +118,8 @@ function result(a,b) {
     return tr(`The address changed from “${from}” to “${to}.”`,`去向一栏，从「${from}」改成了「${to}」。`);
   }
   if(a.degree==='applicant' && b.degree==='applicant') return tr('Two copies of the statement. Neither has a campus address.',
-    '两份个人陈述，都没能填上校园地址。');
-  if(old && a.ending===b.ending) return tr('The last line is the same.','最后一行，和上次一样。');
+    '两次申请都没拿到校园地址。');
+  if(old && a.ending===b.ending) return tr('The last line is the same.','最后的去向，和上次一样。');
   return '';
 }
 
@@ -135,8 +135,8 @@ function office(s,a,b) {
     return tr(`Same school. You started with ${prof(faculty(a.advisor))} then, ${prof(faculty(b.advisor))} now.`,
       `同一所学校，上回进了 ${prof(faculty(a.advisor))} 的组，这回进了 ${prof(faculty(b.advisor))} 的组。`);
   if(a.changed!==b.changed) return b.changed?
-    tr('This time the first and last advisors on file have different names.','这回，入学和离校时的导师栏写着两个名字。'):
-    tr('Last time your advisor changed. This time the first and last names match.','上回换了导师。这回，导师栏起初和最后是同一个名字。');
+    tr('This time the first and last advisors on file have different names.','这次中途换了导师。'):
+    tr('Last time your advisor changed. This time the first and last names match.','上次换了导师，这次从入学到离校一直是同一位。');
   if(a.school!==b.school && school(a.school) && school(b.school))
     return tr(`The last campus was ${school(a.school)} then, ${school(b.school)} now.`,
       `最后一所学校，上次是 ${school(a.school)}，这回是 ${school(b.school)}。`);

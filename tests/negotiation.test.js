@@ -50,7 +50,7 @@ test('a live request uses the actual task, cost and decision in either language'
         assert.ok(historyTitle(after,p));
         assert.doesNotMatch(view.body+out,/undefined|NaN|\{\w+\}/);
         if(i===0) assert.ok(out.includes('−'+spent));
-        if(i===1) assert.match(out,/agree to wait|同意往后挪/);
+        if(i===1) assert.match(out,/agree to wait|导师同意延期/);
         assert.match(out,lang==='zh'?/导师关系/:/Advisor/);
       }
     } finally {setAppLanguage('en');}

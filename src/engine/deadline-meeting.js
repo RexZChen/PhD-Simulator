@@ -76,7 +76,7 @@ export function recordDeadlineMeeting(before,s,page) {
   if(page.choice==='workshop') {
     clearTarget(s,p);
     narrate(s,page,'“Workshop first.” Your advisor underlines “first.” The short paper goes out as soon as it’s ready.',
-      '“先投个 workshop。”导师把“先”圈了起来。稿子改好就投。');
+      '“先投个研讨会。”导师把“先”字圈了起来。稿子改好就投。');
   } else {
     if(!target?.v || !Number.isInteger(target.at)) return;
     const {v,at}=target;

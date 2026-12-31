@@ -25,13 +25,13 @@ export function blockView(s,scene) {
       tr('The first bus gets in at 8:42. The second leaves at 8:41. You check the schedule for a typo.',
         '第一趟车 8:42 到站。接驳车 8:41 开走。你又看了一眼，想确认是不是印错了。');
     return chapter(key==='loop'?'lastBus':'transferBus',title,body+'\n'+(b.buy?
-      tr('A senior’s car, $1,100 plus $300 in fees.','师兄卖车，$1,100 加 $300 手续费。'):
+      tr('A senior’s car, $1,100 plus $300 in fees.','师兄卖车，车价 $1,100，过户再付 $300。'):
       tr('Buying the used car would leave too little for the first bills.',
         '算上第一个月的开销，手头还不够买那辆二手车。')),{
         bus:[tr('Use my student bus pass','靠学生证坐公交'),tr('No extra fare · longer commute','不另付车费 · 通勤更累')],
         buy:[tr('Buy the car','买下二手车'),
-          tr(`${money(carPrice)} up front · then $${carMonthly}/mo`,`落地共 ${money(carPrice)} · 往后每月多 $${carMonthly}`)],
-        rent:[tr('Share a rental this term','这学期跟人合租一辆车'),
+          tr(`${money(carPrice)} up front · then $${carMonthly}/mo`,`购车先付${money(carPrice)} · 往后每月多 $${carMonthly}`)],
+        rent:[tr('Share a rental this term','找人合租一辆车，用到学期末'),
           tr(`${money(rentalMonthly)}/mo × ${rentalMonths}`,`${money(rentalMonthly)}/月 × ${rentalMonths}`)+
             (short?tr(' · rest on credit',' · 不足部分刷卡'):tr(' · then bus',' · 到期坐公交'))],
       },s.program.visiting?.host || s.program.name);
@@ -56,15 +56,15 @@ export function blockView(s,scene) {
   if(key==='help') return chapter('home',title,tr(
     'A heavy thud upstairs. A voice calls “Help me!” twice. Then silence. You can’t tell which apartment.',
     '楼上重重响了一声。有人连喊两声“救命”，随后安静了。你听不出具体是哪一户。'),{
-      check:tr('Report what I heard and request a welfare check','如实报告呼救声，请人确认住户安全'),
-      staff:tr('Ask the night manager to relay the call for help','请值班经理转报呼救声并协助定位'),
+      check:tr('Report what I heard and request a welfare check','直接报警，说有人喊救命，报上楼号'),
+      staff:tr('Ask the night manager to relay the call for help','找值班经理帮忙报警、确认房号'),
     },tr('Upstairs · 1:43 a.m.','楼上 · 凌晨 1:43'));
   return chapter('home',title,tr(
     'The upstairs party is on its third play of the same song. Your water glass vibrates in time. You have a morning meeting.',
     '楼上聚会，同一首歌已经放到第三遍。杯子里的水跟着打拍子。明早还得开会。'),{
       manager:tr('Send a noise complaint to management','给物业提交噪音投诉'),
       talk:[tr('Ask them to turn it down in person','自己上楼，请他们把声音调小'),tr('Could get confrontational','可能起冲突')],
-      report:tr('Report the noise on the non-emergency police line','打警方非紧急电话报告噪音'),
-      avoid:tr('Try sleeping on the couch','挪去沙发上试试'),
+      report:tr('Report the noise on the non-emergency police line','打警方非紧急电话投诉噪音'),
+      avoid:tr('Try sleeping on the couch','换到沙发上睡'),
     },tr('Upstairs · 1:43 a.m.','楼上 · 凌晨 1:43'));
 }

@@ -9,8 +9,8 @@ const films={
   arrival:{title:['Moving day','抵达校园'],caption:['Next stop, the lab.','下一站，实验室。'],draw:arrival},
   night:{title:['The first yes','第一封录用信'],caption:['Read it again. Still yes.','又看了一遍，还是录用。'],draw:midnight},
   huddle:{title:['The rebuttal','一起改稿'],caption:['Three pens. One rejection.','一封拒信，三支笔。'],draw:huddle},
-  plan:{title:['The proposal','开题现场'],caption:['Three promises, in ink.','三项设想，落笔就算数。'],draw:proposal},
-  encore:{title:['One more thing','开题加码'],caption:['They wrote down “future work.”','委员把“以后”记下来了。'],draw:proposal},
+  plan:{title:['The proposal','开题现场'],caption:['Three promises, in ink.','提三项新研究。委员已经开始做笔记了。'],draw:proposal},
+  encore:{title:['One more thing','开题加码'],caption:['They wrote down “future work.”','委员听见了“以后再做”。现在你得再写一篇。'],draw:proposal},
   door:{title:['After the vote','走出考场'],caption:['“Doctor.” You turn around.','“博士。”这次叫的是你。'],draw:door},
 };
 

@@ -13,23 +13,23 @@ const sources={
 };
 const inbox=[
   ['housing','Renew by Friday for next summer. Your summer funding letter is due in May.',
-    '下个暑假的房子，周五前得续租。暑假有没有工资，系里五月才发信。'],
+    '房东要你周五前决定明年暑假续不续租。系里说，暑假发不发工资，明年五月才知道。'],
   ['facilities','Sorry for the interruption. The fire alarm test scheduled for 8 a.m. will now take place at 7:50.',
     '原定上午八点测试消防警报。为了不打扰大家，提前到七点五十。'],
   ['parking','Your waitlist position has improved. You are now 351st for a space near the lab.',
     '您在实验楼停车证候补名单上的位置有变动。恭喜，现排在第 351 位。'],
   ['dept','Has anybody seen the seminar clicker? The little red dot works but the rest of the clicker is missing.',
-    '有人见过报告厅的翻页笔吗？接收器还插着。今晚的主讲人现在每换一页都得鼓一次掌。'],
+    '谁拿了报告厅的翻页笔？接收器还插着。今晚的主讲人每换一页都得拍一下手，请第一排同学按键盘。'],
   ['housing','A package was left at your door. The photo shows a door with a wreath. You don’t have a wreath.',
     '包裹已送达。照片里门上挂着一个花环。你家门上没有花环。'],
   ['library','The book you requested in September is available. You have until 4 p.m. to collect it. Sent at 3:58.',
     '九月预约的书到了。请于今日 16:00 前领取。发送时间 15:58。'],
   ['dept','Our campus has earned a third star for student happiness. The two new benches were a big help.',
-    '本校学生幸福度升至三星。感谢大家上月为增设两条长椅所做的努力。'],
+    '本校学生幸福度升至三星。感谢大家上月投票，在两栋楼间增设了两条长椅。另附《禁止在长椅上躺卧的通知》。'],
   ['payroll','Your direct deposit was approved. We’ve mailed a check to confirm.',
     '工资已改为银行直存。为确认变更，首笔仍以纸质支票寄出。'],
   ['facilities','The “Door open too long” alarm on the accessible entrance has been fixed. The door is next.',
-    '无障碍入口的“开门超时”警报修好了。下一步修门。'],
+    '无障碍入口的警报器修好了，门打不开就会响。下周修门。'],
   ['library','You’re first in line for Study Room B. Estimated wait time · 1 dissertation.',
     'B 自习室，您前面还有 1 人。对方在写毕业论文。'],
   ['home','“Is that the same mug? You had that mug the last time you called.”',
@@ -39,9 +39,9 @@ const inbox=[
   ['housing','A maintenance worker may enter between 9 a.m. Monday and 5 p.m. Thursday. Thank you for narrowing down a time.',
     '维修师傅将在周一上午九点至周四下午五点之间上门。感谢您预约具体时段。'],
   ['parking','The bus stop outside the lab has moved. The map is on the sign at the new stop.',
-    '实验楼外校车站已迁址。新站牌上贴了路线图。'],
+    '实验楼外的校车站搬了。新地址请看新站牌上贴的路线图。'],
   ['dept','Remaining pizza in Room 214. Correction · remaining pizza boxes in Room 214.',
-    '214 还有披萨。更正，214 还有披萨盒。'],
+    '214 室还有披萨。更正，214 室还有披萨盒。'],
   ['home','“We planted the seeds you sent. Look.” Three photos. The last one is a thumb.',
     '“你寄来的种子长出来啦，快看。”三张照片。最后一张是手指头。'],
 ];
@@ -51,9 +51,9 @@ const away=[
   ['intl','Please write your name exactly as it appears in your passport. This field accepts 12 characters.',
     '请按照护照上的拼写填写姓名。此栏最多接受 12 个字符。'],
   ['intl','Travel signatures moved to the new building. The old office still has the little globe you used to spin while waiting.',
-    '办理旅行签字的窗口搬走了。旧办公室还摆着那个小地球仪，以前排队时总忍不住转两下。'],
+    '办出入境签字的窗口搬走了。旧办公室还摆着那个小地球仪，以前每排十分钟队，都够你转一圈世界。'],
   ['payroll','The portal wants the dates of your last three entries. Your camera roll has a photo of airport carpet for each one.',
-    '系统问近三次入境日期。你翻相册，每次落地都给家里拍过一张机场的地毯。'],
+    '系统要填最近三次入境日期。你翻开相册就找到了。每回落地报平安，你拍的都是机场那张花地毯。'],
   ['intl','Welcome back from break. Today’s drop-in hours are by appointment.',
     '欢迎返校。今天的免预约咨询，请提前预约。'],
   ['home','“Send the dates when you know. I won’t buy a ticket. I’m just looking.”',
@@ -71,7 +71,7 @@ export function sideLetter(s) {
   const recent=past(s,'flatmate');
   if(shared && recent?.key==='wall' && n>recent.month && n<=recent.month+4)
     return ['flat','“Tyler just got the job!!” You know Tyler entirely through a wall.',
-      '“泰勒找到工作了！！”隔着一堵墙认识的队友，你居然也跟着高兴了。'];
+      '“泰勒找到工作了！！”室友打了几个月游戏，你隔着墙认识了整支队伍。看见消息也跟着高兴了。'];
   if(shared && n%7===4) return ['flat','“Which chili crisp is yours? Never mind. Found my initials.”',
     '“哪瓶老干妈是你的？哦没事，看见我名字了。”'];
   if(s.flags.dog && n%6===4) return ['housing','“Can Major come downstairs? The maintenance team misses him.”',

@@ -83,7 +83,7 @@ function reviewed(s) {
 function reviewAction(s,current,invite) {
   if(!allowed(s)) return;
   if(current.file.outcome==='Under review' && current.project.status==='Submitted' && !used(s,'openreview','pray')) {
-    return {id:'pray',label:tr('Cross your fingers','许个愿，求个接收'),
+    return {id:'pray',label:tr('Cross your fingers','许个愿，求录用'),
       hint:tr('Stress −2 · Same odds','压力 −2 · 录用概率不变')};
   }
   if(invite && !s.leaveWeeks && !reviewed(s)) {

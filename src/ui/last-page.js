@@ -23,15 +23,15 @@ const lines={
   ],
   late:[
     ['The start date','入职那天'],
-    ['You were still a student. Somebody else was learning where they keep the coffee.','那天你还是学生。另一个人已经在问，咖啡机在哪儿。'],
+    ['You were still a student. Somebody else was learning where they keep the coffee.','原定入职那天，你还没毕业。接了这份工作的人大概已经知道茶水间在哪儿了。'],
   ],
   offer:[
     ['An opening','空出来的位置'],
     ['You gave up the offer. The calendar kept the start date.','那份工作你没去成。到了那天，日历还是准时提醒了你。'],
   ],
   split:[
-    ['A number you know','熟悉的号码'],
-    ['You can still type their phone number without looking.','换了好几次手机。那串号码，你闭着眼也按得出来。'],
+    ['A number you know','删掉的联系人'],
+    ['You can still type their phone number without looking.','分开后你换过几次手机。那串号码，闭着眼也按得出来。'],
   ],
   fund:[
     ['The last paycheck','最后一张工资单'],
@@ -42,8 +42,8 @@ const lines={
     ['The reservation says round trip. Your desk is still set up for Monday.','机票上写的是往返。周一要用的东西，还在工位上。'],
   ],
   move:[
-    ['The other office','另一扇门'],
-    ['You rehearsed the introduction in the elevator. Was there someone else you could have asked?','你在电梯里练了好几遍自我介绍。那层楼，还有谁的门可以敲？'],
+    ['The other office','换导师那天'],
+    ['You rehearsed the introduction in the elevator. Was there someone else you could have asked?','上楼找新导师时，你在电梯里背了三遍自我介绍。那层楼还有几位老师也在招人。'],
   ],
   vote:[
     ['Outside 214','214 室外'],
@@ -51,12 +51,12 @@ const lines={
       '走到楼梯口，你终于想到了一个能一口气说完的答案。'],
   ],
   cutoff:[
-    ['Two dates','两个日期'],
+    ['Two dates','截稿日和放榜日'],
     ['You had the submission deadline on the fridge. The date they’d write back was in smaller type.',
-      '冰箱上贴了截稿日期。写着哪天出结果的那行字，小了一号。'],
+      '冰箱上贴了截稿日期。你当初要是也把下面那行“预计公布结果”圈起来就好了。'],
   ],
   short:[
-    ['A deadline in ink','签字笔写下的日子'],
+    ['A deadline in ink','最后期限'],
     ['There was a time when this date was so far away you had to scroll to find it.','刚把这个日期存进日历的时候，往后翻了好久才翻到。'],
   ],
   masters:[
@@ -69,16 +69,16 @@ const lines={
   ],
   disclosed:[
     ['Off the record','这事就咱俩知道'],
-    ['You remember which part you told your advisor. You remember which part they repeated.','跟导师说过哪些话，你还记得。后来导师挑了哪一句再提，你也记得。'],
+    ['You remember which part you told your advisor. You remember which part they repeated.','那次跟导师说的悄悄话，你还记得。导师挑了哪几句讲给别人听，你记得更清楚。'],
   ],
   letters:[
     ['One more reminder','最后一次催信'],
-    ['You could see which box was empty. Only someone else could fill it.','空着的那一格，你看得见。能把它填满的人，看不见你。'],
+    ['You could see which box was empty. Only someone else could fill it.','系统里还差一封推荐信。催信已经发到第三封了。'],
   ],
   withheld:[
     ['Two signature lines','两处签名'],
     ['You found someone to sign the first one. You knew exactly whose name was missing from the second.',
-      '答辩表上空着的地方，有人替你签了。求职系统里空着的地方，你知道该是谁的名字。'],
+      '换了答辩主席，总算有人给你签了字。求职材料里，还是少了导师那封推荐信。'],
   ],
   file:[
     ['The other tabs','另外两个标签页'],
@@ -93,7 +93,7 @@ const lines={
   campus:[
     ['One free hour','空出来的那一小时'],
     ['For an hour you walked around campus knowing which door would be yours. You still know the room number.',
-      '有一个小时，你在那所学校走路，知道哪扇门以后归你。门牌号你还记得。'],
+      '到校面试那天，你把校园逛了一圈。要是真来这儿上班，连办公室的门牌号都记好了。'],
   ],
   second:[
     ['The other job title','另一个职称'],
@@ -102,11 +102,11 @@ const lines={
   ],
   weekend:[
     ['That Saturday','那一个周六'],
-    ['The plan fell through. You’d kept the whole afternoon free.','那件小事没去成。你曾经为它空出过整整一个下午。'],
+    ['The plan fell through. You’d kept the whole afternoon free.','那天没能赴约。翻回日历，整个下午还给对方留着。'],
   ],
   leash:[
     ['The six o’clock bus','六点那班车'],
-    ['You kept the photo from the dog walker. Major was looking for you.','代遛员发来那张照片你还存着。大修在等你下车。'],
+    ['You kept the photo from the dog walker. Major was looking for you.','帮你遛狗的人发了张照片。你家大修坐在车站，盯着每个下车的人。'],
   ],
   call:[
     ['“After the deadline”','“等交完这篇”'],
@@ -126,7 +126,7 @@ const lines={
   ],
   open:[
     ['“Other”','「其他」'],
-    ['The survey gave you one line. The rest of your life is apparently supposed to fit.','调查表只留了一行。往后的日子，得想办法写小一点。'],
+    ['The survey gave you one line. The rest of your life is apparently supposed to fit.','去向调查只给“其他”留了一行。你删了三遍，还是没把打算干的事写完。'],
   ],
   elsewhere:[
     ['A different address','另一个寄件地址'],
@@ -134,11 +134,11 @@ const lines={
   ],
   chair:[
     ['“At one.”','“一点可以。”'],
-    ['Two words bought you a seat at the table. The other reply was already typed.','就是这四个字，让你坐了下来。另一条回复，当时也打好了。'],
+    ['Two words bought you a seat at the table. The other reply was already typed.','导师回了“一点可以”。你把打好的“我这就来”删掉，安心吃完午饭。'],
   ],
   stairs:[
     ['A coat on a chair','椅背上的外套'],
-    ['You went upstairs. For the rest of that first lunch, somebody saved you a seat.','你上楼找导师。那顿午饭一直吃到散，也有人替你留着座。'],
+    ['You went upstairs. For the rest of that first lunch, somebody saved you a seat.','你上楼找导师了。朋友把外套搭在空椅子上，一直替你占到散席。'],
   ],
   desk:[
     ['The key','那把钥匙'],

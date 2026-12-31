@@ -41,11 +41,11 @@ const tasks={
     done:['You rearrange your day. The meeting still takes one square.','你重新排了一天的事。日历上，会议还是只占一格。'],
   },
   babysit:{
-    name:['On call','替机器值夜班'],
+    name:['On call','周末守着实验跑完'],
     beat:['The cluster has an alert system. You are the second half of it.','集群有自动报警系统。你负责醒。'],
-    do:['Watch the runs','夜里也起来检查实验'],
+    do:['Watch the runs','设好闹钟，半夜起来查实验'],
     gain:['Keep the runs going','守住实验进度'],
-    done:['You sleep with the laptop open. In the morning it gets a restart.','你开着电脑睡了。早上，电脑获准重启。'],
+    done:['You sleep with the laptop open. In the morning it gets a restart.','你抱着电脑睡了。早上醒来，电脑倒是享受了八小时的系统更新。'],
   },
   seeds:{
     name:['Five seeds','同一套实验再跑五遍'],
@@ -63,7 +63,7 @@ const tasks={
 const questions={
   timeline:{
     name:['Put a date on it','导师追问进度'],
-    date:[['Give a date I can meet','报一个自己能按时完成的日期'],['More trust and pressure','争取信任，压力也上来']],
+    date:[['Give a date I can meet','给个我能兑现的交稿日期'],['More trust and pressure','争取信任，压力也上来']],
     soon:[['“Soon.”','“快了。”先不承诺具体日期'],['Leave room at a cost to trust','给自己留余地，损失信任']],
     their:[['Promise their date','答应按导师定的日期交'],['Approval now, stress later','导师满意，自己焦虑']],
   },
@@ -74,7 +74,7 @@ const questions={
     later:[['“I’ll send it later.”','“晚点发您。”今晚再整理一次'],['More stress tonight','今晚压力更大']],
   },
   why:{
-    name:['Why this problem?','为什么做这个？'],
+    name:['Why this problem?','导师问，为什么值得做这道题？'],
     defend:[['Make the case','举个实际例子，说明这题值得做'],['Build trust and confidence','导师更信任你，你也更有底气']],
     honest:[['“I’m not sure anymore.”','“我也开始怀疑这题值不值得做了。”'],['More trust, less hope','多点信任，少点希望']],
     freeze:[['Talk around the question','避开选题，接着讲实验细节'],['Confidence takes a hit','信心受挫']],
@@ -93,7 +93,7 @@ export function negotiationName(p) {
 
 function meetingView(s,scene) {
   const {advisor:a}=s;
-  const line=a.toxicity>55?tr('You get halfway through your progress report.','你刚汇报到一半，导师打断了你。'):
+  const line=a.toxicity>55?tr('You get halfway through your progress report.','你刚讲到一半，导师把你叫停了。'):
     a.caring>=65?tr('They let you finish your update and put down their pen.','导师听你讲完进展，搁下了笔。'):
     tr('You finish your update and reach to close your notebook.','进展汇报完了，你伸手去合笔记本。');
   const labels=Object.fromEntries(scene.options.map(({id})=>[id,questions[scene.key][id].map(local)]));
@@ -137,7 +137,7 @@ export function negotiationReceipt(s,p) {
     const cost=requestById[key].cost.energy;
     return local(tasks[key].done)+tr(` · −${cost} energy`,` · 精力 −${cost}`)+delta;
   }
-  if(p.result==='deferred') return tr('They agree to wait. You keep the time you had set aside.','导师同意往后挪。原本留给自己的时间保住了。')+delta;
+  if(p.result==='deferred') return tr('They agree to wait. You keep the time you had set aside.','导师同意延期。原本打算熬夜干的活，留给下周的自己了。')+delta;
   if(p.result==='open') return tr('They won’t move the deadline. The exchange costs you some calm.','导师不肯改期。光是开口商量，已经让你有点焦虑。');
   if(p.result==='declined') return tr('You send the no before you can add “unless.”','趁自己还没补上“要不我还是……”，你按了发送。')+delta;
 }

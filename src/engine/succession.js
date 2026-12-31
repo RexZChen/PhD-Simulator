@@ -151,7 +151,7 @@ function away(s,p) {
       ['A committee member agrees to read your draft. They schedule a check-in. The invitation has an end date.',
         '一位委员答应帮你看稿，还约了定期碰头。这份邀请居然有结束日期。']:
       ['You take the recurring meeting off the calendar. Six months of Thursdays appear.',
-        '你从日历里删掉了例会。多出了整整半年的星期四。']));
+        '你把这半年的周四例会从日历里删了。终于能试试那个拖了好几周的点子。']));
     return;
   }
   const pair=['Did I miss an update? I have ten minutes now.','我漏看了你的进度汇报？我现在有十分钟。'];
@@ -337,7 +337,7 @@ function appoint(s,p) {
     s.flags.committeeBacking=true;
     effects(s,{readiness:6,stress:-9,hope:4});
     outcome=[`The chair signs off on your milestones. Prof. ${a} gets a copy of the agreed timeline.`,
-      `系主任签字保留已过的里程碑。${a} 老师也收到了一份双方议定的时间表。`];
+      `系主任签了字。以前考过的都算数。${a} 老师也收到了一份双方谈好的时间表。`];
   } else if(p.choice==='funded') {
     effects(s,{progress:-4,stress:-5,hope:6});
     outcome=[`Prof. ${a} finds room for one more desk as soon as the fellowship office replies.`,

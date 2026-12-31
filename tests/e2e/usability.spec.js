@@ -683,7 +683,7 @@ test('cohort conversations move past prelims, explain their cost, and retain tra
   await page.keyboard.press('Escape');
   await page.locator('[data-action="start-menu"]').click();
   await page.locator('[data-action="language"][data-id="zh"]').click();
-  await expect(page.locator('.chat-log')).toContainText('你们各删掉一个过大的论断');
+  await expect(page.locator('.chat-log')).toContainText('两人各自划掉一句');
   await expect(page.locator('.chat-log')).toContainText('交换开题提纲吗');
   await page.getByRole('button', { name: /选择要说的话/ }).click();
   await expect(page.locator('.say-menu')).toContainText('聊聊开题的困惑');

@@ -56,7 +56,7 @@ function nextStep(s,g) {
       tr('Your three first-author acceptances are in. Book the qual.','三篇一作都中了，先约资格考。');
   }
   if(!g.agreed) return tr(`We still need to agree on what counts for the ${g.need} studies you proposed.`,
-    `开题时提的 ${g.need} 项工作，咱俩得先谈妥怎么算。`);
+    `开题时提的 ${g.need}项工作，得先谈好做到哪一步才算完成。`);
   if(left) {
     const n=Math.max(0,g.minAccepted-g.accepted);
     const rest=left-n;
@@ -88,14 +88,14 @@ function push(s,info,rest,view) {
         '导师指着门禁续期表上的「预计毕业时间」。去年你填的就是这个月。');
   const status=nextStep(s,g);
   if(g.kind==='deposit') return view('office',lead+'\n'+status,{
-    edit:[gap(g)?tr('Go through the committee list together','和导师逐条改委员意见'):tr('Check the PDF together','和导师核对终稿'),
+    edit:[gap(g)?tr('Go through the committee list together','跟导师逐条对照委员意见改论文'):tr('Check the PDF together','和导师核对终稿'),
       line(help(s,info),preview(s,{energy:-7}))],
     rest,
   });
   const enough=g.kind==='defense' && !gap(g);
   const offer=enough?'':g.kind==='defense' && g.agreed?
     tr(' Or put the remaining work in the dissertation. One chapter per study, plus an appendix. You still defend and deposit.',
-      '也可以补份附录，缺几项写几章。答辩、交终稿照旧。'):
+      '还差几项，就在附录里补几章。答辩和交终稿都得照常来。'):
     g.kind==='defense'?
       tr(' Once we agree, add an appendix to count any shortfall as chapters. You still defend and deposit.',
         '谈妥后再补份附录，缺几项写几章。答辩、交终稿照旧。'):
@@ -103,8 +103,8 @@ function push(s,info,rest,view) {
       '过了开题，咱俩签好条件，再补份附录，缺几项写几章。答辩、交终稿照旧。');
   return view('office',lead+'\n“'+status+offer+'”',{
     bind:[enough?tr('Focus on the dissertation and defense','集中精力赶大论文和答辩'):
-      tr('Plan an appendix and chapters','约好补附录，缺的写成章节'),line(help(s,info,25),preview(s,{energy:-9}))],
-    publish:[tr('Stick to the publication plan','照原计划发论文'),
+      tr('Plan an appendix and chapters','选补附录，把缺的工作写成章节'),line(help(s,info,25),preview(s,{energy:-9}))],
+    publish:[tr('Stick to the publication plan','继续发论文，不用附录抵'),
       line(paper?tr('Paper draft up to +20','论文初稿最多 +20'):practice(s),preview(s,{hope:6}))],
   });
 }
@@ -122,7 +122,7 @@ export function lastYearView(s,{key,info}) {
     'Two red flashes at the lab door. You text your advisor.\n“Your keycard expired. You can stay through year eight. We’ll review your file at the end of year seven. I’ll let you in. Can you TA this fall?”',
     '实验室门禁连闪两次红灯。你给导师发了条消息。\n“是卡到期。学籍续到博八结束。博七读完我找你对账。等着，我来开门。对了，秋天缺个助教，你接吗？”'),{
     teach:[tr('Take the paid fall TA slot','接下秋季助教岗'),preview(s,{money:900,energy:-10,stress:6})],
-    handoff:[tr('Trade a lab handover guide for PI time','写好交接文档，换导师单独辅导'),
+    handoff:[tr('Trade a lab handover guide for PI time','写交接手册，请导师单独辅导我'),
       line(help(s,info,16),preview(s,{hope:6,energy:-7}))],
     rest,
   });
@@ -140,7 +140,7 @@ export function lastYearView(s,{key,info}) {
   const date=shortLabel(lastMonth(s),s);
   const call=tr('Commencement sound check. Your advisor shuts the window.','楼下在给毕业典礼试麦。导师关上窗。');
   return view('office',call+'\n“'+tr(`${date} is the last month. `,`${date}是最后一个月。`)+nextStep(s,g)+'”',{
-    sprint:[tr('Stay late for one last push','留到凌晨，赶最后一轮'),
+    sprint:[tr('Stay late for one last push','今晚加班，能多做一点是一点'),
       line(help(s,info,30),preview(s,{energy:-12,health:-4}))],
     rest,
   });

@@ -53,7 +53,7 @@ test('the first reader notices the real background, without revealing private tr
       }
       assert.equal(comments.size,5);
       const old=enterJourney(prepareRun(createRun(5,{background:'changer'})));
-      assert.match(view(old).body,language==='zh'?/老同行/:/old field/);
+      assert.match(view(old).body,language==='zh'?/以前的同事/:/old field/);
     }
   } finally {setAppLanguage('en');}
 });

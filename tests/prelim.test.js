@@ -152,7 +152,7 @@ test('the film marks the manuscript, the chair has the final word, and both lang
         setAppLanguage(lang);
         const view=examView(s,'prelim');
         const intro=oralOpening(s,{kind:'exam',key:'prelim'},view,{},'May','');
-        assert.match(intro,{accepted:/Paper accepted|论文已录用/,review:/Pressure interview|压力面/,rejected:/Group rebuttal|集体回应/}[status]);
+        assert.match(intro,{accepted:/Paper accepted|论文已录用/,review:/Pressure interview|压力面/,rejected:/Group rebuttal|全组一起改审稿回复/}[status]);
         let prefixes=[''];
         for(let i=0;i<3;i++) {
           for(const prefix of prefixes) {

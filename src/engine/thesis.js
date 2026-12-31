@@ -48,7 +48,7 @@ export function defenseScheduleUnavailable(s) {
   const gap = defensePaperGap(s);
   if(gap && s.journey?.objectives && s.month<(longRun(s)?finalBell(s):totalMonths(s)-8)) return say(s,'',{pair:[
     `${gap} more proposed ${gap===1?'study needs':'studies need'} to meet the terms you agreed on. Check the meeting notes.`,
-    `开题后还有 ${gap} 项没达到约定的标准。翻翻谈话记录，再来订答辩室。`,
+    `开题后还有 ${gap} 项没达到约定的标准。先查谈话记录，补齐再约答辩。`,
   ]});
   if (gap && s.month < totalMonths(s) - 8) return say(s, '', {pair:[
     `The program needs ${gap} more accepted lead paper${gap===1?'':'s'} before you can book the room.`,

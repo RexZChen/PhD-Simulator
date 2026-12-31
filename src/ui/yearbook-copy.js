@@ -41,7 +41,7 @@ function work(s,k) {
       '那个红点跟着你走出了这栋楼。花了六美元，做成了一枚徽章。'):
     studies.length>1 && s.milestones.graduated?
       studies.some(x=>x.choice==='rush')?tr('Slide twelve. The red dot you put under “Future Work.” For once, the future is yours.',
-        '第十二页。那个被你塞进「未来工作」的红点。往后的日子，倒真归你了。'):
+        '第一次组会那张图里有个红点。你到答辩那天才把它挪进“未来工作”。'):
       tr('There it was on the last slide, the red dot from your first lab meeting. Nobody asked you about it.',
         '答辩那天，第一次组会上的红点还在。散会了，居然没人问。'):
     studies.length>1 && !s.milestones.graduated?
@@ -74,11 +74,11 @@ function unspent({id,month,day,time}) {
   if(id==='practice') return date+tr('“Send progress update.” You let the reminder ring all the way through.',
     '「写进度邮件」。第一次听完了整段提示音。');
   return date+tr('Your file closed before the next reminder. The calendar gave you two hours back.',
-    '档案先一步关了。日历还给你两个小时。');
+    '学籍已经到期。两小时后，日历提醒你去实验室。');
 }
 function meetings(k) {
   const note=k.unspent?unspent(k.unspent):k.lost?tr(`“Five minutes?” You lost ${k.lost*2} hours you’d already put your name on.`,
-      `“就五分钟。”你在日历上写了自己名字的时间，被划走了 ${k.lost*2} 小时。`):
+      `导师说“就五分钟”。这些年，因为这句话取消的私人安排一共 ${k.lost*2} 小时。`):
     k.free?tr(`You kept ${k.free*2} hours for walks and time off. The calendar recorded them as busy.`,
       `你给散步和休息留住了 ${k.free*2} 小时。日历把这几格标成了「忙碌」。`):
     k.cancelled>k.meetings?
@@ -88,7 +88,7 @@ function meetings(k) {
   return {kind:'time',label:tr('Your calendar','你的日历'),big:k.meetings,
     title:tr(k.meetings===1?'meeting held':'meetings held','次例会照常召开'),body:note,
     stats:[['cancel',k.cancelled,tr('Canceled','取消例会')],['bolt',k.summons,tr('Short notice','临时召唤')],
-      k.blocks?['cup',k.keptHours,tr('Hours kept','守住的小时')]:['cup',k.requests,tr('Tasks done','完成交办')]]};
+      k.blocks?['cup',k.keptHours,tr('Hours kept','留给自己的小时数')]:['cup',k.requests,tr('Tasks done','完成交办')]]};
 }
 function life(s,k) {
   const pet=companion(s);
@@ -116,14 +116,14 @@ function life(s,k) {
   const table=fridayEnding(s.story.choices);
   const name=local(pet?.name);
   const petText=s.flags.dog?tr('Major never learned to read a clock. At six, you got the leash anyway.',
-    '大修还是不认识钟。到了六点，照样把牵引绳叼给你。'):
+    '狗子大修不会看钟。到了六点，照样把牵引绳叼给你。'):
     tr('In every photo of your desk since then, Chair has been sitting on the important part.',
-      '后来每张书桌的照片里，主任都坐在最要紧的那一页上。');
+      '后来每张书桌的照片里，你家的猫主任都坐在最要紧的那一页上。');
   return {kind:'life',label:tr('Left off the CV','简历上没写的事'),
     title:home?.title || (pet?tr(`Home to ${name}`,`回家，${name}在等`):table?tr('Friday, 12:04','周五，12:04'):tr('After hours','下班以后')),
     body:home?.body || (pet?petText:local(table).replace(/^Friday, 12:04\. |^周五 12:04，/,'')||tr('Your keys wore a hole in the lining of your coat pocket.', '那串钥匙，把外套口袋磨出了一个洞。')),
     stats:[['moon',k.sprints,tr('Terms in overdrive','爆肝学期')],
-      k.weekends?['heart',k.kept+'/'+k.weekends,tr('Plans kept','守住的周末')]:['ticket',k.trips,tr('Conference trips','出门参会')],
+      k.weekends?['heart',k.kept+'/'+k.weekends,tr('Plans kept','没加班的周末')]:['ticket',k.trips,tr('Conference trips','出门参会')],
       k.dinners>=3?['cup',k.dinners,tr('Bowls of noodles','加蛋热汤面')]:['together',people,tr('Invites accepted','答应赴约')]]};
 }
 
@@ -170,9 +170,9 @@ function highlights(s,k) {
     if(picks.size<5) take(uses('setback','paperwork','flatmate','petCare','holiday','interrupt','deadline','together'),'heart',p=>{
       if(p.kind==='holiday' && p.choice==='stay') return tr('The trip home you skipped','那次没能回的家');
       if(p.kind!=='together') return null;
-      if(p.choice==='work') return tr('“After this deadline”','“忙完这次就……”');
+      if(p.choice==='work') return tr('“After this deadline”','“等我交了这篇稿就……”');
       if(p.choice!=='time') return null;
-      return {parent:tr('Family news on hold','等转人工时听到的家长里短'),near:tr('Dinner for two','一起热饭'),
+      return {parent:tr('Family news on hold','一边等转人工，一边听家里唠嗑'),near:tr('Dinner for two','一起热饭'),
         far:tr('Two kitchens, one call','两间厨房，一通电话'),family:tr('A third bedtime story','第三遍睡前故事')}[p.key];
     });
     if(picks.size<5) take(uses('friday','course'),'cup');

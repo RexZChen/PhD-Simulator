@@ -7,9 +7,9 @@ import { tr, local, prof } from './reader-text.js';
 import { esc } from './helpers.js';
 
 export const tasks={
-  paper:['Research','推进论文'],study:['Study','复习功课'],jobs:['Interview prep','练面试'],
-  practice:['PI update','写进度邮件'],break:['Time off','留给自己'],friend:['Catch up','约人散步'],
-  crunch:['Crunch week','魔鬼周'],shift:['Campus shift','校内值班'],
+  paper:['Research','推进论文'],study:['Study','复习功课'],jobs:['Interview prep','模拟求职面试'],
+  practice:['PI update','给导师写进度邮件'],break:['Time off','休息两小时'],friend:['Catch up','联系亲友'],
+  crunch:['Crunch week','熬夜赶论文'],shift:['Campus shift','校内打工'],
   ...Object.fromEntries(Object.entries(extraActivities).map(([id,a])=>[id,a.name])),
 };
 
@@ -42,8 +42,8 @@ export function blockExplanation(b,reason) {
     health:tr('Health below '+limits.health,'健康不足 '+limits.health),
     energy:tr('Energy below '+limits.energy,'精力不足 '+limits.energy),
     money:tr('Not enough cash','余额不足'),
-    context:tr('No longer available this week','本周条件已变化'),
-    paper:tr('Needs a paper you can edit','需要能动笔的稿子'),
+    context:tr('No longer available this week','本周无法参加'),
+    paper:tr('Needs a paper you can edit','先得有一篇能改的稿子'),
     streak:tr('No consecutive crunch weeks','不能连续两周爆肝'),
     expired:tr('That week has passed','这一周已经过去了'),
   })[reason]||'';
@@ -57,14 +57,14 @@ export const measures={
   research:['Skill','科研能力'],communication:['Speaking','表达'],coding:['Coding','编程'],
   teaching:['Teaching','教学'],loneliness:['Loneliness','孤独感'],
   networking:['Network','人脉'],math:['Math','数学'],writing:['Writing','写作'],
-  evidence:['Evidence','实证'],reproducibility:['Reproducibility','复现性'],regard:['Contact','学界交情'],
+  evidence:['Evidence','实验证据'],reproducibility:['Reproducibility','可复现性'],regard:['Contact','学术联系'],
 };
 const arrows=['↓','→','↑'];
 export function prediction(s,a) {
   if(!a || a.result || lockedAt(s,a.week,a.day,a.slot)) return '';
   const reason=blockReason(s,a);
   if(reason && a.rules) return '<div class="j-projection is-warning">'+
-    esc(blockExplanation(a,reason))+tr(' · rest if unchanged',' · 届时若没好转，将改为休息')+'</div>';
+    esc(blockExplanation(a,reason))+tr(' · rest if unchanged',' · 到时条件不够就休息')+'</div>';
   const v=forecast(s,a);
   const main=['health','energy','hope','advisor'];
   const skills=Object.keys(measures).filter(k=>!main.includes(k) && v[k]);
@@ -80,7 +80,7 @@ export function prediction(s,a) {
   });
   const title=tr('Estimate for this block only. Meetings and later changes can interrupt it.',
     '只估算这项安排带来的变化。临时会议和身体状态可能打乱计划。');
-  return '<div class="j-projection" title="'+title+'"><strong>'+tr('If kept','如约完成')+'</strong>'+
+  return '<div class="j-projection" title="'+title+'"><strong>'+tr('If kept','完成后预计')+'</strong>'+
     chips.join('')+'</div>';
 }
 
@@ -105,9 +105,9 @@ export function allWeeks(s,item,applied) {
   if(!copies.length) return '';
   const n=copies.length;
   const title=applied?tr('✓ Added '+n+' weeks','✓ 已安排 '+n+' 周'):
-    item?tr('Apply to all free weeks ('+n+')','套用到全部空周（'+n+'）'):
+    item?tr('Apply to all free weeks ('+n+')','其余空周都排上（'+n+'）'):
     tr('Use last plan · '+n+' weeks','沿用上次的安排 · '+n+' 周');
-  const label=applied?tr('Undo','撤销'):tr('Apply','套用');
+  const label=applied?tr('Undo','撤销'):tr('Apply','确认安排');
   const what=item?'':esc(taskName(s,example))+' · '+slots[example.slot]+' · ';
   return '<button type="button" class="j-series" data-action="journey-'+(applied?'unfill':'fill')+
     '" data-id="'+example.id+'" data-week="'+example.week+'" data-day="'+example.day+

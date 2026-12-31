@@ -91,7 +91,7 @@ function icon(id) {
 // row use the same quote, including cooldowns and diminishing returns.
 const signs={
   bowl:['Noodles','热汤面'], wash:['Laundry','代洗衣服'], pool:['Swim','游泳'],
-  compute:['Cloud','租算力'], mock:['Mock','模拟面试'], pin:['Dot pin','红点徽章'],
+  compute:['Cloud','租服务器'], mock:['Mock','模拟面试'], pin:['Dot pin','红点徽章'],
   print:['Reprints','印论文'], parcel:['Parcel','寄包裹'], sofa:['Sofa','换沙发'],
   till:['Printer','小票机'], dinner:['Dinner','请客'], chair:['Chair','换椅子'],
 };
@@ -114,17 +114,17 @@ export function walletPick(s,store=shelf(s)) {
 const amounts=parts=>parts.map(value=>`<span>${esc(value)}</span>`).join(' · ');
 function offerRow(s,{item,reason,hint,restock,occasion},turn,picked) {
   const messages={
-    busy:tr('After this decision','先答完眼前这题'),
+    busy:tr('After this decision','先做完眼前的选择'),
     later:reason==='later'?tr('Back in ','下次可买 · ')+shortLabel(restock,s):'',
     energy:tr('Too tired tonight','精力不够'),
     funds:reason==='funds'?tr('Short by ','还差 ')+money(item.price-spendable(s)):'',
-    full:tr('Already at full strength','已经恢复满了'),
+    full:tr('Already at full strength','对应数值已满'),
   };
   const detail=messages[reason]||local(hint)||tr('Keepsake','留作纪念');
   const context=local(occasion);
   const price=item.price?money(item.price):tr('Free','免单');
   const label=[tr('Buy ','购买')+local(item.name),context,price,detail].filter(Boolean).join(' · ');
-  const tag=picked && !context?`<span class="j-pocket-occasion">${tr('On the sign outside','门口招牌款')}</span>`:context?`<span class="j-pocket-occasion">${esc(context)}</span>`:'';
+  const tag=picked && !context?`<span class="j-pocket-occasion">${tr('On the sign outside','今日推荐')}</span>`:context?`<span class="j-pocket-occasion">${esc(context)}</span>`:'';
   return `<li class="j-pocket-row${picked?' j-pocket-pick':''}${context?' j-pocket-special':''}">
     ${icon(item.id)}
     <div>${tag}<strong>${esc(local(item.name))}</strong><small>${amounts(detail.split(' · '))}</small></div>
@@ -145,17 +145,17 @@ function ticket(s,o) {
 
 export function pocket(s) {
   // A sealed letter may already have changed the balance and the stock.
-  if(sealedPaper(s)) return `<p>${tr('Open the envelope first.','先拆开那封信吧。')}</p>`;
+  if(sealedPaper(s)) return `<p>${tr('Open the envelope first.','先拆开论文决定信，才能买东西。')}</p>`;
   const all=s.journey.purchases||[];
   const fresh=all.at(-1)?.month===s.month;
   // Receipts stay readable later in the month even if the shop closes.
   const store=fresh?{items:[]}:shelf(s);
-  if(!store) return `<p>${tr('The counter is closed.','柜台暂时歇业。')}</p>`;
+  if(!store) return `<p>${tr('The counter is closed.','暂时不能购物，先回故事吧。')}</p>`;
   const prior=fresh?all.slice(0,-1):all;
   const kept=counter.filter(item=>item.keep && all.some(o=>o.id===item.id));
   const balance=spendable(s);
   const title=fresh?tr('Paid · One order per month','已付款 · 每月限一单'):
-    tr('One order per month. Tap a price to buy.','每月限一单，点价签直接购买。');
+    tr('One order per month. Tap a price to buy.','每月限一单。点价格就下单。');
   const debt=s.debt>0?`<small>${esc(tr('Cash ','现金 ')+money(s.player.stats.money)+' − '+tr('debt ','欠款 ')+money(s.debt))}</small>`:'';
   const first=walletPick(s,store)?.offer;
   const items=first?[first,...store.items.filter(o=>o!==first)]:store.items;

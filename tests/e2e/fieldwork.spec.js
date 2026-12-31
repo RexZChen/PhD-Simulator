@@ -110,7 +110,7 @@ test('Taipei · a photo stays in the dossier and the code on the poster map earn
   await tap(page,'workshop','groceries');
   await tap(page,'listen','byline');
   await expect(page.locator('.j-copy')).toContainText(personName(postdoc,'zh'));
-  await expect(choice(page,'yes')).toContainText('不抵主导论文');
+  await expect(choice(page,'yes')).toContainText('合作论文 +1 · 不算一作');
   const before=await saved(page);
   expect(before.month).toBe(ticket.month+2);
   await choice(page,'yes').tap();

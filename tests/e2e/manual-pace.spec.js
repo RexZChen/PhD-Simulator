@@ -29,11 +29,11 @@ for (const lang of ['en', 'zh']) test(`calm week keeps ordinary activities and a
   await page.locator('[data-action="wiz-next"]').click();
   await expect(page.locator('.topstrip [data-action="continue"]')).toBeDisabled();
   await page.locator('[data-action="set-pace"][data-id="week"]').click();
-  await expect(page.locator('.topstrip')).toContainText(lang === 'zh' ? '本次计划只占用一周' : 'This plan covers one week');
+  await expect(page.locator('.topstrip')).toContainText(lang === 'zh' ? '按周安排，每次只排一周' : 'This plan covers one week');
   await expect(page.locator('.topstrip .tag.crunch')).toHaveCount(0);
   for (const id of ['coursework', 'career', 'network', 'rest']) await expect(page.locator(`[data-action="plan"][data-id="${id}"]`)).toBeEnabled();
   await page.locator('[data-action="set-pace"][data-id="day"]').click();
-  await expect(page.locator('.topstrip')).toContainText(lang === 'zh' ? '本次计划只占用一个工作日' : 'This plan covers one working day');
+  await expect(page.locator('.topstrip')).toContainText(lang === 'zh' ? '按天安排，每次只排一个工作日' : 'This plan covers one working day');
   await page.locator('[data-action="plan"][data-id="career"]').click();
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
   await page.locator('.topstrip [data-action="continue"]').click();

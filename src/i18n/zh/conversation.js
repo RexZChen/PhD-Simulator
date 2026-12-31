@@ -6,5 +6,5 @@ export const conversationZh = {
   'Last message {n} weeks ago': '最近一条消息在{n}周前',
   'Conversation note': '对话记录',
   'Automatic reply from {name}': '{name}的自动回复',
-  'This is a conversation note, not a message to answer.': '这是对话记录，没有可回复的消息。',
+  'This is a conversation note, not a message to answer.': '这里只能看聊天记录，暂时没有需要回复的消息。',
 };

@@ -8,7 +8,7 @@ import { esc } from './helpers.js';
 
 const labels={
   origin:['Home country','来自哪里'],background:['Before the PhD','之前的经历'],topic:['Field','研究方向'],
-  household:['Household','家庭状况'],tradition:['A date to keep','留给自己的日子'],means:['Family finances','家境'],
+  household:['Household','家庭状况'],tradition:['A date to keep','家里一直保留的习惯'],means:['Family finances','家境'],
   strength:['Strong suit','擅长什么'],publications:['Prior paper','入学前有论文'],firstGen:['First-generation student','第一代大学生'],
   ambition:['Plans','将来的打算'],
 };
@@ -32,7 +32,7 @@ export function diveLink(s,scene) {
   const count=s.journey.dives||0;
   const btn=(act,text)=>'<button type="button" class="j-draw-link" data-action="journey-'+act+
     '" data-turn="'+esc(scene.token)+'">'+text+'</button>';
-  return '<div class="j-dives">'+btn('dive',tr('↻ Draw again','↻ 跳水重抽'))+
+  return '<div class="j-dives">'+btn('dive',tr('↻ Draw again','↻ 重抽背景'))+
     (count<3?'<small>'+tr('Customize after '+(3-count)+' more '+(count===2?'draw':'draws'),
       '再跳 '+(3-count)+' 次可自定义')+'</small>':btn('custom',tr('Customize applicant','自定义申请人')))+'</div>';
 }
@@ -48,9 +48,9 @@ export function customForm(s,scene) {
   });
   return '<form id="j-create" data-turn="'+esc(scene.token)+'"><p class="j-note">'+
     tr('Three withdrawals. The admissions office has made you an editor.',
-      '第三次撤回申请以后，招生办给你开通了编辑权限。')+'</p>'+
+      '连抽三次，招生办终于看懂了你的意思。“要不您自己填？”')+'</p>'+
     '<label>'+tr('Name (blank for a suggested name)','名字（留空自动匹配背景）')+'<input autocomplete="off" name="name" maxlength="40" placeholder="'+
     tr('Match my background','留空自动匹配背景')+'" value="'+esc(s.player.name)+'"></label>'+
     '<div class="j-fields">'+rows.join('')+'</div><button class="j-go" type="submit">'+
-    tr('Open this file','打开这份档案')+' →</button></form>';
+    tr('Open this file','用这份背景开局')+' →</button></form>';
 }

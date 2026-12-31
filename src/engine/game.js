@@ -679,7 +679,7 @@ function milestone(s, kind, strategy, answers) {
         const degree=s.coursework>=55;
         finish(s,degree?'master':'fail',degree?t('Mastered Out'):t('Prelim Not Passed'),
           say(s,'',{pair:['The final deadline passed without a submission and a 3.50 GPA.',
-            '预考补件截止了。投稿记录和 3.50 的绩点，还是没凑齐。']}));
+            '预考补交期结束。你没能同时满足两个条件，投出一篇论文、绩点达到 3.50。']}));
         return;
       }
       m.prelimMonth=Math.min(34,s.month+3);

@@ -75,7 +75,7 @@ export function submitWorkshop(s,action) {
   // The phone keeps only the first sentence when a receipt overflows.
   narrate(result,receipt,
     (changed?'Switched from '+old.name+' to ':'As agreed, submitted to ')+v.name+' · '+en,
-    (changed?'从 '+old.name+' 改投了 Workshop':'按约投给 '+v.name)+'，'+zh);
+    (changed?'从 '+old.name+' 改投了研讨会':'按约投给 '+v.name)+'，'+zh);
   const page=lastPage(result);
   if(page && page.end==null) page.aside??=receipt.note;
   return result;

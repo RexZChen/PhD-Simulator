@@ -76,13 +76,13 @@ export function yearbook(s,ui,meta,alert,sheet) {
   const menu=button('journey-menu','menu',tr('Menu','菜单'),false);
   const same=previousDraft(s);
   const journal=button('journey-journal','book',tr('My story','回看记录'));
-  const replay=same?button('journey-replay','reload',tr('Same life','同一人重开')):'';
+  const replay=same?button('journey-replay','reload',tr('Same life','用同一个人重开')):'';
   const save=button('keep-yearbook','save',tr('Save print','存海报'));
   const file=card.kind==='market'?button('journey-letters','mail',fileTitle(),true,'b-letter'):'';
   const fork=s.journey?.pages[forkIndex(s)];
-  const again=({'submit':tr('Revisit submission','重选投稿'),exam:tr('Revisit the exam','回到考场'),
+  const again=({'submit':tr('Revisit submission','重选投稿去处'),exam:tr('Revisit the exam','回到考场'),
     audit:tr('Change the plan','重排计划'),term:tr('Revisit that term','回到那学期'),
-    route:tr('Change my list','重选学校'),statement:tr('Revise my statement','重写陈述'),writer:tr('Ask someone else','换个推荐人')})[fork?.kind]||tr('Go back','回到选择');
+    route:tr('Change my list','重选学校'),statement:tr('Revise my statement','重写陈述'),writer:tr('Ask someone else','换个推荐人')})[fork?.kind]||tr('Go back','回到这次选择');
   const retry=at===0 && fork && ['master','abd','fail','no_offer'].includes(s.ending.id)?
     button('journey-rewind','rewind',again,true,'b-letter'):'';
   const action=!last?file+retry+turn(at+1,'right',at?tr('Next','继续'):tr('Open my yearbook','翻开我的年鉴'),true,'b-next','data-default="1"'):

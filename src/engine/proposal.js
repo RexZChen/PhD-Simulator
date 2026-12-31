@@ -15,9 +15,9 @@ const meeting=(s,key)=>s.journey.pages.findLast(p=>p.kind==='proposalTalk' && p.
 // Keep the chapter names with the stable choice ID. Translated transcripts
 // and the proposal card should describe the same three future studies.
 export const outlines={
-  test:{kind:'question',chapters:['Find a counterexample · Map the limits · Build a fix','找反例 · 画边界 · 补漏洞']},
-  bridge:{kind:'method',chapters:['Isolate the cause · Remove a step · Replicate elsewhere','拆原理 · 做消融 · 跨领域复现']},
-  field:{kind:'artefact',chapters:['Build a prototype · Stress test it · Follow real users','搭原型 · 做压测 · 跟踪真实用户']},
+  test:{kind:'question',chapters:['Find a counterexample · Map the limits · Build a fix','找出反例 · 查明原因 · 修正方法']},
+  bridge:{kind:'method',chapters:['Isolate the cause · Remove a step · Replicate elsewhere','解释原理 · 逐项测试 · 换个领域验证']},
+  field:{kind:'artefact',chapters:['Build a prototype · Stress test it · Follow real users','做出样品 · 测试极限 · 请用户试用']},
 };
 
 // The committee can move a rehearsal online late in the fourth year.
@@ -78,7 +78,7 @@ function clinic(s,p,id) {
       '三个同门轮流挑你下个点子的刺。没人挑倒。一个人问能不能借去做。'],
     cut:[{trust:-3,energy:14,stress:-8},
       'You resign from the weekly meeting about the weekly meeting. A second Tuesday opens up.',
-      '你退出了“讨论周会怎么开”的周会。每周凭空多出一个周二。'],
+      '你退出了“讨论周会怎么开”的周会。本周二，终于能拿来干点周会上要汇报的事。'],
   }[p.choice];
   effects(s,gain);
   narrate(s,p,en,zh);
@@ -86,11 +86,11 @@ function clinic(s,p,id) {
 
 const invitations={
   slot:[{energy:-7,stress:5},'Your advisor puts a hold on the room before the other lab can uncancel.',
-    '隔壁组刚退订，导师就把房间锁了。没给隔壁反悔的机会。'],
+    '隔壁组刚退订，你们就抢到了考场。等对方想反悔，门上已经贴了你的名字。'],
   rehearse:[{readiness:10,confidence:4,energy:-5},'Your lab volunteers to heckle. You fill a page with answers to questions nobody dared ask at the conference.',
     '组里踊跃报名当恶人。会上没人敢问的那些问题，你写了满满一页答案。'],
   chair:[{trust:-4,dependency:-6,readiness:6},'You copy the chair. Four calendars suddenly agree on something.',
-    '你把主席抄送进来。四个人的日历突然有了共同语言。'],
+    '你抄送了委员会主席。十分钟前还都说没空的四个人，周四下午突然都行。'],
 };
 const plans={
   test:{confidence:6,readiness:6,stress:4},

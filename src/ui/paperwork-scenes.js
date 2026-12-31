@@ -2,7 +2,7 @@ import { chapter, tr, local } from './reader-text.js';
 
 const titles={
   digits:['Ten digits','只能填十位'],
-  badge:['Two copies of you','两位本人'],
+  badge:['Two copies of you','系统里有两个我'],
   supplier:['Dear supplier','供应商您好'],
 };
 
@@ -16,7 +16,7 @@ export function paperworkView(s,scene) {
       const name=scene.info?.friend;
       const labels={
         desk:tr('Take the paper form across campus','带着纸质表格跑一趟国际处'),
-        hold:tr('Stay on hold while you work','开免提排队，接着干活'),
+        hold:tr('Stay on hold while you work','打电话排队等接通，开免提干活'),
       };
       if(name) labels.friend=[tr(`Ask ${name} over coffee`,`请 ${name} 喝咖啡，问问愿不愿当联系人`),cost(5)];
       return chapter('lab',title,tr(
@@ -34,7 +34,7 @@ export function paperworkView(s,scene) {
       'You earn $50 for a ten-minute Q&A with new international students. Finance sends a sixteen-page overseas vendor form. “When was your company founded?”',
       '国际处请你给新生答疑，讲了十分钟，酬金五十美元。财务发来十六页《境外供应商登记表》。第一栏，贵公司成立于哪一年？'),{
       claim:[tr('Take the form to Accounts Payable','带表格去财务处领钱'),tr('One morning · +$50','花一上午 · +$50')],
-      pass:tr('Call it volunteering. Sleep in.','算我当志愿者吧，明早多睡会儿'),
+      pass:tr('Call it volunteering. Sleep in.','不领这 50 美元，明早多睡会儿'),
     },tr('Accounts Payable','财务处'));
   }
 }

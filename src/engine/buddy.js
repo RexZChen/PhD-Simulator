@@ -75,14 +75,14 @@ export function tableChat(s,answer) {
   const msg = [
     [['Got the invite. My calendar just asked if I’ll be free for lunch in 2047.','邀请收到了。日历刚问我 2047 年的周五中午有没有空。'],
       ['Your lunch is in the fridge on three. Top shelf. I wrote my number on the bag.', '午饭放三楼冰箱了，最上层。袋子上写了我手机号。']],
-    [['I circled the bit that changes between the two runs. Can I keep the copy with the typo?', '我把两次不一样的地方圈出来了。横轴拼错那张，能让我留着吗？'],
+    [['I circled the bit that changes between the two runs. Can I keep the copy with the typo?', '我圈出了两次实验结果不一样的地方。横轴拼错那张，能让我留着当反面教材吗？'],
       ['Keep that half page. The first reviewer will spend two pages asking the same question.', '留着那半页纸。第一个审稿人会用两页纸问同一个问题。']],
-    [['Found the 2019 student in the alumni directory. They’re still editing the spreadsheet.', '我在校友录里找到 2019 年那位了。看表格，居然还在打字。'],
+    [['Found the 2019 student in the alumni directory. They’re still editing the spreadsheet.', '我在校友录里找到 2019 年填表那位了。打开共享表格一看，人还在线。'],
       ['Did you two really spend lunch comparing failures? Can I bring mine next week?', '听说你俩午饭在比谁失败得更惨？下周带我一个。']],
     [['The lunch invoice came back. They need a list of learning outcomes.', '餐费发票退回来了。还得附一份学习成果清单。'],
-      ['They asked if the room could be empty again on Tuesday. Reshoots.', '他们问周二能不能再空一次。要补拍。']],
+      ['They asked if the room could be empty again on Tuesday. Reshoots.', '他们又问周二能不能空出来。上回拍的合照要重拍。']],
     [['The applicant asked for your spreadsheet. I sent the version with utilities.', '那位申请者来要你的表格了。我发了算上水电的那版。'],
-      ['Your visitor wants your email. Says they can get the two runs to agree.', '刚才那位申请者来要你邮箱了。说有办法让两次结果一样。']],
+      ['Your visitor wants your email. Says they can get the two runs to agree.', '刚才那位申请者来问你的邮箱了，说知道怎么把两次实验的结果跑到一致。']],
   ][s.story.choices.length-1]?.[answer];
   if (msg) post(s,who,msg,false,{rng:(s.seed^s.month^0x2028)>>>0},{friday:true,read:false});
 }

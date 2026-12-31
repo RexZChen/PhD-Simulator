@@ -46,8 +46,8 @@ function context(s,paid,next) {
   }
   const internship=s.internship;
   if(next?.interning || (paid && internship && paid.month>=internship.start && paid.month<=internship.end))
-    return tr('During the internship, salary replaces the stipend.','实习期间领实习工资，学校津贴停发。');
-  if(next?.summerGap) return tr('Summer TA gap. The base stipend drops to 40%.','暑期助教有空档，基础津贴只发四成。');
+    return tr('During the internship, salary replaces the stipend.','实习期间只领实习工资，学校暂停发津贴。');
+  if(next?.summerGap) return tr('Summer TA gap. The base stipend drops to 40%.','暑期没排满助教工作，基础津贴只发四成。');
   if(next && s.flags.fundingGap && !next.transferCovered)
     return tr('A funding gap cuts the base stipend by 30%.','经费缺口让基础津贴少了三成。');
   if(paid?.refund || next?.refund)
@@ -68,7 +68,7 @@ function card(s,paid) {
     notes.push(tr('Still on the card ','信用卡还欠 ')+money(s.debt));
   if(paid?.repaid)
     notes.push(tr(`${money(paid.repaid)} paid down the card. Only interest is a new expense.`,
-      `月结还卡 ${money(paid.repaid)}。这笔钱抵了旧账，新增开销只算利息。`));
+      `月底还了 ${money(paid.repaid)} 卡债。这是还旧账，本月支出只算利息。`));
   else if(s.debt>0) notes.push(tr('A shortfall uses cash first, then the card.','现金不够付账时，差额记在卡上。'));
   return notes.join(' · ');
 }
@@ -82,7 +82,7 @@ export function monthlyStatement(s) {
   if(!paid && !next) return '';
   const cols=[paid,next].filter(Boolean);
   const head=next||paid;
-  const caption=next?tr('Next month after bills · est.','下月预计结余'):tr('Last statement · after bills','上次月结结余');
+  const caption=next?tr('Next month after bills · est.','下月预计结余'):tr('Last statement · after bills','最近一期账单结余');
   const columns=cols.map(b=>`<th scope="col">${esc(shortLabel(b.month,s))}
     <small>${b===next?tr('Estimate','预计'):tr('Posted','已结算')}</small></th>`).join('');
   const row=(key,label,style='charge',sub=false)=>{
@@ -97,7 +97,7 @@ export function monthlyStatement(s) {
   const extra=cols.some(b=>b.fees || b.visa || b.refund);
   const held=payrollIncident(s)?.outstanding;
   const notes=[context(s,paid,next),card(s,paid),
-    held>0 && Number.isFinite(held) && tr(`Payroll still owes you ${money(held)}.`,`工资单之外，学校还欠你 ${money(held)}。`),
+    held>0 && Number.isFinite(held) && tr(`Payroll still owes you ${money(held)}.`,`还有 ${money(held)} 没到账。等于你借了学校一笔钱，免息。`),
     next && tr('Estimate uses current arrangements. One-off spending is separate.','按现有安排估算，临时花销另计。')];
   return `<details class="j-ms">
     <summary><span>${caption}</span><b${tone(head.margin)}>${esc(signed(head.margin))}</b></summary>
@@ -112,9 +112,9 @@ export function monthlyStatement(s) {
       ${row('food',tr('Food','伙食'))}
       ${row('premium',tr('Insurance','保险'))}
       ${row('other',tr('Transit & other','交通杂支'))}
-      ${row('remit',tr('Family','家里'))}
+      ${row('remit',tr('Family','汇给家里'))}
       ${row('interest',tr('Card interest','信用卡利息'))}
-      ${extra?row('regular',tr('After regular bills','扣除日常开销'),'credit',true):''}
+      ${extra?row('regular',tr('After regular bills','扣完日常开销后'),'credit',true):''}
       ${row('fees',tr('Term fees','学期杂费'))}
       ${row('visa',tr('Visa fees','签证费'))}
       ${row('refund',tr('Tax refund','退税'),'credit')}

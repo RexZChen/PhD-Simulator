@@ -83,9 +83,9 @@ function cover(s,ui,notices,meta) {
 }
 
 function extraDetails(s,scene) {
-  if(scene.kind==='reuse') return fold(tr('Check my previous answers','看看以前怎么答的'),
+  if(scene.kind==='reuse') return fold(tr('Check my previous answers','回看我上次的回答'),
     scene.info.repeated.map(({question,answer})=>`<p>${esc(question.them)}</p><blockquote>${esc(answer.label)}</blockquote>`).join(''));
-  if (scene.kind==='job') return fold(tr('Read the fine print','看看合同小字'),scene.options.filter(o=>o.detail).map(({detail})=>{
+  if (scene.kind==='job') return fold(tr('Read the fine print','查看合同细则'),scene.options.filter(o=>o.detail).map(({detail})=>{
     const o=offerView(s,detail);
     return `<h3>${esc(o.name)}</h3><p>${esc(o.catch||o.where||o.hook)}</p>`;
   }).join(''));
@@ -127,13 +127,13 @@ function signExit(s,ui) {
   const question=degree?tr('Sign for the MS?','签字，领硕士学位？'):tr('Close the file?','签字离校？');
   const course=degree?tr('MS','硕士'):tr('No degree','无学位');
   const text=closed?tr('The department has closed the PhD file. You can still change what you take with you.',
-    '学院已经结束了你的博士学籍。表格交回去之前，还能改你想带走的东西。'):
+    '学院已经终止了你的博士学籍。交表之前，还能回去重选最后要办的那件事。'):
     tr('Signing ends this PhD. If you put the pen down, you’ll come back to this same decision.',
-      '签字就结束这段博士生涯。放下笔，还能回到刚才的选择。');
+      '签字后，这一局的博士生涯就结束了。现在还可以返回，换个选择。');
   const file=esc(s.player.name)+' · '+esc(chapterDate(s));
   return '<div class="i-file"><small>'+file+'</small><p>Ph.D. → <b>'+course+'</b></p><strong>'+esc(title)+'</strong></div>'+
     '<p>'+text+'</p><div class="j-choices">'+
-    action('journey-close',tr('Put the pen down','先放下笔'),'j-choice')+
+    action('journey-close',tr('Put the pen down','先不签，回去重选'),'j-choice')+
     action('journey-sign',question,'j-go','data-turn="'+esc(turn)+'" data-id="'+esc(id)+'"')+'</div>';
 }
 
@@ -203,7 +203,7 @@ function reading(s,ui,scene,view,meta) {
   if(photo) view={...view,
     title:tr('“Once more, please.”','“麻烦再来一次。”'),
     body:tr('“The handshake. I missed it.” You put your hand back where it was.\nSomebody says you’re free to go. You reach for the laptop. What’s next?',
-      '“握手。刚才没拍到。”你把手放回刚才的位置。\n有人说，你可以走了。手却先去摸电脑。接下来干嘛？')};
+      '“再握一次手，刚才没拍到。”\n拍完合影，你习惯性地打开电脑。等一下，明天不用交东西了？')};
   const echo=lastTime(s,scene);
   const pending=s.phase==='prep' && preparationSteps(s);
   const filing=pending && pending.length<=1 && scene.kind===(pending[0]?.kind || 'resume');
@@ -225,7 +225,7 @@ function reading(s,ui,scene,view,meta) {
     ${stampTarget(scene,meta,s)}
     ${interviewClock(scene,meta.settings)}
     ${choices(s,scene,view)}
-    ${firstLetter?`<label class="j-open-mail"><input type="checkbox" data-comfort="handMail" ${meta.settings.handMail?'checked':''}>${tr('Let me open every decision','以后每封都让我亲手拆')}</label>`:''}
+    ${firstLetter?`<label class="j-open-mail"><input type="checkbox" data-comfort="handMail" ${meta.settings.handMail?'checked':''}>${tr('Let me open every decision','以后每封论文回信都自己拆')}</label>`:''}
     ${diveLink(s,scene)}
   </article>`;
 }
@@ -261,7 +261,7 @@ function journal(s,meta) {
       ${span?`<small class="j-elapsed">${esc(span)}</small>`:''}
       ${note?`<blockquote>${esc(note.sender)} · ${esc(chatBody(s,note))}</blockquote>`:''}
       ${phone(i+1)}
-      ${records.length?fold(tr('What happened in between','这段时间发生了什么'),records.map(e=>`<p>${esc(e)}</p>`).join('')):''}
+      ${records.length?fold(tr('What happened in between','展开这段时间的记录'),records.map(e=>`<p>${esc(e)}</p>`).join('')):''}
     </li>`;
   }).reverse();
   const stats=s.player.stats;
@@ -272,7 +272,7 @@ function journal(s,meta) {
     ${lines(sideStoryAfterword(s))}
     ${action('keep-postcard',tr('Save my postcard','保存人生明信片')+arrow,'j-go')}
     ${fold(tr('My statement of purpose','我的个人陈述'),statementPages(s).map(p=>`<p><b>${esc(p.label)}</b><br>${esc(p.body)}</p>`).join('')+
-      action('keep-statement',tr('Download a copy','下载一份'),'j-item'))}
+      action('keep-statement',tr('Download a copy','下载个人陈述'),'j-item'))}
     ${s.letters?.asked?.length?fold(fileTitle(),referenceReview(s)):''}
     ${fold(tr('Leave something for the next applicant','给下一位申请者留件东西'),deskNotes.map((n,i)=>
       action('leave-note',esc(tr(...n.label))+(gift===i?' ✓':''),'j-item',`data-id="${i}" aria-pressed="${gift===i}"`)).join(''))}
@@ -297,7 +297,7 @@ function menu(s,ui,meta) {
     ${game && s?.program?item('journey-file',tr('My file & keepsakes','档案和纪念品')):''}
     ${option('paperWork',tr('Edit papers & answer reviews · key rounds in Quick','亲自改稿和回复评审 · 精简模式只问关键几次'),settings.paperWork!==false)}
     ${option('handMail',tr('Open every paper decision in Quick mode','精简模式也亲手拆每封论文回信'),settings.handMail)}
-    ${option('handsOn',tr('Ask me about each free block · normal speed','每段空档都问我 · 正常速度'),settings.handsOn)}
+    ${option('handsOn',tr('Ask me about each free block · normal speed','每段空档都让我选怎么过'),settings.handsOn)}
     ${item('saves',tr('Saved runs & backups','存档与备份'))}
     ${game?item('journey-home',tr('Title screen','回到标题画面')):''}
     ${s?item('journey-new',tr('Draw a new life','重新抽取人生')):''}
@@ -313,7 +313,7 @@ function menu(s,ui,meta) {
       ${option('effects',tr('Sound effects','音效'),settings.sound && settings.effects!==false)}
       ${option('quiet',t('Reduce visual effects'),settings.quiet)}
       ${option('oralUntimed',tr('Untimed interviews & oral exams','面试和口试不限时'),noClock(settings))}
-      ${option('buddy',tr('On-device LabChat replies','本机生成同学私信'),settings.buddy!==false)}
+      ${option('buddy',tr('On-device LabChat replies','在本机生成同学的私信'),settings.buddy!==false)}
     </details>
     <div class="j-bottom">${language()}<small>v${metadata.version} · <span data-connection>${ui.cached?t('Offline ready'):tr('On this device','本机存档')}</span></small></div>
     <p class="j-note">${esc(t(SHORT_DISCLAIMER))}</p>
@@ -357,16 +357,16 @@ function sheet(s,ui,meta) {
   const review=id==='journal',replay=id==='replay',fork=id==='rewind' && s.journey.pages[at];
   const tool=id==='agenda' || id==='wallet';
   const title=id==='album'?albumTitle():id==='custom'?tr('Customize applicant','自定义申请人'):id==='exit'?tr('Change of degree','学籍变更单'):tool?panelName(id):id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
-    fork?tr('Make that choice again?','再选一次？'):replay?tr('Reopen the same file?','重开这份档案？'):tr('Start a new life?','重新开始？');
+    fork?tr('Make that choice again?','从这一步重新选？'):replay?tr('Reopen the same file?','用同一个人从申请季重来？'):tr('Start a new life?','换个人重新开始？');
   const body=id==='album'?album(s,meta,ui.newStamps,ui.stamp):id==='custom'?customForm(s,journeyMoment(s)):id==='exit'?signExit(s,ui):tool?warning(ui,[])+(id==='agenda'?agenda(s,ui,meta.settings):pocket(s)):
     id==='feed'?warning(ui,[])+notifications(s,meta.settings.buddy!==false,ui.phoneFocus)+item('journey-journal',tr('Story so far','回顾故事')):
     id==='letters'?referenceReview(s):id==='file'?item('journey-album',albumLabel(meta))+dossier(s):review?journal(s,meta):id==='menu'?menu(s,ui,meta):
-    `${fork?`${otherDate(s,at)||'<h3>'+esc(historyTitle(s,fork))+'</h3>'}<blockquote class="j-recall">${esc(consequence(s,fork)||historyTitle(s,fork))}</blockquote><p>${tr('Everything up to this moment stays the same.','这一刻之前的事，都会原样保留。')}</p>
+    `${fork?`${otherDate(s,at)||'<h3>'+esc(historyTitle(s,fork))+'</h3>'}<blockquote class="j-recall">${esc(consequence(s,fork)||historyTitle(s,fork))}</blockquote><p>${tr('Everything up to this moment stays the same.','这一步之前的进度都会保留。')}</p>
       <p class="j-replay-count">${tr('Last time, '+(s.journey.pages.length-at)+' pages remained.','上一次，从这里到结局还有 '+(s.journey.pages.length-at)+' 页。')}</p>`:''}
-      <p>${replay?tr('Same applicant. You’ll see what you chose last time. ','同一个人。重逢的地方会标出你上一次的选择。'):''}
+      <p>${replay?tr('Same applicant. You’ll see what you chose last time. ','用同一个人重来。碰上相同的事，会标出你上次的选择。'):''}
       ${tr('This replaces your autosave. Save this run in a slot to keep it.','这会覆盖自动存档。想留住这一局，可以先另存到存档位。')}</p>
       ${item('saves',t('Saved runs'))}
-      ${action('journey-confirm',(fork?tr('Go back','回到这一天'):tr('Start again','确认重开'))+arrow,'j-go')}`;
+      ${action('journey-confirm',(fork?tr('Go back','回到这一天，重新选'):tr('Start again','确认重开'))+arrow,'j-go')}`;
   return `<div class="modal j-overlay${id==='feed'?' j-shade':tool?' j-organize':''}"><section class="j-sheet" role="dialog" aria-modal="true" aria-labelledby="j-panel-${id}">
     <header><h2 id="j-panel-${id}">${title}</h2>${id==='agenda'?agendaSwitch(s,ui):''}${control('journey-close',t('Close'),close)}</header>
     <div class="j-sheet-body">${body}</div>

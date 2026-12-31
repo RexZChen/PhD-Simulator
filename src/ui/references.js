@@ -35,7 +35,7 @@ export function applicationReview(s) {
       f.vote===1 && s.jobs.regional?.stage==='expired'?tr('The vote went your way. The start date came and went while you were still here.',
         '投票通过。新单位开学那天，你还没能从这里毕业。'):
       f.vote===1?tr('You made it through the vote. The department asked for one more letter. This one was yours to send.',
-        '投票通过。系里还差你一封信。这次等你点头。'):
+        '投票通过。系里等你回信，决定要不要接下这份工作。'):
       f.vote?tr('They hired someone else. The hotel still sends you birthday discounts.',
         '岗位给了别人。住过的那家酒店，倒是年年记得你的生日。'):
       f.talk?tr('No campus visit. For months, your calendar kept trying to open the video link.',
@@ -52,7 +52,7 @@ export function applicationReview(s) {
   }:{
     big:complete?score:included.length+'/'+LETTERS_REQUIRED,title:complete?tr('letter score','推荐信评分'):tr('letters','封推荐信'),
     body:complete?tr('A score out of 100. What they wrote finally catches up with how fast they replied.',
-      '满分一百。现在可以把写信的分量，和当时回邮件的速度对照着看。'):
+      '满分 100。猜猜那位十秒就回了“当然可以”的老师，写了多少好话？'):
       tr('Some applications are decided by the time the last reminder goes out.', '有些申请，最后一封催信发出去的时候，结果就定了。'),
   };
   const label=k?tr('File review · ','初筛排名 · ')+f.org:f?.org || tr('Confidential','密封件');
@@ -91,7 +91,7 @@ export function referenceReview(s) {
   }
   const context=k?tr(
     `${f.org} · #${k.rank} of ${f.size} simulated applicants. The share of other applicants you outranked`,
-    `${f.org}，本局模拟 ${f.size} 位申请人，初筛第 ${k.rank} 名。分开看，你超过了多少人？`):
+    `${f.org}，本局模拟 ${f.size} 位申请人，初筛第 ${k.rank}名。下面分别看整份申请和推荐信的排名。`):
     tr('No comparative rank was recorded for this file.','这份材料没有进入模拟排位。');
   const bar=(label,percent)=>`<div><dt>${esc(label)}</dt><dd><i aria-hidden="true" style="--pct:${percent}%"></i>${percent}%</dd></div>`;
   const chart=k?`<dl class="b-ranks">${bar(tr('Whole file','整份申请'),k.percentile)}

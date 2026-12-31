@@ -39,7 +39,7 @@ export function submissionWindow(s,venues) {
 }
 
 const lateNotice={
-  condition:['after the conditional pass expires','赶不上补条件'],
+  condition:['after the conditional pass expires','赶不上预考补交期限'],
   proposal:['after the qualifying exam','赶不上资格考'],
   defense:['after the defense','赶不上答辩'],
   funding:['after funding runs out','届时已过资助期'],

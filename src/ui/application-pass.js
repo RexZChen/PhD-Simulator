@@ -63,7 +63,7 @@ const cat=`<svg aria-hidden="true" width="23" height="23" viewBox="0 0 20 20" fi
 export function delegateButton(s,scene,compact=false) {
   if(!canDelegate(s,scene)) return '';
   const filing=s.phase==='prep';
-  const text=filing?tr('Auto-apply & interview','让猫代投＋面试'):tr('Let the cat finish interviews','让猫代答剩余面试');
+  const text=filing?tr('Auto-apply & interview','让猫代投申请、代答面试'):tr('Let the cat finish interviews','让猫代答剩余面试');
   const label=compact?tr('Cat takes over','让猫代答'):text;
   return `<button class="j-auto-apply" type="button" data-action="journey-auto-apply" data-turn="${esc(scene.token)}"
     ${compact?`aria-label="${tr('Cat takes over the remaining interviews','让猫代答剩余面试')}"`:''}

@@ -39,7 +39,7 @@ function papers(s,add) {
   const streak=residency(s,winners);
   if(streak) add('resident','laurel',95,['Season ticket','年卡用户'],
     ['You type the first three letters. Your browser offers three different years.',
-      '网址敲了三个字母，浏览器问你要去哪一年。'],same(streak));
+      '投稿网址刚敲三个字母，浏览器已经列出了往届大会。'],same(streak));
   const sealedWins=hidden.filter(h=>won(s.projects?.find(p=>p.id===h.id)?.submissionHistory?.[h.attempt-1])).length;
   const lead=s.counts?.accepted==null?winners.length:Math.max(0,s.counts.accepted-sealedWins);
   const paperCount=n=>[n+' lead papers accepted','主导论文录用满 '+n+' 篇'];
@@ -57,7 +57,7 @@ function papers(s,add) {
   const cites=totalCites(s),count=n=>['Reached '+n+' citations on Gaggle Scholar','Gaggle Scholar 被引达到 '+n+' 次'];
   if(cites>=100) add('hundred','bars',88,['Three digits','破百'],
     ['You save the screenshot in case they merge any duplicates.',
-      '怕明天去重，你先截了一张图。'],count(100));
+      '怕明天系统剔除重复引用，你先截了一张图。'],count(100));
   if(cites>=42) add('answer','bars',67,['42','四十二'],
     ['You have the answer. The chair would still like to know the question.',
       '答案有了。主席说，再讲讲你的研究问题。'],count(42));
@@ -91,9 +91,9 @@ function network(s,pages,blocks,add) {
       '把六个人名敲一遍，比当时写那行代码还费事。'],
     who?[who+' · coauthor','合作署名 · '+who]:['A small favor earned a byline','举手之劳换来一次合作署名']);
   const joint=pages.find(p=>p.kind==='joint' && p.choice==='paper' && p.papers===0);
-  if(joint && s.counts?.collabPapers) add('middle','pen',65,['In the middle','中间先有了'],
+  if(joint && s.counts?.collabPapers) add('middle','pen',65,['In the middle','合作论文抢先一步'],
     ['Your own draft is still anonymous. Their PDF has your name on it.',
-      '自己的稿子还在匿名。合作那篇已经能搜到名字了。'],
+      '自己的稿子还在匿名评审。合作那篇已经能搜到你的名字了。'],
     ['Collaboration before a lead acceptance','有合作论文时，主导论文还没中']);
   const work=pages.find(p=>p.ref && people.has(p.ref) && (p.kind==='joint' && p.choice==='paper' || p===credit) &&
     blocks.some(a=>a.id==='exchange' && a.ref===p.ref && Math.floor(a.week/4)<p.month));
@@ -132,7 +132,7 @@ function nights(pages,blocks,add) {
   if(streak) add('nightTrain','moon',86,['Night classes','夜大连读'],
     ['You know which vending machine takes cards after midnight.',
       '自动售货机凌晨补货，课表上没有，你知道。'],
-    ['Three weeks working late, including a crunch week','连续三周夜战，含魔鬼周']);
+    ['Three weeks working late, including a crunch week','连续三周熬夜，其中一周熬夜冲论文']);
   if(late.some(a=>a.id==='crunch') || pages.some(p=>p.kind==='term' && p.choice==='sprint' && p.result==='alone'))
     add('twoAM','moon',45,['2 AM','凌晨两点'],
       ['The motion sensor needs a little wave every twenty minutes. You’re on good terms.',
@@ -197,7 +197,7 @@ function home(s,pages,blocks,add) {
   if(dinners>=5) add('regular','bowl',52,['The usual','老样子'],
     ['Your department still needs your student ID. The noodle place knows your order.',
       '学院还得报学号。面馆推门就行。'],
-    [dinners+' bowls at the same place','同一家面馆 · '+dinners+' 碗']);
+    [dinners+' bowls at the same place','常去的那家面馆 · '+dinners+' 碗']);
   if(crossed(pages,p=>p.kind==='circle' && p.key==='spare' && p.choice==='key' && p.ref,
       (q,p)=>q.kind==='circle' && q.key==='lastBus' && q.choice==='listen' && q.ref===p.ref))
     add('lastBus','key',92,['Emergency use','紧急情况'],
@@ -219,7 +219,7 @@ function home(s,pages,blocks,add) {
   if(pages.some(p=>p.kind==='flatmate' && p.key==='guest' && p.choice==='split'))
     add('toothbrush','house',58,['Plus one','第三位租客'],
       ['The third toothbrush has started contributing to the household.',
-        '第三支牙刷终于开始交钱了。'],
+        '那位隔三差五住进来的客人，终于也开始分摊账单了。'],
       ['Roommate’s guest · $18','室友的常客 · 分摊 $18']);
 }
 

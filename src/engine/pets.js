@@ -56,7 +56,7 @@ export function careForPet(s,p) {
   if(p.kind==='roommate') {
     if(id==='post') {
       narrate(s,p,'Both find homes by dinner. Chair keeps the office as a second address.',
-        '晚饭前，两只都有了新家。主任保留了办公室这个第二住址。');
+        '晚饭前就有人领走了猫和狗。主任照旧来办公室上班。');
       return;
     }
     const a=companions[id];
@@ -65,9 +65,9 @@ export function careForPet(s,p) {
     effects(s,{money:-a.adoption,hope:8,stress:-7,loneliness:-5});
     narrate(s,p,...(id==='cat'?
       ['Chair spends the first night in the cardboard box the bed came in.',
-        '主任第一晚睡在猫窝的包装箱里。']:
+        '给主任买的猫窝空了一晚。装猫窝的纸箱倒是睡满了。']:
       ['You add the six o’clock walk to your calendar. Major learns to recognize the chime before you do.',
-        '你往日历上加了每天六点的遛狗提醒。大修比你先记住了铃声。']));
+        '你把遛狗时间定在每天六点。闹铃第二次响，大修已经叼着牵引绳在门口等了。']));
     return;
   }
   const peer=scene.info;
@@ -88,7 +88,7 @@ export function careForPet(s,p) {
     } else {
       effects(s,{stress:-3});
       narrate(s,p,`${firstName(peer.name)} sends you the route. Two laps past the deli, one stop for cheese.`,
-        `${firstName(peer.name)} 发来了路线图。路过熟食店两次，蹭到一片奶酪。`);
+        `${firstName(peer.name)} 发来了遛狗路线。大修坚持要路过熟食店两次，第二次蹭到了一片奶酪。`);
     }
     return;
   }
@@ -99,7 +99,7 @@ export function careForPet(s,p) {
       [`${firstName(peer.name)} stays and takes notes for you. Major eats the corner of the $204 receipt on the way home.`,
         `${firstName(peer.name)} 留下帮你记了笔记。回家的路上，大修把 204 美元的收据啃了个角。`]:
       [`The vet calls at breakfast. “How’s Major?” From under the table comes the sound of a very thorough breakfast. $${vetFees[id]} well spent.`,
-        `早上兽医来电话。“大修胃口怎么样？”桌子底下，饭盆舔得咣当响。${vetFees[id]} 美元，值了。`]));
+        `第二天兽医来电话。“大修胃口怎么样？”你打开免提。桌底下，大修把饭盆舔得咣当响。${vetFees[id]} 美元，值了。`]));
     return;
   }
   const price=replacement[p.key];

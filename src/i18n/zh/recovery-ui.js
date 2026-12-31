@@ -1,8 +1,8 @@
 export const recoveryUiZh = {
-  'Continue to use your leave. Research and meetings wait.': '点击继续度过休假时间。科研和会议暂时放下。',
-  'Season paused after {n} month(s). The remaining planned work has not been applied.': '连续推进在完成{n}个月后暂停。剩余计划尚未执行。',
-  'Leave used: {n} week(s). Work resumes only in the remaining time.': '已休假{n}周。只在剩余时间恢复工作。',
-  'Four weeks of medical leave arranged. Care costs ${bill}; open advisor requests move back four weeks. The run continues, and external deadlines keep their dates.': '已安排四周医疗休假。自付医疗费用为${bill}，未完成的导师任务顺延四周。本局继续，外部截止日期保持不变。',
+  'Continue to use your leave. Research and meetings wait.': '点“继续”度过假期。休假期间不用做研究或开会。',
+  'Season paused after {n} month(s). The remaining planned work has not been applied.': '已推进{n}个月，剩余计划暂停。',
+  'Leave used: {n} week(s). Work resumes only in the remaining time.': '本月已休假{n}周，只在余下的时间工作。',
+  'Four weeks of medical leave arranged. Care costs ${bill}; open advisor requests move back four weeks. The run continues, and external deadlines keep their dates.': '医疗假已批四周。自付医疗费 ${bill}，导师交办的任务顺延四周。会议截稿日等外部期限照旧，本局继续。',
   'Recovery arrangement': '休养安排',
   'Take leave. Continue this run.': '请假休养，继续这一局。',
   'Medical leave': '医疗休假',

@@ -35,11 +35,11 @@ function admissionsMail(s) {
         line(tr('Do not reply','系统自动发送'),tr('You may now close this tab. Only eleven to go.','您可以关闭这个标签页了。还剩十一个。')));
     case 'interviews':
       return card(tr('Calendar · Check the time zone','日历提醒 · 确认一下时区'),
-        line(tr('Scheduling','日程安排'),tr('The calendar shows your local time. The spreadsheet says “my time.”','日历已经换算成你这边的时间。表格里只写了“我这边的时间”。')));
+        line(tr('Scheduling','日程安排'),tr('The calendar shows your local time. The spreadsheet says “my time.”','日历替你换算好了时差。约面试的老师在表格里写的是“按我这边的时间”。')));
     case 'admissions':
       return card(tr('Automatic reply · Application status','自动回复 · 关于申请进度'),
         line(tr('Graduate admissions','研究生招生办'),
-          tr('“Have you checked the portal?” Your browser offers to restore all twelve copies.','“您查过申请系统吗？”浏览器问你要不要恢复刚关掉的十二个。')));
+          tr('“Have you checked the portal?” Your browser offers to restore all twelve copies.','“查过申请系统吗？”浏览器问你要不要恢复刚关掉的十二个申请网页。')));
     default: return null;
   }
 }
@@ -48,8 +48,8 @@ function bulletin(s,reported) {
   const month=monthOf(s.month);
   if(month===5 || month===12) return card(tr('Library · Extended hours','图书馆 · 延长开放时间'),
     line(tr('Finals week','期末周'),tr('The library is open all night. The café closes at 4 p.m. as usual.','本周图书馆通宵开放。一楼咖啡厅照旧，下午四点打烊。')));
-  if(reported && s.month>=12 && s.month%3===1) return card(tr('IT · About that free cello','信息中心 · 大提琴也别领'),
-    line(tr('Campus security bulletin','全校通告'),tr('It’s the piano people again. Thanks to everyone who recognized the living room.','跟上回送钢琴的是同一拨人。谢谢大家认出了照片里那间客厅。')));
+  if(reported && s.month>=12 && s.month%3===1) return card(tr('IT · About that free cello','信息中心 · 免费大提琴也是骗局'),
+    line(tr('Campus security bulletin','全校通告'),tr('It’s the piano people again. Thanks to everyone who recognized the living room.','跟上回骗钢琴运费的是同一拨人。谢谢大家认出了照片里那间客厅。')));
   if(s.month%3===2) return card(tr('Wellness · Sleep workshop','健康中心 · 睡眠讲座'),
     line(tr('Registration opens at 5 a.m.','早上五点开放报名'),tr('Set an alarm. The last session on burnout sold out in nine seconds.',
       '记得定闹钟。上回讲如何缓解焦虑，名额九秒就抢完了。')));
@@ -64,7 +64,7 @@ function bulletin(s,reported) {
 const pianoMail=[
   ['Fwd: Free baby grand piano','转发：免费赠送三角钢琴',
     'Retiring professor. Free piano. Just pay shipping. New professor this week, same cat on the bench.',
-    '教授退休，钢琴白送，先付运费。这周教授换了，琴凳上的猫没换。'],
+    '“教授退休，钢琴白送，只收运费。”跟上周比，教授换了，琴凳上的猫没换。'],
   ['Re: Final chance for the free piano','回复：钢琴最后一天送',
     '“Last chance!” You search your inbox. This is the ninth last chance.',
     '“最后一天！”你搜了下收件箱，今天是第九个最后一天。'],
@@ -99,8 +99,8 @@ export function outlook(s) {
     const mail=card(tr('Practice midterm · Marked up','期中样卷 · 带批注'),line(tr('Classmate','同学'),
       tr('“I got my exam back. Want the scan? Don’t study the coffee stains. They’re new.”',
         '“卷子发回来了。要扫描件吗？褐色那圈别背，刚洒的咖啡。”')));
-    mail.action={id:'pastExam',label:tr('Annotate the practice paper together','对着样卷，互相批一遍'),
-      hint:tr('Energy −3 · Less work on the midterm','精力 −3 · 期中少熬一晚')};
+    mail.action={id:'pastExam',label:tr('Annotate the practice paper together','和同学一起在样卷上做批注'),
+      hint:tr('Energy −3 · Less work on the midterm','精力 −3 · 提前准备期中考')};
     return mail;
   }
   const first=firstTable(s),reply=replyToTable(s);
@@ -112,7 +112,7 @@ export function outlook(s) {
     const mail=card(local(b.title),line(local(b.object),local(b.invite)));
     if(planning(s,done.filter(a=>a.month===s.month))) mail.action={id:'keepsake',label:local(b.answer),
       hint:first.choice==='send'?tr('Hope ↑ · Stress −4','希望 ↑ · 压力 −4'):
-        tr('Hope ↑ · Unlock a video visit next break','希望 ↑ · 下次放假可视频相聚')};
+        tr('Hope ↑ · Unlock a video visit next break','希望 ↑ · 下次聚会可选视频参加')};
     return mail;
   }
   const piano=done.find(a=>a.id==='piano');
@@ -125,13 +125,13 @@ export function outlook(s) {
     const [title,zhTitle,text,zhText]=pianoMail[s.month%pianoMail.length];
     const mail=card(tr(title,zhTitle),line(tr('External sender · piano.jpg','校外来信 · 钢琴.jpg'),tr(text,zhText)));
     if(planning(s,done)) mail.action={id:'piano',label:tr('Report the scam','举报这封钓鱼邮件'),
-      hint:tr('Stress −3 · Keep the rent money','压力 −3 · 房租保住了')};
+      hint:tr('Stress −3 · Keep the rent money','压力 −3 · 不给骗子交运费')};
     return mail;
   }
   if(s.month>=12 && !forms) {
     const mail=card(tr('New grad list · First paycheck','新生邮件组 · 第一笔工资'),
       line(s.program.name,local(payrollMail[s.month%payrollMail.length])));
-    if(planning(s,done)) mail.action={id:'forms',label:tr('Send the one form that matters','圈出发钱那一张，回信'),
+    if(planning(s,done)) mail.action={id:'forms',label:tr('Send the one form that matters','圈出领工资要填的表，回信给新生'),
       hint:tr('Networking +2 · Hope ↑','人脉 +2 · 希望 ↑')};
     return mail;
   }
@@ -157,14 +157,14 @@ export function linkedin(s) {
   const done=played(s,'linkedin');
   const post=done.find(a=>a.id==='post');
   const reply=done.find(a=>a.id==='reply');
-  if(post?.month===s.month) return card(tr('1 new comment on your post','你的动态有 1 条新评论'),
+  if(post?.month===s.month) return card(tr('1 new comment on your post','有人评论了你的论文链接'),
     line(tr('PhD student · 2nd','博士生 · 二度人脉'),tr('“Is there a PDF that doesn’t need a university login?”','“求个校外能打开的版本，感谢！”')));
   if(reply?.month===s.month) return card(tr('Alumni group · Seen','校友群 · 已读'),
     line(tr('Alumni volunteer','校友会志愿者'),tr('“That makes sense! Can I use that sentence under your name?”','“这下看懂了！我把这句放你名字底下行吗？”')));
   if(paper && !post) {
     const feed=card(tr('Suggested post · “Humbled and thrilled…”','动态草稿 · “很荣幸和大家分享……”'),
       line(tr('Accepted at ','录用 · ')+paper.venue,paperTitle(paper.title)));
-    if(planning(s,done)) feed.action={id:'post',label:tr('Post the paper link','发条动态，只贴论文链接'),
+    if(planning(s,done)) feed.action={id:'post',label:tr('Post the paper link','发动态，只贴论文链接'),
       hint:tr('Visibility ↑ · Job prep +2 · Pressure +3','曝光 ↑ · 求职准备 +2 · 压力 +3')};
     return feed;
   }
@@ -172,7 +172,7 @@ export function linkedin(s) {
     const feed=card(tr('Alumni group · Can we feature you?','校友群 · 想给你写个介绍'),
       line(tr('Alumni volunteer','校友会志愿者'),tr('“I’m putting together a list of people our students can reach out to. What do you work on, in one sentence?”',
         '“在整理一份校友通讯录，方便学弟学妹找人请教。能用一句话说说你在做什么吗？”')));
-    if(planning(s,done)) feed.action={id:'reply',label:tr('Send the version I use at home','发给家里人也看得懂的版本'),
+    if(planning(s,done)) feed.action={id:'reply',label:tr('Send the version I use at home','给校友会回一句家里人都听得懂的介绍'),
       hint:tr('Job prep +3 · Communication +2 · Networking +1','求职准备 +3 · 沟通 +2 · 人脉 +1')};
     return feed;
   }
@@ -197,7 +197,7 @@ export function networkAction(s,service,id) {
       return ['Reported. The piano disappears from your inbox.','举报成功。收件箱里清静了。'];
     case 'forms':
       effects(s,{skill:{networking:2},hope:1});
-      return ['You send the form with the one box that matters circled.','你把表发过去，顺手圈出了当年漏填的那一格。'];
+      return ['You send the form with the one box that matters circled.','你把领工资的表发过去，顺手圈出了当年自己漏填的那一格。'];
     case 'post':
       effects(s,{academicCapital:4,career:2,pressure:3});
       return ['You delete “humbled.” Then “thrilled.” You post the link and check the view count.','删掉“很荣幸”，再删掉“重磅”。光发了个链接。你还是看了眼阅读量。'];

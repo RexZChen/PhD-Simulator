@@ -13,15 +13,15 @@ const titles={
 export const classTitle=p=>local(titles[p.key]);
 
 const labels={
-  repair:['Stay up and fix it, postpone lab work','熬夜补全，组里的活往后挪'],
-  extension:['File an incomplete until spring','申请缓评，春季补交'],
-  partial:['Take partial credit, get back to the lab','先拿步骤分，保住实验时间'],
+  repair:['Stay up and fix it, postpone lab work','熬夜写完作业，推迟组里的实验'],
+  extension:['File an incomplete until spring','申请延期到春季再交'],
+  partial:['Take partial credit, get back to the lab','交上写完的部分，回实验室'],
   rebuild:['Redo the full report on my own','独自重做，交完整报告'],
-  exchange:['Swap drafts and check each other’s work','和同学互审，各改各的'],
-  demo:['Demo the working part, skip the appendix','保演示，舍附录，赶组会'],
+  exchange:['Swap drafts and check each other’s work','和同学交换草稿，互相找错'],
+  demo:['Demo the working part, skip the appendix','只演示能跑的部分，省下附录去组会'],
   study:['Work through both cases tonight','今晚把两套推导都做一遍'],
-  appeal:['Ask the instructor to accept both cases','找老师确认两种假设的给分标准'],
-  lab:['Secure the basics and keep my lab slot','只保基础题，留出半天做研究'],
+  appeal:['Ask the instructor to accept both cases','请老师给两种解法都算分'],
+  lab:['Secure the basics and keep my lab slot','只复习基础题，留半天跑实验'],
 };
 
 function body(s,{key,info}) {
@@ -38,7 +38,7 @@ function body(s,{key,info}) {
     case 'springLab': return (due?tr('Remember the incomplete? It’s due today. ','上学期缓评的那份作业，今天到期。'):
       tr('Your partner has a demo in another class. ','同学去隔壁班演示了。'))+
       tr('Your presentation and the lab demo are twelve minutes apart. The walk takes fifteen.',
-        '课设验收和组内演示差十二分钟。两栋楼步行十五分钟。');
+        '课程验收和组内演示差十二分钟。两栋楼步行十五分钟。');
     case 'secondFall': return (first?.choice==='partial'?tr('The problem you skipped last winter is now on the practice midterm. ',
       '去年冬天没写完的那道题，进了期中样卷。'):tr('The midterm is tomorrow. The lab has finally booked you an afternoon. ',
       '明天期中考。组里好不容易给你排了半天机时。'))+
@@ -67,7 +67,7 @@ export function classView(s,scene) {
   const stage=key==='secondFall'?tr('Year 2 · Midterm','博二 · 期中'):
     key==='springLab'?tr('Year 1 · Spring','博一 · 课设验收'):tr('Year 1 · Finals','博一 · 期末');
   const help=info.ready?tr(' · Study notes ready',' · 有复习笔记'):'';
-  const grades=tr('Projected GPA below · Prelim requires 3.50','选项显示交卷后的 GPA，预考线 3.50')+help;
+  const grades=tr('Projected GPA below · Prelim requires 3.50','下方是各选项对应的 GPA。预考至少要 3.50')+help;
   const actions=Object.fromEntries(courseKeys[key].map(id=>[id,[local(labels[id]),preview(s,info.costs[id])]]));
   return chapter('courseDesk',classTitle(scene),body(s,scene)+'\n'+grades,actions,stage);
 }

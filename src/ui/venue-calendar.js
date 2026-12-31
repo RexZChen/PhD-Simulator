@@ -18,7 +18,7 @@ function monthList(s,{year,month,deadlines,rolling},selected) {
   const rows=deadlines.map(r=>{
     const stamp=year+'-'+pad(month)+'-'+pad(r.day);
     const by=r.day?`<time datetime="${stamp}">${date(month,r.day)}</time>`:
-      r.extended?tr('Extended','顺延'):tr('Month only','仅月份');
+      r.extended?tr('Extended','顺延'):tr('Month only','当月截止');
     return `<tr${r.day && r.day===selected?' class="j-venue-picked"':''}><td>${by}</td>
       <th scope="row">${venue(r)}</th><td>${shortLabel(r.reply,s)}</td></tr>`;
   }).join('');
@@ -28,7 +28,7 @@ function monthList(s,{year,month,deadlines,rolling},selected) {
   return table+(open.length?`<div class="j-venue-rolling"><b>${tr('Rolling','随时可投')}</b>
     ${open.join(tr(' · ','、'))}</div>`:'')+
     `<small>${tr('Dates are simulated. Submissions stay open all month.',
-      '日期为游戏模拟，整个截稿月都能投稿。')}</small>`;
+      '游戏里整个截稿月都能投稿，日期按模拟日历算。')}</small>`;
 }
 
 // classFor and labelFor are suffixes for the agenda's existing day button.
@@ -54,7 +54,7 @@ export function venueCalendar(s,index,selected) {
   const active=byDay.get(selected);
   const lead=deadlines[0];
   const preview=active?date(month,selected)+' · '+tr(active.length+' due',active.length+' 场'):
-    lead?(lead.day?date(month,lead.day)+' · ':'')+lead.name:tr('Rolling only','仅滚动投稿');
+    lead?(lead.day?date(month,lead.day)+' · ':'')+lead.name:tr('Rolling only','本月只有常年收稿的选项');
   const detail=active?`<div class="j-venue-day">${active.map(r=>`<div>
     <b>${venue(r)}</b><span>${tr('Est. decision ','预计回信 ')}${shortLabel(r.reply,s)}</span></div>`).join('')}</div>`:'';
   const html=`<details class="j-venues"><summary><b>${tr('Game deadlines','模拟截稿')} · ${deadlines.length}</b>

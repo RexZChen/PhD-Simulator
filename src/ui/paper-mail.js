@@ -49,7 +49,7 @@ export function paperReceipt(s) {
   return paperLetters(s).map(({project,attempt,file}) => {
     const no = file.outcome.endsWith('Reject');
     const line=no
-      ? (attempt===1 ? tr('You leave the tab open. Someone will have to tell the coauthors.', '标签页没关。总得有人去告诉合作者。')
+      ? (attempt===1 ? tr('You leave the tab open. Someone will have to tell the coauthors.', '你关了邮件，又打开了。还得想想怎么告诉合作者。')
         : tr('The manuscript number changed. The first paragraph didn’t.', '稿件编号换了，第一段没换。'))
       : (attempt>1 ? tr(`${attempt} submissions. One line on the CV.`,`投了 ${attempt} 次。在简历上占一行。`)
         : tr('You read the subject twice before forwarding it.', '转发之前，你把邮件标题读了两遍。'));

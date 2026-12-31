@@ -172,8 +172,8 @@ function brand(k,name) {
 export function appScreen(s,item,name,{lines,ask,response,...controls},warning) {
   const k=item?.key;
   const archive=lines?.map(([m,pair])=>stamp(s,m)+pair).join('');
-  const page=item?pages[k](s,item,controls):tr('Return to notifications.','请返回通知。');
-  const back=tr('Back to notifications','返回通知');
+  const page=item?pages[k](s,item,controls):tr('Return to notifications.','回到消息页再试。');
+  const back=tr('Back to notifications','返回消息页');
   const close=tr('Back to the story','回到故事');
   return `<div class="modal j-phone-app" data-service="${k||''}">
     <section class="j-phone-page" role="dialog" aria-modal="true" aria-labelledby="pa-heading">

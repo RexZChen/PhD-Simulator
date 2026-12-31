@@ -132,7 +132,7 @@ function audit(s,p,info) {
     }
     effects(s,{satisfaction:-6,trust:-3});
     narrate(s,p,'You move the second claim to a new file. The workshop gets the next submission. Your advisor replies “OK.” With the period.',
-      '第二条结论剪进另一个文件。下次改投短会。导师回了个“好。”，带句号的。');
+      '你把第二条结论剪出来另存。下次改投研讨会短文。导师回了个“好。”，带句号的。');
   } else if(p.choice==='together') {
     const peer=s.peers.find(x=>x.id===info.partner.id);
     const file=s.projects.find(x=>x.id===info.pairDraft.id);
@@ -259,13 +259,13 @@ function closeFile(s,p,info) {
   const count=g.have+'/'+g.need;
   const pending=info.pending[0]?.submissionHistory?.at(-1)?.venue;
   const cause=reason==='vote'?
-    ['The committee voted against a further attempt.','委员会没通过这次考试。']:
+    ['The committee voted against a further attempt.','委员会没让你通过这次考试。']:
     reason==='clock' && !info.shortfall && longRun(s)?['Enrollment ended before the defense.','答辩还没办，学籍先到期了。']:
     reason==='clock' && !info.shortfall?['Funding ended before the defense.','答辩前，经费先到期了。']:
     g.metric==='course'?['Coursework at the deadline, '+count+'.','截止当天，课程进度 '+count+'。']:
     objectiveRun(s) && g.kind==='defense'?['New studies meeting the agreement, '+count+'.','截止时，开题后符合约定的工作 '+count+' 项。']:
     ['Lead papers accepted by the deadline, '+count+'.','截止当天，主导论文录用 '+count+' 篇。'];
-  const title=degree?(credit?['The forwarding address','转寄地址']:job?['A one-page CV','一页简历']:['A smaller envelope','信封小了一号']):
+  const title=degree?(credit?['The forwarding address','转寄地址']:job?['A one-page CV','一页简历']:['A smaller envelope','离校手续']):
     ['The last course','最后一门课'];
   const next=credit?(pending?
     ['You change the contact email on your '+pending+' paper. For the first time in years, it doesn’t end in .edu.',
@@ -277,7 +277,7 @@ function closeFile(s,p,info) {
     n?[n+' turns your research into three lines for a recruiter. You spend the train ride putting your name back at the top.',
       n+' 帮你把几年研究浓缩成三行，转给了招聘同事。回程的车上，你把名字放回第一行。']:
     job?['Career Services has a cancellation. A stranger spends forty minutes asking what you would like to do. You need all forty.',
-      '就业中心有人取消了预约。一个陌生人留了四十分钟，问你想做什么。你用完了这四十分钟。']:
+      '就业中心临时有了空位。咨询师问你想做什么，留了四十分钟。你真的想了四十分钟。']:
     ['You pick up the envelope from the window that issued your first student card.',
       '领信封的窗口，就是当初给你办学生卡的那个。'];
   const degreeLine=degree?[' You leave with an MS. ',' 你拿到了硕士学位。']:[' You leave without a degree. ',' 你没能拿到学位。'];

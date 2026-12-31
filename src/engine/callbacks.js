@@ -96,7 +96,7 @@ export function answerAdvisor(s,p) {
         } else {
           p.result='repeat';
           narrate(s,p,'The typing dots appear, disappear, then come back.',
-            '对方正在输入。停了。又开始了。');
+            '“正在输入”亮了又灭。你拿起手机，发现自己也在输入框里打了个“好”。');
         }
       } else if (p.choice==='own') {
         effects(s,{novelty:9,hope:8,trust:4,skill:{research:3}});
@@ -115,21 +115,21 @@ export function answerAdvisor(s,p) {
       } else if(p.choice==='refuse') {
         effects(s,{trust:strict?-12:-5,conflict:8,satisfaction:-9,hope:6,health:5});
         s.player.personality.boundarySetter++;
-        narrate(s,p,'“Your call.” The next lab meeting has a new slide called Commitment.','“你自己决定。”下次组会多了一页，标题叫《投入程度》。');
+        narrate(s,p,'“Your call.” The next lab meeting has a new slide called Commitment.','“你自己决定。”下次组会多了一页，标题叫《如何判断一个学生够不够投入》。');
       } else {
         effects(s,{trust:1,progress:4,energy:-4,stress:2,skill:{communication:3}});
-        narrate(s,p,'You send the minutes first. Remarkably, Friday stays next Friday.','你抢先发了纪要。奇迹般地，下周五依然是下周五。');
+        narrate(s,p,'You send the minutes first. Remarkably, Friday stays next Friday.','你先发了会议纪要。直到周五，导师都没把“下周五”改成“本周五”。');
       }
       break;
     case 'key':
       if (p.choice==='open') {
         effects(s,{trust:12,satisfaction:7,energy:-5,health:-3});
         narrate(s,p,'You open the door at 11:47 pm. On Monday your advisor calls you reliable.',
-          '夜里 11:47，你给导师开了门。周一，你成了组里靠得住的人。');
+          '夜里 11:47，你给导师开了门。周一，导师向全组推荐了你的电话号码。');
       } else {
         effects(s,{energy:3,stress:4});
         narrate(s,p,'You leave by the stairs. The server keeps running. Nobody sees who started it.',
-          '你走楼梯离开。服务器还在跑。没人看见是谁启动的。');
+          '你没回消息，从楼梯间溜了。服务器还在跑，应该没人知道你已经下班。');
       }
   }
 }

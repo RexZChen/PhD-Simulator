@@ -42,7 +42,7 @@ export function nightWait(s) {
   if (s.month <= entries.at(-1).month) return ['Next month at the earliest', '最快下个月'];
   if (i === 3 && s.month < 2 && !s.projects.length) return ['First project or month 3', '启动项目或第 3 个月'];
   if (i === 4 && !verdict(s) && s.month < 12) return ['First paper decision or year 2', '收到审稿结果或博二'];
-  if (i === 5 && !s.milestones.prelimAttempts && s.month < 24) return ['Prelim or year 3', '资格考试后或博三'];
+  if (i === 5 && !s.milestones.prelimAttempts && s.month < 24) return ['Prelim or year 3', '参加预考后或博三'];
   if (i === 6 && s.milestones.proposal !== 'pass' && s.month < 36) return ['Proposal or year 4', '开题通过或博四'];
   if (i === 7 && !s.milestones.thesisStarted && s.month < 48) return ['Dissertation or year 5', '开始写毕业论文或博五'];
   return null;

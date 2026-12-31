@@ -95,14 +95,14 @@ function star(s,p,{name}) {
   if(p.choice==='photo') {
     effects(s,{hope:6});
     narrate(s,p,'The picture is sharp. Both of you are looking at different phones.',
-      '照片很清楚。你们俩看的是不同的手机。');
+      '照片拍得很清楚。你看着自己的手机，大教授看着旁边那台。');
     return;
   }
   if(p.choice==='poster') {
     s.trip.connections+=2;
     effects(s,{skill:{networking:2}});
     narrate(s,p,'The student at the next poster has been guarding the bags. They know exactly which line of your code is slow.',
-      '隔壁守包的学生看过你的代码。还知道具体是哪一行跑得慢。');
+      '隔壁海报前看包的学生看过你的代码，还记得拖慢整个程序的是哪一行。');
     return;
   }
   if(starIntroduction(s)) {
@@ -114,7 +114,7 @@ function star(s,p,{name}) {
       s.trip.connections++;
       const pi=firstLab(s).advisor.name;
       narrate(s,p,name+' recognizes '+pi+'’s name. Then the outlier in Figure 3. “Send me that plot. The one you left out.”',
-        name+' 认出了 '+pi+' 的名字。接着认出了图三那个离群点。“那张没放上去的图，发我看看。”');
+        name+' 认出了 '+pi+' 的名字，又认出了图三那个异常值。“没放进论文的那张图，发我看看。”');
       return;
     }
   }
@@ -122,7 +122,7 @@ function star(s,p,{name}) {
     p.value=1;
     effects(s,{readiness:3});
     narrate(s,p,'“Try it without the normalization.” They step into the elevator. Your notebook stays open to that sentence all week.',
-      '“试过不做归一化吗？”电梯门合上了。你的小本子整整一周都摊在那一页。');
+      '“试过用原始数据直接跑吗？”电梯门合上了。你把这句话抄在本子上，后面一周都在试。');
   } else {
     p.value=0;
     narrate(s,p,'“Send me an email.” The person behind you is told to send one too.',
@@ -144,7 +144,7 @@ function podium(s,p) {
   const good=['great','good'].includes(p.result);
   narrate(s,p,...(good?
     ['Someone takes a photo of the plot. You almost turn around to look at it too.',
-      '有人举起手机拍你的图。你差点也跟着转头去看。']:
+      '有人举起手机拍屏幕。你回头看了一眼，想知道自己哪页幻灯片这么值钱。']:
     ['The chair holds up the one-minute sign. You’re still on the slide with the outline.',
       '主席举起「还剩一分钟」。屏幕上还挂着目录。']));
 }
@@ -187,7 +187,7 @@ function mixer(s,p) {
     const name=lab?firstName(c.name):contactLabel(c);
     narrate(s,p,lab?name+' turns over the poster map. You sketch the one line missing from their script. They take the map home.':
       name+' writes a private email address on the program. “My university is changing the other one. Again.”',
-      lab?name+' 把会场地图翻过来。你在背面写下他们脚本缺的那一行。地图被带走了。':
+      lab?name+' 把会场地图翻过来。你在背面补上了程序缺的那行代码。散会后，这张地图被叠好塞进了电脑包。':
         name+' 在手册上写了私人邮箱。“学校那个又要换了。”');
   } else {
     narrate(s,p,'You trade a good question and forget to trade names.','你们聊出了个好问题，散场才想起没交换名字。');
@@ -226,11 +226,11 @@ function figure(s,p) {
     who.regard=clamp(who.regard+13);
     who.done++;
     narrate(s,p,who.name+' sends back a plot of their own. Same outlier. “We thought it was the cable.”',
-      who.name+' 回了一张他们组的图。离群点在同一个位置。“我们一直以为是那根线。”');
+      who.name+' 回了一张他们组的图。异常值在同一个位置。“我们一直以为是那根数据线坏了。”');
   } else {
     who.regard=clamp(who.regard+1);
     narrate(s,p,'“Thanks!” comes back in four seconds. The attachment takes twelve to download.',
-      '四秒后收到「谢谢！」附件下载要十二秒。');
+      '四秒后，回信到了。“谢谢！”你试着下了一遍附件，花了十二秒。');
   }
 }
 
@@ -261,11 +261,11 @@ function credit(s,p) {
     if(projectId) s.pendingCites=[...(s.pendingCites||[]),{projectId,n:3,from:'collaboration',due:s.month+3}];
     p.result='published';
     narrate(s,p,'You check the proof. Six authors. Your contribution still fits on the back of the conference map.',
-      '校样核完了。六个作者。你做的那部分，会场地图背面就写得下。');
+      '你核完校样，数了数，六位作者。你负责的那一行代码，现在还写在会场地图背面。');
   } else {
     p.result='acknowledged';
     effects(s,{hope:2});
-    narrate(s,p,'There you are, between the cluster and the grant number.','在致谢里找到你了。前面是计算集群，后面是基金号。');
+    narrate(s,p,'There you are, between the cluster and the grant number.','你的名字出现在致谢里。排在计算集群之后，基金编号之前。');
   }
 }
 

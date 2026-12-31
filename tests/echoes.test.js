@@ -138,7 +138,7 @@ test('a different advisor, a degree and a lunch decision each get one short tran
   assert.doesNotMatch(text,/because|thanks to|led to/);
   try {
     setAppLanguage('zh');
-    assert.match(endingEcho(changed),/博士学位证[^]*导师栏[^]*拿起本子/);
+    assert.match(endingEcho(changed),/博士学位证[^]*换了导师[^]*拿起本子/);
   } finally {setAppLanguage('en');}
   assert.deepEqual(changed,before);
 });

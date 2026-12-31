@@ -6,11 +6,11 @@ import { tr } from './reader-text.js';
 const progress=(current,stage,goal)=>({stage,goal,current,total:6});
 
 function preparation(s,kind) {
-  if(kind==='gift') return progress(1,tr('Check the desk','看看桌上'),
-    tr('Decide what to do with the gift','要带上前人留下的东西吗？'));
+  if(kind==='gift') return progress(1,tr('Check the desk','看看前任留下的东西'),
+    tr('Decide what to do with the gift','带走还是留在桌上？'));
   if(kind==='route') {
     if(!s.flags?.secondCycle) return progress(1,tr('Start applying','开始申请'),
-      tr('Pick a priority. We’ll shortlist six schools','选个标准，系统帮你筛出六所学校'));
+      tr('Pick a priority. We’ll shortlist six schools','先筛六所，再自己增删'));
     const last=s.journey?.pages?.find(p=>p.kind==='route' && !p.again)?.choice;
     return progress(1,tr('Apply again','重新申请'),
       last==='rent'?tr('Rent came first last year. Change it?','上回先算房租，这次要换吗？'):
@@ -103,7 +103,7 @@ export function applicationProgress(s,scene) {
     if(!n) return progress(5,tr('Stay on the waitlist','保留候补资格'),
       tr('Check back in April','等四月的候补结果'));
     return progress(6,tr('Choose an advisor','选定导师'),wait?
-      tr('Pick a lab or wait until April','现在选实验室，或等四月的候补'):
+      tr('Pick a lab or wait until April','选一个实验室，或继续等候补'):
       n===1?tr('Confirm your school and advisor','确认学校和导师，接受这份录取'):
       tr(`Compare ${n} offers and pick a lab`,`从 ${n} 份录取中选定实验室`));
   }

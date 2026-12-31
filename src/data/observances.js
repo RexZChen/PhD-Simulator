@@ -43,23 +43,23 @@ export const observances={
   reunion:{
     name:['Lunar New Year’s Eve','除夕'],
     line:['There’s a bowl in front of the tablet at the family table. They keep asking if they should start.',
-      '年夜饭桌上，平板前也摆着一副碗筷。家里第三次问，还要不要等你。'],
+      '除夕夜，家里给平板也摆了副碗筷。第三条消息来了。“你的视频还接得上吗？要不要等你开饭？”'],
     missed:['At home they wash your clean bowl with all the others.','家里洗碗时，把你那副干净的碗筷也洗了一遍。'],
     echo:['They still set a place for you.','家里还是给你留了位子。'],
   },
   moon:{
     name:['Mid-Autumn Festival','中秋节'],
     line:['You promised to call when you could both see the moon. A photo arrives. “Your turn.”',
-      '约好两边都能看见月亮时打电话。家里发来一张照片。“该你了。”'],
+      '中秋约好一起赏月。家里发来照片。“该你了。”'],
     missed:['By the time you get outside it’s light. You send a picture of the sky anyway.','走到室外，天已经亮了。你还是拍了张天空发回去。'],
     echo:['Your photo of the empty sky is still in the family chat.','全家群里还留着你那张没有月亮的照片。'],
   },
   iftar:{
-    name:['Ramadan · Community iftar','斋月共进开斋饭'],
+    name:['Ramadan · Community iftar','斋月开斋饭'],
     line:['You put your name down to bring soup at sunset. There are already six people asking if you need a ride.',
       '你报名给大家的开斋饭带一锅汤。日落前，已有六个人问要不要顺路来接你。'],
     missed:['A friend drops off dinner. They take the pot. “Next year you’re on dishes.”','朋友把饭送来，接过汤锅。“明年轮到你洗碗。”'],
-    echo:['You still owe somebody a shift at the sink.','你还欠朋友一次洗碗的班。'],
+    echo:['You still owe somebody a shift at the sink.','下次开斋饭，轮到你洗碗。'],
   },
   shabbat:{
     name:['Shabbat dinner','安息日晚餐'],
@@ -76,7 +76,7 @@ export const observances={
     line:['Once a month everyone finds a time to call. The youngest one has a loose tooth to show you.',
       '全家每月凑出一次都方便的视频通话。最小的那位有颗松动的牙，想给你看看。'],
     missed:['You miss the call. A photo comes through. The tooth is gone.','没接到电话。发来的照片里，那颗牙已经掉了。'],
-    echo:['Last time you missed a very important tooth.','上回你错过了一颗很重要的牙。'],
+    echo:['Last time you missed a very important tooth.','上回全家视频，你错过了小朋友掉牙。'],
   },
   potluck:{
     name:['A potluck for those staying','留校生聚餐'],
@@ -86,12 +86,12 @@ export const observances={
   newyear:{
     name:['New Year’s Day','元旦'],
     line:['The kitchen countdown reaches zero. The submission countdown keeps going.',
-      '厨房里的跨年倒计时归零了。投稿页面上那个还没停。'],
+      '厨房里的跨年倒计时归零了。投稿页面上还剩七分钟。'],
   },
   mlk:{
     name:['Martin Luther King Jr. Day','马丁·路德·金纪念日'],
     line:['You signed up to sort donations. The volunteer coordinator needs a headcount. So does your advisor.',
-      '你报名去帮忙整理捐赠物资。志愿者负责人在统计出勤人数。导师也在统计。'],
+      '你报名去整理捐赠物资。志愿者负责人开始点名。导师也开始点名。'],
   },
   spring:{
     name:['Spring break','春假'],
@@ -132,8 +132,8 @@ export const observances={
     name:['The second winter break','补过的寒假'],
     line:['Classes ended in mid-December. This paper took the whole break. Your family moved the reunion to Saturday. So did the lab meeting.',
       '十二月中旬就结课了。这篇论文占了整个寒假。全家把团聚改到周六。组会也改到了周六。'],
-    missed:['Someone asks if spring break works better. You know enough to say “maybe.”','家里问，改到春假行不行。这次你学会了说“可能”。'],
-    echo:['Your last “maybe” is still in the family chat.','上次那句“可能”还留在家庭群里。'],
+    missed:['Someone asks if spring break works better. You know enough to say “maybe.”','家里又问，改到春假行不行。你把「行」删了，改成「可能行」。'],
+    echo:['Your last “maybe” is still in the family chat.','“可能行”还挂在家庭群里。你还没敢往下翻。'],
   },
 };
 

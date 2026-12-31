@@ -7,10 +7,10 @@ import { tr, chapter, prof, local } from './reader-text.js';
 
 const titles={
   ask:['“How many papers?”','“老师，几篇能毕业？”'],
-  proof:['“What’s the story?”','“先把故事讲圆。”'],
-  delay:['“One more thing.”','“还差一点感觉。”'],
+  proof:['“What’s the story?”','“你先说说，这几篇怎么放进一本论文？”'],
+  delay:['“One more thing.”','“还差点儿。”到底差几篇？'],
   deal:['A number, in ink','终于有个数了'],
-  offer:['An actual start date','入职日比导师先松口了'],
+  offer:['An actual start date','拿到录用信，再谈毕业条件'],
 };
 
 const reasons={
@@ -32,17 +32,17 @@ function scopeDeal(view,key,b) {
   if(key==='offer') return view(tr(
     `The offer has a start date. The reviewers have no such obligation. Ask to count one more submission?`,
     '入职通知上写了日期。审稿人没签这份合同。要不要拿它去换一篇“在投也算”？'),{
-    show:[tr('Show the offer and reopen the deal','亮出 offer，重谈条件'),counter],
+    show:[tr('Show the offer and reopen the deal','拿入职通知跟导师谈，少等一篇录用'),counter],
     keep:[tr('Stick to the signed terms','保留原来的约定'),current],
   });
   const line=k?tr(`“For the ${b.need} new studies, get ${n} accepted. The rest can be in review.”`,
     `“开题后的 ${b.need} 项，至少 ${n} 篇录用。剩下的，有投稿回执就算。”`):
     tr(`“I want an acceptance for all ${n} new studies.”`,`“开题后的 ${n} 项，我想每篇都看到录用信。”`);
   return view(local(reasons[b.reason])+'\n'+line,{
-    agree:[tr('Shake on it','就这么定了'),current+tr(' · Trust ↑',' · 信任 ↑')],
-    cut:[tr('Count one more in review','再争取一篇在投也算'),counter+(b.backing?
+    agree:[tr('Shake on it','接受导师的毕业条件'),current+tr(' · Trust ↑',' · 信任 ↑')],
+    cut:[tr('Count one more in review','争取再用一篇在审抵录用'),counter+(b.backing?
       tr(' · Energy −4',' · 精力 −4'):tr(' · Trust −8',' · 信任 −8'))],
-    witness:[tr('Put it in the minutes','请委员写进纪要'),tr('Protect the date · Trust −3','以后好催签字 · 信任 −3')],
+    witness:[tr('Put it in the minutes','请委员把毕业条件写进纪要'),tr('Protect the date · Trust −3','以后好催签字 · 信任 −3')],
   });
 }
 export const talkTitle=p=>local(titles[p.key]);
@@ -63,12 +63,12 @@ const opening={
 };
 
 const memory={
-  date:['Your advisor opens the agenda. You put the question first.','导师打开议程。你把那个问题放在了第一行。'],
+  date:['Your advisor opens the agenda. You put the question first.','导师打开议程。第一行，粗体，十六号字。“几篇能毕业？”'],
   sample:['You spread out three alumni theses. “Those were three different projects.”','你摊开三本往届论文。“他们的课题都不一样嘛。”'],
   listen:['You explain your paper in one walk home. “Great. Now do the whole dissertation.”','回家路上，你讲完了整篇论文。“好。现在把整本毕业论文讲一遍。”'],
-  outline:['The outline is back, with one chapter crossed out.','大纲又回到你手里。那一章还划着。'],
+  outline:['The outline is back, with one chapter crossed out.','导师退回你的大纲。“这章删了也行吧？”你上学期只干了这一章。'],
   work:['You brought the result. Your advisor is already asking what comes next.','你带来了上次要的结果。导师已经开始问下一步了。'],
-  chair:['The chair pulls up a chair. Everyone starts speaking in complete sentences.','系主任在场。大家突然都能说完整句子了。'],
+  chair:['The chair pulls up a chair. Everyone starts speaking in complete sentences.','系主任也来了。导师说了句“回头再说”，看了眼系主任，又翻开了日历。'],
   ally:['A committee member asks for a number in the minutes.','委员敲敲桌面，要求把数字写进纪要。'],
   minutes:['You project the email. There is a very long pause over “Agreed.”','你把旧邮件投上大屏。光标在“对”字旁边停了很久。'],
   wait:['It’s a new semester. Same office. Same question.','又一学期。办公室没换，问题也没换。'],
@@ -82,24 +82,24 @@ export function talkView(s,{key,info:b}) {
   const view=(body,labels)=>chapter('office',title,body,labels,label);
   if(objectiveRun(s) && ['deal','offer'].includes(key)) return scopeDeal(view,key,b);
   if(key==='ask') return view(local(opening[s.advisor.archetype]||opening.chaos),{
-    date:[tr('Book a follow-up now','当场约下一次谈话'),tr('Meet sooner · Energy −3','早点追问 · 精力 −3')],
-    sample:[tr('Borrow alumni theses','找师兄师姐要毕业论文'),tr('Bring precedents · Energy −4','攒谈判筹码 · 精力 −4')],
+    date:[tr('Book a follow-up now','现在就约下次谈毕业的时间'),tr('Meet sooner · Energy −3','早点追问 · 精力 −3')],
+    sample:[tr('Borrow alumni theses','借几本往届博士论文作参照'),tr('Bring precedents · Energy −4','攒谈判筹码 · 精力 −4')],
     listen:[tr('“What counts as a good paper?”','“那您觉得，什么算好论文？”'),tr('Build trust','先攒点信任')],
   });
   if(key==='proof') return view(lead+'\n'+tr('“Show me how the papers fit together.”','“你这几篇，怎么串成一本毕业论文？”'),{
-    outline:[tr('Draw a chapter map','把每篇画成一章，摊开谈'),tr('Stronger case · Energy −6','攒谈判筹码 · 精力 −6')],
-    chair:[tr('Invite the chair next time','下次请系主任一起听'),tr('Quicker answer · Trust −6','早点定下来 · 信任 −6')],
-    work:[tr('Bring one more result first','再带个结果回来'),tr('Build trust · May take longer','导师满意，可能还得等')],
+    outline:[tr('Draw a chapter map','把论文排成章节，拿着大纲谈'),tr('Stronger case · Energy −6','攒谈判筹码 · 精力 −6')],
+    chair:[tr('Invite the chair next time','下次请系主任一起谈'),tr('Quicker answer · Trust −6','早点定下来 · 信任 −6')],
+    work:[tr('Bring one more result first','先补实验，下次拿结果再谈'),tr('Build trust · May take longer','导师满意，可能还得等')],
   });
   if(key==='delay') return view(lead+'\n'+tr('“Let’s circle back.” You’ve done a full lap.','“咱们回头再谈。”你已经回了两次头。'),{
-    minutes:[tr('Quote the previous meetings','把前两次的原话贴进邮件'),tr('Written evidence · Energy −4','留下证据 · 精力 −4')],
-    ally:[tr('Bring in a committee member','请委员帮忙定个日子'),tr('Meet sooner · Trust −4','早点定下来 · 信任 −4')],
-    wait:[tr('Let it rest for a term','等一学期再提'),tr('Less stress · Longer wait','少点压力，多等一阵')],
+    minutes:[tr('Quote the previous meetings','发邮件逐条核对前两次的说法'),tr('Written evidence · Energy −4','留下证据 · 精力 −4')],
+    ally:[tr('Bring in a committee member','请委员出面，定下次面谈日期'),tr('Meet sooner · Trust −4','早点定下来 · 信任 −4')],
+    wait:[tr('Let it rest for a term','下学期再问毕业条件'),tr('Less stress · Longer wait','少点压力，多等一阵')],
   });
   const n=b.bid;
   const intro=b.venue?tr(`The ${b.venue} acceptance is on top of the pile.`,`${b.venue} 的录用信摆在最上面。`):lead;
   return view(intro+'\n'+tr(`“Let’s say ${n} accepted papers you led, plus an approved dissertation.”`,
-    `“这样吧，主导的论文录用 ${n} 篇，毕业论文也批下来，就可以约答辩。”`),{
+    `“这样吧，你当一作的论文录用 ${n} 篇，毕业论文也批下来，就可以约答辩。”`),{
     agree:[tr(`Shake on ${n}`,`就 ${n} 篇，成交`),tr('Build trust · Verbal agreement','信任上升，口头约定')],
     cut:[tr(`Counter with ${n-1} and confirm by email`,`还到 ${n-1} 篇，邮件确认`),b.backing?
       tr('Use your evidence · Energy −4','用上谈判筹码 · 精力 −4'):
@@ -115,7 +115,7 @@ export function meetingNotes(s) {
     const text=entryText(s,s.history[p.note]);
     return `<li><strong>${esc(shortLabel(p.month,s))} · ${esc(talkTitle(p))}</strong><p>${esc(text)}</p></li>`;
   };
-  return `<details class="j-minutes"><summary>${tr('Meeting notes','翻谈话记录')} · ${history.length}</summary>
+  return `<details class="j-minutes"><summary>${tr('Meeting notes','查看历次谈话记录')} · ${history.length}</summary>
     <ol>${history.map(row).join('')}</ol></details>`;
 }
 

@@ -26,7 +26,7 @@ export function welcomeSky() {
 }
 
 function fileNotes(p) {
-  const labels = { household: tr('At home','家里'), firstGen: tr('Family','家庭背景'), fear: tr('Biggest fear','最怕'), dealbreaker: tr('What could make me leave','什么会让我离开') };
+  const labels = { household: tr('At home','家里'), firstGen: tr('Family','家庭背景'), fear: tr('Biggest fear','最怕'), dealbreaker: tr('What could make me leave','什么情况会让我退学') };
   const notes = Object.keys(labels).filter(k => Object.hasOwn(personalFile[k], p[k]));
   if (!notes.length) return '';
   return `<details class="file-notes"><summary>${tr('Private notes · before applying', '私人笔记 · 申请前')}</summary>
@@ -55,7 +55,7 @@ export function incoming(s) {
   if (nightWait(s)) return '';
   return `<button class="night-incoming" data-action="open" data-app="pocket" data-page="night">
     ${icon('mail',26)}<span><small>${service()} · ${String(count+1).padStart(2,'0')} / 0${lineLength}</small>
-    <b>${count ? tr('New message · open', '有新消息 · 拆开') : tr('A stranger left you something', '陌生人给你留了件东西')}</b></span><strong>›</strong></button>`;
+    <b>${count ? tr('New message · open', '查看新消息') : tr('A stranger left you something', '夜班志愿者给你留了件东西')}</b></span><strong>›</strong></button>`;
 }
 
 export function reveal(s) {
@@ -81,14 +81,14 @@ function buddyThread(s) {
     btn(local(exchanges[topic].prompt),'buddy',{id:who.id, attrs:`data-topic="${topic}"`, disabled:locked})).join('')
     : invite ? btn(`${local(invite.label)} · ${changes(nightPreview(s,invite.effects))}`,'buddy-reply',
       {id:who.id, attrs:'data-answer="yes"', cls:'primary', disabled:locked || stats.energy < -(invite.effects.energy||0) || stats.money < -(invite.effects.money||0)}) +
-        btn(tr('Another day','改天吧'),'buddy-reply',{id:who.id,attrs:'data-answer="later"',disabled:locked}) : '';
+        btn(tr('Another day','先不去了，改天约'),'buddy-reply',{id:who.id,attrs:'data-answer="later"',disabled:locked}) : '';
   return `<section class="night-thread buddy-thread">
     <div class="night-head">${avatar(who.name,42)}<div><b>${esc(who.name)}</b><small>${tr('Your cohort','同届')} · LabChat</small></div></div>
     <div aria-live="polite">${msgs.filter(msg=>msg.month===s.month).map(msg=>
       `<p class="${msg.mine?'night-mine':''}">${esc(chatBody(s,msg))}</p>`).join('')}</div>
     ${current && m.buddy.answer==='yes' && m.senderId===who.id ? `<p class="night-wait">${local(outingFor(m).stayed)}</p>` : ''}
     <div class="buddy-options">${buttons}</div>
-    <small>${buttons ? tr('Replies are generated on this device. One chat per month.', '本机生成回复，每月可以约一次。')
+    <small>${buttons ? tr('Replies are generated on this device. One chat per month.', '每月聊一次。回复由游戏在本机生成。')
       : tr('Back to work. You can check in again next month.', '各自忙去了。下个月可以再聊。')}</small></section>
     ${link('chat',tr('Full conversation','完整聊天记录'),'chat',channel,who.name)}`;
 }
@@ -104,14 +104,14 @@ export function nightEnding(s) {
   const n = s.nightLine?.length;
   if (!n) return '';
   const end = n === lineLength ? (s.nightLine.at(-1).answer
-    ? tr('Years later a diagram arrives. One arrow has reversed. You recognize the handwriting.', '多年后，一张图寄来。有个箭头反了。你认得那笔迹。')
-    : tr('A new applicant signs for the package. The return address is in their handwriting now.', '新申请者签收了包裹。寄件地址已经换成了对方的笔迹。'))
+    ? tr('Years later a diagram arrives. One arrow has reversed. You recognize the handwriting.', '多年后，那位申请者寄来一张手绘图，特地圈出了画反的箭头。你一眼认出了那笔字。')
+    : tr('A new applicant signs for the package. The return address is in their handwriting now.', '新申请者收到了你的包裹。过了一年，又寄给了下一个犹豫要不要读博的人。'))
     : s.ending.id === 'no_offer' ? tr('The portals close. Your phone lights up anyway. “We never asked which school. You still have the number.”', '申请系统关闭了。手机还是亮了。“我们又没问你在哪所学校。号码你留着。”')
-    : n < 3 ? tr('Your account closes. The volunteer sends a number that works off campus.', '账号注销了。志愿者发来一个校外也能打通的号码。')
-    : tr('Your campus account closes. Another volunteer takes the shift. The line stays open.', '校园账号注销。另一名志愿者接了班。夜线还在。');
+    : n < 3 ? tr('Your account closes. The volunteer sends a number that works off campus.', '校园账号注销了。夜班志愿者又发来一个号码。“毕业了也能打。”')
+    : tr('Your campus account closes. Another volunteer takes the shift. The line stays open.', '你的校园账号注销了。夜线换了人值班，号码没变。');
   const caller = s.contacts?.find(c => c.where === 'nightLine');
   const credit = caller?.done ? tr('You still have the first diagram you worked on together.', '你还留着你们一起改的第一张图。')
-    : caller?.status === 'faded' ? tr('You scroll back to the last message. It was your turn to reply.', '你翻到最后一条消息。该你回了。')
+    : caller?.status === 'faded' ? tr('You scroll back to the last message. It was your turn to reply.', '你翻到最后一条消息。原来上次没回的人是你。')
     : caller ? tr('Still in your contacts, filed under “Other.”', '还在通讯录里。分组是“其他”。') : '';
   return `<div class="night-end"><b>${service()} · ${local(nightLine(s).item)}</b><p>${end}</p>
     ${caller ? `<p><b>${esc(caller.name)}</b> · ${credit}</p>` : ''}</div>`;
@@ -134,17 +134,17 @@ function nightThread(s) {
   const full = (s.contacts || []).filter(c => c.status === 'active').length >= NETWORK_MAX;
   const sender = n < 3 ? line.name : [ 'Night Line · on duty', '夜线 · 值班中' ];
   return `<section class="night-thread">
-    <div class="night-head">${avatar(sender[0],42)}<div><b>${local(sender)}</b><small>${tr('Volunteer text line','志愿者短信热线')} · ${n}/${lineLength}</small></div>${n ? souvenir(line) : ''}</div>
+    <div class="night-head">${avatar(sender[0],42)}<div><b>${local(sender)}</b><small>${tr('Volunteer text line','校园志愿者夜间热线')} · ${n}/${lineLength}</small></div>${n ? souvenir(line) : ''}</div>
     ${recent ? `<div class="night-last night-receipt" tabindex="-1">${local(recent.receipt)}<small>${changes(s.nightLine[n-1].delta)}</small></div>` : ''}
     ${n && !msg ? `<div class="night-last" tabindex="-1">${exchange(s,n-1)}</div>` : ''}
     ${msg ? `<div class="night-new" tabindex="-1"><small>${tr('Incoming','新消息')} · ${esc(dateLabel(s))}</small><p>${local(msg.body)}</p>
     ${msg.choices.map((c,i) => {
       const short = s.player.stats.energy < -(c.effects.energy || 0);
-      const extra = n === 4 && i === 1 ? (full ? tr('Contacts full · call only', '联系人已满 · 仅通话') : tr('Add a LabChat contact','添加 LabChat 联系人')) : '';
+      const extra = n === 4 && i === 1 ? (full ? tr('Contacts full · call only', '联系人已满 · 只打电话') : tr('Add a LabChat contact','添加 LabChat 联系人')) : '';
       return `<button data-action="night-reply" data-id="${i}" data-index="${n}" ${short ? 'disabled' : ''}>${local(c.label)}<small>${changes(nightPreview(s,c.effects))}${extra ? ' · '+extra : ''}${short ? ' · '+t('Not enough Energy.') : ''}</small></button>`;
     }).join('')}</div>` : s.phase === 'ending' ? nightEnding(s) : `<div class="night-wait">${icon('clock',18)} ${local(wait)}</div>`}
-    ${caller ? link('chat', caller.name, 'chat', 'net:'+caller.id, tr('Your first caller · LabChat','第一位来电者 · LabChat')) : ''}
-    ${s.phase !== 'ending' && n === lineLength ? `<p>${tr('Your first caller takes the next shift. You can put the phone down.', '第一位来电者接了下一班。你可以放下手机了。')}</p>` : ''}
+    ${caller ? link('chat', caller.name, 'chat', 'net:'+caller.id, tr('Your first caller · LabChat','第一位求助的同学 · LabChat')) : ''}
+    ${s.phase !== 'ending' && n === lineLength ? `<p>${tr('Your first caller takes the next shift. You can put the phone down.', '最早打来求助的同学接了下一班。今晚总算能把手机放下了。')}</p>` : ''}
     ${n>(msg ? 0 : 1) ? `<details><summary>${tr('Earlier messages','早前的消息')} (${msg ? n : n-1})</summary>${s.nightLine.slice(0,msg ? n : -1).map((_,i)=>exchange(s,i)).join('')}</details>` : ''}
   </section>`;
 }
@@ -203,7 +203,7 @@ export function pinnedTranscript(s) {
   const pins = s.pinnedMoments || [];
   return `<section class="pocket-pins"><b>${memoryTitle()}</b>
     ${pins.slice().sort((a,b)=>a-b).map(i => moment(s,i,false)).join('')}
-    ${btn(pins.length ? tr('Edit in My file', '在我的档案里编辑') : tr('Choose up to three moments', '选出三个想记住的瞬间'), 'open',
+    ${btn(pins.length ? tr('Edit in My file', '去「我的档案」改收藏') : tr('Choose up to three moments', '最多收藏三个瞬间'), 'open',
       { app:'pocket', attrs:'data-page="record"' })}</section>`;
 }
 
@@ -248,7 +248,7 @@ export function nightCollection(meta) {
 
 export function outgoingNote(s, meta) {
   return `<section class="next-note"><b>${tr('Leave something for the next applicant', '给下一位申请者留点东西')}</b>
-    <p>${tr('Choose one for the next run on this device.', '选一件，留给这台设备上的下一局。')}</p>
+    <p>${tr('Choose one for the next run on this device.', '选一件留给下一局。只有这台设备上的玩家能收到。')}</p>
     <div>${deskNotes.map((note,id) => {
       const selected = meta.nextNote?.from === s.player.name && meta.nextNote.id === id;
       return btn(`${icon(selected ? 'check' : note.icon,20)} ${local(note.label)}`, 'leave-note', { id, attrs:`aria-pressed="${selected}"` });
@@ -262,7 +262,7 @@ export function inheritedNote(s) {
   const { from, id, kept } = s.deskNote, note = deskNotes[id];
   const canKeep = !kept && s.phase === 'prep';
   return `<section class="inherited-note">
-    <small>${tr('From the previous file','上一个档案里留下的')} · ${esc(from)}</small>
+    <small>${tr('From the previous file','上一局的玩家留给你的礼物')} · ${esc(from)}</small>
     <b>${icon(note.icon,20)} ${local(note.label)}</b><p>${local(note.body)}</p>
     ${canKeep ? btn(`${tr('Keep it','收下')} · ${changes(nightPreview(s,note.effects))}`, 'keep-note') : ''}
   </section>`;

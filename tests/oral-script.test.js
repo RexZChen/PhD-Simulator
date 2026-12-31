@@ -20,7 +20,7 @@ await loadLanguage('zh');
 test('each of the six research topics brings a different piece of the first Wednesday to the prelim',()=>{
   const s=atExam(1,'prelim');
   const phrases={
-    theory:['vertices','四个点'],ml:['nineteen seeds','十九个种子'],nlp:['fine','挺好的'],
+    theory:['vertices','四个点'],ml:['nineteen seeds','另外十九次'],nlp:['fine','挺好的'],
     hci:['Three seconds','三秒'],robotics:['cup at four','四点摔杯子'],systems:['Eleven seconds','十一秒'],
   };
   for(const [topic,phrase] of Object.entries(phrases)) {

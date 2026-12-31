@@ -38,7 +38,7 @@ export function crossing(s,id) {
     delete s.flags.remoteTerm;
     const receipt={};
     narrate(s,receipt,'Weeks later, you make it back. Your key still works. A labmate has watered your plant and used your chair.',
-      '几周后，这次顺利回到学校。钥匙还开得了门。同门替你浇过花，也替你坐过椅子。');
+      '几周后，你终于回到学校。钥匙还能开门。同门替你浇过花，还替你把椅子调成了适合一米九的高度。');
     s.journey.pages.at(-1).aside=receipt.note;
     return;
   }
@@ -59,8 +59,8 @@ export function travelChoice(s,p) {
       effects(s,{readiness:9,satisfaction:7,loneliness:plan.remote?3:7,energy:-5});
       narrate(s,p,plan.remote?'You rehearse for lab instead. Someone sends a voice note so you can catch up on the way home.':
         'You finish your slides. The group photo comes in. There is a thumb over your usual spot.',
-        plan.remote?'你留下来试讲。回家路上，有人给你发了段语音，连席间吵的那一架都学了一遍。':
-        '幻灯片改完了，合照也发过来了。你常坐的地方被拍照人的大拇指挡住了。');
+        plan.remote?'你留在学校练组会报告。回住处的路上收到一条语音，连饭桌上那场吵架都给你重演了一遍。':
+        '幻灯片改完了，聚会合照也发来了。照相的人拇指挡住了镜头一角，刚好是你常坐的地方。');
       return;
     }
     if(plan?.local) return localBreak(s,p,plan);
@@ -80,15 +80,15 @@ export function travelChoice(s,p) {
     if(short) narrate(s,p,'You make the meeting at 3 a.m. Someone at home leaves a plate of sliced fruit outside the door.',
       '凌晨三点你准时进了组会。门口多了一盘家里人切好的水果。');
     else narrate(s,p,'For ten days you are someone’s family. Your cohort sends a screenshot of the submission receipt.',
-      '有十天，你只是家里的一员。同届发来了投稿成功的截图。');
+      '这十天，你忙着接人、吃饭、洗碗。直到同学发来投稿成功的截图，你才想起今天截稿。');
     return;
   }
   const r=s.journey.returning;
   delete s.journey.returning;
   if(p.choice==='exit') {
-    const title=['The other arrivals hall','另一座到达大厅'];
+    const title=['The other arrivals hall','没能返校'];
     const body=['Your return flight lands at home. A friend packs your desk and sends you the mug, wrapped in yesterday’s student newspaper. The department eventually finds a code for your absence.',
-      '返程航班落在家乡。朋友帮你收了工位，用昨天的校报包好杯子寄来。系里终于给你的缺席找到了一个代码。'];
+      '你坐上了回家的航班。朋友帮你收拾工位，用校报裹好杯子寄回来。系里发来最后一封邮件，确认你的退学手续办完了。'];
     finish(s,'turned_back',say(s,'',{pair:title}),say(s,'',{pair:body}));
     s.ending.pairs={title,body};
     narrate(s,p,'You ask the department to close your file.','你请学院办了离校手续。');
@@ -97,7 +97,7 @@ export function travelChoice(s,p) {
   if(p.choice==='leave') {
     effects(s,{leaveWeeks:r.weeks,stress:-9,hope:4});
     narrate(s,p,'Your absence goes on the record. The committee date stays on the calendar.',
-      '你正式请了假。委员会的日期还留在日历上。');
+      '你正式办了请假手续。考试日期还在日历上，一天都没往后挪。');
   } else {
     if(p.key==='turned') {
       effects(s,{hope:-13,stress:15,money:-720,leaveWeeks:6,progress:-12});
@@ -105,8 +105,8 @@ export function travelChoice(s,p) {
     } else effects(s,{energy:-9,health:-5,stress:6});
     narrate(s,p,...(p.key==='turned'?
       ['The program arranges remote supervision. Your office is now the far end of the kitchen table.',
-        '学院安排了远程指导。你的新工位在餐桌尽头。']:
+        '学院同意远程指导。家里的餐桌成了新工位，每晚六点准时清场。']:
       ['You join meetings from the wrong time zone until the passport comes back.',
-        '你隔着时差参加组会，直到护照寄回来。']));
+        '护照还没寄回来，每次组会都先调好半夜的闹钟。']));
   }
 }

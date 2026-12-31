@@ -42,22 +42,22 @@ function stamp(tone) {
 const celebrations=[
   ['Another line on the CV. Fewer hairs.','简历多了一行，头发少了一排。'],
   ['You reread the verb. Twice.','你查了两遍，前面确实没加“不”。'],
-  ['The lab website updates before you do.','组里主页比你先反应过来。'],
-  ['For once you like the sound of email.','邮件提示音，今天允许你响。'],
+  ['The lab website updates before you do.','你还没缓过来，组里主页已经挂上论文了。'],
+  ['For once you like the sound of email.','今天听着邮件提示音怪好听的。'],
   ['You text home before the PI.','先发家庭群，再回导师。'],
   ['The lab chat finds its confetti button.','组里那个潜水三年的人发了个礼花。'],
   ['Your CV is open before the PDF.','附件还没下载，简历已经打开了。'],
   ['You give the lab plant the good news.','第一位听众是工位上的绿萝。'],
 ];
 const returns=[
-  ['The rejection was a prequel.','上一封拒信，原来是伏笔。'],
+  ['The rejection was a prequel.','妈妈秒回，“那你是不是快毕业了？”'],
   ['You retire the resubmission calendar.','终于可以删掉下一场截稿提醒了。'],
   ['You change “under review” to “in press.”','把“在投”改成“录用”，这俩字真难敲。'],
   ['You close the tab for Plan B.','把备胎会议那一页，轻轻关掉。'],
 ];
 const setbacks=[
   ['You mute the word “unfortunately.”','“很遗憾”已加入屏蔽词。'],
-  ['The PDF has returned to its habitat.','PDF 回到了它的自然栖息地。'],
+  ['The PDF has returned to its habitat.','PDF 又回到了“待修改”文件夹。'],
   ['They meant “Dear” at least, right?','至少“尊敬的”三个字是真的吧。'],
   ['You thank them. In a separate draft.','“感谢审稿人。”先存草稿。'],
   ['You name the next draft out of spite.','新文件夹命名为“走着瞧”。'],
@@ -73,7 +73,7 @@ function reaction({file,attempt},index) {
       tr('Round two is off your calendar.','第二轮的时间省下了。');
     case 'Award nomination':return tr('You rehearse looking surprised.','先练习一下获奖时怎么惊讶。');
     case 'Oral':return tr('Next up, stage fright.','恭喜，接下来该怯场了。');
-    case 'Spotlight':return tr('The dot gets its own spotlight.','那个点终于有了追光灯。');
+    case 'Spotlight':return tr('The dot gets its own spotlight.','图二要上大屏了。还好昨天改了那个错字。');
     case 'Reject':return file.diamonds>=4 && index%2===0?
       tr(`${file.diamonds} diamonds. Still a no.`,`${file.diamonds} 钻的稿子，也吃闭门羹。`):local(setbacks[index%setbacks.length]);
     default:return attempt>1?local(returns[(attempt+index)%returns.length]):

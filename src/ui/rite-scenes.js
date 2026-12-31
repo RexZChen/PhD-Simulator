@@ -11,11 +11,11 @@ export function riteName(kind) {
     eve:['11:48 p.m.','深夜十一点四十八分'],
     corridor:['Please step outside','请你先出去一下'],
     photoExit:['For the photograph','合影留念'],
-    sunday:['The first free Sunday','第一个空着的周日'],
+    sunday:['The first free Sunday','毕业后第一个不用交周报的周日'],
   }[kind]);
 }
 
-const leave=()=>tr('Take the master’s and leave','拿硕士学位，结束读博');
+const leave=()=>tr('Take the master’s and leave','拿硕士学位离校，不再读博');
 
 function pressure(s,again) {
   const {status,mood}=prelimRecord(s);
@@ -35,19 +35,19 @@ function pressure(s,again) {
       bold:tr('Claim the whole idea as mine','把整个思路都算在自己头上'),
     });
   if(status==='rejected') return view(
-    tr('The chair projects your rejection. “Let’s write a reply together.”','主席打开拒信。“今天咱们一起写回复。”'),
+    tr('The chair projects your rejection. “Let’s write a reply together.”','主席把拒信投到大屏幕上。“今天换个考法。我们一起改这篇。”'),
     tr('A reader grabs a marker. “We can’t change that decision. What can we fix before the next submission?”',
-      '一位委员抢过白板笔。“这轮改不了结果。下一轮投出去之前，咱们能改哪儿？”'),{
+      '一位委员拿起白板笔。“这轮没戏了。下次投稿前，最该补什么？”'),{
       balanced:tr('Ask which experiment to add','请委员推荐最值得补的实验'),
-      honest:tr('Admit I overstated it. Rewrite that line.','承认这句说过头了，重写结论'),
+      honest:tr('Admit I overstated it. Rewrite that line.','承认结论夸大了，当场改写'),
       bold:tr('Show the sentence the reviewer misread','找出原文，说明审稿人误会了'),
     });
   return view(tr('“Still under review?” Your title slide lasts two seconds.','“还在审？”你的标题页只活了两秒。'),
     again?tr('“I still have your old draft. Which page should I compare first?”','“上次的稿子我留着呢。先对照哪一页？”'):
       tr('“Two years for one submission? Take out your strongest assumption. What survives?”',
-        '“两年才投一篇？不靠这个假设，你还能证明什么？”'),{
+        '“两年才投一篇？把最关键的假设拿掉，还能证明什么？”'),{
       balanced:tr('Show a counterexample and a control','展示失败案例和对照实验'),
-      honest:tr('Admit the limit. Say how I’d test it.','承认这里还没证实，说明怎么测'),
+      honest:tr('Admit the limit. Say how I’d test it.','指出没证实的地方，提出验证办法'),
       bold:tr('Defend every word in the abstract','坚持摘要里的结论都成立'),
     });
 }
@@ -62,9 +62,9 @@ function scope(s,again) {
     tr('“You’ve put a whole paper under Future Work. Does that fit inside these three?”',
       '“‘未来工作’这一页就够写一篇。你算进这三篇了吗？”');
   return chapter('exam',examName('proposal'),line+'\n'+question,{
-    balanced:tr('Say what each paper must prove to count','逐篇说明做什么、怎样才算做完'),
-    honest:tr('Replace the riskiest study with a smaller one','砍掉最难的一项，换个可行的方案'),
-    bold:tr('“That’s worth a fourth paper.”','“这块值得单独写第四篇。”'),
+    balanced:tr('Say what each paper must prove to count','列出三篇论文各自的完成标准'),
+    honest:tr('Replace the riskiest study with a smaller one','把最难的实验换成小规模测试'),
+    bold:tr('“That’s worth a fourth paper.”','主动提议再写第四篇'),
     master:leave(),
   },tr('Qual · Three new studies','资格考 · 开题后再做三篇'));
 }
@@ -83,13 +83,13 @@ function prelim(s,again) {
     f.example?tr('“This took two years?” A second voice cuts in. “Remove that one assumption. What’s left?”',
       '“两年就做了这个？”另一位打断你。“把这个假设拿掉。你还剩什么？”'):
       tr('“Show us one thing that works.” You turn to the negative results. Someone closes the binder.',
-        '“给我们看一个做成的东西。”你翻到负结果那页。有人合上了文件夹。');
+        '“给我们看一个做成的东西。”你翻到实验失败那页。第一排传来合文件夹的声音。');
   return chapter('exam',examName('prelim'),warning+'\n'+ask,{
     balanced:tr('Show the failure case and a new control','展示失败案例和对照实验'),
-    honest:took(s,'course','class')?tr('“I don’t know yet.” Stress the “yet.”','“我暂时不知道。”重读“暂时”'):tr('“I don’t know yet. Here’s how I’d find out.”','“我暂时不知道。可以这样验证。”'),
-    bold:tr('Argue that the assumption is necessary','坚持那个假设有必要'),
+    honest:took(s,'course','class')?tr('“I don’t know yet.” Stress the “yet.”','承认暂时不会，强调“暂时”'):tr('“I don’t know yet. Here’s how I’d find out.”','承认还不会，讲清验证办法'),
+    bold:tr('Argue that the assumption is necessary','解释为什么不能去掉这个假设'),
     master:leave(),
-  },tr('Rite I · Room 214','第一道仪式 · 214 室'));
+  },tr('Rite I · Room 214','预考 · 214 室'));
 }
 
 function qualify(s,again) {
@@ -101,7 +101,7 @@ function qualify(s,again) {
     tr('The chair waves you past '+(n===1?'your paper':n+' papers')+'. “We’ve read those slides.” Three hands go up at Future Work.',
       '“这几页都看过了。”主席示意你跳过那 '+n+' 篇论文。翻到「未来工作」，底下齐刷刷举起三只手。');
   const ask=again?tr('“Suppose the next result contradicts your first paper. Which one goes in the thesis?”',
-    '“假如下组结果跟第一篇论文打架，毕业论文里放哪个？”'):
+    '“下一组实验要是推翻了第一篇的结论，你毕业论文里准备写哪一个？”'):
     hardQuestion(s,'proposal')?tr('“You call this a contribution? What would anyone learn if your next experiment failed?”',
     '“这也算贡献？下一组实验要是失败了，别人能学到什么？”'):
     prior==='artefact'?tr('“If nobody installs your system, what will you have proved?”','“要是没人装这套系统，你到底证明了什么？”'):
@@ -109,11 +109,11 @@ function qualify(s,again) {
     tr('“What would make you abandon your hypothesis?” The sandwich wrapper finally stops crackling.',
       '“出现什么结果，你就肯放弃自己的假设？”撕三明治包装的声音终于停了。');
   return chapter('exam',examName('proposal'),line+'\n'+ask,{
-    balanced:tr('Name a result that would change my mind','给出一个足以推翻假设的结果'),
-    honest:tr('Cut the weakest aim. Explain the fallback.','砍掉最虚的一项，讲清备选方案'),
-    bold:tr('Make the riskiest experiment the whole proposal','押上风险最大的那个实验'),
+    balanced:tr('Name a result that would change my mind','说明什么结果能推翻自己的假设'),
+    honest:tr('Cut the weakest aim. Explain the fallback.','砍掉把握最小的实验，改用备选方案'),
+    bold:tr('Make the riskiest experiment the whole proposal','坚持做风险最高的实验'),
     master:leave(),
-  },tr('Rite II · The proposal','第二道仪式 · 开题'));
+  },tr('Rite II · The proposal','资格考 · 开题'));
 }
 
 function defend(s,again) {
@@ -135,10 +135,10 @@ function defend(s,again) {
     tr('“Is that cake for us?” A labmate nods. You still have twenty slides.',
       '“那块蛋糕是给我们的吗？”同门点了点头。你还剩二十页。');
   return chapter('exam',examName('defense'),room+'\n'+question,{
-    balanced:tr('Show the control. Wrap up.','出示对照实验，直接总结'),
-    honest:tr('Talk through the limitations','坦白实验还有哪些没验证'),
-    bold:tr('Open the backup slides','打开三十页备用幻灯片'),
-  },tr('Rite III · Room 214','第三道仪式 · 214 室'));
+    balanced:tr('Show the control. Wrap up.','拿出对照结果，直接讲结论'),
+    honest:tr('Talk through the limitations','说清哪些结论还缺实验验证'),
+    bold:tr('Open the backup slides','展开三十页备用幻灯片，逐项解释'),
+  },tr('Rite III · Room 214','答辩 · 214 室'));
 }
 
 export function examView(s,key) {
@@ -155,41 +155,41 @@ export function riteView(s,{kind,info:b}) {
   const title=riteName(kind);
   if(kind==='fileCheck') {
     const f=transcript(s);
-    const missing=[f.teaching&&tr('unreturned grades','没交的助教成绩单'),!f.example&&tr('no work sample','代表作空着'),
+    const missing=[f.teaching&&tr('unreturned grades','你带的课还有成绩没录入'),!f.example&&tr('no work sample','还没上传研究成果'),
       f.gpa<3&&'GPA '+f.gpa.toFixed(2)].filter(Boolean);
     return chapter('report',missing.length>1?tr('One evening left','今晚只够补一项'):title,
       missing.join(tr(' · ','，'))+tr('. The upload box closes at midnight.','。系统午夜关闭。'),{
-        mark:tr('Finish grading the last exam','改完最后几份卷子'),
-        marks:tr('Redo the assignment for partial credit','补交作业，争取部分学分'),
-        sample:tr('Write up the failed experiment','把失败的实验整理成报告'),
-        submit:tr('Send it as it stands','就按现有的交'),
+        mark:tr('Finish grading the last exam','改完余下的卷子，录入成绩'),
+        marks:tr('Redo the assignment for partial credit','重做自己的作业，争取补分'),
+        sample:tr('Write up the failed experiment','把失败的实验写成报告交上去'),
+        submit:tr('Send it as it stands','不补材料，直接提交'),
       },tr('Prelim · File review','预考 · 材料核对'));
   }
   if(kind==='eve') {
     const message=cold(s)?tr('“Don’t assume you’ll pass. I’ve seen people fail on the last day.”',
       '“别觉得稳了。我见过最后一天没过的。”'):
       tr('“Sleep well. Also, could you rerun slide twelve? I’d hate for them to find a mistake tomorrow.”',
-        '“早点睡。对了，第十二页再跑一遍吧。明天被他们发现问题就麻烦了。”');
+        '“早点睡。对了，第十二页那个实验再跑一遍吧。别让他们明天挑出毛病来。”');
     return chapter('lab',title,message+'\n'+tr('Your heart is racing. The department email says refreshments are optional. A second email asks what you’re bringing.',
       '心跳快得睡不着。系里说茶点自愿提供。第二封邮件问你准备带什么。'),{
         snacks:tr('Buy drinks and a cake · $36','去买饮料和蛋糕 · $36'),
-        slides:tr('One last run-through','再过最后一遍幻灯片'),
-        sleep:tr('Let the lab cater. Go to bed.','请同门帮忙，定闹钟睡觉'),
+        slides:tr('One last run-through','熬夜再练一遍答辩'),
+        sleep:tr('Let the lab cater. Go to bed.','请同门准备茶点，定好闹钟去睡'),
       },prof(s.advisor)+' · '+tr('Tomorrow’s defense','明天答辩'));
   }
   if(kind==='corridor') return chapter('hall',title,tr(
     'The latch clicks. Years of answers disappear from your head. The custodian asks if Room 214 is still using the coffee urn.\nYou have no idea.',
-    '门锁咔哒一声。背了几年的答案突然都没了。保洁员问你，214 室还用不用咖啡壶。\n你不知道。'),{
-      wait:tr('Sit by the door and wait','靠墙坐下，等门开'),
-      phone:tr('Check a phone that hasn’t buzzed','看一眼根本没响的手机'),
+    '委员们关上门，开始讨论你能不能毕业。保洁员问你，214 室还用不用咖啡壶。\n你背了三十页问答，偏偏没准备这一题。'),{
+      wait:tr('Sit by the door and wait','坐在门口等结果'),
+      phone:tr('Check a phone that hasn’t buzzed','掏手机，假装有消息要回'),
     },tr('Outside 214 · 3:12 p.m.','214 室门外 · 15:12'));
   if(kind==='photoExit') return chapter('photoExit',tr('“Congratulations, Dr. '+lastName(s.player.name)+'.”',
     '“恭喜，'+lastName(s.player.name)+' 博士。”'),tr(
     'The chair says it first. The others try it out. “Shake hands again. I missed the shot.”\nYou feel nothing yet. Your hand reaches for the laptop. What’s next?',
-    '主席先叫了一声，其他人也跟着叫。“握手再来一次，刚才没拍到。”\n你还没反应过来，手先去摸电脑了。接下来干嘛？'),{
+    '主席第一个改口叫你博士。同门举着相机喊：“再握一次手，刚才没拍到！”\n你还没反应过来，手先去摸电脑了。接下来干嘛？'),{
       eat:tr('Share the last piece of cake','和同门分掉最后一块蛋糕'),
       list:tr('Start a new to-do list','新建一张待办清单'),
-      rest:tr('Leave the laptop in the bag. Go home.','电脑就留在包里，回家'),
+      rest:tr('Leave the laptop in the bag. Go home.','收好电脑，直接回家'),
     },tr('Back in 214 · 3:19 p.m.','回到 214 室 · 15:19'));
   const last=past(s,'photoExit')?.choice;
   const before=past(s,'lastYear')?tr('On Friday the clerk typed your ID into the renewal form from memory. “Actually, I’m here to turn in my keycard.”',
@@ -198,14 +198,14 @@ export function riteView(s,{kind,info:b}) {
     '答辩那天建的待办清单还开着。第一条仍然是空的。'):
     last==='eat'?tr('The defense photos land in the lab chat. Even as you cut the cake you’re holding on to the clicker.',
       '组群里发来了答辩合照。你连切蛋糕都没把翻页笔放下。'):
-      tr('You thought the hard part would be going home that afternoon.','你以为最难的是那天下午直接回家。');
+      tr('You thought the hard part would be going home that afternoon.','答辩那天下午，你就那么回家了。后来发现，周日早上更难熬。');
   const after=!past(s,'lastYear') && b.overtime>=2?tr('You pushed the boulder to the top. At 7:04 a.m. you are already halfway down the hill looking for it.',
-    '石头明明已经推到山顶了。早上七点零四分，你又下山去找它。'):
+    '周日早上七点零四分，你又打开了周报。第一行，「本周进展」。你试着填了两个字。毕业。'):
     tr('You wake up guilty for sleeping in. Your hands have opened a blank weekly report.',
-      '睡到自然醒，第一反应竟然是心虚。回过神来，周报已经建好了。');
+      '睡到自然醒，第一反应是心虚。回过神来，周报都新建好了。收件人还是导师。');
   return chapter('lab',title,before+'\n'+after,{
     later:tr('Leave the report in Drafts until Monday','把周报留在草稿箱里，周一再说'),
-    send:tr('Send my old advisor an update','给以前的导师发个近况'),
-    walk:tr('Go out without a destination','出去走走，去哪儿都行'),
+    send:tr('Send my old advisor an update','给以前的导师发周报'),
+    walk:tr('Go out without a destination','关掉电脑，出门散步'),
   },tr('No meetings today','今天没有会议'));
 }

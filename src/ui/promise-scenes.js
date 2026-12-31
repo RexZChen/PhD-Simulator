@@ -26,12 +26,12 @@ export function promiseView(s,{kind,info:b}) {
       '“开题的 '+b.need+' 项，按之前谈好的条件交齐，就约答辩。”会议纪要只写了“讨论充分”。'):
     negotiating(s)?tr(
       'Your advisor writes your agreement on the board. “'+b.need+' lead papers accepted, dissertation approved, then we book.” The minutes say “Good discussion.”',
-      '导师把你俩的约定写上白板。“主导录用 '+b.need+' 篇，毕业论文获批，就约答辩。”会议纪要只写了“讨论充分”。'):tr(
+      '导师把你俩的约定写上白板。“你当一作的论文录用 '+b.need+' 篇，毕业论文获批，就约答辩。”会议纪要只写了“讨论充分”。'):tr(
     '“Once you have '+b.need+' lead papers and an approved dissertation, we can book.” Everyone nods. The minutes say “Good discussion.”',
-    '“主导的论文录用 '+b.need+' 篇，毕业论文获批，就能约答辩。”全场点头。会议纪要上写着“讨论充分”。'),{
-      mail:tr('Email my advisor to confirm','给导师发一封确认邮件'),
-      copy:[tr('Ask the chair to amend the minutes','请主任把条件补进纪要'),tr('A paper trail the whole committee can read','全体委员都能看到，导师可能介意')],
-      verbal:tr('Take their word for it','就按说好的办'),
+    '“你当一作的论文录用 '+b.need+' 篇，毕业论文获批，就能约答辩。”全场点头。会议纪要上写着“讨论充分”。'),{
+      mail:tr('Email my advisor to confirm','发邮件请导师确认毕业条件'),
+      copy:[tr('Ask the chair to amend the minutes','请主任把毕业条件补进会议记录'),tr('A paper trail the whole committee can read','全体委员都能看到，导师可能介意')],
+      verbal:tr('Take their word for it','相信口头约定，不再补手续'),
     },tr('After the proposal','开题会后'));
   const line=b.wait?tr('“Submit the joint follow-up first.” Your coauthor has had the draft for six weeks. The department already approved your dissertation.',
     '“先把合作的续篇投出去。”稿子在合作者手里躺了六周。毕业论文倒是已经批了。'):
@@ -39,9 +39,9 @@ export function promiseView(s,{kind,info:b}) {
       '“约答辩前，再写完一篇行吗？”毕业论文已经获批。订会议室的表还差一个签名。');
   const label={
     record:tr('Forward the signed minutes','转发签过字的会议纪要'),
-    sent:tr('Forward the unanswered email','翻出那封一直没人回的邮件'),
+    sent:tr('Forward the unanswered email','转发当初的确认邮件'),
     ally:tr('Bring the professor who read my draft','请读过稿子的教授来帮忙'),
-    alone:tr('Ask the chair to intervene','单独去请主任介入'),
+    alone:tr('Ask the chair to intervene','私下请主任帮忙协调'),
   }[b.file];
   return chapter('lab',title,line,{
     record:label,coauthor:tr('Ask the coauthor what’s missing','直接问合作者，还缺什么'),

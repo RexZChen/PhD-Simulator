@@ -9,7 +9,7 @@ const edits = {
       '三号给了 2 分，理由是没做对照。那篇对照论文比你投稿晚了九天才发表。周五讨论结束，你的回复至今未读。'],
     labels: {
       refresh: ['Refresh the page', '再刷新一次'],
-      ac: ['Write to the area chair', '写信给领域主席'],
+      ac: ['Write to the area chair', '写信请领域主席核对发表日期'],
       close: ['Close the tab and wait', '关掉网页，等结果'],
     },
   },
@@ -18,21 +18,21 @@ const edits = {
     body: ['You ask for more startup funds. Two seconds of silence. They find another $40,000. They were writing it down.',
       '你开口多要点启动经费。电话那头沉默两秒，给你加了四万美元。那两秒，原来对方在记笔记。'],
     labels: {
-      again: ['Ask for the second thing on my list', '再谈清单上的第二项'],
-      tell: ['Tell two classmates the number', '把数字告诉两位同届'],
+      again: ['Ask for the second thing on my list', '接着谈签字费和入职时间'],
+      tell: ['Tell two classmates the number', '把谈下来的金额告诉两位同学'],
       accept: ['Sign before they change their minds', '趁对方没改主意，签了'],
     },
   },
   cs_annual_review: {
     title: ['“Satisfactory”', '“进展合格”'],
     body: ['Nine days after the faculty meeting, your letter arrives. “Satisfactory.” The next box says “Satisfactory with concerns.” Whose concerns?',
-      '全系开完会九天，评语终于到了。“进展合格。”下一个选项是“合格，但有顾虑”。谁的顾虑？'],
+      '等了九天，年度评语就四个字，“进展合格”。下面还有两栏，毕业时间和改进建议，都空着。'],
     alternate: ['{advisor} forwards your annual review. Progress looks good. Your expected graduation date is “as discussed.” You’ve never discussed it.',
       '{advisor}转发了年度评估。进展合格。预计毕业日期，“按此前商定”。你们压根没商量过。'],
     labels: {
       file: ['File the letter and keep working', '归档，接着干活'],
-      meaning: ['Ask my advisor about the other boxes', '问导师另外两栏是什么意思'],
-      write: ['Write my own account before next year', '下次开会前先交一份自述'],
+      meaning: ['Ask my advisor about the other boxes', '问导师还差什么、何时能毕业'],
+      write: ['Write my own account before next year', '下次评估前先交一份进度总结'],
     },
   },
   fund_biosketch_reformat: {
@@ -40,7 +40,7 @@ const edits = {
     body: ['The funding agency changed the form again. {advisor} forwards five bios. Subject line, “When you have a minute.”',
       '基金申请又换了模板。{advisor}转来五份合作者的简历。邮件标题是“抽空看一眼”。'],
     alternate: ['Two PDFs, a CV from 2019, and a link to a homepage featuring a mountain. All five bios are due Monday.',
-      '两份没源文件的 PDF，一份 2019 年的简历，一个主页链接。主页上只有一座山。五份简历周一交。'],
+      '五份简历周一交。两份 PDF 改不了，一份停在 2019 年，一份没署名。最后一位发了个主页链接，点开只有一座山。'],
     labels: {
       do_all: ['Reformat all five by hand', '手动重排五份简历'],
       minimum: ['Fix only the two blocking submission', '只改卡住提交的两份'],
@@ -52,11 +52,11 @@ const edits = {
     body: ['The grant gets rejected. The panel suggests a resubmission in seven weeks. {venue} is in seven weeks. “Good news, in a way,” writes {advisor}.',
       '基金没批。评审鼓励你们七周后重投，正撞上 {venue} 截稿。{advisor}转发时附了句“也算个好消息”。'],
     alternate: ['Same eleven pages. New CV format. New budget. A reply to last year’s panel for this year’s panel to read.',
-      '原来那十一页。简历重排，预算重算。还得写封回信，答上一轮评审的问题，给下一轮评审看。'],
+      '基金要重投。十一页申请书要改，简历要重排，预算要重算。还得写封回信，答上一轮评委的问题，给下一轮评委看。'],
     labels: {
-      take: ['Take the budget and impact sections', '接下预算说明和社会影响'],
-      partial: ['Offer one figure and the related work', '只给一张图和相关工作'],
-      decline: ['Stick to my own deadline', '先赶自己的截稿日'],
+      take: ['Take the budget and impact sections', '帮写预算和社会影响两节'],
+      partial: ['Offer one figure and the related work', '只交一张图和一段文献综述'],
+      decline: ['Stick to my own deadline', '先赶自己论文的截稿日'],
     },
   },
   cage_warlord_second_drawer: {
@@ -68,7 +68,7 @@ const edits = {
     labels: {
       put_back: ['Put it back quietly', '悄悄放回去'],
       ask: ['Ask whether it helped', '问那行批注究竟有没有用'],
-      vow: ['Decide the tradition stops with me', '暗下决心，以后我带学生换种说法'],
+      vow: ['Decide the tradition stops with me', '记下来，以后给学生写具体改法'],
     },
   },
   cage_warlord_memorial_lecture: {
@@ -76,7 +76,7 @@ const edits = {
     body: ['{advisor} remembers a mentor who made them rewrite one paper eleven times. “The kindest thing anyone ever did for me.” Two rows up, {labmate} is on draft nine.',
       '{advisor}回忆恩师让自己改了十一遍稿。“这辈子没人对我这么好。”前两排的 {labmate} 刚改到第九稿。'],
     alternate: ['“He never once told me it was good,” says {advisor}. The audience laughs warmly. Everyone here has a version of that story.',
-      '“他一次也没夸过我。”{advisor}话音刚落，台下一片会心的笑声。每个人都有一个这样的故事。'],
+      '“他一次也没夸过我。”{advisor}说完，台下笑了。你旁边的学生翻开了刚拿回来的第九稿。'],
     labels: {
       applaud: ['Join the applause', '跟大家一起鼓掌'],
       ask_after: ['Ask later if it had to be eleven', '散会后问，非得改十一遍吗？'],
@@ -91,7 +91,7 @@ const edits = {
       '项目主管说：“{advisor}在评审会上替你争了整整一个钟头。”你往回一算，正是导师几个月没理你的时候。'],
     labels: {
       thank: ['Thank my advisor, two years late', '补一句迟了两年的谢谢'],
-      both: ['Remember the help and the silence', '记住这份帮助，也记住当时的孤单'],
+      both: ['Remember the help and the silence', '承认导师帮过我，也确实晾了我几个月'],
       pocket: ['Keep this to myself', '先不提这件事'],
     },
   },
@@ -102,7 +102,7 @@ const edits = {
     alternate: ['{labmateFirst} has an industry job now. One grant expired in March. None of the three left could pay for that project. {advisor} asked twice.',
       '{labmateFirst} 去了企业。三月一笔经费到期，余下三笔都不能付这个项目的工资。{advisor}替人问过两次。'],
     labels: {
-      text: ['Text my labmate to check in', '发消息问问近况'],
+      text: ['Text my labmate to check in', '发消息问离组的同学过得怎样'],
       ask: ['Ask which grant ran out', '问导师断了哪笔经费'],
       quiet: ['Stay quiet at the meeting', '组会上先不开口'],
     },
@@ -110,7 +110,7 @@ const edits = {
   advisor_industry: {
     title: ['Two years away', '导师要离开两年'],
     body: ['Your advisor is taking two years off to join a company. Nobody mentions the salary. Everyone has estimated it. The lab has one afternoon to find new supervisors.',
-      '导师请假两年，去了一家公司。薪水没人提，人人都估过。组里只剩一个下午，给学生重排导师。'],
+      '导师要去公司干两年。薪水没人说，人人都算过。今天下午你得决定，这两年谁来带你。'],
     labels: {
       follow_intern: ['Take a summer internship with them', '跟导师去做暑期实习'],
       remote: ['Keep my advisor and meet remotely', '保留原导师，改成远程开会'],
@@ -122,7 +122,7 @@ const edits = {
     body: ['The chair writes to say your advisor has died. At eleven the lab gathers in the meeting room. Their handwriting is still on the whiteboard. Nobody reaches for the eraser.',
       '系主任来信，导师去世了。十一点，大家聚在会议室。白板上还留着导师的字。没人去拿板擦。'],
     labels: {
-      committee: ['Ask the committee for support', '请委员会帮我继续读下去'],
+      committee: ['Ask the committee for support', '请委员帮我找人接着带'],
       finish_it: ['Return to the paper we started together', '接着写我们一起开头的那篇论文'],
       leave: ['Leave the program', '离开博士项目'],
     },
@@ -135,27 +135,27 @@ const edits = {
       '“既然这篇已经发了……”导师停了半秒。你的假期结束了。“下一题做什么？”'],
     labels: {
       ready: ['Pitch the idea I’ve been saving', '讲讲早就想好的新点子'],
-      blank: ['“I only finished on Tuesday.”', '“我周二才刚做完。”'],
-      rest: ['Ask for a month before starting again', '能不能先缓一个月？'],
+      blank: ['“I only finished on Tuesday.”', '“周二刚交完，能让我想几天吗？”'],
+      rest: ['Ask for a month before starting again', '“能不能先休息一个月？”'],
       their: ['Ask what they have in mind', '问问导师有什么想法'],
     },
   },
   fired_after: {
     title: ['Four words in drafts', '草稿里那四个字'],
     body: ['Their code still runs every day. Their initials are in the comments. Their number is still in your phone. “How have you been?”',
-      '同门留下的代码每天还在跑。注释里有落款。手机里有号码。对话框里有四个字。“最近好吗？”'],
+      '离组的同门留了几行代码，每晚准时给你发一份运行报告。你点开那个人的头像，打了句“最近好吗？”'],
     labels: {
-      message: ['Send the message', '发出去'],
-      draft: ['Leave it in drafts', '先留在草稿箱里'],
-      let: ['Let it go', '算了，不打扰了'],
+      message: ['Send the message', '发消息问问近况'],
+      draft: ['Leave it in drafts', '存成草稿，改天再发'],
+      let: ['Let it go', '删掉草稿，不联系了'],
     },
   },
   export_control: {
-    title: ['Your account exists', '账号已开通'],
+    title: ['Your account exists', '新集群，你还不能用'],
     body: ['Your labmate can sign in to the new cluster. You can’t. A compliance check flagged your nationality. The officer apologizes. You’re still in the queue.',
       '同门能登录新集群，你却进不去。合规审查卡在了国籍一栏。工作人员向你道歉。页面依然显示排队中。'],
     labels: {
-      appeal: ['Apply for an exception', '提交例外申请'],
+      appeal: ['Apply for an exception', '申请特批使用新集群'],
       reroute: ['Move the work to the old cluster', '迁回老集群重跑'],
       cede: ['Hand the heavy runs to a labmate', '把吃算力的实验交给同门'],
     },
@@ -163,9 +163,9 @@ const edits = {
   opt_countdown: {
     title: ['The clock on your work permit', '工作许可倒计时'],
     body: ['You filed for OPT on the first possible day. Your spreadsheet now tracks work authorization, days without a job, and which employers will sponsor you for the visa lottery.',
-      '第一天你就递交了 OPT 申请。求职表多出三列。工作许可何时到期，失业天数还剩多少，哪些雇主愿意帮你办签证。'],
+      '你第一天就申请了毕业后的工作许可（OPT）。求职表多了三列。哪天到期，还能失业几天，哪家公司肯办签证。'],
     labels: {
-      bigco: ['Prioritize reliable visa sponsors', '优先投愿意稳定办签证的公司'],
+      bigco: ['Prioritize reliable visa sponsors', '优先投常给员工办签证的公司'],
       sprint: ['Take the best offer and risk the lottery', '选最好的工作，承担抽签风险'],
       postdoc: ['Look for a postdoc as a backup', '先找个博后作备选'],
       home: ['Start looking for jobs back home', '开始看回国的工作'],
@@ -176,7 +176,7 @@ const edits = {
     body: ['Ninety cases this afternoon. Yours takes nine minutes. Neither letter from campus is read aloud. Your lawyer says the outcome is still uncertain.',
       '一下午九十个案子。轮到你，九分钟。系里和导师的信都没被当庭宣读。律师说，结果仍很难预料。'],
     labels: {
-      fight: ['Contest the decision', '继续抗辩'],
+      fight: ['Contest the decision', '留下，继续请律师抗辩'],
       depart: ['Choose voluntary departure', '选择自愿离境'],
     },
   },
@@ -185,8 +185,8 @@ const edits = {
     body: ['The year-seven form needs two signatures. A new student asks if you work here. You’ve been here longer than the coffee machine and two of your three examiners.',
       '第七年的表格只差两个签名。新生问你是不是教职工。你在这栋楼里待的时间，确实比咖啡机和三位委员中的两位都长。'],
     labels: {
-      stay: ['Sign for another year', '再签一年'],
-      go: ['Hand in my keycard', '交回门禁卡'],
+      stay: ['Sign for another year', '签延期表，接着读博'],
+      go: ['Hand in my keycard', '交还门禁卡，退学'],
     },
   },
   candidacy_hangover: {
@@ -194,11 +194,11 @@ const edits = {
     body: ['The registrar has updated your record. You log in to see what’s changed. Under “Student status,” you’re still a student.',
       '教务处发来邮件，说学籍信息已更新。你特意登录看了一眼。“学生状态”一栏，还是“在读”。'],
     alternate: ['A new PDF appears in your file. Your mother asks if it means you’re nearly done. It’s a form for the next exam.',
-      '档案里多了张盖过章的表。妈妈问，是不是快毕业了。你把表放大，是下一场考试的报名表。'],
+      '档案里多了张盖章的表。妈妈问是不是快毕业了。你放大标题念给她听，又得解释还剩几场考试。'],
     labels: {
       celebrate: ['Take the lab out', '请同门吃顿好的'],
       plan: ['Plan years three to five', '排一排后三年的日程'],
-      nothing: ['Get back to work', '接着干活'],
+      nothing: ['Get back to work', '不庆祝，回去接着写'],
     },
     after: {
       celebrate: ['Dinner for six. By dessert nobody is talking about work. You order a second dessert.', '六个人一桌。吃到甜点，终于没人聊科研了。你又要了一份。'],
@@ -213,7 +213,7 @@ const edits = {
     alternate: ['Your college roommate’s wedding invitation has been on the fridge for months. Today the magnet gives out. It’s the last day to RSVP.',
       '本科室友的喜帖在冰箱上贴了几个月。今天冰箱贴突然掉了。巧了，今天是回执的最后一天。'],
     labels: {
-      go: ['Book the flight', '订机票去'],
+      go: ['Book the flight', '订机票去参加婚礼'],
       letter: ['Send a gift and a letter', '寄份礼物，再写封信'],
       video: ['Record a toast', '录一段祝词'],
     },
@@ -228,9 +228,9 @@ const edits = {
     body: ['At lab meeting, {advisor} sketches a new direction. You know what goes in the empty box. You drew this diagram in November.',
       '组会上，{advisor}在白板上画了个新方向。你知道空框里该填什么。去年十一月，你画过这张图。'],
     labels: {
-      claim: ['“Oh, my November sketch?”', '“咦，是我十一月画的那张吗？”'],
-      let: ['Volunteer to do it', '先把项目接下来'],
-      write: ['Reply to the November email', '翻出十一月那封邮件，点回复'],
+      claim: ['“Oh, my November sketch?”', '当场提醒导师，十一月我提过'],
+      let: ['Volunteer to do it', '先接下项目，暂时不提是谁的主意'],
+      write: ['Reply to the November email', '回复十一月的旧邮件，提醒导师'],
     },
   },
   firstyear_lab_cohort_panic: {
@@ -240,7 +240,7 @@ const edits = {
     alternate: ['“Apparently someone has to get a paper out by December.” By Sunday three people have changed their plans. Nobody can remember whose advisor said it.',
       '“听说有个组十二月就得交一篇论文。”到了周日，三个人重排了进度。没一个记得这是哪位导师说的。'],
     labels: {
-      study: ['Book 2A for Sunday. Bring coffee for six.', '周日订下 2A，带六杯咖啡去'],
+      study: ['Book 2A for Sunday. Bring coffee for six.', '约同届周日碰头，一起理进度'],
       mute: ['Mute the chat for a week', '群消息免打扰一周'],
       match: ['Keep up with the fastest person in the year', '照着同届最快的那个人赶进度'],
     },
@@ -256,7 +256,7 @@ const edits = {
       '学校健身房免费。你已经路过六十一次了。同门约你早上七点一起跑步。上次这个点出门，你正准备从实验室回家。'],
     labels: {
       run: ['Set a weekly alarm and go running', '设个每周闹钟，跟大家跑步'],
-      no: ['Count the walk to the printer', '去打印机那趟也算吧'],
+      no: ['Count the walk to the printer', '不跑了，去打印机那趟算运动'],
     },
     after: {
       run: ['On the way back you slow to a walk. Your labmate slows down too. “Same time next week?”', '回程你跑不动了，改成走。同门也慢了下来。“下周还这个点？”'],
@@ -270,7 +270,7 @@ const edits = {
     alternate: ['{advisor} has moved offices. The department has moved buildings. You’re holding a form that still sends you to room 302 of the old building.',
       '{advisor}换了办公室，系里也搬了楼。你手里的表格还让你去老楼 302 盖章。'],
     labels: {
-      navigate: ['Spend the afternoon tracking down the office', '花半天找到现在管这件事的人'],
+      navigate: ['Spend the afternoon tracking down the office', '跑一趟新楼，找人确认学籍'],
       ignore: ['Wait for the system to catch up', '先放一放，等系统更新'],
     },
     after: {
@@ -290,7 +290,7 @@ const edits = {
       lab: ['Work late. Come home just to sleep.', '在实验室多干会儿，回家只管睡觉'],
     },
     after: {
-      curtains: ['You switch off the lamp. The parking lot stays outside for the first time.', '关了台灯。今晚，停车场终于留在了窗外。'],
+      curtains: ['You switch off the lamp. The parking lot stays outside for the first time.', '你拉上窗帘，头一回能分清几点天亮。'],
       wait: ['The delivery window is 8 a.m. to 8 p.m. By six you’re already up.', '预计早八点到晚八点送达。早上六点你就睡不着了。'],
       lab: ['You get a lot done. Back home you fall asleep with your badge still on.', '手上的活儿赶出来不少。回家睡着时，工牌还挂在脖子上。'],
     },
@@ -319,7 +319,7 @@ const edits = {
     alternate: ['{labmate} forwards a link. “Uh oh.” It’s your result at four times the scale. You read it twice looking for a mistake.',
       '{labmate} 转来一个链接。“坏了。”和你做的一样，规模大四倍。你仔细挑了两遍，没挑出错。'],
     labels: {
-      narrow: ['Find a case they didn’t test', '找一组他们没做过的实验'],
+      narrow: ['Find a case they didn’t test', '补做他们没试过的实验'],
       followup: ['Cite them and rewrite mine as a follow-up', '引用他们，把稿子改成后续工作'],
       study: ['Spend two days reading it, appendix and all', '花两天，连附录一起读完'],
     },
@@ -368,7 +368,7 @@ const edits = {
     body: ['“My tenure review is this year. Every paper counts. Workshops too.” {advisor} turns the calendar toward you. “Shall we put down two submissions by spring?”',
       '“我今年评终身教职。每篇都算，研讨会的也算。”{advisor}把日历转向你。“春天前投两篇，咱们就这么定了？”'],
     labels: {
-      commit: ['Agree to two submissions and set a deadline', '答应投两篇，排个截稿日期'],
+      commit: ['Agree to two submissions and set a deadline', '答应交两篇，排好投稿日期'],
       one: ['Try to negotiate one strong paper', '试着说服导师，集中写好一篇'],
     },
     after: {
@@ -384,7 +384,7 @@ const edits = {
     labels: {
       lean: ['Work it out with the professor at office hours', '去找老师答疑，把这一步弄懂'],
       take: ['Try just the formula and move on', '只记下公式，回去试试'],
-      committee: ['Ask about serving on my committee someday', '问问老师今后愿不愿进我的委员会'],
+      committee: ['Ask about serving on my committee someday', '邀请老师当我的学位委员'],
     },
     after: {
       lean: ['The professor stays an extra half hour. Back at the lab, {advisor} asks where you’ve been.', '老师多讲了半小时。回到实验室，{advisor}问你去哪儿了。'],
@@ -394,9 +394,9 @@ const edits = {
   },
   labmate_side: {
     body: ['{labmate} sends you a dataset. “Give it two weekends and we can send this to a workshop. No need to ask.” The download has three days left.',
-      '{labmate} 发来一个数据集。“咱俩周末搞两下，投个 workshop 呗。都不用问导师。”下载还要三天。'],
+      '{labmate} 发来一个数据集。“咱俩周末抽空弄弄，投个研讨会呗。不用问导师。”下载还要三天。'],
     labels: {
-      yes: ['Start a paper together', '和同门另开一篇'],
+      yes: ['Start a paper together', '和同门另开一个小项目'],
       no: ['Stick to my own project', '先顾好手上这个项目'],
     },
     after: {
@@ -423,10 +423,10 @@ const edits = {
     alternate: ['The bursar suggests four ways to settle your overdue balance. The first is “Pay in full.”',
       '财务处列了四种解决欠款的办法。第一条，“一次性付清”。'],
     labels: {
-      hardship: ['Apply for $400 a month and interest relief', '申请每月 400 美元补助和免息'],
+      hardship: ['Apply for $400 a month and interest relief', '申请每月 400 美元补助，外加免息'],
       lean: ['Cut the food budget again', '再砍一轮伙食费'],
       family: ['Ask family for $2,500', '开口向家里要 2,500 美元'],
-      ignore: ['Put the letter in the drawer', '把信收进抽屉'],
+      ignore: ['Put the letter in the drawer', '先不处理欠款'],
     },
     after: {
       lean: ['Next month’s budget balances better on paper. You’re already hungry.', '下个月的账好看些了。你现在就有点饿。'],
@@ -441,9 +441,9 @@ const edits = {
     alternate: ['On Tuesday {advisor} buys lunch for the lab. “What’s the occasion?” asks {labmate}. “Oh, nothing.” There’s enough food for everyone to have seconds.',
       '周二，{advisor}请全组吃饭。{labmate} 问庆祝什么。“没什么。”每个人都够再添一份。'],
     labels: {
-      ask_now: ['Bring up my six-week-old request', '趁现在，提那件搁了六周的事'],
-      ask_what: ['Ask what happened on Tuesday', '打听一下周二怎么了'],
-      note_date: ['Mark the date in my notebook', '默默记下这个日子'],
+      ask_now: ['Bring up my six-week-old request', '趁导师心情好，催六周前那封邮件'],
+      ask_what: ['Ask what happened on Tuesday', '直接问导师今天有什么喜事'],
+      note_date: ['Mark the date in my notebook', '不多问，享受这一天'],
     },
     after: {
       ask_now: ['{advisor} searches your name in the inbox. “Six weeks? I’m sorry.” You get a reply before you leave.', '{advisor}在邮箱里搜了你的名字。“六周了？对不起啊。”你还没出门，回信就到了。'],
@@ -477,7 +477,7 @@ const edits = {
     labels: {
       ask_room: ['Ask how they chose', '问最后是怎么选的'],
       ask_teach: ['Learn to read a scoring sheet', '请导师教我看评分表'],
-      notice: ['Look at the times on those emails', '翻看那几天邮件的发送时间'],
+      notice: ['Look at the times on those emails', '查查评审那几天导师几点回的信'],
     },
     after: {
       ask_room: ['“We ran out of money before we ran out of good proposals.” You write it down and wish you hadn’t asked.', '“钱分完了，好本子还剩一摞。”你记下这句话，又有点后悔问了。'],
@@ -528,11 +528,11 @@ const edits = {
     labels: {
       yes: ['Take the Sunday shift', '周日我来值班'],
       no: ['“I can’t do Sunday.”', '“周日我来不了。”'],
-      who_asked: ['Ask who volunteered us', '问是谁替我们报的名'],
+      who_asked: ['Ask who volunteered us', '追问谁把我填进了排班表'],
     },
     after: {
       yes: ['{advisor} replies “Lifesaver.” The rota stays exactly as it was.', '{advisor}回了句“帮大忙了”。排班表一个字也不用改。'],
-      no: ['A revised rota arrives. Sunday is yours again. {advisor} has dropped the smiley face.', '新版排班表发来了。周日还给了你。{advisor}的邮件里也少了个笑脸。'],
+      no: ['A revised rota arrives. Sunday is yours again. {advisor} has dropped the smiley face.', '新版排班表发来了，你的周日空出来了。{advisor}的邮件里也少了个笑脸。'],
       who_asked: ['Three forwards up, the dean asks for “a volunteer.” On Sunday you wear the badge.', '往上翻了三层转发，院长要“一名志愿者”。周日，你戴上了那块胸牌。'],
     },
   },
@@ -553,14 +553,14 @@ const edits = {
   },
   the_decision: {
     body: ['Someone close to you asks over the phone. “Well, I’ve already put in all these years…” They wait. You try again.',
-      '电话那头，是个跟你很亲的人。“可是，我都已经读了这么多年……”对方没接话。你想了想，重新答了一遍。'],
+      '家里人问你：“你还想读下去吗？”你说：“可是，我都已经读了这么多年……”电话那头等了半天。你明白了，人家问的是以后。'],
     alternate: ['Two in the morning. The cluster job fails again. You hear yourself ask the question in an empty room.',
-      '凌晨两点，集群上的任务又失败了。屋里空无一人。你听见自己把这句话问出了声。'],
+      '凌晨两点，实验又跑崩了。你问了句：“我还想读下去吗？”实验室就你一个人，没法指望别人先答。'],
     labels: {
       stay: ['I want to stay. I need tonight off.', '想读下去。今晚先歇一歇'],
-      walk: ['Leave. I want a different life.', '离开，换一种生活'],
+      walk: ['Leave. I want a different life.', '主动退学，另找出路'],
       health: ['Leave to protect my health', '为了身体，退出博士项目'],
-      money: ['Leave for a paying job', '不再负债读书，去上班'],
+      money: ['Leave for a paying job', '退学去上班，别再借钱读书'],
     },
     after: {
       stay: ['“I want to.” You try saying it again. It’s been a while since you heard yourself say it.', '“我想读。”你又说了一遍。好久没听见自己这么说了。'],
@@ -592,18 +592,18 @@ const edits = {
     labels: {
       sprint: ['Commit to the sprint', '答应赶这轮截稿'],
       next: ['Argue for the next round', '争取推到下一轮'],
-      workshop: ['Propose a shorter workshop paper', '提议先投一篇 workshop 短文'],
+      workshop: ['Propose a shorter workshop paper', '提议先投一篇研讨会短文'],
     },
     after: {
       sprint: ['{advisor} looks relieved. You move the rest of the week to a list called “after.”', '{advisor}松了口气。你把这周的其他事都挪到了“投完再说”清单。'],
-      workshop: ['You sketch a shorter paper. {advisor} underlines the word “first.”', '你列出短文提纲。{advisor}在“先投个 workshop”的“先”字下画了道线。'],
+      workshop: ['You sketch a shorter paper. {advisor} underlines the word “first.”', '你列出短文提纲。{advisor}在“先投个研讨会”的“先”字下画了道线。'],
     },
   },
   funding: {
     body: ['The grant has come up short. The department offers a teaching section at the same pay. It meets three mornings a week.',
       '课题组经费差了一截。系里愿意把助研岗换成助教岗。工资照旧，每周三个上午要去上课。'],
     labels: {
-      teach: ['Take the teaching assignment', '接下这个班'],
+      teach: ['Take the teaching assignment', '转做助教，保住工资'],
       bridge: ['Ask my advisor to find bridge funding', '请导师帮忙找过渡经费'],
     },
     after: {
@@ -618,7 +618,7 @@ const edits = {
     labels: {
       mentor: ['Offer to mentor one of them', '主动带一个新生'],
       ask_money: ['Ask who’ll pay for two more desks', '问添两张桌子的钱从哪儿来'],
-      arithmetic: ['Calculate the new ratio', '自己算算招生后的比例'],
+      arithmetic: ['Calculate the new ratio', '算算多招两人后每位老师要带几个学生'],
     },
     after: {
       mentor: ['You book a weekly check-in. The calendar asks if you want to move “Writing time” just this once or every week.', '你约好每周见一次。日历问，“写论文”只改这一次，还是以后每周都改？'],
@@ -635,7 +635,7 @@ const edits = {
     labels: {
       ask: ['Ask my advisor what happened', '直接问导师发生了什么'],
       quiet: ['Send the figures early instead', '不多问，提前交图'],
-      count: ['Count the years a review can swallow', '算算一次评审要押上多少年'],
+      count: ['Count the years a review can swallow', '算算这位老师为长聘熬了几年'],
     },
     after: {
       ask: ['{advisor} closes the door. “We had lunch on Friday. Neither of us knew yet.”', '{advisor}起身把门关上了。“周五还一块儿吃饭呢。那时候谁也不知道。”'],
@@ -649,7 +649,7 @@ const edits = {
     alternate: ['The annual grant report counts you once under “Personnel” and again under “Students Trained.” {advisor} still needs three paragraphs on Aim 2.',
       '基金年报里，“受资助人员”算了你一次，“培养学生”又算了一次。{advisor}还缺三段“研究目标二”。'],
     labels: {
-      write: ['Spend the week writing it', '腾出这一周，认真写完'],
+      write: ['Spend the week writing it', '停写论文一周，专心写年报'],
       named: ['Write it and ask for credit', '写，但要求在贡献人一栏署名'],
       recycle: ['Update the dates on last year’s copy', '沿用去年那版，改个日期'],
     },
@@ -666,8 +666,8 @@ const edits = {
     alternate: ['Eleven weeks on a grant. Four sentences back. By nine, {advisor} is at your door. “Any idea what they meant by the second one?”',
       '基金申请写了十一周，评审意见四句话。九点不到，{advisor}就站在门口了。“第二句，你看懂了没？”'],
     labels: {
-      read: ['Spend the afternoon rereading', '花一下午细读，找找症结'],
-      salvage: ['Rework the lit review for my paper', '把综述改写进自己的论文'],
+      read: ['Spend the afternoon rereading', '花一下午弄懂评委要改什么'],
+      salvage: ['Rework the lit review for my paper', '把申请书里的文献综述用到论文里'],
       close: ['Close the tab. Back to work.', '关掉网页，接着干活'],
     },
     after: {
@@ -683,9 +683,9 @@ const edits = {
     alternate: ['“Bring me a draft I can…” “Disagree with,” says {peer}. Your advisors were labmates. Apparently that line goes back a generation.',
       '“先给我一版，我才好……” “改。”{peer} 接得太快了。你俩导师的导师，原来是同一个人。'],
     labels: {
-      compare: ['Compare notes over coffee', '对对账，看还有几条一样'],
+      compare: ['Compare notes over coffee', '和朋友对对两位导师的口头禅'],
       ask: ['Ask my advisor who said it first', '问导师这话跟谁学的'],
-      decide: ['Decide what stops with me', '想想哪几条到我这儿就算了'],
+      decide: ['Decide what stops with me', '想想以后带学生时，哪些话我绝不说'],
     },
     after: {
       compare: ['You and {peer} get to eleven before the coffee goes cold.', '咖啡还没凉，你和 {peer} 已经对上了十一条。'],
@@ -718,8 +718,8 @@ const edits = {
       '基金批了。内部预算表上那行“研究助理，12 个月”是你。公开的项目简介上只写了导师的名字。'],
     labels: {
       abstract: ['Ask for my name on the abstract', '请导师把我也写进项目简介'],
-      next: ['Write the next one · 2 months', '答应再花两个月帮写下一份'],
-      relief: ['Just enjoy the news', '先高兴一会儿'],
+      next: ['Write the next one · 2 months', '答应帮导师写下份申请，花两个月'],
+      relief: ['Just enjoy the news', '不接新活，先庆祝'],
     },
     after: {
       abstract: ['You refresh the public page. Under “Project personnel,” there you are.', '刷新了一下网页。“项目成员”一栏里，有你了。'],
@@ -750,8 +750,8 @@ const edits = {
     alternate: ['“Our score went up.” {advisor} sounds pleased. Still no grant. Eleven weeks till the next deadline.',
       '“分数比上回高了。”听得出{advisor}是真高兴。基金没中，下一轮十一周后截止。'],
     labels: {
-      again: ['Help rewrite the whole proposal', '一起重写，论文先放放'],
-      one_section: ['Take one section', '只接一节，写仔细点'],
+      again: ['Help rewrite the whole proposal', '和导师重写基金申请，暂停论文'],
+      one_section: ['Take one section', '只负责重写其中一节'],
       sit_out: ['Sit this one out to finish my paper', '这轮不帮了，先写自己的论文'],
     },
     after: {
@@ -800,7 +800,7 @@ const edits = {
     alternate: ['The countdown at {venue} says 27 hours. A new student asks how a day can have 27 hours. The lab explains “Anywhere on Earth” three times. The abstract is due first.',
       '{venue} 倒计时还剩 27 小时。新生问一天怎么有 27 小时。大家轮流解释了三遍 AoE 时区。最先截止的是摘要。'],
     labels: {
-      extra: ['Use the extra hours to keep writing', '用时差换来的时间继续写'],
+      extra: ['Use the extra hours to keep writing', '按最晚时区交，继续改稿'],
       abstract: ['Register a rough abstract now', '趁现在先交一版摘要'],
       midnight: ['Submit by local midnight and go home', '按本地零点交稿，回家睡觉'],
     },
@@ -811,7 +811,7 @@ const edits = {
     labels: {
       cv: ['Add it to my CV and celebrate', '写进履历，高兴一下'],
       reply: ['Ask about the next experiment', '回信问下一步实验怎么做'],
-      order: ['Try to work out the author order', '琢磨这份署名是怎么排的'],
+      order: ['Try to work out the author order', '核对贡献，琢磨为什么我排第四'],
     },
   },
   firstyear_advisor_email_habits: {
@@ -822,7 +822,7 @@ const edits = {
       '等水烧开时，{labmateFirst} 教你怎么给 {advisor}写信。“十一点以后，避开周五。一封只问一件事。每次只回最后一个问题。”'],
     labels: {
       one_question: ['Ask one question per email', '一封信只问一件事'],
-      flood: ['Send the whole list', '整张清单一次发过去'],
+      flood: ['Send the whole list', '把所有问题列成一封邮件发过去'],
       start_doc: ['Keep a shared list of open questions', '建个共享文档，记下没解决的问题'],
     },
     after: {

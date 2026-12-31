@@ -27,7 +27,7 @@ const revisionTitles=[
   ['Your PDF is home again','稿子又回家了'],
   ['Back to the source file','又见面了，源文件'],
   ['The folder marked “Final”','打开「终稿」文件夹'],
-  ['A second life for Figure 2?','图二还有机会吗？'],
+  ['A second life for Figure 2?','图二还救得回来吗？'],
   ['New draft or new project?','改稿，还是换题？'],
 ];
 
@@ -45,7 +45,7 @@ export function reviewScene(s,{kind,info:p,options}) {
   const title=rotate(review?replyTitles:revisionTitles,visits(s,kind));
   const glance=review?memory(s,p,n):unsent(s,p,n);
   const status=review?tr('Tap a score to read the review. How will you reply?','点分数看原评语。这轮怎么回？'):
-    reports.length?tr('Which criticism can you fix before the next deadline?', '下一次截稿前，先改哪儿？'):
+    reports.length?tr('Which criticism can you fix before the next deadline?', '截稿前改哪儿？'):
     tr('The paper came back without any reports. What now?', '稿子被退回，没附评语。接下来怎么办？');
   const body=quotes(p)+'\n'+(glance?glance+' ':'')+status+
     (note?tr('\nFriday notes · ','\n周五笔记 · ')+local(note.line):'');
@@ -55,13 +55,13 @@ export function reviewScene(s,{kind,info:p,options}) {
     return cost(n)+' · '+(s.player.stats.energy<n?tr('Running on fumes · weaker reply','精力透支，回复效果打折'):tr(en,zh));
   };
   return chapter('report',title,body,{
-    note:note && [note.met?tr('Use the lunch note together','和饭搭子一起用那条笔记'):tr('Use my Friday notes','用上周五的笔记'),cost(note.cost)],
-    revise:[tr('Test it again and resubmit','补实验，接着投'),cost(6)+tr(' · stronger evidence',' · 证据更扎实')],
-    reframe:[tr('Rewrite the introduction','重写引言，再投一次'),cost(4)+tr(' · clearer pitch, bigger claims',' · 好读了，口气也大了')],
-    abandon:[tr('Shelve this project','放下这篇，换题'),tr('Less stress · end this project','封存课题 · 压力下降')],
-    careful:[tr('Reply point by point','逐条回，附上原文页码'),reply('careful','Writing and stamina matter','越有精力，越有说服力')],
-    experiments:[tr('Run one more experiment','连夜补实验'),reply('experiments','Stronger evidence','补强证据')],
-    weakest:[tr('Focus on '+(critic?.name||'the lowest score'),critic?'优先回最低分的'+critic.name:'只回最低分'),reply('weakest','Skip the other reviews','其余意见暂且略过')],
+    note:note && [note.met?tr('Use the lunch note together',review?'和饭搭子一起回评语':'和饭搭子一起改稿'):tr('Use my Friday notes',review?'照周五笔记回评语':'照周五笔记改稿'),cost(note.cost)],
+    revise:[tr('Test it again and resubmit','补一组实验再投'),cost(6)+tr(' · stronger evidence',' · 证据更扎实')],
+    reframe:[tr('Rewrite the introduction','重写引言，再投一次'),cost(4)+tr(' · clearer pitch, bigger claims',' · 更好读，也更容易夸大')],
+    abandon:[tr('Shelve this project','封存这篇稿子，换课题'),tr('Less stress · end this project','封存课题 · 压力下降')],
+    careful:[tr('Reply point by point','逐条回应，每条附上原文页码'),reply('careful','Writing and stamina matter','越有精力，越有说服力')],
+    experiments:[tr('Run one more experiment','连夜补实验，用新结果回信'),reply('experiments','Stronger evidence','补强证据')],
+    weakest:[tr('Focus on '+(critic?.name||'the lowest score'),critic?'只回打分最低的'+critic.name:'只回给分最低的审稿人'),reply('weakest','Skip the other reviews','其他意见先不回')],
   },['OpenRegret',fileName(s,p),attempt?.venue,!review && t(attempt?.outcome||'')].filter(Boolean).join(' · '));
 }
 
@@ -185,8 +185,8 @@ export function labView(s,{gate,partner,previous,instinct}) {
     tr(`“How many left?” You write ${n} in the corner of the whiteboard.`,`“还差几篇？”你在白板角落写了个 ${n}。`);
   const repeat=visits(s,'labLoop');
   const name=firstName(partner?.name||'');
-  const check=first?tr('Check it from scratch','从头查一遍'):tr('Run the full study','照原计划做完');
-  const rush=previous?.choice==='rush'?tr('Cut scope and stay late again','再砍点范围，今晚接着熬'):tr('Cut scope and work late','缩小课题，今晚开工');
+  const check=first?tr('Check it from scratch','从头排查，找出原因'):tr('Run the full study','按原计划，做完全部实验');
+  const rush=previous?.choice==='rush'?tr('Cut scope and stay late again','再少做一部分，今晚接着熬'):tr('Cut scope and work late','缩小研究范围，熬夜抢进度');
   const pair=partner && previous?.result===partner.id?tr(`Team up with ${name} again`,`再和 ${name} 搭档`):tr(`Team up with ${name}`,`拉上 ${name} 一起做`);
   const title=first?local(questions[s.player.profile.topic]):rotate(labTitles,repeat);
   return chapter('labSlide',title,question+'\n'+guide,{
@@ -194,7 +194,7 @@ export function labView(s,{gate,partner,previous,instinct}) {
     check:[check,tr('Full scope · regular hours','按部就班 · 正常作息')],
     rush:[rush,tr('Faster start · health −7 · energy −9','抢进度 · 健康 −7 · 精力 −9')],
     pair:[pair,tr('You lead · easier to reproduce · energy −7','你主导 · 更易复现 · 精力 −7')],
-  },tr(`Wednesday · 10:00 a.m. · Lab meeting ${repeat+1}`,`周三 10:00 · 第 ${repeat+1} 次开题组会`));
+  },tr(`Wednesday · 10:00 a.m. · Lab meeting ${repeat+1}`,`周三 10:00 · 第 ${repeat+1}次选题组会`));
 }
 
 export const fileName=(s,p)=>tr('Paper ','稿件 ')+folio(manuscriptNo(s,p));
@@ -207,8 +207,8 @@ const envelopes=[
   ['“On behalf of…”','“谨代表……”','You could recite the first paragraph. They all use the same one.','第一段你会背。所有会议都用这套。'],
   ['“Your submission…”','“您的论文……”','You mute the lab chat. You’d like to find out directly.','你把组群静音了。想亲自看结果。'],
   ['“Thank you for…”','“感谢您……”','You wonder how many people have stared at those three words today.','今天有多少人和你一样，盯着这三个字发呆？'],
-  ['“Please log in.”','“请先登录”','Your password manager offers to invent a stronger password. You could use a stronger stomach.','浏览器建议换个强密码。你更需要一颗强心脏。'],
-  ['“After careful…”','“经过慎重……”','You’ve never scrolled so fast past the word “careful.”','慎重两个字，读得你心跳加速。'],
+  ['“Please log in.”','“请先登录”','Your password manager offers to invent a stronger password. You could use a stronger stomach.','浏览器劝你先改密码。你都快想不起自己叫什么了。'],
+  ['“After careful…”','“经过慎重……”','You’ve never scrolled so fast past the word “careful.”','“经过慎重”后面隔了半行。你先看有几个感叹号。'],
   ['“The committee…”','“评审委员会……”','You turn the phone over. Then back. The email is still there.','手机扣下去，又翻过来。邮件还在。'],
   ['“A decision…”','“结果已……”','You switch off screen sharing. Excellent timing.','先关掉屏幕共享。好险。'],
   ['“This is an automated…”','“这是一封自动……”','Your watch suggests a breathing exercise.','手表恰到好处地提醒你，做一次深呼吸。'],
@@ -234,7 +234,7 @@ export function submissionView(s,{info:p,options}) {
   const attempt=p.submissionHistory.length+1;
   const venues=options.map(o=>o.detail);
   const title=attempt>1?tr(`Try ${attempt}. Where next?`,`第 ${attempt} 投，发给谁？`):
-    p.kind==='side'?tr('Where should the side project go?','副项目也能投了，去哪？'):
+    p.kind==='side'?tr('Where should the side project go?','副项目也写完了，投哪儿？'):
     tr('Where to submit?','这篇投哪儿？');
   const first=objectiveRun(s) && s.journey.pace==='quick' && !s.journey.pages.some(x=>x.venues);
   const body=submissionBody(s,quotes(p),venues)+(first?'\n'+tr(
@@ -245,7 +245,7 @@ export function submissionView(s,{info:p,options}) {
 }
 
 const cutoffLabels={
-  condition:[['Conditional pass','补条件'],['after cutoff','赶不上补条件']],
+  condition:[['Conditional pass','补条件'],['after cutoff','赶不上预考补交期限']],
   proposal:[['Qual','资格考'],['after qual','晚于资格考']],
   defense:[['Defense','答辩'],['after defense','晚于答辩']],
   funding:[['Funding ends','资助截止'],['after funding','超过资助期']],
@@ -365,7 +365,7 @@ const responses={
   reframe:[
     ['Same numbers. A new opening paragraph.','数字没变，第一段重写了。'],
     ['You move the point of the paper up six paragraphs.','把重点往前挪了六段。'],
-    ['The title just got considerably braver.','题目的胆子大了不少。'],
+    ['The title just got considerably braver.','标题里多了个“首次”。你决定再搜一遍。'],
   ],
   expand:[['You pencil in another experiment.','多加了一组实验。']],
   abandon:[

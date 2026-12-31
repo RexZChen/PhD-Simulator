@@ -18,14 +18,14 @@ export function facultyView(s,scene) {
   if(scene.kind==='target') {
     const us=f[0].region==='us';
     const tier={
-      frontier:us?tr('Top R1','顶尖 R1'):tr('Flagship','顶尖研究型'),
+      frontier:us?tr('Top R1','顶尖研究型大学'):tr('Flagship','顶尖研究型'),
       research:tr('Research university','研究型大学'),
       regional:tr('Regional university','地区大学'),
     };
     const labels=Object.fromEntries(f.map(target=>{
       const c=target.ally && s.contacts.find(c=>c.id===target.ally);
       const note=c?tr(`Prof. ${lastName(c.name)} is here`,`${lastName(c.name)} 老师在这里任职`):
-        ({frontier:tr('Bring a lab plan','要建组计划'),research:tr('Independent work','看独立研究'),
+        ({frontier:tr('Bring a lab plan','要写怎么建实验室'),research:tr('Independent work','看你能否独立做研究'),
           regional:tr('Teaching counts','看重教学')})[target.level];
       return [target.level,[target.org,tier[target.level]+' · '+note]];
     }));
@@ -39,10 +39,10 @@ export function facultyView(s,scene) {
     `Prof. ${lastName(reader.name)} replies on the slide thread. “Letter uploaded.” On Vroom they ask, “What would you do without your advisor?”`,
     `${prof(reader)}在改试讲稿的邮件下面回了句“信已上传”。初面第一问，“离开导师，你想做什么？”`):tr(
     'Twenty minutes on Vroom. Six little squares. “What would you do here that you couldn’t do in your advisor’s lab?”',
-    '视频初面，二十分钟，六个小方框。“有什么研究，你在你导师组里做不了，非得来我们这儿做？”'),{
-      next:tr('Outline my first grant','讲第一份基金想怎么写'),
-      show:s.counts.collabPapers?tr('Take apart the joint paper','拆开一篇合作论文，讲清哪部分是我的'):
-        tr('Explain a decision I made without my advisor','讲一个没靠导师、自己拿的主意'),
+    '视频面试二十分钟，屏幕上六个人。“你想做什么研究，在导师组里做不了，非得来我们这儿？”'),{
+      next:tr('Outline my first grant','讲我打算怎么申请第一笔经费'),
+      show:s.counts.collabPapers?tr('Take apart the joint paper','拿合写的论文举例，讲清我做了什么'):
+        tr('Explain a decision I made without my advisor','讲一次我独自做的研究决定'),
       teach:tr('Start with a class I’d teach','从我想开的一门课讲起'),
     },f.org);
   if(scene.kind==='visit') return chapter('lunch',title,tr(
@@ -50,7 +50,7 @@ export function facultyView(s,scene) {
     '到校面试。八点喝咖啡，十点做报告，两点见院长。唯一写着“自由安排”的那一小时，收到了三个邀请。'),{
       lunch:tr('Eat with the grad students','跟博士生吃午饭'),
       board:tr('Go back to the whiteboard','接着讲刚才没讲完的推导'),
-      tour:tr('Measure the lab space','去量量未来的实验室'),
+      tour:tr('Measure the lab space','去看实验室能放下多少设备'),
     },f.org);
   const missing=f.packet.ids.length;
   const withheld=s.flags.withheldBy===f.packet.advisorId;
@@ -72,9 +72,9 @@ export function facultyView(s,scene) {
   }[scene.key];
   const another=scene.options.length>1;
   return chapter('letter',title,body,{
-    lab:ally?tr(`Ask Prof. ${lastName(ally.name)} about funded postdocs`,`托 ${prof(ally)}打听带经费的博士后`):
-      tr('Ask about a funded postdoc','打听有没有带经费的博士后'),
+    lab:ally?tr(`Ask Prof. ${lastName(ally.name)} about funded postdocs`,`托 ${prof(ally)}打听有经费的博士后岗位`):
+      tr('Ask about a funded postdoc','打听有经费的博士后岗位'),
     teach:tr('Try the teaching search','把教学材料转投教学岗'),
-    leave:another?tr('Let this round go','这轮就到这里'):tr('Close the tab','关掉这个标签页'),
+    leave:another?tr('Let this round go','这轮不再投了'):tr('Close the tab','关掉这所学校的申请页'),
   },f.org);
 }

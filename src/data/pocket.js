@@ -23,7 +23,7 @@ export const counter=[
     ['The claim ticket has your name on it. They finally got the spelling right.','取衣条上印着你的名字。这回拼对了。'],
     ['A paper clip comes back in its own little bag.','店里把你口袋里的回形针单独装了个小袋子。'],
   ]}},
-  {id:'pool',price:27,every:3,name:['Evening swim pass','夜场泳票'],effects:{stress:-10,health:5,energy:-3},notes:[
+  {id:'pool',price:27,every:3,name:['Evening swim pass','夜场游泳票'],effects:{stress:-10,health:5,energy:-3},notes:[
     ['A sign on the locker says “No phones on deck.” You check how late they stay open.',
       '柜门上写着“严禁携带手机进入泳池”。你去前台问，最晚能游到几点。'],
     ['The woman at the desk hands you the goggles you left behind. “I knew you’d be back.”',
@@ -43,11 +43,11 @@ export const counter=[
   {id:'mock',price:89,every:0,name:['A mock interview','约一次模拟面试'],effects:{career:6,communication:4,energy:-3},notes:[
     ['“What part did you do?” You answer. “Good. Put that sentence at the top.”','“哪一部分是你做的？”你答了。“很好。把刚才那句话放第一行。”'],
   ]},
-  {id:'pin',price:6,every:0,keep:true,name:['Red dot pin','组会红点徽章'],effects:{hope:3,stress:-2},notes:[
+  {id:'pin',price:6,every:0,keep:true,name:['Red dot pin','定做一枚未读消息徽章'],effects:{hope:3,stress:-2},notes:[
     ['The print shop centers the dot. You ask them to move it back up and to the right.',
-      '图文店好心把那个点居中了。你麻烦人家往右上角挪回去一点。'],
+      '图文店把红点印在了正中间。你说要印右上角，看着才有半夜收到导师消息那种心慌。'],
   ]},
-  {id:'print',price:18,every:0,keep:true,name:['Two bound reprints','第一篇论文印两本'],effects:{hope:4,loneliness:-5},notes:[
+  {id:'print',price:18,every:0,keep:true,name:['Two bound reprints','把自己的第一篇论文印两本'],effects:{hope:4,loneliness:-5},notes:[
     ['You keep one. The other goes home with a faint pencil line under your name on the first page.',
       '自己留一本，寄一本回家。怕他们找不着，你用铅笔在首页自己名字底下轻轻划了一道。'],
   ]},
@@ -70,20 +70,20 @@ export const specials=[
       ['Dad calls to say you’ve sent enough for a year. Right before he hangs up he asks what the stuff with the blue lid is called.',
         '爸打电话说这一箱够用一年了。临挂电话又问，那个蓝盖子的叫什么来着？'],
     ]}},
-  {id:'sofa',price:920,every:0,name:['A new sofa','给家里换沙发'],occasion:['The loan is settled','那笔钱结清了'],
+  {id:'sofa',price:920,every:0,name:['A new sofa','给家里换沙发'],occasion:['The loan is settled','家里的借款还清了'],
     effects:{hope:5,loneliness:-6},notes:[
       ['They send a picture of the new sofa under the old throw. “Come home and try the end that used to sag.”',
         '新沙发上搭着旧沙发巾，乍一看没换。“等你回来坐坐看，原来塌下去那头。”'],
     ]},
-  {id:'till',price:328,every:0,name:['Spare receipt printer','添台备用小票机'],occasion:['For the family shop','家里店铺'],
+  {id:'till',price:328,every:0,name:['Spare receipt printer','添台备用小票机'],occasion:['For the family shop','给家里的店用'],
     effects:{stress:-7,hope:3},notes:[
       ['The shop sends a photo of its first test receipt. One item, $0.00. “HAVE YOU EATEN?”',
         '店里拍了张试打的小票发过来。品名「吃饭了吗」，数量 1，单价 0.00。'],
     ]},
-  {id:'dinner',price:32,every:6,name:['Dinner for two','两人份晚饭'],occasion:['Your treat · {name}','这回请 {name}'],
+  {id:'dinner',price:32,every:6,name:['Dinner for two','请朋友吃晚饭'],occasion:['Your treat · {name}','这回请 {name} 吃点好的'],
     effects:{bond:5,loneliness:-6},notes:[
       ['“This is for the soup.” {name} points out that the soup cost about eighty cents. You order dessert.',
-        '“还你那顿面。”{name} 跟你算了一下，两碗面加起来八毛钱。你又点了份甜品。'],
+        '“上次那顿面还没谢你呢。”{name} 屈指一算，两碗面八毛钱。你又点了份甜品。'],
     ],regular:{effects:{bond:3,loneliness:-4},notes:[
       ['{name} asks for two dessert spoons. Both phones buzz. You study the menu some more.',
         '{name} 要了两把甜品勺。两部手机同时一响，你俩又低头研究起菜单来。'],
@@ -94,7 +94,7 @@ export const specials=[
       ['The server brings an extra plate. {name} puts both phones on it and covers them with a napkin.',
         '服务员多拿了个盘子。{name} 把两部手机摞在上面，盖了张餐巾纸。'],
     ]}},
-  {id:'chair',price:640,every:0,name:['Adjustable desk chair','可调节办公椅'],occasion:['For the home desk','家里的工位'],
+  {id:'chair',price:640,every:0,name:['Adjustable desk chair','买把可调节的办公椅'],occasion:['For the home desk','在家办公用'],
     effects:{health:5,stress:-5},notes:[
       ['The chair has a six-year warranty. The registration card asks for a permanent address. You put it back in the box.',
         '椅子保修六年。保修卡第一栏要填永久住址。你把卡塞回了纸箱。'],

@@ -72,3 +72,17 @@
 .reader .pf-opening button { margin-left:auto; color:#7e3834; padding:.26rem .46rem; flex:none; font-size:.91em; font-weight:650; min-height:44px; border:1px solid #bc7965; border-radius:.45rem; }
 .reader .pf-opening button:focus-visible { outline-color:#862f34; }
 .reader .pf-opening button:active { background:#ffd49f; }
+
+/* When a Friday note is available, show the two ways to revise side by side. */
+@media (min-width:360px) and (max-width:680px) {
+  .reader [data-scene="revise"]:has(.j-choice[data-id="note"]) {
+    .j-prose p:first-child, .j-prose p:nth-child(2) { display:inline; }
+    .j-prose p:first-child { margin-right:.4em; }
+    .pf-reviews section { padding:.48rem .7rem; }
+    .pf-reviews blockquote { display:inline; line-height:1.45; }
+    .j-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .j-choice { padding:.55rem .6rem; font-size:1rem; text-wrap:balance; }
+    .j-choice:nth-child(n+3) { grid-column:1 / -1; }
+    .j-choice:nth-child(-n+2) svg { display:none; }
+  }
+}

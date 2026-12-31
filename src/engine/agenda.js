@@ -247,7 +247,7 @@ function doTask(s,a) {
       const work=Math.floor(p.progress)-Math.floor(progress),pages=Math.floor(p.draft)-Math.floor(draft);
       const gains=(en)=>[work && (en?'Experiments +':'实验 +')+work,pages && (en?'Draft +':'初稿 +')+pages].filter(Boolean).join(' · ');
       return [gains(true)+'. The lab lights switch off at two. This week you learn where the override is.',
-        gains(false)+'。实验室凌晨两点自动熄灯。这周你学会了去哪里把灯再打开。'];
+        gains(false)+'。实验室凌晨两点自动熄灯。你找到了总闸。恭喜，今天解决了一个真问题。'];
     }
     case 'paper': {
       const current=activeProject(s);
@@ -256,7 +256,7 @@ function doTask(s,a) {
       effects(s,{energy,health:late?-2:-1});
       if(!p) {
         effects(s,{skill:{research:1},readiness:2});
-        return ['Every draft is out of your hands. You do the reading you cited.','手上没有能改的稿子。你把引用过的那篇论文读了一遍。'];
+        return ['Every draft is out of your hands. You do the reading you cited.','稿子都交出去了。你头一回从头到尾读完了那篇被你引用了三次的论文。'];
       }
       const writing=p.progress>=40 || p.kind==='thesis';
       const key=writing?'draft':'progress';
@@ -293,16 +293,16 @@ function doTask(s,a) {
       if(kept===2) return ['“Could you put these in a shared doc?” You send the link again.',
         '“以后能不能写在共享文档里？”你又发了一遍链接。'];
       if(kept>=3 && kept%3===0) return ['The document now opens on page one. You hold down the End key.',
-        '进度文档默认从第一页打开。你按下了 End 键。'];
-      if(repeat) return ['“Thanks.” You get a second email. “Please see previous email.”','回了句“谢谢”。第二封紧跟着进来，“请看上一封邮件。”'];
-      return ['You send a one-page update. Your advisor replies to a typo on line three.','你给导师发了一页进度。老师回了第三行的一个错字。'];
+        '导师说共享文档终于能打开了。打开就是第一页。你请老师按一下 End 键，直接跳到今年。'];
+      if(repeat) return ['“Thanks.” You get a second email. “Please see previous email.”','导师回了句“谢谢”。紧跟着又来一封，“请回复上一封邮件。”'];
+      return ['You send a one-page update. Your advisor replies to a typo on line three.','你给导师发了一整页进度。导师秒回。“第三行，应该是‘地’。”'];
     case 'jobs':
       effects(s,{career:value(3),energy,skill:{coding:Number(!repeat)}});
       if(kept===2) return ['“Tell me about a time you disagreed with a manager.” Two hours to pick one.',
         '“能说一次你和上级意见不一致的经历吗？”两个小时，光用来挑了。'];
       if(kept%4===3) return ['You finish the problem in eleven minutes. You spend the rest practicing how to sound surprised.',
         '十一分钟就做完了。剩下的时间用来练习第一次见到这道题的表情。'];
-      if(repeat) return ['The interviewer in your head asks about complexity. You ask for a minute.','脑海里的面试官追问复杂度。你请他稍等。'];
+      if(repeat) return ['The interviewer in your head asks about complexity. You ask for a minute.','你想象面试官追问时间复杂度。你请他稍等。他等了两小时。'];
       return ['One interview problem, two approaches. You can now explain one of them out loud.','一道面试题，两种解法。现在你能把其中一种讲明白了。'];
     case 'friend': {
       const peers=activePeers(s);
@@ -312,7 +312,7 @@ function doTask(s,a) {
       const name=firstName(friend.name);
       friend.bond=Math.min(100,friend.bond+value(2));
       if(bumped) return [`“I kept the good part of the walk,” says ${name}. It’s a block of houses with the lights on.`,
-        `${name} 说，“好看的那一段路给你留着了。”一排房子，窗户都亮着。`];
+        `${name} 说，“上回你临时被叫去开会，错过了这段。”拐过街角，整条街的彩灯都亮着。`];
       if(kept===2) return [`${name} stops by a porch. The cat comes down the steps when it hears your shoes.`,
         `${name} 在门廊前停了脚。猫一听见你的鞋响，自己走下了台阶。`];
       if(kept===3) return [`The porch cat has a name. ${name} insists on calling it by the name you gave it.`,
@@ -333,8 +333,8 @@ function doTask(s,a) {
         'It takes forty minutes to stop composing the email. You have eighty left.',
         '花了四十分钟，终于不在脑子里写邮件了。还剩八十分钟。'];
       if(kept===2) return ['Somebody asks what you have on. You look down at the calendar. “An appointment.”',
-        '有人问你一会儿忙什么。你低头看了一眼日历。“约了人。”'];
-      if(kept===3) return ['You arrive on time. So do you.','你准时赴约了。对方也是你。'];
+        '有人问你一会儿忙什么。你看了眼日历。“有个约会。”'];
+      if(kept===3) return ['You arrive on time. So do you.','你如约躺下。枕头准时出席。'];
       if(kept>3 && kept%4===0) return ['It rains. For once you have time to wait for it to stop.',
         '下雨了。今天有时间等雨停。'];
       if(repeat) return ['You take your watch off. For a while, the only thing counting steps is the neighbor upstairs.',
@@ -387,13 +387,13 @@ function settle(s,a,result,pair) {
 }
 
 const recovery={
-  money:['The money had to go elsewhere. You keep the time and skip the purchase.','这笔钱另有用处了。没刷卡，时间留给自己。'],
-  context:['The plan no longer fits. You leave the time free.','情况变了，原来的约定不再合适。时间留给自己。'],
-  health:['Your body calls the meeting. The only item on the agenda is rest.','身体临时开了个会，议程只有一项，休息。'],
+  money:['The money had to go elsewhere. You keep the time and skip the purchase.','钱不够了，没扣款。这两个小时改成休息。'],
+  context:['The plan no longer fits. You leave the time free.','这周没法赴约，原定的两小时改成休息。'],
+  health:['Your body calls the meeting. The only item on the agenda is rest.','身体撑不住了。你只好取消安排，回去休息。'],
   energy:['You read the same line four times. The rest of the block goes to sleep.','同一行看了四遍。剩下的时间拿来补觉。'],
   paper:['That draft is out of your hands. You take the time off.','那份稿子现在改不了。你把空出来的时间留给了自己。'],
   streak:['One week on the night shift was enough. You stay home to rest.','上周已经熬过一轮了。这回留在家里休息。'],
-  expired:['The slot passed before you could start. It stays empty.','还没来得及开工，这个时段已经过去。日历留了白。'],
+  expired:['The slot passed before you could start. It stays empty.','还没开工，这两小时就过去了。今天连休息都没休上。'],
 };
 function recover(s,a,reason) {
   if(reason!=='expired') doTask(s,{...a,id:'break'});
@@ -429,12 +429,12 @@ export function useTime(s,weeks,leave) {
     }
     const exam=hearing(s,monthFor(a.week));
     if(exam?.day===a.day && a.slot===1) {
-      settle(s,a,'hearing',['The committee took the slot. The calendar sent you a thank-you.','委员会征用了这两小时。日历发来一句感谢。']);
+      settle(s,a,'hearing',['The committee took the slot. The calendar sent you a thank-you.','委员会临时要开会，你的两小时没了。邀请函末尾写着「感谢您的灵活安排」。']);
       continue;
     }
     if(fixedMeeting(s,a.week,a.day,a.slot)) {
       settle(s,a,'moved',['The recurring invitation has changed. Yours was there first, for what it’s worth.',
-        '例会改了时间。翻了翻记录，这个时段确实是你先约的。']);
+        '例会改到这个时段。日历提醒你，原定的事得重排了。']);
       continue;
     }
     const reason=a.rules && blockReason(s,a);
@@ -454,7 +454,7 @@ export function travelTime(s) {
   if(s.journey && periodOf(s)<programWeeks(s)) s.journey.awayWeek=periodOf(s);
   if(!s.journey?.agenda?.length) return;
   for(const a of plans(s)) if(!a.result && a.week===s.month*4+s.week) settle(s,a,'trip',
-    ['You’re at the conference. The two-hour block stayed in your home time zone.','人到了会场，原来的安排还在另一个时区。']);
+    ['You’re at the conference. The two-hour block stayed in your home time zone.','你在外地参会，没赶上原来的安排。日历倒是准点提醒了。']);
 }
 
 export function closeTime(s) {

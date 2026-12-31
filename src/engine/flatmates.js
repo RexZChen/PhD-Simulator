@@ -67,10 +67,10 @@ export function flatmateScene(s) {
 const outcomes={
   knock:[{energy:-3,hope:3,stress:-3},
     'After midnight, the only thing you hear through the wall is a very intense whisper. You fall asleep.',
-    '过了十二点，隔壁改用气声指挥全队。你居然睡着了。'],
+    '午夜一过，室友开始小声指挥全队。最后一声“撤”没喊完，你就睡着了。'],
   plugs:[{money:-8,health:-2,stress:2},
     'The earplugs muffle the voices. You can still tell when they lose.',
-    '塞上耳塞，听不清他们说话了。输赢还是听得出来。'],
+    '耳塞挡住了说话声。至于他们什么时候输的，墙在震。'],
   nights:[{energy:-3,stress:-4,hope:2},
     'Two nights a week. You get the bathroom back on Mondays, including the good towel hook.',
     '说好一周两晚。周一早晨，卫生间终于不用排队了。最顺手的毛巾钩也空出来了。'],
@@ -79,10 +79,10 @@ const outcomes={
     '到账 18 美元。第三支牙刷有了专用的杯子。'],
   compare:[{money:-12,energy:-3,stress:2},
     'You owe $12 of the increase. Your roommate spends the evening explaining why the server saves money.',
-    '算完你多付 12 美元。室友花了一晚上给你解释自己搭服务器有多省钱。'],
+    '对完电表，你只用多付 12 美元。室友花了一整晚给你算，自建服务器能省多少钱。'],
   pay:[{money:-46,stress:4},
     'You send $46. Your roommate offers you half the storage.',
-    '你转了 46 美元。室友说，硬盘空间也可以一人一半。'],
+    '你付了 46 美元。室友很够意思，连服务器的硬盘都愿意分你一半。'],
   home:[{energy:-4,loneliness:-3},
     'You miss an hour of work. On the fridge, in large letters, “I owe you one.”',
     '来回耽误一小时。冰箱上多了张便条，斗大的字：“欠你一次！”'],
@@ -91,7 +91,7 @@ const outcomes={
     '公寓前台收了室友 35 美元。晚饭前，门口装上了钥匙钩。'],
   laundry:[{energy:7,stress:-4,hope:3},
     'You get an evening back. All the socks are paired, even the ones that only share a color.',
-    '你空出了一整个晚上。袜子都给配成了对，有几双只是颜色碰巧一样。'],
+    '你多了个空闲的晚上。室友把袜子全配成了对。颜色对了，长短随缘。'],
   dinner:[{money:14,health:2,hope:4,loneliness:-5},
     'Your roommate pays back $14 for groceries and cooks for two. You eat at the table for once.',
     '室友把 14 美元菜钱转还给你，做了两人份的饭。难得坐在餐桌边吃了一顿。'],
@@ -105,7 +105,7 @@ export function playFlatmate(s,p) {
   if(p.kind==='lease') {
     if(p.choice==='solo') {
       narrate(s,p,'The top shelf of the fridge is yours. So is the bottom one.',
-        '冰箱上层归你。下层也是。');
+        '冰箱上层归你。下层也归你。房租全归你。');
       return;
     }
     doLifeAction(s,'roommate');

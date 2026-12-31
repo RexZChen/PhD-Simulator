@@ -115,7 +115,7 @@ function signature(s,p) {
     const offer=s.jobs.regional?.stage==='offer' || s.jobs.apps?.some(a=>a.stage==='offer');
     narrate(s,p,...(offer?
       ['You take over the unfinished paper. The room request goes back into the queue. HR asks whether you meant this year.',
-        '你接下那篇没收尾的论文。会议室重新排队。人事来信确认，你说的是今年吗。']:
+        '你接下那篇没收尾的论文，答辩室得重新排。人事来信确认：“你说的入职日期，是今年吗？”']:
       ['You take over the unfinished paper. The room request goes back into the queue. The registrar sends a reminder to renew your student ID.',
         '你接下那篇没收尾的论文。会议室重新排队。教务处发来《学生证续期提醒》。']));
   } else if(a==='record') {
@@ -124,7 +124,7 @@ function signature(s,p) {
       record:['The chair forwards the minutes, without adding a word. The booking link works again.',
         '系主任把纪要转过来，一个字都没加。订会议室的链接又能打开了。'],
       sent:['Your advisor never replied to your summary. The chair needs another meeting before signing.',
-        '那封纪要导师没回。主任得再开一次会，才能签字。'],
+        '确认邮件一直没人回。主任说得再开一次会，才能补签。'],
       ally:['A professor who read your draft comes to the meeting. “Which requirement is missing?” The room goes quiet.',
         '读过你稿子的教授也来了。“还差的是哪一条规定？”会议室安静了。'],
       alone:['“Can you send us the agreement?” You send your calendar. It shows that a meeting took place.',
@@ -137,7 +137,7 @@ function signature(s,p) {
   } else {
     effects(s,{energy:-10,trust:6,skill:{teaching:4},dependency:-5});
     narrate(s,p,'You record a handover. The new student asks the question you were too afraid to ask in year one.',
-      '你录了一段交接视频。新生问了你博一不敢问的那个问题。');
+      '你录了段交接视频。新生问了句你博一时一直没敢问的：“要是照着做还跑不出来，算谁的？”');
   }
 }
 

@@ -13,17 +13,17 @@ const cards={
   accept:card('It’s a yes','开张大吉','Get a paper accepted. Print it before they change their minds.','主导论文第一次录用。趁他们还没反悔，打印。','mail'),
   reject:card('Dear author','尊敬的作者','Get a rejection. A very polite one, naturally.','第一次被拒。至少第一行写得特别尊重你。','rain','peach'),
   clean:card('First try','一发入魂','Get in on the first try. No final_final.pdf required.','新稿首投就中，省下一个「最终版」文件名。','dart','blue'),
-  comeback:card('Reborn','秽土重投','Get the same paper accepted after a rejection.','把被拒过的同一篇论文改到录用。','phoenix','peach'),
+  comeback:card('Reborn','秽土重投','Get the same paper accepted after a rejection.','同一篇论文被拒后，改稿再投，直到录用。','phoenix','peach'),
   early:card('Early bird','抢跑成功','Land an acceptance in the first 18 months.','入学头 18 个月拿到录用，趁咖啡还有用。','sun','gold'),
-  tenacious:card('Still here','三投不死','Land a paper on the third try or later.','同一篇论文投到第 3 次或更久，终于录用。','cactus'),
+  tenacious:card('Still here','三投不死','Land a paper on the third try or later.','同一篇论文投到第 3 次或更晚才中。','cactus'),
   trio:card('Trilogy','三部曲','Three accepted papers in one PhD. Same author, less hair.','一局主导录用 3 篇。作者相同，发量不同。','books','blue'),
   volume:card('Box set','五篇成箱','Five accepted papers in a single life.','一局主导录用 5 篇，凑齐一个压缩包。','box','gold'),
-  tour:card('On tour','巡回演出','Publish at two different venues in one life.','一局敲开两个不同投稿去处的大门。','planet','blue'),
+  tour:card('On tour','巡回演出','Publish at two different venues in one life.','一局里，论文被两家不同的会议或期刊录用。','planet','blue'),
   elite:card('Top shelf','顶会门票','Get accepted at a top-tier venue.','中一次顶会，喜报字号大一号。','flag','gold'),
   side:card('Side quest','副业扶正','Publish a side project. The main project will understand.','把副项目投中，主项目会理解的。','flora'),
   gem:card('Flawless','五钻好评','Get a paper accepted with all five quality diamonds.','让一篇质量达到 5 钻的稿子被录用。','gem','blue'),
   oral:card('Mic check','喂喂喂','Earn an oral presentation. Test the microphone three times.','论文入选口头报告。先试三遍麦。','mic','peach'),
-  spotlight:card('In the light','追光者','Earn a Spotlight presentation.','让论文入选亮点报告，终于轮到你被照亮。','light','gold'),
+  spotlight:card('In the light','追光者','Earn a Spotlight presentation.','论文入选亮点报告。这次全场都得看图二。','light','gold'),
   award:card('Shortlisted','领奖预演','Earn a best paper nomination.','拿到一次最佳论文提名，偷偷练习惊讶的表情。','cup','gold'),
   sweep:card('Untouched','零封评审','Get three papers in before the first rejection of a run.','一局中，第一次拒稿前连中 3 篇。','bolt','peach'),
 };
@@ -145,13 +145,13 @@ function nearbyStamp(s,meta,papers,scene) {
   }
   if(wins.length===2) {
     if(papers.length===2 && !owned.has('sweep'))
-      return pick('sweep','One more yes before a rejection.','下一封也中，就零封了。','2/3');
+      return pick('sweep','One more yes before a rejection.','下一封也中，就能在首拒前连中三篇。','2/3');
     if(!owned.has('trio')) return pick('trio','One more acceptance.','再中一篇就齐了。','2/3');
   }
   if(wins.length===4 && !owned.has('volume'))
     return pick('volume','One more yes fills the box.','再中一篇就能装箱。','4/5');
   if(wins.length===1 && wins[0].file.venueId && recent.some(d=>!lost(d)) && !owned.has('tour'))
-    return pick('tour','Get a yes at another venue.','换个地方再中一次。','1/2');
+    return pick('tour','Get a yes at another venue.','换个会或期刊，再中一篇。','1/2');
 }
 
 // The receipt opens newly earned stamps. The hint opens its own target.

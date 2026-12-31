@@ -44,8 +44,8 @@ export function schoolPicker(s,scene) {
     <select ${select} data-mode="add" aria-label="${add}"><option value="" selected disabled>${add}</option>${others}</select>
   </label>`);
   const reset=route.schoolPlan?`<button ${button} data-mode="reset">${tr('Reset','恢复推荐')}</button>`:'';
-  const hint=target?tr('★ Focus on one. Less polish elsewhere.','★ 主攻梦校，其余材料少改一轮。'):
-    tr('Tap a name to swap or drop it. ☆ for your dream school.','点校名替换或移除，点 ☆ 主攻梦校。');
+  const hint=target?tr('★ Focus on one. Less polish elsewhere.','★ 重点准备梦校，其他学校的材料少改一轮。'):
+    tr('Tap a name to swap or drop it. ☆ for your dream school.','点校名可换校或移除，点 ☆ 设为梦校。');
   return `<div class="j-school-list">
     <div class="j-school-help"><span>${hint}</span>${reset}</div>
     <div class="j-school-grid">${rows.join('')}</div>

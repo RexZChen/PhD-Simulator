@@ -100,7 +100,7 @@ test('a language switch during replay preserves the previous title, including cu
     while(!result.done) result=it.next();
     const end=until(result.value,'end');
     assert.ok(validRun(end));
-    const note=()=>statementPages(end).find(row=>['Another draft','另一份底稿'].includes(row.label)).body;
+    const note=()=>statementPages(end).find(row=>['Another draft','和上次读博相比'].includes(row.label)).body;
     assert.match(note(),/The saved PDF/);
     assert.doesNotMatch(note(),/保存下来的/);
     const paired=end.story.echo;

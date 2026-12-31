@@ -31,9 +31,9 @@ export function deadlineView(s,{info,options}) {
   const canSwitch=alt && (!options || options.some(o=>o.id==='switch'));
   const details=submissionBody(s,original,canSwitch?[venue,alt]:[venue]);
   return chapter('lab',title,body.trim()+'\n'+details,{
-    early:[tr('Finish early','提前投出'),tr('Your earlier work bought you time','前期进度够，能腾出这一天')],
-    freeze:[tr('Send this version and go','按现有版本投稿，去赴约'),tr('Your advisor wanted the extra run','少做一轮，导师可能不满')],
-    work:[required?tr('Work to keep this venue','想投这里，就得留下加班'):tr('Work through it','留下来把实验跑完'),
+    early:[tr('Finish early','提前投稿，空出当天'),tr('Your earlier work bought you time','之前赶出来的进度够用')],
+    freeze:[tr('Send this version and go','现在就投，按时赴约'),tr('Your advisor wanted the extra run','少做一轮，导师可能不满')],
+    work:[required?tr('Work to keep this venue','想投这里，就得留下加班'):tr('Work through it','不去赴约，留下补实验'),
       tr('Stronger evidence · less sleep','证据更扎实，少睡一晚')],
     cover:friend && [tr(`Swap shifts with ${firstName(friend.name)}`,`和 ${firstName(friend.name)} 换班`),
       tr('Cover their shift tomorrow','明天上午替对方值班')],

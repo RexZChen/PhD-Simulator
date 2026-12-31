@@ -30,7 +30,7 @@ export const fridays = [
         food[1]+`\n${teacher}发来消息。“现在方便上楼吗？手里有个题，想听听你的看法。”`];
     },
     options:[
-      option('“At one?” Have lunch first', '“一点行吗？”先吃饭', {hope:3,peerBond:3,energy:2},
+      option('“At one?” Have lunch first', '约导师一点见，先吃午饭', {hope:3,peerBond:3,energy:2},
         'You make Friday lunch a weekly meeting. End date, “Never.” Nobody asks for minutes.',
         '你把「周五午饭」设成每周例会。结束日期翻到预计毕业那年，点了「永不」。'),
       option('Grab my notebook and go upstairs', '拿上本子，上楼找导师', {trust:3,energy:-3,readiness:2},
@@ -52,7 +52,7 @@ export const fridays = [
       option('Show them the failed attempts', '把失败的几次也翻出来', {energy:-3,peerBond:4,confidence:2},
         '“Can you send me that plot?” “Which one?” “The ugly one. The one where you spelled ‘time’ wrong.”',
         '“那张图能发我吗？”“哪张？”“就最丑那张。横轴把 time 拼成 tiem 的那张。”'),
-      option('Work it out on my own first', '等自己想明白了再说', {energy:-2,readiness:4},
+      option('Work it out on my own first', '先不拿给同学看，自己查原因', {energy:-2,readiness:4},
         'Back upstairs you fill half a page with the things you’ve ruled out. You save the other half for the answer.',
         '回楼上，光是排除掉的原因就写了半页。下面半页先空着，等有了答案再填。'),
     ],
@@ -65,10 +65,10 @@ export const fridays = [
       : ['At lunch a new student passes you a notebook. “Have you tried this? I’ve been stuck for a month.”\nYou could give them the page number in yours.',
         '新生趁午饭把笔记本递到你面前。“这条路你试过吗？我在这儿卡了一个月。”\n你连自己记在哪一页都记得。'],
     options:[
-      option('Start a shared log, with names and dates', '建份共享记录，写清姓名和日期', {energy:-2,confidence:3,academicCapital:2},
+      option('Start a shared log, with names and dates', '建共享文档，写清谁在何时试过', {energy:-2,confidence:3,academicCapital:2},
         'You put both your names on the first entry. Before lunch ends, a third name appears, followed by “Tried this in 2019. See tab 2.”',
         '第一条署了你俩的名。饭还没吃完，底下多了第三个名字，后面跟着一句“2019 年也试过，见表二”。'),
-      option('Talk privately after lunch', '饭后单独聊聊', {energy:-2,peerBond:3,hope:2},
+      option('Talk privately after lunch', '饭后私下和新生对笔记', {energy:-2,peerBond:3,hope:2},
         'The new student pulls up a folder called “failures.” Yours has the same name.',
         '新生点开一个叫「没用」的文件夹。你把电脑转过去，给对方看你那个同名文件夹。'),
     ],
@@ -80,9 +80,9 @@ export const fridays = [
       : ['The new student brings friends on Fridays, each with a question they were afraid to ask in lab meeting. Admissions wants to film a “typical Friday.” Are you free Tuesday morning?',
         '新生每周五都带朋友来，专聊组会上没敢问的事。招生办想拍一期「普通的周五」。问大家周二上午有没有空。'],
     options:[
-      option('Invite the camera. Ask for a food budget', '让他们拍，顺便申请餐费', {academicCapital:3,energy:-3},
+      option('Invite the camera. Ask for a food budget', '同意拍摄，请系里包顿饭', {academicCapital:3,energy:-3},
         'They approve one catered lunch. The photographer eats first.', '批了一次工作餐。摄影师先吃。'),
-      option('Give them the wrong room number', '给个错误的房间号', {hope:3,peerBond:3},
+      option('Give them the wrong room number', '故意报错教室，躲开摄像机', {hope:3,peerBond:3},
         'They use a slow pan of the empty classroom. The caption reads “Room to grow.”', '成片里有个空教室的长镜头。字幕缓缓浮现。\n「在这里，有无限可能。」'),
     ],
   },
@@ -96,7 +96,7 @@ export const fridays = [
     options:[
       option('Show them my monthly budget', '打开自己的记账表给对方看', {energy:-3,hope:3,peerBond:2},
         'You show them the rent. “Oh,” they say. Then they scroll sideways to the deposit. “Oh.”', '看到房租，对方“哦”了一声。表格往右一拉，还有押金。又“哦”了一声。'),
-      option('Make introductions and get back to writing', '介绍给同桌，回去接着写', {confidence:2,readiness:3},
+      option('Make introductions and get back to writing', '请同桌帮忙解答，回去写论文', {confidence:2,readiness:3},
         'The table agrees on a rent figure. By the time you reach the stairs, the applicant is asking why anyone would run the same study twice.',
         '一桌人先报了房租。你才走到楼梯口，申请者已经在问，怎么同一个实验要做两遍？'),
     ],
@@ -119,11 +119,11 @@ export function fridayEnding(choices) {
 // can be spent once. It remains in the statement even if the draft is shelved.
 export const marginalia = {
   robotics:['The robot slips on the seam between two floor tiles. Every single time.', '机器人每次都在同一道瓷砖缝上打滑。'],
-  ml:['A different random seed reverses the order of the top two methods.', '换一颗随机种子，排在前两名的方法就对调了。'],
-  systems:['The first request takes ten times as long. All the others hit the cache.', '第一次请求慢了十倍，之后每次都命中缓存。'],
+  ml:['A different random seed reverses the order of the top two methods.', '换个随机种子重跑，第一名和第二名就反过来了。'],
+  systems:['The first request takes ten times as long. All the others hit the cache.', '第一次请求慢了十倍。后面几次快，全靠缓存。'],
   hci:['Two people gave up before the timer started. The average excludes them.', '有两个人在计时开始前就放弃了。平均值里没有他们。'],
   nlp:['The tokenizer split one name into six pieces. Most names took one.', '分词器把一个名字切成了六段。其他名字大多只占一段。'],
-  theory:['The argument uses a path that need not exist when the graph is disconnected.', '这段论证用到了一条路径。图不连通时，它未必存在。'],
+  theory:['The argument uses a path that need not exist when the graph is disconnected.', '证明里说两点之间有条路。万一根本走不通呢？'],
 };
 
 const validMargin = (s,m) => m === undefined || (!!m && s.story.choices.length>=2 &&

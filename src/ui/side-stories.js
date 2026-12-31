@@ -23,7 +23,7 @@ function paper(s,key,{prior,away},view) {
   if(key==='botFold') {
     const term=s.journey.pages.find(p=>p.kind==='term');
     const page=term?.choice==='reading'?tr('Page 89 of the reading group appendix comes to life.',
-      '读书会那份九十页的附录，第八十九页活了。'):
+      '读书会要读九十页附录。现在第八十九页长了两条腿。'):
       term?.result==='printer'?tr('The copier that printed your advisor’s boarding pass is walking.',
         '打印机又响了。上面有个小纸人在走路。'):
         tr('A discarded graduation form walks off the copier.','一张作废的毕业申请表被折成了小人，正在打印机上走路。');
@@ -39,8 +39,8 @@ function paper(s,key,{prior,away},view) {
       tr('Your nodding robot makes the campus paper.','会点头的纸人上了校报。');
     return view(lead+tr(' “PhD student solves bipedal motion.” Your face, your name. Only Ari’s fingers made the crop.',
       '标题是「我校博士攻克双足行走难题」。照片里是你的脸，下面是你的名字。真正折纸的阿黎，照片里只露出两根手指，名字也没写。'),{
-      name:[tr('Correct the byline. Ari first.','联名更正，阿黎排第一'),tr('Speak up · Energy −3','站出来说清楚 · 精力 −3')],
-      film:[tr('Reshoot with Ari teaching the folds','重拍，让阿黎教大家折'),tr('Build a portfolio · Energy −6','攒作品 · 精力 −6')],
+      name:[tr('Correct the byline. Ari first.','要求校报更正署名，阿黎排第一'),tr('Speak up · Energy −3','站出来说清楚 · 精力 −3')],
+      film:[tr('Reshoot with Ari teaching the folds','重拍折纸视频，请阿黎来教'),tr('Build a portfolio · Energy −6','攒作品 · 精力 −6')],
       pull:[tr('Ask together to take it down','和阿黎一起请校报撤稿'),tr('Keep it private · Less stress','留作私人纪念，减压')],
     });
   }
@@ -56,7 +56,7 @@ function paper(s,key,{prior,away},view) {
       '“我退学了，去科技馆做展品。头一回填「未来计划」没撒谎。”阿黎还有件事想问。“咱俩那小东西怎么办？”'),{
       mail:[tr('Pack it up and mail it to Ari','把原件装箱寄给阿黎'),price(s,12)],
       teach:[tr('Teach Ari’s new class by video','视频连线，一起教孩子们折'),tr('Teaching +6 · Energy −6','教学 +6 · 精力 −6')],
-      keep:[away?tr('Ask my old lab to keep it safe','拜托原来组里的同门收好它'):
+      keep:[away?tr('Ask my old lab to keep it safe','请阿黎原来的同门保管纸人'):
         tr('Keep it in the lab for Ari','请组里替阿黎收好原件'),tr('Bring the lab together','拉近同门关系')],
     });
   }
@@ -74,7 +74,7 @@ function paper(s,key,{prior,away},view) {
       '“它什么都答应吗？”阿黎打开你的麦。“问得好。”');
   return view(opening+'\n'+question,{
     march:[tr('“Print one blank page. Watch.”','开动打印机，让纸人表演'),tr('Give the original its moment','借打印机的震动演示')],
-    parade:[tr('Set all thirty walking at once','让三十只一起出发'),tr('Run the museum demo','主持一场科学表演')],
+    parade:[tr('Set all thirty walking at once','让三十个纸人一起走'),tr('Run the museum demo','主持一场科学表演')],
     loan:[tr('Ask the lab to zoom in on the original','请同门给原件一个特写'),tr('Introduce the lab · Energy −3','连线实验室 · 精力 −3')],
     fold:[tr('“Got a piece of paper?” Teach them live.','“手边有纸吗？”现场教一遍'),tr('Teaching +6 · Energy −4','教学 +6 · 精力 −4')],
   });
@@ -97,7 +97,7 @@ function tape(s,key,{prior,away},view) {
       tr('Ding. Ding-ding. Your three notes finish Side A.','叮。叮叮。你的三声铃，正好录满 A 面。');
     return view(sound+'\n'+tr('Mo flips the tape. “All these people going home. What do I put on the other side?”',
       '夜七路司机老莫翻过磁带。“市里想知道谁要坐夜班车。还有一面，咱录谁？”'),{
-      driver:[tr('“Who takes you home, Mo?”','采访老莫，问他收班后怎么回家'),tr('Get to know the driver','听听老莫的故事')],
+      driver:[tr('“Who takes you home, Mo?”','问老莫，开完末班车自己怎么回家'),tr('Get to know the driver','听听老莫的故事')],
       dawn:[tr('Catch the bakery opening at dawn','去录清晨面包房开门的声音'),tr('Less stress · Energy −5','减压 · 精力 −5')],
       stops:[tr('Read the stops in my home accent','用家乡话报一遍站名'),tr('Communication +3','表达 +3')],
     });
@@ -113,9 +113,9 @@ function tape(s,key,{prior,away},view) {
     return view(lead+tr(' “Average ridership 0.4. Night Seven proposed for closure.” ','“平均乘客数 0.4 人。”')+call+
       '\n'+tr('Per stop or per trip? The notice doesn’t say. Comments close tomorrow.',
         '是每站上车的人，还是整趟车的乘客？公告没写。明天是申诉的最后一天。'),{
-      count:[tr('Count boardings across all 53 stops','查原始数据，把 53 站的人数加起来'),tr('Challenge the cut · Energy −7','争取保留线路 · 精力 −7')],
+      count:[tr('Count boardings across all 53 stops','查原始数据，算一趟车 53 站共上了几人'),tr('Challenge the cut · Energy −7','争取保留线路 · 精力 −7')],
       voices:[tr('Send clips from riders who opt in','征得同意，带乘客录音去听证会'),tr('Give riders a voice · Energy −4','让市里听听谁在坐车 · 精力 −4')],
-      taxi:[tr('Buy Mo a ride after the final shift','不申诉，替老莫约辆车送他回家'),price(s,18)],
+      taxi:[tr('Buy Mo a ride after the final shift','放弃申诉，打车送老莫回家'),price(s,18)],
     });
   }
   const end=local({
@@ -131,7 +131,7 @@ function tape(s,key,{prior,away},view) {
     announce:[tr('Record the library stop','给图书馆站录报站词'),tr('A little public speaking','练练公开表达')],
     booth:[tr('Record a question for the booth','录个问题，请老乘客留言'),tr('Collect passenger stories','听听老乘客的故事')],
     dispatch:[tr('Pair up two riders for tonight','帮两个夜班的人拼个车'),tr('Meet the neighbors','帮邻居认识彼此')],
-    wait:[tr('“I’ll stay up until you get home.”','先不忙，打电话陪老莫走到家'),tr('Keep Mo company · Energy −3','陪老莫走一程 · 精力 −3')],
+    wait:[tr('“I’ll stay up until you get home.”','不接这件事，打电话陪老莫走回家'),tr('Keep Mo company · Energy −3','陪老莫走一程 · 精力 −3')],
   });
 }
 
@@ -161,7 +161,7 @@ export function sideStoryAfterword(s) {
     march:first.choice==='boots'?['The museum gives its smallest employee an annual shoe allowance.',
       '科技馆给最小的员工批了年度劳保。每年一卷银色胶带。']:
       ['The museum puts the nodding robot in charge of field trip approvals.',
-        '科技馆把春游审批权交给了那只点头的小纸人。'],
+        '科技馆拍了段视频。老师问能不能再来春游，纸人点了头。底下三十个孩子欢呼。'],
     parade:['Ari sends a class picture. They let the crab stand sideways.',
       '阿黎寄来全班合影。那只螃蟹获准横着站。'],
     loan:['The paper robot is still on loan. Every year someone knits it a smaller blanket.',

@@ -34,12 +34,12 @@ export function setbackView(s,scene) {
     case 'low': return chapter('home',title,tr(
       'For weeks, even putting on shoes to go out for coffee has felt like a lot. A friend sends a photo of their dog. You type “those ears!!” and erase it for the fourth time.',
       '这几周，连穿鞋下楼买杯咖啡都觉得累。朋友发来一张小狗的照片。你打了句“耳朵都立起来啦”，又删了。第四遍。'),{
-        clear:tr('Clear the afternoon','把下午空出来'),
+        clear:tr('Clear the afternoon','推掉下午的事，歇半天'),
         one:tr('Just fix one figure today','今天只改一张图'),
       },tr('Tuesday afternoon','周二下午'));
     case 'bus': return chapter('rain',title,tr(
       'The 6C is suspended for the day. On the transit app a little bus comes round the corner, passes right through you and keeps going.',
-      '6C 路今天停运。地图上的小巴士拐过街角，径直穿过你的蓝点，开走了。'),{
+      '6C 路今天停运。地图上的小巴士倒还在跑，径直穿过了你站的位置。'),{
         transfer:[tr('Take the long way','坐绕远的那班'),tr('Two transfers','换两趟车')],
         cab:[tr('Call a cab to campus','打车去学校'),cost],
       },tr('Campus Transit','校车动态'));
@@ -47,7 +47,7 @@ export function setbackView(s,scene) {
       'A drop from the ceiling hits the space bar. You move the laptop.\nThe landlord texts back at seven. “Someone will be there between 8 and 5.”',
       '天花板漏水，正好滴在空格键上。你把电脑挪开了。\n七点，房东回了消息。“师傅今天来，早八到晚五之间。”'),{
         stay:tr('Stay home to let them in','留在家里等人来修'),
-        campus:tr('Let maintenance use their key. Go to campus.','同意师傅自己开门，去学校'),
+        campus:tr('Let maintenance use their key. Go to campus.','我去学校，允许师傅自行进屋维修'),
       },tr('Apartment maintenance','公寓报修'));
   }
 }

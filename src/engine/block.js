@@ -74,7 +74,7 @@ function commute(s,p) {
   if(p.choice==='buy') {
     effects(s,{money:-carPrice,energy:6,stress:3});
     narrate(s,p,`The car costs $1,100. Getting it on the road takes the other $300. Starting next month, allow $${carMonthly} for gas, parking and insurance.`,
-      `车价 1,100 美元。剩下的 300 花在了把车开上路这件事上。下个月起，油费、停车和保险每月另计 ${carMonthly} 美元。`);
+      `车价 1,100 美元，办手续又花了 300。下个月起，油费、停车和保险每月另计 ${carMonthly} 美元。`);
   } else if(p.choice==='rent') {
     effects(s,{money:-rentalMonthly,energy:4});
     narrate(s,p,`First month paid. Three more bills at $${rentalMonthly}, then back to the bus. The two drivers share a calendar called “Keys.”`,
@@ -133,7 +133,7 @@ function upstairs(s,p) {
       ['You repeat the words you heard. The dispatcher takes the address. You don’t hear what happens upstairs.',
         '你复述了听到的呼救声。接线员记下地址。楼上后来的情况，你并不知道。']:
       ['The night manager relays your report and gives the entrance code. The lobby clock ticks through a long minute.',
-        '值班经理转述了你听到的求救声，又报了门禁密码。大厅的钟走了很长的一分钟。']));
+        '值班经理帮你转报了呼救声，还告诉接线员怎么进楼。你站在大厅里等消息。']));
     return;
   }
   const id=p.choice;

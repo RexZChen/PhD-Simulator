@@ -7,8 +7,8 @@ import { tr, local } from './reader-text.js';
 import { esc } from './helpers.js';
 
 const titles={
-  study:['Stay enrolled','保住学籍'],rest:['Keep breathing','活到答辩'],
-  cash:['Pay for dinner','给饭卡续命'],social:['See actual humans','重返人类社会'],
+  study:['Stay enrolled','学习科研，保住学籍'],rest:['Keep breathing','休息回血，活到答辩'],
+  cash:['Pay for dinner','打工给饭卡续命'],social:['See actual humans','约人见面，重返人类社会'],
 };
 const art={
   study:`<path fill="#799ce4" d="M1 4h13v9H1z"/><path fill="#ffefbc" d="M2 3h4v1h1v7H6v-1H2zm11 0H9v1H8v7h1v-1h4z"/>
@@ -80,17 +80,17 @@ export function quickPlanner(s,state,cash,clock) {
   const more=free.length?preset('shuffle',turn,tr('↻ Shuffle','↻ 换一批'),'j-preset-link'):'';
   const undo=applied?preset('undo',seriesToken(s,added),tr('Undo','撤销'),'j-preset-link'):'';
   const intro=free.length?tr('Tap to book 2h per free week. Estimates below.',
-    '点一下排好空周。每周 2 小时，效果看箭头。'):
+    '选一套，排满这个月的空周。每周占 2 小时。'):
     booked.length?tr('Tap a row to change or cancel. Your advisor may also have plans.',
-      '点单项能改能删。导师也可能有自己的想法。'):
+      '点日程可修改或取消。当心导师临时加会。'):
     tr('Even your calendar is out of office.','日历也开了自动回复，这个月排不进去了。');
   const headline=applied?'✓ '+local(titles[state.id]):name;
   const stamp=applied?name+' · '+tr(added.length+' added','已加 '+added.length+' 项'):label;
-  const ahead=month>s.month?tr('Planning starts in ','可安排的下个月 · ')+name:'';
+  const ahead=month>s.month?tr('Planning starts in ','最快可安排 · ')+name:'';
   const next=month<lastMonth(s);
   const flip=next || month>firstMonth(s)?preset(next?'next':'previous',turn,
     next?tr('Next month ›','下个月 ›'):tr('‹ Previous','‹ 上个月'),'j-preset-link'):'';
-  const manual=tr('Calendar & deadlines','手动排 · 看截稿日');
+  const manual=tr('Calendar & deadlines','手动排日程 · 查截稿日');
   return `<div class="j-quick-plan">
     ${ahead && firstMonth(s)>s.month?`<small>${ahead}</small>`:''}
     <div class="j-quick-head${applied?' j-quick-booked':''}">

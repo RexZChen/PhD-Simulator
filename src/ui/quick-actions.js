@@ -7,25 +7,25 @@ import { statIcon,statName,statValue } from './dossier.js';
 
 const meaning={
   hope:['How much you still want that degree.','你还有多想拿到这个学位。'],
-  health:['Low health slows research and writing.','身体一罢工，研究写作都得慢下来。'],
-  advisor:['Your PI’s trust and satisfaction.','信任和满意度。预考时，这票很重。'],
+  health:['Low health slows research and writing.','健康太低，做实验和写稿都会变慢。'],
+  advisor:['Your PI’s trust and satisfaction.','导师对你的信任和满意度。预考时，这一票很重。'],
   visibility:['Who’s seen your work or cited it.','有多少人看过、引用过你的工作。'],
-  energy:['Energy buys focused work. Even a nap counts.','精力撑着你干活，打盹也能补。'],
+  energy:['Energy buys focused work. Even a nap counts.','学习、加班都费精力，打个盹能补回来。'],
   stress:['Lower stress gives you room to think.','压力越低，越有余力思考。'],
-  prep:['Practice before the next exam.','给下一场考试多攒一点底气。'],
+  prep:['Practice before the next exam.','你为下一场考试做了多少准备。'],
   gpa:['Your course average on a four-point scale.','在读课程的平均成绩，满分 4.0。'],
-  experiment:['The first 40 points get your experiment ready for a draft.','实验攒到 40，就能把结果写成初稿。'],
+  experiment:['The first 40 points get your experiment ready for a draft.','实验进度到 40 就能写初稿。'],
   career:['Practice for applications and job interviews.','投简历、找内推和过面试的准备程度。'],
-  research:['Draft progress on the active paper.','手头这篇还没交出去的稿子写了多少。'],
-  money:['Cash left after card debt. Rent returns next month.','扣掉欠款的钱。房租下个月还会来。'],
+  research:['Draft progress on the active paper.','手头这篇论文的初稿写了多少。'],
+  money:['Cash left after card debt. Rent returns next month.','现金扣掉卡债还剩多少。房租下个月照收。'],
 };
 const blocked={
-  busy:['Finish this scene first.','先处理眼前这件事，回到日常就能行动。'],
-  used:['One extra action used. Next one opens next month.','本月的额外行动已用。下月再来。'],
+  busy:['Finish this scene first.','先做完眼前的选择，再点数值行动。'],
+  used:['One extra action used. Next one opens next month.','本月已用过一次，下个月再来。'],
   letter:['Open the letter to update these numbers.','先拆信，看到结果再行动。'],
-  cap:['Maxed out for now. Try another stat.','这项涨到头了，试试别的数值。'],
-  tired:['Low energy. Try resting under Health.','精力不够，点「健康」试试歇一会儿。'],
-  draft:['Start or reopen a draft before working on it.','眼下没有能改的稿子。新开一篇或等返修。'],
+  cap:['Maxed out for now. Try another stat.','这项已经满了，试试别的数值。'],
+  tired:['Low energy. Try resting under Health.','精力不够，点「健康」找个地方补觉。'],
+  draft:['Start or reopen a draft before working on it.','现在没稿子可改。先开新稿，或等返修。'],
   filed:['Grades are in. This GPA is final.','成绩已归档，GPA 定下来了。'],
 };
 const improves=(key,n)=>key==='stress'?n<0:n>0;
@@ -49,13 +49,13 @@ function applied(s,stat,receipt) {
       <strong>${improves(stat,actual)?'✓ ':''}${esc(local(receipt.idea.name))}</strong>
       <span class="j-payoff">${flat}${tags(receipt.changes)}</span>
       ${esc(entryText(s,s.history[receipt.note]))}
-      <small>${tr('Done this month · No time passed','本月已用 · 时间没走')}</small>
+      <small>${tr('Done this month · No time passed','本月已用 · 没花游戏时间')}</small>
     </span>`;
 }
 
 function reasonText(reason,stat) {
   if(reason==='cap' && stat==='visibility') return tr('For more reach, try publishing or meeting people at a conference.',
-    '想再涨曝光，得靠论文、引用或开会认识更多人。');
+    '想再涨曝光度，可以发论文、攒引用，或去学术会议上露脸。');
   if(reason==='cap' && stat==='stress') return tr('As calm as it gets. Try another stat.','已经毫无压力了，试试别的数值。');
   return local(blocked[reason]||blocked.busy);
 }
@@ -83,7 +83,7 @@ function statCard(s,stat,receipt,{reason,ideas}) {
         <span class="j-forecast" id="j-quick-title">${statIcon(stat)} ${statName(stat)}
           <b>${statValue(stat,value)}</b>
         </span>
-        ${ideas.length?`<small id="j-quick-info">${tr('1/month','每月一次')}<br>${tr('Instant','不快进')}</small>`:''}
+        ${ideas.length?`<small id="j-quick-info">${tr('1/month','每月一次')}<br>${tr('Instant','不耗时')}</small>`:''}
         ${ideas.length>3?`<button type="button" class="j-stat-swap">
           <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M14 7a6 6 0 1 0-1 4M14 2v5H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>

@@ -36,6 +36,8 @@
   .j-shortcut svg { width:21px; height:19px; }
   .reader .j-shortcut small { font-size:.78rem; margin:0; }
   .j-life:has(.j-tools) .j-picture { height:min(29svh,64vw); min-height:clamp(124px,18svh,184px); }
+  /* On resubmission, leave room for both the Friday note and the reviewer cards. */
+  .j-life:has([data-scene="revise"] .j-choice[data-id="note"]) .j-picture { min-height:calc(110px + max(10px,env(safe-area-inset-top))); }
   .j-life:has(.j-tools) .j-content { padding-top:.72rem; }
   .j-life:has(.j-tools) .j-receipt { line-height:1.42; padding:.16rem 0 .51rem; margin-bottom:.62rem; }
   .j-life:has(.j-tools) .j-choice { padding:.64rem .87rem; line-height:1.34; }

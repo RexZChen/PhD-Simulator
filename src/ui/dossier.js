@@ -101,8 +101,8 @@ function strip(s,full=false,guide=false) {
     const warn=k==='visibility'?'':k==='money'?v<0?'j-low':'':status(v);
     const mark=change?`<i aria-hidden="true" class="${change>0?'up':'down'}"></i>`:'';
     const label=name+' '+value+(change?' ('+delta+')':'');
-    const tip=label+tr(' · See a quick action',' · 查看立即行动建议');
-    const cue=guide && k==='advisor'?`<small class="j-stat-guide" aria-hidden="true">${tr('Tap a stat · 1 move/month','点数值试一招 · 每月限一次')}</small>`:'';
+    const tip=label+tr(' · See a quick action',' · 查看能立刻做的事');
+    const cue=guide && k==='advisor'?`<small class="j-stat-guide" aria-hidden="true">${tr('Tap a stat · 1 move/month','点数值选行动 · 每月限一次')}</small>`:'';
     return `<button type="button" class="j-stat ${warn}" data-stat="${k}" data-action="journey-stat" data-id="${k}" title="${esc(tip)}" aria-label="${esc(tip)}" aria-expanded="false"><span>${statIcon(k)}${name}</span><b>${value}${mark}</b>${cue}</button>`;
   }).join('');
 }
@@ -137,12 +137,12 @@ function objectiveFile(s) {
         tr('Send a real submission. You can sit the exam before the reviews come back.',
           '先投出去。预考不用等审稿人回信。');
   } else if(g.kind==='proposal') {
-    if(g.condition) title=tr('Conditional pass','预考补条件')+date;
+    if(g.condition) title=tr('Conditional pass','预考有条件通过')+date;
     evidence=row(tr('First-author acceptances','一作录用'),tally,yes(g.eligible),g.eligible?null:workStep(s))+
       row(tr('Qual date','资格考排期'),g.booked?tr('Booked','已预约'):g.eligible?
         tr('Ask your advisor','找导师约考'):tr('Not yet open','尚未开放'),yes(g.booked));
     why=tr('Only first-author papers accepted during this PhD count. Coauthored work stays on your CV.',
-      '算读博期间录用的一作论文。参与合写的也能写进简历。');
+      '只算入学后录用的一作。合写的也能放进简历，约考时不算。');
   } else if(g.kind==='defense') {
     const ready=s.projects.some(p=>p.kind==='thesis' && p.status==='Ready');
     title=tr('Defense','答辩')+date;
@@ -152,10 +152,10 @@ function objectiveFile(s) {
       row(tr('In review','在审'),g.agreed?tr(`${g.review} · ${g.credited} count`,`${g.review} 篇 · 计入 ${g.credited} 篇`):
         tr(`${g.review} · Terms open`,`${g.review} 篇 · 待商量`),g.credited?'j-credit':'')+
       (g.appendixDue?row(tr('Appendix','附录'),tr('In progress','待补写'),''):'')+
-      (g.chapters?row(tr('Thesis chapters','毕业论文抵扣'),tr(`${g.chapters} counted`,`计入 ${g.chapters} 章`),'j-chapter'):'')+
+      (g.chapters?row(tr('Thesis chapters','附录抵扣'),tr(`${g.chapters} counted`,`计入 ${g.chapters} 章`),'j-chapter'):'')+
       row(tr('Dissertation','毕业论文'),ready?tr('Approved','已获批'):tr('Needs approval','待获批'),yes(ready),
         s.activeProjectId==='thesis'?workStep(s):null);
-    why=(g.extra?tr('Three studies proposed. The panel added one during Q&A. ','开题提了三项，问答时委员又加了一项。'):
+    why=(g.extra?tr('Three studies proposed. The panel added one during Q&A. ','开题时提了三项，答问时委员又加了一项。'):
       tr('Your proposal promised three new studies. ','开题报告里写了三项新工作。'))+
       tr(`The ${g.baseline} papers already accepted at the qual stay on your CV. You start this list at zero.`,
         `当时已录用的 ${g.baseline} 篇留在履历里。新进度从零算起。`);
@@ -163,7 +163,7 @@ function objectiveFile(s) {
   const limit=longRun(s) && s.month>NOTICE_MONTH && shortLabel(lastMonth(s),s);
   return `<section class="j-objectives" data-objective="${g.kind}">
     <h3>${esc(title)}</h3>
-    ${limit?`<p>${tr(`Enrolled through ${limit} · funding is separate`,`学籍至 ${limit} · 经费另算`)}</p>`:''}
+    ${limit?`<p>${tr(`Enrolled through ${limit} · funding is separate`,`学籍到 ${limit} · 经费另算`)}</p>`:''}
     <ul class="j-evidence">${evidence}</ul>
     <blockquote><b>${esc(prof(s.advisor))}</b>${esc(g.note)}</blockquote>
     ${why?`<p>${esc(why)}</p>`:''}
@@ -190,11 +190,11 @@ function previousGoals(s) {
     late?tr('The committee needs an approved dissertation. Funding ends ','毕业论文先要获批。经费截止于 ')+clock(s,g):
     g.kind==='deposit'?tr('Upload the final copy after revisions.','修改完成后提交最终版。'):
     tr('The department controls eligibility. Your advisor’s support can affect a vote or an extension.',
-      '学院决定能否上会。导师的支持会影响投票和延期。');
+      '学院先查你能不能参加答辩。到投票和申请延期时，导师的态度很重要。');
   return `<h3>${esc(deadline(s,g))}</h3><ul>${goal}${advisor}${record}</ul><p>${esc(note)}</p>
     ${contract?`<h3>${tr('Before the defense','答辩门槛')}</h3><p>${esc(contract)}</p>
       <p>${tr('Work you joined as a coauthor and papers you arrived with stay on the CV. They don’t fill these slots.',
-      '参与合写的论文和入学前的成果都写进简历，但不占主导论文的名额。')}</p>`:''}`;
+      '合写论文和入学前的成果都记进简历。答辩只算读博期间你主导的论文。')}</p>`:''}`;
 }
 
 function extraActions(s) {
@@ -202,7 +202,7 @@ function extraActions(s) {
   const chips=['energy','stress','gpa','prep','experiment','research','career'].filter(key=>values[key]!=null || key==='research');
   const spent=s.journey.boosts?.at(-1)?.month===s.month;
   const label=spent?tr('Extra action used · Back next month','本月已行动 · 下月再来'):
-    tr('Tap a number · One extra action per month','点数值试一招 · 每月共一次');
+    tr('Tap a number · One extra action per month','点数值选行动 · 每月共一次');
   return `<p class="j-stat-caption">${label}</p><div class="j-file-actions" role="group" aria-label="${label}">
     ${chips.map(key=>`<button type="button" class="j-stat-chip" data-stat="${key}" data-id="${key}" data-action="journey-stat"
       aria-expanded="false"><span>${statIcon(key)}${statName(key)}</span><b>${statValue(key,values[key])}</b></button>`).join('')}
@@ -224,7 +224,7 @@ function targets(s) {
   const filed=boardSearch(s)?s.jobs.apps.filter(a=>a.track==='tenure_track').length:0;
   const search=filed?tr(`Applications already filed on the job board · ${filed}`,`已在招聘系统投递 ${filed} 份申请`):
     queue ? f.org+' · '+queue:!f && s.jobs.track==='tenure_track'?
-    tr('The checklist gets a file ready. The department picks whom to interview.','材料备齐后，系里还要从申请人中挑出参加初面的人。'):'';
+    tr('The checklist gets a file ready. The department picks whom to interview.','材料齐了才能参选初面，还得跟其他申请人比排名。'):'';
   const signed=offer?.stage==='offer' ? local(roles[offer.kind])+' · '+local(destinations[offer.region])+' · '+
     tr('Start by ','最晚入职 ')+shortLabel(offer.startBy,s):'';
   // A strong letter or a teaching portfolio can fulfill the goal on its
@@ -286,7 +286,7 @@ function personal(s) {
   }
   const recent=s.journey.pages.findLast(p=>['illness','sickDay','nextPaper','key'].includes(p.kind) && p.ref===s.advisor?.id);
   if(recent) rows.push(field(prof(s.advisor),advisorMemory(s,recent)));
-  return rows.join('')||`<p>${tr('Some things take a little time to find out.','有些事，相处久了才知道。')}</p>`;
+  return rows.join('')||`<p>${tr('Some things take a little time to find out.','多相处几次，就知道对方什么脾气了。')}</p>`;
 }
 
 const itemText=s=>({

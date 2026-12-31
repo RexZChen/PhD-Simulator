@@ -63,14 +63,14 @@ function intro(s,k,offer,dm) {
   switch(k) {
     case 'outlook': return [tr('Still a draft?','信还没发？'),
       tr('“Tap the bell or pull down on the picture for mail. I can’t reply to a draft.”',
-        '“点铃铛，或在图上往下拉，能查邮件。草稿箱那封我真回不了。”')];
+        '“点铃铛，或者在插画上往下拉，就能查邮件。你那封还在草稿箱里，我怎么回？”')];
     case 'slack': return [tr('Another chat?','还有个群？'),dm?
       tr('“One lab, one group chat. Officially.”',
         '“一个组就一个群。对外都这么说。”'):
       tr('“Check here if the lab meeting moves. The meeting about moving it has moved.”',
         '“组会改期看这里。讨论改期的会，也改期了。”')];
     case 'openreview': return sealedPaper(s)?
-      [tr('Tap. It stays sealed.','点开也不会拆信。'),tr('“No spoilers here. You open the decision back on the story page, when you’re ready.”',
+      [tr('Tap. It stays sealed.','看收件箱不会自动拆信。'),tr('“No spoilers here. You open the decision back on the story page, when you’re ready.”',
         '“放心，这里不剧透。想看结果的时候，回到故事里亲手拆信。”')]:
       [offer==='pray'?tr('Make a wish.','来许个愿。'):tr('Check status.','稿件到哪了？'),offer==='pray'?
         tr('“Wishes work on your nerves. Reviewer 2 is immune.”',
@@ -192,15 +192,15 @@ function inbox(s,scene,enabled) {
 const teasers={
   pastExam:[['Practice exam','期中样卷'],['Marked copy','有份批注'],['Old midterm','历年真题']],
   keepsake:[['Photo for you','老照片来信'],['A familiar face','还记得吗？']],
-  piano:[['Free piano?','钢琴白送？'],['Last chance?','最后一天？'],['Adopt a piano?','钢琴求收留'],['Free shipping?','运费多少？']],
-  forms:[['Paycheck SOS','新生讨薪求助'],['Paid $0?','工资是零？'],['47 forms','附件竟有47份']],
+  piano:[['Free piano?','有人白送钢琴？'],['Last chance?','最后一天？'],['Adopt a piano?','钢琴求收留'],['Free shipping?','运费多少？']],
+  forms:[['Paycheck SOS','新生没领到钱'],['Paid $0?','工资是零？'],['47 forms','附件竟有47份']],
   rejections:[['Rejection club','拒稿互助会'],['Hidden column','被藏起的那列']],
-  quiet:[['Silent company','来连麦自习？'],['Mic off?','闭麦陪你？']],
+  quiet:[['Silent company','来连麦自习？'],['Mic off?','关麦一起自习？']],
   pray:[['Make a wish','在线求接收'],['Feeling lucky?','攒点好运？']],
-  review:[['Your turn!','轮到你审稿了'],['By Sunday?','周日交审稿？']],
+  review:[['Your turn!','轮到你审稿了'],['By Sunday?','周日前交评语？']],
   compare:[['Peek at a peer','偷看同届主页'],['Peer pressure?','同届发了几篇']],
   share:[['Tell the folks','发截图报喜'],['Citation alert','有人引用你']],
-  post:[['Go public?','发条动态？'],['Humbled yet?','又倍感荣幸了'],['Post the link?','只贴个链接？']],
+  post:[['Go public?','发条论文动态？'],['Humbled yet?','我很荣幸地…'],['Post the link?','只贴个链接？']],
   reply:[['Alumni ping','校友群喊你'],['One sentence?','一句话讲清楚']],
 };
 const teaser=(s,action)=>rotate(teasers[action.id],s.month);
@@ -216,7 +216,7 @@ export function phoneCue(s,scene,ui={},enabled=true) {
   const {key:service,action,last,recent}=lead;
   const line=action?teaser(s,action):sealedPaper(s)?tr('Still sealed','还没拆信'):
     send?local(topics[service]):last?.month===s.month?tr('DM received','同学回你了'):
-    recent?.month===s.month?tr('See reply','查看回音'):tr(apps[service][0],'查看消息');
+    recent?.month===s.month?tr('See reply','看对方怎么回'):tr(apps[service][0],'查看消息');
   const fresh=!seenHere(s,scene,ui) && !!(first || sealedPaper(s) ||
     count && s.journey.pages.at(-1)?.month!==s.month);
   return {service,line,count,fresh};
@@ -226,7 +226,7 @@ export function phoneCue(s,scene,ui={},enabled=true) {
 // month so scrolling back, changing language or reloading never rerolls it.
 const questions={
   outlook:[
-    ['Still watching that wheel spin?', '你那边的圈转完没？'],
+    ['Still watching that wheel spin?', '你那边的收件箱也在转圈吗？'],
     ['Is your inbox also stuck in yesterday?', '你的收件箱也活在昨天吗？'],
   ],
   slack:[

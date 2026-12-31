@@ -106,14 +106,14 @@ function together(s,p) {
       s.flags.relationshipChanged=true;
       effects(s,{hope:7,stress:-5,loneliness:-7,progress:-2});
       narrate(s,p,'You agree to call it dating. For once the two of you leave with dry clothes.',
-        '你们说好，往后算是在谈恋爱了。这回总算记得把衣服烘干。');
+        '你们开始交往了。第一次约会结束前，你俩终于记得把衣服从洗衣机挪到烘干机里。');
     } else if(id==='friends') {
       effects(s,{hope:3,loneliness:-4});
       narrate(s,p,'“Friends works.” They text you a photo of a dryer that actually works, too.',
         '“做朋友挺好的。”对方发来一张照片，圈出了全店唯一好用的烘干机。');
     } else {
       effects(s,{energy:4,stress:-4});
-      narrate(s,p,'You keep Saturday for yourself. Nobody gets a calendar invite.','周六留给自己。一个日历邀请都没发。');
+      narrate(s,p,'You keep Saturday for yourself. Nobody gets a calendar invite.','你说想自己过周六。点开日历一看，这次真的一整天都是空白。');
     }
     return;
   }
@@ -136,7 +136,7 @@ function together(s,p) {
     effects(s,{progress:5,stress:hard?6:2,hope:hard?-5:-1,energy:-4});
     narrate(s,p,...(hard?
       ['You finish the figure. You open the message, type “after this one,” and delete it again.',
-        '图画完了。点开消息，打下“忙完这次就”，又删了。']:
+        '图画完了。你点开消息，打下“忙完这次就陪你”，输入法连后半句都记熟了。']:
       ['You finish the figure. The evening is shorter than you hoped, but you still have a little time together.',
         '图画完了。比原计划晚了些，好在还来得及陪一会儿。']));
     return;
@@ -154,7 +154,7 @@ function together(s,p) {
     parent:['You make the calls together. While you’re on hold, you hear the whole story about the neighbors.',
       '你陪家里打完那几通电话。等转人工的工夫，隔壁那点事儿全听完了。'],
   }[p.key];
-  narrate(s,p,...(hard?[line[0]+' Next week is still a question.',line[1]+'下周怎么办，还没想好。']:line));
+  narrate(s,p,...(hard?[line[0]+' Next week is still a question.',line[1]+'只是谁也没提，下周又赶稿怎么办。']:line));
 }
 
 function confide(s,p) {
@@ -162,7 +162,7 @@ function confide(s,p) {
   if(id==='private') {
     p.result='private';
     effects(s,{stress:-2});
-    narrate(s,p,'You close the draft. There’s no deadline for telling someone.','你关掉草稿。想什么时候说，都来得及。');
+    narrate(s,p,'You close the draft. There’s no deadline for telling someone.','你关掉草稿。这回没有截止时间，哪天想说了再说。');
     return;
   }
   if(id==='advisor') {
@@ -176,7 +176,7 @@ function confide(s,p) {
     } else {
       effects(s,{stress:-1});
       narrate(s,p,'“I’m glad you told me. Take the time you need.” The cursor moves to a box marked Notes.',
-        '“谢谢你愿意告诉我。你先缓一缓。”光标移到了「备注」那一栏。');
+        '“谢谢你愿意告诉我。你先缓一缓。”导师边说，边把共享文档翻到「进度缓慢的原因」那一栏。');
     }
     return;
   }
@@ -202,7 +202,7 @@ function confide(s,p) {
       [`${name} is on the way to class. “Sorry. I don’t know what to say.”`,
         `${name} 正赶着去上课。“抱歉，我也不知道该说什么。”`]:
       [`${name} replies “oh no” and starts typing again. “Are you still using GPU 2?”`,
-        `${name} 回了句“天哪”。又显示正在输入。“那个，二号卡你还用吗？”`]));
+        `${name} 先回了句“天哪”。输入了半天，第二条是“对了，二号显卡你还用吗？”`]));
   }
 }
 
@@ -217,32 +217,32 @@ function followUp(s,p) {
     narrate(s,p,...({
       food:told.key==='leak'?
         [`${name} brings enough for three meals. The empty pot goes in the cupboard under the desk, just in case.`,
-          `${name} 一锅汤够吃三顿。洗干净的锅就放在书桌底下，以防万一。`]:
+          `${name} 送来的汤够喝三天。喝完你把锅洗干净，放在天花板漏水的地方。`]:
         [`${name} brings soup in a jam jar. The label says “return whenever.”`,
         `${name} 用果酱罐盛了汤。标签上写着“哪天想起来再还”。`],
       walk:told.key==='illness'?
         [`“Whenever you feel up to it.” ${name} sends a map with a bench marked halfway.`,
-          `“等你有力气了再说。”${name} 发来一张路线图，半路的长椅都标好了。`]:
+          `“等退烧再去。”${name} 发来一张散步路线图，连中途能歇脚的长椅都标好了。`]:
         told.key==='bus'?
         [`${name} was right about the shortcut. You reach the next stop before the bus.`,
           `${name} 说的近路真能走。你俩赶在公交车前面到了下一站。`]:
         told.key==='car'?
         [`You pass the supermarket with ${name}. “Next time, popsicles. We can eat those in the parking lot.”`,
-          `你和 ${name} 走过超市门口。“下回买冰棍，停车场里就能吃完。”`]:
+          `你和 ${name} 路过超市。朋友说：“下回买冰棍，咱俩就在停车场吃完。管它车发动不发动。”`]:
         told.key==='low'?
         [`${name} walks at your pace. You go all the way around the library without having to explain anything.`,
           `${name} 跟着你的步子走。绕了图书馆一整圈，你一句话也不用解释。`]:
         [`You and ${name} take the long way around the library. You talk about a very fat squirrel.`,
           `你和 ${name} 绕着图书馆走了一大圈。一路聊的都是那只胖松鼠。`],
       later:[`“Okay. No need to answer.” ${name} sends a picture of a dog waiting outside the library.`,
-        `“好啊，不用回。”${name} 发来一张小狗蹲在图书馆门口的照片。`],
+        `“行，不用回消息。”${name} 又发了一张图书馆门口小狗的照片。你差点破例。`],
     })[id]);
   } else {
     if(id==='correct') effects(s,{confidence:4,stress:2,dependency:-3});
     if(id==='record') effects(s,{energy:-3,readiness:2,dependency:-5});
     narrate(s,p,...({
       correct:['“Fair enough.” They delete the sentence. You wait until the document says Saved.',
-        '“也是。”导师删掉了那句话。你等到文档右上角显示「已保存」。'],
+        '“也是。”导师删掉了那句话。你盯着文档右上角，直到「正在保存」变成「已保存」。'],
       record:['You send the dated drafts. The reply is one word. “Received.”','你把带日期的几版稿子发过去。回信两个字。“收到。”'],
       private:['You say nothing more about home. You ask which figure they want to see next.',
         '你没再讲自己的事，问导师接下来想看哪张图。'],

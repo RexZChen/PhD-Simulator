@@ -108,7 +108,7 @@ export function statementPages(s) {
   const jobs = s.jobs?.apps || [];
   if (jobs.length) {
     const answer = jobs.find(a=>a.stage==='offer');
-    note(tr('The next inbox','下一只邮箱'),answer
+    note(tr('The next inbox','后来投过的简历'),answer
       ? tr(`${answer.name} sent an offer. I opened it standing up.`,`${answer.name} 发来了录用通知。我站着读完了。`)
       : tr(`${jobs.length} job applications. I found my old statement while looking for a writing sample.`,
            `投了 ${jobs.length} 份求职申请。翻写作样本时，我找到了当年的个人陈述。`));
@@ -119,7 +119,7 @@ export function statementPages(s) {
     const title=earlierTitle(s,echo);
     const changes = echo.choices.filter((choice,i)=>s.story.choices[i] !== undefined && s.story.choices[i] !== choice).length;
     const diff = changes ? tr(` I chose differently at lunch ${changes} time${changes===1?'':'s'}.`,`有 ${changes} 次周五午饭，我换了个决定。`) : '';
-    note(tr('Another draft','另一份底稿'),tr(
+    note(tr('Another draft','和上次读博相比'),tr(
       `The other draft ended with “${title}.” Papers accepted then and now — ${echo.accepted} and ${s.counts.accepted}.`,
       `上一次的结局是「${title}」。那次录用了 ${echo.accepted} 篇论文，这次是 ${s.counts.accepted} 篇。`)+diff);
   }
@@ -127,7 +127,7 @@ export function statementPages(s) {
     const last = {
       prove: tr('I wish I had asked who needed convincing.', '早知道该多问一句，我想证明给谁看。'),
       question: tr('I can finally write down the question in one sentence. It changed.', '现在我终于能用一句话写下那个问题。它已经变了。'),
-      stuck: tr('For once I left the next box blank.', '这次，清单的下一格我先空着。'),
+      stuck: tr('For once I left the next box blank.', '这次，别人问我下个五年干什么，我说还没想好。'),
       visa: tr('There is still a date I check before making plans.', '现在做打算之前，我还是会先看一眼那个日期。'),
       love: tr('There were mornings when I forgot to check my email because the work was interesting.', '有几个早晨，研究太有意思，我忘了查邮件。'),
     }[profile.whyHere];

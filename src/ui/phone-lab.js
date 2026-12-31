@@ -55,22 +55,22 @@ function invitation(s,room) {
   // well. No one has to burn out to see this part of the story.
   const close=kind || friend.bond>=45 || used.some(a=>a.id==='rejections' && a.month>(s.formerAdvisors?.at(-1)?.departedMonth??-1));
   if(close && !has('quiet') && s.month>=12 && (s.month%12===2 || (tired && s.month%3===0))) {
-    return {friend,action:{id:'quiet',label:tr('Join '+name+' on mute','关麦，陪 '+name+' 待会儿'),
+    return {friend,action:{id:'quiet',label:tr('Join '+name+' on mute','进语音房，陪 '+name+' 安静待会儿'),
       hint:tr('Loneliness −7 · Stress −3 · Closer ties','孤独 −7 · 压力 −3 · 交情 ↑')},
       ...thread(tr('#general2 · One person in the huddle','#general2 · 语音房里有 1 人'),
-        line('#general2',name,tr('I’m leaving the call open while I write. Cameras off.','我写东西，语音房先不关。都不用开摄像头。'),'00:41'),
+        line('#general2',name,tr('I’m leaving the call open while I write. Cameras off.','我赶稿，语音房就开着吧。进来关麦就行，摄像头也不用开。'),'00:41'),
         line('#general2',name,tr('You can come in even if all you do is eat.','只想找个人陪着吃口饭也行。'),'00:43'))};
   }
   if(!has('rejections') && s.month>=3 && (s.month%10===4 || s.flags.recentReject)) {
     const n=s.counts.rejected;
     return {friend,action:{id:'rejections',label:n ?
-      tr(`Add my ${n} rejection${n===1?'':'s'} anonymously`,`匿名填上我的 ${n} 次拒稿`) :
-      tr('Add a column for rejections','加一列「被拒次数」'),
+      tr(`Add my ${n} rejection${n===1?'':'s'} anonymously`,`匿名填上我被拒的 ${n} 次`) :
+      tr('Add a column for rejections','给统计表加一列「被拒次数」'),
       hint:tr('Private channel · Stress −4 · Closer ties','只发小群 · 压力 −4 · 交情 ↑')},
-      ...thread(tr('#general2 · A copy of the lab spreadsheet','#general2 · 组里那张表的副本'),
-        line('#papers',name,tr('The lab website lists every paper we got in.','组里主页列了咱们所有录用的论文。')),
+      ...thread(tr('#general2 · A copy of the lab spreadsheet','#general2 · 实验室投稿统计表'),
+        line('#papers',name,tr('The lab website lists every paper we got in.','咱们组的主页上只有录用记录。')),
         line('#general2',name,tr('I copied the sheet and took our names off. Anyone want to put the rest back in?',
-          '我复制了一份，把名字都删了。有人愿意把剩下的也填进去吗？')))};
+          '我把表复制过来，名字都删了。有没有人想把被拒的也补上？放心，导师不在这个群。')))};
   }
 }
 
@@ -89,42 +89,42 @@ function chatter(s,room,peer,away) {
   const index=(s.month + s.seed)%11;
   if(!away && index%3===0) {
     if(index===0) return exchange(tr('Group meeting','组会'),pi,
-      tr('One slide each. Include negative results.','每人一页。没做成的也写上。'),
-      tr('Can the font go below eight?','字号能小于八吗？'));
+      tr('One slide each. Include negative results.','组会每人汇报一页。没做成的实验也得写。'),
+      tr('Can the font go below eight?','字号能小于八吗？失败的有点多。'));
     if(index===3) return exchange(tr('Annual report','年度报告'),pi,
       tr('Add your accepted papers to the shared file by noon.','中午前把录用的论文填进共享文档。'),
-      tr('Did anyone else open it just to count?','还有谁点进去就为了数数？'),'#papers');
+      tr('Did anyone else open it just to count?','有多少人跟我一样，进去光数数，什么也没填？'),'#papers');
     if(index===6) return exchange(tr('Lab photo','实验室合照'),pi,
       tr('Please update your headshots. The grant is due tomorrow.','请大家更新一下头像。明天要交基金申请。'),
       tr('My face is in three proposals. Still waiting for my name.','三份申请里都有我的脸。还没见过我的名字。'));
     return exchange(tr('Optional rehearsal','自愿参加彩排'),pi,
       tr('Please react if you can make Sunday.','周日能来的点个赞。'),
-      tr('Is there a reaction that looks like a dentist appointment?','哪个表情看起来像约了牙医？'));
+      tr('Is there a reaction that looks like a dentist appointment?','哪个表情能表示“真不巧，那天要看牙医”？'));
   }
   if(s.ta && index%4===2) return exchange(tr('Office hours','答疑时间'),name,
-    tr('Where do we log overtime on the TA form?','助教工时表哪里填加班？'),
+    tr('Where do we log overtime on the TA form?','助教工时表，超出来的十小时填哪儿？'),
     tr('It turns red if you tell the truth.','照实填的话，那格会变红。'));
   if(s.milestones.proposal==='pass' && index%4===1) return exchange(tr('Job talks','求职报告'),name,
     tr('Anyone want to practice the first five minutes?','有人要一起练开场五分钟吗？'),
     tr('Especially the part where we say which work was ours.','尤其是讲清楚哪些工作是自己做的那段。'));
   const topics=[
     [tr('Author order','作者顺序'),tr('Are we listing authors alphabetically?','这次按姓氏排序吗？'),
-      tr('Someone just sorted by graduation year.','刚有人按毕业年份排了一遍。')],
+      tr('Someone just sorted by graduation year.','刚才有人按谁最急着毕业排了一遍。')],
     [tr('Rebuttal','审稿回复'),tr('How many words does everyone have left?','大家回复还剩多少字？'),
-      tr('Four if we thank the reviewers. Twenty if we don’t.','谢谢审稿人的话剩四个字。不谢还能写二十个。')],
-    [tr('Weekend queue','周末排队'),tr('Who booked the whole weekend on the cluster?','谁把周末的集群全约满了？'),
+      tr('Four if we thank the reviewers. Twenty if we don’t.','加上“感谢审稿人的宝贵意见”，还剩四个字。删掉就够写结论了。')],
+    [tr('Weekend queue','周末排队'),tr('Who booked the whole weekend on the cluster?','谁把周末所有服务器都约满了？'),
       tr('I only booked one slot. I’ve been in it since Tuesday.','我只约了一个时段。从周二跑到现在。')],
-    [tr('Submission count','投稿统计'),tr('Do workshop papers get a separate row?','研讨会论文单独占一行吗？'),
-      tr('Depends who’s counting.','得看是谁在数。')],
+    [tr('Submission count','投稿统计'),tr('Do workshop papers get a separate row?','研讨会论文也算进投稿统计吗？'),
+      tr('Depends who’s counting.','做年度总结算。算毕业篇数的时候，导师说得另谈。')],
     [tr('Reimbursements','报销'),tr('Does anyone have a sample receipt that went through?','谁有一张报销成功的票据能给我看看？'),
       tr('Try the alumni channel.','去校友群问问。')],
     [tr('New preprint','新预印本'),tr('A group just posted something close to my idea.','刚有人发了篇预印本，跟我的想法很像。'),
       tr('Send it over. We’ll read past the abstract together.','发来吧。咱们一起往摘要后面读。')],
     [tr('Shared slides','共享幻灯片'),tr('Who has the final slides?','谁有最终版幻灯片？'),
-      tr('Sort by last modified. Then go back one.','按修改时间排。然后往回退一版。')],
+      tr('Sort by last modified. Then go back one.','把文件按修改时间排。最新那份是导师手滑改坏的，往回退一版。')],
     [tr('Coffee machine','咖啡机'),tr('Did anybody ever fix the coffee machine?','咖啡机修好了吗？'),
-      tr('Somebody cited the manual.','有人引用了说明书。')],
-    [tr('New lab rule','实验室新规'),tr('Nobody should work alone past midnight.','凌晨以后不要独自在实验室工作。'),
+      tr('Somebody cited the manual.','有人把说明书贴群里了。下面三条回复都写着“见上文”。')],
+    [tr('New lab rule','实验室新规'),tr('Nobody should work alone past midnight.','新规定，过了午夜，请勿独自在实验室工作。'),
       tr('I made a sign-up sheet for pairs.','我建了个通宵搭子接龙。')],
     [tr('Reproducibility','复现'),tr('Why does my own code only work on my laptop?','为什么这段代码只在我的电脑上能跑？'),
       tr('How much does your laptop weigh? Supplement limit is 50 MB.','你电脑多重？补充材料上限 50 MB。')],
@@ -133,7 +133,7 @@ function chatter(s,room,peer,away) {
     [tr('Slide count','页数限制'),tr('Two slides max. Any questions?','每人最多两页。还有问题吗？'),
       tr('Does a 20-minute GIF count as one?','放一张二十分钟的动图，算一页吧？')],
     [tr('Printer','打印机'),tr('The printer wants cyan. It’s a black and white figure.','黑白图。打印机说缺青色。'),
-      tr('It’s expressing uncertainty.','它在表达不确定性。')],
+      tr('It’s expressing uncertainty.','它觉得这张图的黑还不够严谨。')],
   ];
   const i=(s.month+s.seed)%topics.length;
   const [title,post,reply]=topics[i];
@@ -179,7 +179,7 @@ function messages(s) {
   if(request) return assignment(s,request);
   if(mate && s.month===0) return thread(tr('#general · You’ve been added','#general · 你被拉进了群'),
     line('#general',name,tr('Welcome! The lab handbook is pinned.','欢迎入组！组里的手册在置顶。')),
-    line('#general2',name,tr('The one with the real deadlines is pinned here.','写了真正截止日期的那版，置顶在这个群。')));
+    line('#general2',name,tr('The one with the real deadlines is pinned here.','真正的截止日期，在导师看不见的这个群的置顶里。')));
   const offer=invitation(s,room);
   if(offer) return offer;
   const actions=ledger(s);
@@ -194,7 +194,7 @@ function messages(s) {
   const sheet=actions.find(a=>a.id==='rejections');
   if(here('rejections') && s.month>=sheet.month+4 && s.month<sheet.month+16 && s.month%12===8)
     return thread(tr('#general2 · Someone edited the sheet','#general2 · 有人改了那张表'),
-      line('#general2',name,tr('I showed the new column to a first-year. They stopped apologizing.','给新生看了拒稿那一列。总算不一个劲儿说对不起了。')));
+      line('#general2',name,tr('I showed the new column to a first-year. They stopped apologizing.','新生看了拒稿那一列，终于不再一见到我们就说对不起了。')));
   if(s.flags.sabbaticalUntil>s.month)
     return thread(tr('#general2 · Out of office','#general2 · 休假中'),
       line('#general2',name,tr('Do automatic replies count toward the monthly meeting requirement?','每月和导师见一次。收到自动回复算吗？')));
@@ -208,7 +208,7 @@ function messages(s) {
       line('#general2',name,tr('We’re back to the original time.','又改回原来的时间了。')));
   if(s.lastAcceptMonth===s.month && s.lastAcceptVenue)
     return thread(tr('#papers · One more line on the lab page','#papers · 组里主页多了一行'),
-      line('#papers',name,tr(`Congratulations on ${s.lastAcceptVenue}! Send me a photo you like.`,`恭喜中 ${s.lastAcceptVenue}！挑张自己喜欢的照片发我。`)),
+      line('#papers',name,tr(`Congratulations on ${s.lastAcceptVenue}! Send me a photo you like.`,`你的论文被 ${s.lastAcceptVenue} 收了，恭喜！挑张自己喜欢的照片发我。`)),
       line('#general2',name,tr('Otherwise they use the one from your ID.','不然他们会用你的证件照。')));
   const done=!away && s.requests.findLast(r=>current(r) && r.status==='done' && recent(s,Math.floor(r.createdWeek/4)));
   if(done && s.month%2===0) return assignment(s,done);
@@ -230,5 +230,5 @@ export function labAction(s,service,id) {
     return [`${name} unmutes just long enough to say “goodnight.”`,`${name} 开了一秒麦，说了句“晚安”。`];
   }
   effects(s,{bond:4,stress:-4,hope:2},item.friend);
-  return ['A second cursor joins yours in the rejection column.','拒稿那一列，你的光标旁边又多了一个。'];
+  return ['A second cursor joins yours in the rejection column.','你刚填完被拒次数，旁边那格也亮了。有人还在改数字。'];
 }

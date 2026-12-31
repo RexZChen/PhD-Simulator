@@ -26,8 +26,8 @@ const meeting=(s,c)=>s.journey.pages.find(p=>p.kind==='sighting' && p.value===2 
 function standing(s,c) {
   if(!live(s,c)) return c.status==='faded'?tr('Out of touch','断了联系'):tr('Off campus','已离校');
   if(professional(c)) {
-    if(c.letter==='yes') return tr('Letter confirmed','答应写信');
-    if(c.letter==='lukewarm') return tr('A short letter','只肯写两句');
+    if(c.letter==='yes') return tr('Letter confirmed','已答应写推荐信');
+    if(c.letter==='lukewarm') return tr('A short letter','只肯写两句推荐');
     if(c.done) return tr('Collaborator','合作者');
     if(c.talks>1 && c.regard>62) return tr('Knows your work','熟悉你的研究');
     if(c.regard<38) return tr('Losing touch','联系渐少');
@@ -45,26 +45,26 @@ function memory(s,c) {
   const pages=s.journey.pages;
   if(professional(c)) {
     if(meeting(s,c)) return pages.find(x=>x.kind==='figure' && x.ref===c.id)?.choice==='plot'?
-      tr('Same outlier. Different cable.','同一个离群点，不同的线。'):
-      tr('Asked for the missing point in Fig. 3','还记得图三少的那个点');
+      tr('Same outlier. Different cable.','两家实验室，碰上同一个异常值'):
+      tr('Asked for the missing point in Fig. 3','想看图三里删掉的那个点');
     const paper=pages.find(x=>x.kind==='byline' && x.ref===c.id);
-    if(paper) return paper.choice==='yes'?tr('Six names on the proof','校样上的六个名字'):tr('Thanked you in print','致谢里有你的名字');
+    if(paper) return paper.choice==='yes'?tr('Six names on the proof','你的名字排在作者名单第六位'):tr('Thanked you in print','在论文致谢里写了你的名字');
     const p=pages.find(x=>x.ref===c.id && ['course','mixer','joint'].includes(x.kind));
-    if(p?.kind==='mixer') return p.choice==='dataset'?tr('You wrote on their map','会场地图背面的代码'):tr('Left a personal email address','在手册上留了私人邮箱');
-    if(p?.kind==='course') return p.choice==='office'?tr('Office hours in year one','博一，办公室答疑'):tr('The folder of past exams','历年真题的文件夹');
+    if(p?.kind==='mixer') return p.choice==='dataset'?tr('You wrote on their map','你在对方的会场地图上补过代码'):tr('Left a personal email address','在手册上留了私人邮箱');
+    if(p?.kind==='course') return p.choice==='office'?tr('Office hours in year one','博一时在答疑时间见过'):tr('The folder of past exams','历年真题的文件夹');
     return c.venue || c.org || role(c);
   }
   const bus=friendPage(s,'lastBus');
   if(bus?.ref===c.id && bus.choice==='listen') return tr('Walked home after the last bus','一起错过了末班车');
-  if(bus?.ref===c.id && bus.choice==='read') return tr('Shared a laptop at the bus stop','在车站改过的简历');
+  if(bus?.ref===c.id && bus.choice==='read') return tr('Shared a laptop at the bus stop','一起在车站改过简历');
   const bowl=friendPage(s,'soup');
   if(bowl?.ref===c.id && bowl.choice==='invite') return tr('Came downstairs with dinner','带着晚饭，在楼下等你');
-  if(bowl?.ref===c.id && bowl.choice==='trade') return tr('Made slide six your opening','把第六页换成了第一页');
+  if(bowl?.ref===c.id && bowl.choice==='trade') return tr('Made slide six your opening','帮你把报告的第六页挪到开头');
   const key=friendPage(s,'spare');
   if(key?.ref===c.id && key.choice==='key') return tr('Has your spare key','收着你的备用钥匙');
   return ({
-    slide:tr('A ride and a rehearsal','载你买菜，你陪练报告'),boxes:tr('Two forks and a router','两把叉子，一个路由器'),
-    pool:tr('Shared grocery bill','拼单买菜'),walk:tr('Off the clock','一起下过班'),
+    slide:tr('A ride and a rehearsal','捎你买过菜，你陪对方练报告'),boxes:tr('Two forks and a router','你帮忙搬过装叉子和路由器的箱子'),
+    pool:tr('Shared grocery bill','拼单买菜'),walk:tr('Off the clock','一起下班回过家'),
     lunch:tr('Lunch on the first Friday','开学第一个周五的午饭'),
   })[sharedHistory(s,c.id)] || tr('Same intake','同年入学');
 }
@@ -78,9 +78,9 @@ export function contactPicker(s,ref) {
   const rows=correspondents(s);
   if(rows.length<2) return '';
   const pick=rows.find(p=>p.id===ref);
-  return '<label class="p-invite"><span>'+tr('With','约谁')+'</span>'+
+  return '<label class="p-invite"><span>'+tr('With','想约谁')+'</span>'+
     '<select data-invite="true" aria-label="'+tr('Choose a person','选择联系人')+'">'+
-    '<option value="">'+tr('Suggest someone','帮我选一个人')+'</option>'+
+    '<option value="">'+tr('Suggest someone','推荐一位联系人')+'</option>'+
     rows.map(c=>'<option value="'+esc(c.id)+'"'+(pick===c?' selected':'')+'>'+esc(label(c))+' · '+standing(s,c)+'</option>').join('')+
     '</select></label>';
 }
@@ -111,9 +111,9 @@ export function contactsBook(s) {
   const roster=[...livePeers,...liveNet];
   if(!roster.length && !past.length) return '';
   return '<details class="p-book"><summary>'+tr('People','联系簿')+
-    '<b>'+roster.length+'</b><small>'+tr('Who still replies','还有谁会回消息')+'</small></summary>'+
+    '<b>'+roster.length+'</b><small>'+tr('Who still replies','还能联系上谁')+'</small></summary>'+
     roster.map(c=>row(s,c)).join('')+
-    (past.length?'<details><summary>'+tr('Old addresses','旧地址')+' · '+past.length+'</summary>'+
+    (past.length?'<details><summary>'+tr('Old addresses','已失联或离校')+' · '+past.length+'</summary>'+
       past.map(c=>row(s,c)).join('')+'</details>':'')+'</details>';
 }
 
@@ -130,7 +130,7 @@ export function speaker(s,scene,kicker) {
   const booking=canPlan(s) && activityWho(s,{id:method(c),ref:c.id});
   const tag=booking?'button':'div';
   const action=booking?' type="button" data-action="journey-contact" data-id="'+esc(c.id)+'" data-turn="'+planToken(s)+
-    '" title="'+tr('Find time on the calendar','在日历上找个空档')+'"':'';
+    '" title="'+tr('Find time on the calendar','打开日历，约个时间')+'"':'';
   // Keep the registrar's label on warnings. The helper is named in the choice.
   if(scene.kind==='audit') return basic;
   return '<'+tag+action+' class="j-kicker p-speaker">'+avatar(c.name,30,{bg:'#f3c28c'})+

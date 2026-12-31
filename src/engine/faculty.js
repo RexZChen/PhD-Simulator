@@ -67,7 +67,7 @@ function video(s,p,f) {
   effects(s,{energy:-4,stress:5});
   const line={
     next:['You describe the first project you’d start with a student. Somebody, briefly, stops typing.',
-      '你讲起想和第一个学生一起做的项目。有一个人的键盘声停了一下。'],
+      '你讲了讲以后想带第一个学生做什么。面试官停下打字，示意你接着说。'],
     show:['“Which part was yours?” This time you point to the exact line on the slide.',
       '“哪部分是你做的？”这一次，你指给他们看，幻灯片上就是这一行。'],
     teach:['You start with a mistake your students make. One of the squares unmutes. “Mine too.”',

@@ -4,7 +4,7 @@
 const gamble=(id,name,energy,outcomes)=>({id,name,effects:{energy:-energy},outcomes,
   risk:['Might backfire','可能翻车']});
 export const flattery=[
-  gamble('obscure',['Praise an obscure early paper','组会吹捧导师的冷门旧作'],4,[
+  gamble('obscure',['Praise an obscure early paper','组会上猛夸导师的冷门论文'],4,[
     [{trust:11,satisfaction:15},'“You actually read the appendix?” Your advisor pulls out the original notebook. You get forty minutes of undivided attention.',
       '“你连附录都读了？”导师翻出当年的实验本，单独给你讲了四十分钟。'],
     [{},'“Oh, that one. I was sixth author.” Next slide.',
@@ -12,7 +12,7 @@ export const flattery=[
     [{trust:-6,satisfaction:-4,stress:4},'“Then what did you think of the correction?” You had stopped at the abstract.',
       '“那你觉得后面那份勘误怎么样？”你只读了摘要。'],
   ]),
-  gamble('quote',['Quote your PI on the title slide','把导师金句放上组会封面'],3,[
+  gamble('quote',['Quote your PI on the title slide','把导师名言印在组会幻灯片首页'],3,[
     [{trust:10,satisfaction:14},'Your advisor takes a photo. That afternoon the quote goes up on the lab website, with your diagram.',
       '导师掏出手机拍照。下午那句话就上了课题组主页，配的是你的图。'],
     [{},'“Did I say that?” Nobody risks answering.',
@@ -20,15 +20,15 @@ export const flattery=[
     [{trust:-4,satisfaction:-6},'“That was my reviewer. I was reading it out in disbelief.”',
       '“那是审稿人说的。我当时念给你听，是觉得太离谱了。”'],
   ]),
-  gamble('tribute',['Nominate your PI for a mentoring award','提名导师参评最佳指导奖'],5,[
+  gamble('tribute',['Nominate your PI for a mentoring award','提名导师拿最佳指导奖'],5,[
     [{trust:12,satisfaction:14},'You mention the day they stayed to fix the demo. They send you a photo of that duct-taped cable, still in use.',
       '你写了导师帮你抢修演示的事。导师拍了张照片发来。那根缠满胶带的线还在用。'],
     [{},'The nomination is anonymous. A beautifully written tactical error.',
-      '提名是匿名的。你到点提交才发现。'],
+      '提交完，你才看到页脚那行小字。「本次提名全程匿名。」三页马屁，白拍了。'],
     [{trust:-3,satisfaction:-5,stress:4},'The award requires a teaching statement. Your PI has to write six pages by Friday.',
       '评奖还要交教学理念。导师本人得在周五前写满六页。'],
   ]),
-  gamble('fan',['Ask the first question at your PI’s talk','讲座开场先夸一句，再提问'],4,[
+  gamble('fan',['Ask the first question at your PI’s talk','导师讲完就举手，先夸再问'],4,[
     [{trust:11,satisfaction:13},'You ask about the one result the timer cut off. Your PI has six backup slides ready.',
       '你问起刚才超时没讲完的结果。导师等的就是这句，连翻六页备用幻灯片。'],
     [{},'The host cuts in after the compliment. “We have time for a question from outside the lab.”',

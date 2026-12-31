@@ -14,7 +14,7 @@ const claims={
 };
 const brief={
   abstract:[['Would you bet on “always”?','这个“一定”，你敢写吗？'],['The cursor has been sitting on one word for twenty minutes. What goes in the abstract?', '光标在这两个字后面闪了二十分钟。摘要第一句，怎么写？']],
-  revision:[['One page to win them back','给这篇拒稿再争一页'],['The last rejection is open beside the draft. You have room for one change.','左边是上次的拒信，右边是新稿。腾出一页，先补什么？']],
+  revision:[['One page to win them back','上次被拒，这次先改哪儿？'],['The last rejection is open beside the draft. You have room for one change.','左边是上次的拒信，右边是新稿。腾出一页，先补什么？']],
   figure:[['Figure 2, take nine','图二，重画第九版'],['You print the paper in black and white. All four curves look identical. What would help a reader most?', '打印机没彩墨了。四条线印出来一模一样。怎么让人看明白？']],
   cuts:[['One line over the page limit','超了一行，整篇都交不了'],['You already tried a smaller font. It gave you a headache. What gets cut?', '你试过把字号调小。现在你自己也读不下去了。这一页怎么省？']],
 };
@@ -22,12 +22,12 @@ const copy={
   trim:['Cut “always”. Name the conditions.','删掉“一定”，写清适用条件','Clearer · less overclaiming','更好读，少夸口'],
   range:['Report the best and worst results','把最好和最差的结果都写上','Better evidence · −6 energy','证据更扎实 · 精力 −6'],
   lead:['Lead with the surprising result','开头就讲最出人意料的发现','More novel · invites scrutiny','突出新意，可能被质疑夸大'],
-  axes:['Label the lines directly','把名字直接标在线上','Easier to read','读者不用来回找图例'],
+  axes:['Label the lines directly','在每条曲线旁直接写上名称','Easier to read','读者不用来回找图例'],
   spread:['Show the raw data as dots','把每次的结果画成散点','Better evidence · −6 energy','证据更扎实 · 精力 −6'],
-  script:['Add code to redraw each curve','附上能分开画四条线的代码','Easier to reproduce · −4 energy','更容易复现 · 精力 −4'],
-  own:['Put the limitations on page one','把局限写在第一页','Clearer · less overclaiming','缩小结论范围，少夸口'],
+  script:['Add code to redraw each curve','附上画图代码，方便拆成四张图','Easier to reproduce · −4 energy','更容易复现 · 精力 −4'],
+  own:['Put the limitations on page one','第一页就交代方法的局限','Clearer · less overclaiming','缩小结论范围，少夸口'],
   rerun:['Add a head-to-head comparison','补上和前人方法的对比','Better evidence · −7 energy','证据更扎实 · 精力 −7'],
-  recipe:['Walk through the setup step by step','从零写一遍复现步骤','Easier to reproduce · −4 energy','更容易复现 · 精力 −4'],
+  recipe:['Walk through the setup step by step','从第一步写起，教别人跑出同样的结果','Easier to reproduce · −4 energy','更容易复现 · 精力 −4'],
   intro:['Cut the history lesson','砍掉半页背景介绍','Get to the point sooner','更早讲到自己的工作'],
   table:['Turn two paragraphs into one table','把两段结果合成一张表','Easier comparisons · −5 energy','方便核对数据 · 精力 −5'],
   proof:['Cut the example. Keep the derivation.','删例子，留地方写推导','More depth · −4 energy','论证更严密 · 精力 −4'],
@@ -50,7 +50,7 @@ export function workTime(s,p,until=s.month) {
   return tr('Month '+n+' on this paper','动笔至今第 '+n+' 个月');
 }
 const memos={
-  trim:['You took out “always”. Why do you still hear it?','“一定”早删了。怎么读起来还是心虚？'],
+  trim:['You took out “always”. Why do you still hear it?','“一定”早删了。会不会还有个“显然”没删干净？'],
   range:['You know the worst number in that table by heart.','那张表里最差的数，你倒着都能背。'],
   lead:['Would they like it more if the abstract were a little less brave?', '摘要第一句要是再谦虚点，会不会好些？'],
   axes:['You zoom in on the labels. Still legible.','你又把图例放大了一遍。明明看得清。'],
@@ -58,7 +58,7 @@ const memos={
   script:['Maybe you should have tried the script a third time.', '早知道把脚本再跑第三遍了。'],
   own:['Did the limitations on page one just talk them out of it?', '把局限写在第一页，是不是把自己劝退了？'],
   rerun:['That extra table cost a week of sleep. Did they even get to it?', '加那张表，一周没睡好。他们翻到那页了吗？'],
-  recipe:['You check step one again. It’s there.', '你又去检查了一遍。第一步这次写了。'],
+  recipe:['You check step one again. It’s there.', '步骤一写了“装好环境”。光这一步，我当初装了三天。'],
   intro:['Maybe they needed that half page of background.', '删掉的那半页背景，他们是不是正好需要？'],
   table:['You can still see the table when you close your eyes.', '闭上眼，脑子里还是那张表。'],
   proof:['What if they needed the example you cut?', '删掉的那个例子，会不会正好能解释清楚？'],
@@ -119,7 +119,7 @@ export function reportPanel(s,p,reply=true) {
       <blockquote>${esc(view.text)}</blockquote>
       ${reply?'<p>'+esc(innerVoice(r,i,n))+'</p>':''}</section>`;
   }).join('');
-  return `<div class="pf-reviews"><div class="pf-scores" role="group" aria-label="${tr('Read a review','点分数读评审')}">${tabs}</div>${texts}${reply?openingEditor():''}</div>`;
+  return `<div class="pf-reviews"><div class="pf-scores" role="group" aria-label="${tr('Read a review','点分数读评语')}">${tabs}</div>${texts}${reply?openingEditor():''}</div>`;
 }
 export function selectReport(button) {
   const box=button.closest('.pf-reviews');
