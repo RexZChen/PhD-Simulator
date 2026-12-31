@@ -5,6 +5,7 @@ import { currentObjective } from './defense.js';
 import { requirement } from '../data/degree.js';
 import { negotiating, openQuestion } from '../data/defense-talk.js';
 import { shortLabel } from '../data/calendar.js';
+import { longRun } from '../data/horizon.js';
 import { selectivityLabel } from '../data/venues.js';
 import { paperCutoff, replyMonth, submissionWindow } from '../data/submission-window.js';
 import { firstName } from '../engine/state.js';
@@ -153,7 +154,7 @@ function labObjective(s,first) {
       tr(`“Two things I look at before we set a date. Is your name first? Is it accepted? You’re ${n} short.”`,
         `“约资格考，我就看两件事。你名字排第一吗？录用了吗？还差 ${n} 篇。”`);
   }
-  if(g.kind!=='defense' || !g.agreed) return g.note;
+  if(g.kind!=='defense' || !g.agreed || g.bound) return g.note;
   const n=Math.max(0,g.minAccepted-g.accepted);
   return n?tr(`“Since the qual, ${g.accepted} accepted and ${g.review} under review. I still need ${n} more accepted.”`,
     `“开题后中了 ${g.accepted} 篇，在审 ${g.review} 篇。我还得看见 ${n} 封录用信。”`):
@@ -243,7 +244,9 @@ const cutoffLabels={
   proposal:[['Qual','资格考'],['after qual','晚于资格考']],
   defense:[['Defense','答辩'],['after defense','晚于答辩']],
   funding:[['Funding ends','资助截止'],['after funding','超过资助期']],
+  enrollment:[['Enrollment ends','学籍到期'],['after enrollment','超过学籍期限']],
 };
+const cutoff=(s,gate)=>cutoffLabels[gate.kind==='funding' && longRun(s)?'enrollment':gate.kind];
 const difficulty={
   'Very selective':['very tough','极严'],Selective:['tough','较严'],
   Competitive:['competitive','竞争大'],Welcoming:['less selective','较宽松'],
@@ -256,7 +259,7 @@ export function submissionBody(s,title,venues) {
     '导师转来一份学位论文特刊征稿。“在审时回执就算数，要是答辩前被拒，还得补。”');
   if(!gate || !split && !none && !venues.some(v=>replyMonth(v,s.month)===gate.date)) return title;
   const left=gate.need-gate.have,date=shortLabel(gate.date,s);
-  const name=local(cutoffLabels[gate.kind][0]);
+  const name=local(cutoff(s,gate)[0]);
   const pending=(gate.kind==='defense'||gate.kind==='funding') && openQuestion(s);
   if(objectiveRun(s) && gate.agreed) {
     const missing=Math.max(0,gate.minAccepted-gate.accepted);
@@ -281,7 +284,7 @@ export function venueHint(s,v,posted) {
     v.rolling?tr('Journal','期刊'):tr('Major venue','主会');
   const gate=paperCutoff(s);
   if(v.id==='longread') return tr('Journal · 12 months · No conference trip','长文期刊 · 12 个月回信 · 无需参会');
-  const timing=!gate || gate.agreed && gate.accepted>=gate.minAccepted?'':when>gate.date?'⚠ '+local(cutoffLabels[gate.kind][1]):
+  const timing=!gate || gate.agreed && gate.accepted>=gate.minAccepted?'':when>gate.date?'⚠ '+local(cutoff(s,gate)[1]):
     gate.date-s.month<=5?tr('In time','赶得上'):'';
   return [timing,tr(`Est. decision ${date}`,`预计${date}回信`),level+tr(', ',' · ')+local(difficulty[selectivityLabel(v)])]
     .filter(Boolean).join(' · ');

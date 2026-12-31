@@ -4,7 +4,8 @@ import { t } from '../i18n/index.js';
 import { stances, conditions, moves, secondOpinions } from '../data/timeline.js';
 import { dateLabel, phdYear } from '../data/calendar.js';
 import { random, roll, clamp, pick } from './probability.js';
-import { effects, log, message, chat, award, lastName, vars, activeProject, activeLabmates, joined, TOTAL_MONTHS } from './state.js';
+import { lastMonth, longRun, PUSH_MONTH } from '../data/horizon.js';
+import { effects, log, message, chat, award, lastName, vars, activeProject, activeLabmates, joined, say } from './state.js';
 import { manuscripts,submissions } from '../data/manuscripts.js';
 import { paperQuality } from './paper.js';
 import { timelyOffers } from '../data/placements.js';
@@ -15,16 +16,21 @@ export const DEFENSE_WINDOW = { 5: 57, 6: 69 };   // month a target year defends
 
 // A target is an estimate, not a booked defense or a waiver of degree requirements.
 export function feasibleGraduationTarget(s, requestedYear = 5) {
-  if (s.month + 1 >= TOTAL_MONTHS) return null;
-  const month = Math.min(TOTAL_MONTHS - 1, Math.max(DEFENSE_WINDOW[requestedYear] ?? DEFENSE_WINDOW[6], s.month + 2));
-  return { month, year: Math.floor(month / 12) + 1 };
+  const last = lastMonth(s);
+  if (s.month >= last) return null;
+  const notice = longRun(s) && s.month >= PUSH_MONTH ? 1 : 2;
+  const month = Math.min(last, Math.max(DEFENSE_WINDOW[requestedYear] ?? DEFENSE_WINDOW[6], s.month + notice));
+  return { month, year: phdYear(month) };
 }
 export const agreedGraduationMonth = s => Number.isFinite(s.grad?.targetMonth) ? s.grad.targetMonth
   : Number.isFinite(s.milestones?.plannedDefense) ? s.milestones.plannedDefense
     : s.grad?.settled ? DEFENSE_WINDOW[s.grad.targetYear] ?? null : null;
 export const graduationTargetMissed = s => s.grad?.settled && Number.isFinite(agreedGraduationMonth(s))
   && agreedGraduationMonth(s) < s.month && s.milestones.defense !== 'pass' && !s.milestones.graduated;
-const noDate = () => t('No new defense target fits before funding ends. An agreement cannot extend the funding window.');
+export const closedTarget = s => longRun(s)
+  ? say(s, '', {pair:['No new defense date fits before enrollment ends. An agreement cannot move that deadline.',
+    '学籍到期前已经排不下新的答辩了。和导师约定日期也无法延长学籍。']})
+  : t('No new defense target fits before funding ends. An agreement cannot extend the funding window.');
 function contextualMove(s, id) {
   const base = moves[id], target = feasibleGraduationTarget(s, id === 'accept' ? 6 : 5);
   if (!base || !target) return base;
@@ -105,7 +111,7 @@ export function timelineCondition(s) {
   const required = c.check === 'draft' ? 90 : 1;
   const blocked = c.check !== 'handover' ? null
     : s.phase !== 'playing' || s.stage !== 'plan' ? t('You can do this work when you are planning a turn.')
-      : !feasibleGraduationTarget(s) ? noDate()
+      : !feasibleGraduationTarget(s) ? closedTarget(s)
         : !project ? t('Start a research project and reach 35 Research before preparing a handover.')
           : !recipient ? t('There is no active labmate to receive this handover. You can still negotiate another finishing target.')
             : s.player.stats.energy < HANDOVER_ENERGY ? t('Not enough Energy ({n} needed).', { n: HANDOVER_ENERGY }) : null;
@@ -137,7 +143,7 @@ export function openTimeline(s) {
     checkCondition(s);
     if (s.grad.settled) return s.grad;
   }
-  if (!feasibleGraduationTarget(s)) throw new Error(noDate());
+  if (!feasibleGraduationTarget(s)) throw new Error(closedTarget(s));
   if (!canAskTimeline(s)) throw new Error(t('Too early to ask, or already settled. The question keeps.'));
   const record = gradRecord(s), willing = gradWillingness(s);
   const id = record < 35 ? 'notReady' : willing > 62 ? 'yes' : willing > 40 ? 'conditional' : 'deflect';
@@ -200,7 +206,7 @@ export function playTimelineMove(s, id) {
   const g = s.grad;
   if (!g || g.settled) throw new Error(t('That conversation is over for now.'));
   if (g.burned) throw new Error(t('Not after that. You will have to let a term pass and come back to it.'));
-  if (!feasibleGraduationTarget(s)) throw new Error(noDate());
+  if (!feasibleGraduationTarget(s)) throw new Error(closedTarget(s));
   const move = contextualMove(s, id);
   if (!move) throw new Error(t('That is not something you could say.'));
   if ((g.used || []).includes(id) && id !== 'accept') throw new Error(t('You have tried that. Trying it again is just repeating yourself.'));

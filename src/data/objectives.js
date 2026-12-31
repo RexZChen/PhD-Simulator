@@ -1,3 +1,5 @@
+import { lastMonth } from './horizon.js';
+import { meeting } from './last-year.js';
 // Only a new story draw starts this contract. The rule travels with the
 // student, including to the desktop, through a transfer and back in time.
 import { manuscripts,waiting } from './manuscripts.js';
@@ -90,7 +92,12 @@ export function defenseRecord(s) {
   const signed=agreement(s);
   const minAccepted=signed?.value??need;
   const credited=filed?.credited??(signed?Math.max(0,Math.min(review,need-minAccepted,need-accepted)):0);
-  return {baseline,have:accepted+credited,need,accepted,review,credited,minAccepted,
+  // The addendum changes what can go in the dissertation. It never writes
+  // an acceptance on the CV or changes the number promised at the qual.
+  const bound=!!meeting(s,'appendix');
+  const chapters=bound?Math.max(0,need-accepted-credited):0;
+  return {baseline,have:accepted+credited+chapters,need,accepted,review,credited,minAccepted,
+    ...(bound?{bound,chapters}:{}),
     extra:need===4,agreed:!!signed};
 }
 
@@ -118,7 +125,7 @@ function validPreparation(s) {
       if(!p.ref || !Object.hasOwn(proposalPrompts,p.key) || !proposalPrompts[p.key].includes(p.choice)) return false;
       if(p.result!==({clinic:'clinic',ask:'requested',plan:'signed'})[p.key]) return false;
       if(p.key==='clinic' ? p.value!==undefined || seen.has('ask') :
-        !Number.isInteger(p.value) || p.value<p.month || p.value>71 || (p.key==='plan' && !seen.has('ask'))) return false;
+        !Number.isInteger(p.value) || p.value<p.month || p.value>lastMonth(s) || (p.key==='plan' && !seen.has('ask'))) return false;
     }
     seen.add(p.key);
   }
@@ -132,10 +139,13 @@ export function validScope(s) {
   const grade=s.milestones.prelimGrade;
   if(grade!=null && (!Number.isFinite(grade) || grade<3.5 || grade>4)) return false;
   const filed=s.milestones.defendedWith;
+  const chapters=filed?.chapters??0;
   if(filed && (s.milestones.defense!=='pass' || !b || !agreement(s) ||
       ![filed.accepted,filed.review,filed.credited].every(v=>Number.isSafeInteger(v) && v>=0) ||
-      filed.credited>filed.review || filed.accepted+filed.credited<b.need ||
-      filed.accepted<agreement(s).value || filed.accepted>s.counts.accepted-b.baseline ||
+      !Number.isInteger(chapters) || chapters<0 || (chapters>0 &&
+        (!meeting(s,'appendix') || chapters!==b.need-filed.accepted-filed.credited)) ||
+      filed.credited>filed.review || filed.accepted+filed.credited+chapters<b.need ||
+      filed.accepted+chapters<agreement(s).value || filed.accepted>s.counts.accepted-b.baseline ||
       filed.review>manuscripts(s).length || filed.credited>b.need-agreement(s).value ||
       filed.credited>Math.max(0,b.need-filed.accepted))) return false;
   if(!b) return s.milestones.proposal!=='pass' && !agreement(s);

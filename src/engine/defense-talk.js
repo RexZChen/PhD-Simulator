@@ -1,3 +1,5 @@
+import { lastMonth,longRun } from '../data/horizon.js';
+import { lastYearScene,playLastYear } from './last-year.js';
 import { t } from '../i18n/index.js';
 import { connection,exposure,readings } from '../data/degree.js';
 import { defenseRecord,objectiveRun } from '../data/objectives.js';
@@ -85,7 +87,11 @@ function termsFor(s,at,info) {
 }
 
 export function defenseTalkScene(s) {
-  if(sealedPaper(s) || s.phase!=='playing' || s.stage!=='plan' || !s.advisor || !s.program ||
+  // A desktop player may have worked through the last month without
+  // signing. Settle the terms before offering a canceled defense slot.
+  const finalReport=longRun(s) && s.stage==='report' && s.month===lastMonth(s) &&
+    s.milestones.scope && openQuestion(s);
+  if(sealedPaper(s) || s.phase!=='playing' || (s.stage!=='plan' && !finalReport) || !s.advisor || !s.program ||
      s.thesis || s.milestones.defense==='pass' || s.event || s.leaveWeeks || s.pendingRelocation) return;
   if(!openQuestion(s)) {
     if(!objectiveRun(s) || !s.milestones.scope || s.milestones.defenseMonth!=null || !offerInHand(s)) return;
@@ -100,6 +106,7 @@ export function defenseTalkScene(s) {
   // before the registrar runs a late audit. Do not book a surprise meeting
   // between choosing a venue and resolving its deadline.
   if(!objectiveRun(s) && s.month>=44 && step.key!=='deal' && step.info.round>1) step=deal(s.month,s,step.info);
+  if(finalReport && step.key==='proof') step=termsFor(s,s.month,step.info);
   if(s.month<step.at) return;
   return decision('defenseTalk',responses[step.key],step.info,step.key);
 }
@@ -180,14 +187,15 @@ export function playDefenseTalk(s,p,{info}) {
 
 // A player may switch to the detailed desktop in the middle of this arc.
 // Keep a single record of the meeting and the same quotations in both views.
-export const agendaAtDesk=s=>prelimScene(s) || proposalScene(s) || defenseTalkScene(s);
+export const agendaAtDesk=s=>lastYearScene(s) || prelimScene(s) || proposalScene(s) || defenseTalkScene(s);
 export function discussAtDesk(s,{key,id,kind='defenseTalk'}) {
   const scene=agendaAtDesk(s);
   if(s.journey?.active || !scene || kind!==scene.kind || key!==scene.key || !scene.options.some(o=>o.id===id))
     throw new Error(t('That action is unavailable.'));
   const p={kind:scene.kind,key,choice:id,month:s.month,week:s.week,phase:s.phase,
     again:!!s.flags.secondCycle,start:s.history.length,auto:0,before:readings(s),papers:s.counts.accepted};
-  if(kind==='prelimPrep') playPrelim(s,p,scene);
+  if(kind==='lastYear') playLastYear(s,p,scene);
+  else if(kind==='prelimPrep') playPrelim(s,p,scene);
   else if(kind==='proposalTalk') playProposal(s,p,scene);
   else playDefenseTalk(s,p,scene);
   p.end=p.direct=s.history.length;

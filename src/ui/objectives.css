@@ -21,6 +21,7 @@
 .j-goal[data-objective] .j-track .credit {
   background:repeating-linear-gradient(120deg,#baa1ff 0 3px,#edddff 3px 5px);
 }
+.j-goal[data-objective] .j-track .chapter { background:var(--wax); }
 .j-objectives {
   margin:1.05rem 0 .76rem; border:1px solid #53577a; border-radius:.95rem;
   padding:.88rem 1rem; background:linear-gradient(145deg,#191d38,#141930);
@@ -37,6 +38,7 @@
 .j-objectives .j-evidence li>b { color:var(--gate); font-weight:680; }
 .j-objectives .j-evidence .j-met>:is(span:first-child,b,.j-stat-ref) { color:var(--done); }
 .j-objectives .j-evidence .j-credit>:is(span:first-child,b,.j-stat-ref) { color:var(--pending); }
+.j-objectives .j-evidence .j-chapter>:is(span:first-child,b) { color:var(--wax); }
 .j-objectives .j-evidence .j-low>:is(span:first-child,b,.j-stat-ref) { color:var(--low); }
 .reader .j-objectives blockquote {
   border-left:3px solid var(--wax); margin:.84rem 0 .24rem; padding-left:.74rem;

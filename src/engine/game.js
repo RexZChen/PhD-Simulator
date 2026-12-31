@@ -1,3 +1,4 @@
+import { totalMonths, lastMonth, longRun, NOTICE_MONTH, PUSH_MONTH } from '../data/horizon.js';
 import { answerNightLine, keepDeskNote, toggleMoment } from './nightline.js';
 import { sendBuddy, answerBuddy } from './buddy.js';
 import { schools, focuses } from '../data/catalog.js';
@@ -5,6 +6,7 @@ import { examOdds, workRate, rhythm, funded, past } from '../data/degree.js';
 import { defenseRecord,objectiveRun,prelimRecord,proposalRecord,recordScope } from '../data/objectives.js';
 import { oralModifier, validAnswers } from '../data/oral.js';
 import { manuscripts } from '../data/manuscripts.js';
+import { enrollmentUpdate } from './last-year.js';
 import { discussAtDesk } from './defense-talk.js';
 import { isReading } from '../data/journey.js';
 import { useTime, closeTime } from './agenda.js';
@@ -17,7 +19,7 @@ import { chatphdLines, chatphdReplies, advisorPings, logLines } from '../data/ch
 import { repliesFor } from '../data/replies.js';
 import { socialAction } from './social.js';
 import { clamp, random, roll, pick, pickFresh } from './probability.js';
-import { effects, log, message, sentMail, chat, finish, award, populateLab, activeProject, absWeek, lastName, firstName, editable, fill, joined, say, TOTAL_MONTHS, vars, activeLabmates, seedPriorWork } from './state.js';
+import { effects, log, message, sentMail, chat, finish, award, populateLab, activeProject, absWeek, lastName, firstName, editable, fill, joined, say, vars, activeLabmates, seedPriorWork } from './state.js';
 import { scheduleTurnEvents, resolveChoice, hooks, pushEvent, openNext, resolvePushback, hesitate, templateById, eligible } from './events.js';
 import { lectureLines } from '../data/minigames.js';
 import { createProject, createThesis, benchSession, clusterSession, canStartMain, canStartSide, syncProject, write, writeBudget, sendAdvisor, skipApproval, submit, processPapers, closeRebuttals, rebut, recycle, preprint, paperQuality, setTarget, canSetTarget, clearTarget, venueById, venuesForTopic, submissionVenues, canSubmitNow } from './paper.js';
@@ -114,8 +116,8 @@ hooks.funding = (s, spec) => {
 };
 hooks.acceptInternship = s => {
   const start = nextIndexFor(6, s.month + 1);
-  if (start >= TOTAL_MONTHS || s.internship) return;
-  s.internship = { start, end: Math.min(TOTAL_MONTHS - 1, start + 2), company: s.company, typeId: pick(s, ['sde', 'mle', 'research']), mentor: null, salary: 9000 };
+  if (start >= totalMonths(s) || s.internship) return;
+  s.internship = { start, end: Math.min(lastMonth(s), start + 2), company: s.company, typeId: pick(s, ['sde', 'mle', 'research']), mentor: null, salary: 9000 };
   if (s.player.profile.international) s.scheduled.push({ id: 'cpt', week: absWeek(s) + 4 });
   log(s, t('Internship at {company} confirmed for {from}–{to}. Summer has a salary now.', { company: s.company, from: calLabel(start, s), to: calLabel(s.internship.end, s) }));
 };
@@ -241,6 +243,7 @@ function monthStart(s, first = false, intermediate = false) {
       if (advisorPings.afterMiss?.length) chat(s, 'advisor', s.advisor.name, vars(t(pick(s, advisorPings.afterMiss)), { venue: p.targetVenue || t('it') }));
     }
   }
+  if (longRun(s)) enrollmentUpdate(s);
   if (s.month === 12 && s.player.stats.hope > 60) award(s, 'survivor');
   // Conditional prelim: needs an accepted paper within a year.
   if (s.milestones.prelim === 'conditional' && s.month > (s.milestones.conditionMonth ?? 35)) {
@@ -550,9 +553,9 @@ function runInto(s) {
   return line;
 }
 
-// The funding window closes at 72 months. What that means depends on how far you got.
+// The enrollment window depends on the cohort. What that means depends on how far you got.
 function outOfTime(s) {
-  if (s.month < TOTAL_MONTHS - 1) return false;
+  if (s.month < lastMonth(s)) return false;
   if (s.thesis && !s.thesis.deposited) {
     if (s.thesis.done > 0 || s.month - s.thesis.defendedMonth < 3) {
       // You defended and you were working on it. The funding ends; the degree does not.
@@ -574,7 +577,10 @@ function dismissReport(s) {
   const ms = milestoneOf(s);
   if (ms && ms.month === s.month) { s.stage = 'milestone'; s.milestoneKind = ms.kind; log(s, { prelim: t('The committee has assembled. The projector works, which feels like an omen.'), proposal: t('The proposal committee is in the room. One of them brought lunch.'), defense: t('Defense day. The room is booked for two hours. The cake is booked for one.') }[ms.kind]); return; }
   if (outOfTime(s)) return;
-  if (s.month >= TOTAL_MONTHS - 1) { finish(s, 'abd', t('All But Dissertation'), t('Six years. The funding ended before the thesis did. You leave with a master’s, a body of work, and a very specific kind of tiredness. Many good careers begin exactly here.')); return; }
+  if (s.month >= lastMonth(s)) { finish(s, 'abd', t('All But Dissertation'), longRun(s)?say(s,'',{pair:[
+    'Eight years. Your keycard stops working at midnight. The department asks you to return it in person, inside the building.',
+    '八年。门禁卡零点失效。系里要求本人归还，归还地点在楼里。',
+  ]}):t('Six years. The funding ended before the thesis did. You leave with a master’s, a body of work, and a very specific kind of tiredness. Many good careers begin exactly here.')); return; }
   if (s.crisis && !s.crisis.resolved) { s.stage = 'crisis'; return; }
   advanceMonths(s, s.report?.advanceMonths ?? s.report?.monthsCovered ?? 1);
 }
@@ -592,10 +598,10 @@ function advanceMonths(s, n) {
   for (let i = 0; i < n; i++) {
     closeTime(s);
     s.month++; s.week = 0;
-    if (s.month >= TOTAL_MONTHS) {
-      s.month = TOTAL_MONTHS - 1;
+    if (s.month >= totalMonths(s)) {
+      s.month = lastMonth(s);
       if (outOfTime(s)) return;
-      s.month = TOTAL_MONTHS;
+      s.month = totalMonths(s);
       finish(s, 'abd', t('All But Dissertation'), t('The clock ran out. You leave with a master’s and a body of work.'));
       return;
     }
@@ -741,8 +747,8 @@ function milestone(s, kind, strategy, answers) {
       m.proposal = 'pass';
       if(objectiveRun(s)) recordScope(s,strategy,answers,room);
       award(s, 'candidate'); effects(s, { hope: 10, confidence: 8, stress: -10, academicCapital: 6, dependency: -5 }); log(s, t(verdicts.pass.proposal)); log(s, t(pick(s, verdicts.quickCongrats))); log(s, t('Proposal accepted. You are a candidate. The word means “someone who has not finished,” but with a title.')); continueAt(); return; }
-    if (r < chance + (1 - chance) * .45 && m.proposalAttempts < 3) { m.proposal = 'conditional'; m.proposalMonth = s.month + 4; effects(s, { hope: -5, stress: 8 }); log(s, t('Revise and re-present in {month}. The committee wants “a clearer arc.” Arcs are for stories; this is a thesis.', { month: calLabel(s.month + 4, s) })); continueAt(); return; }
-    if (m.proposalAttempts < 2) { m.proposal = 'retake'; m.proposalMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('The proposal was not accepted. Again in {month}.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
+    if (r < chance + (1 - chance) * .45 && m.proposalAttempts < 3 && (!longRun(s) || s.month+4<=lastMonth(s))) { m.proposal = 'conditional'; m.proposalMonth = s.month + 4; effects(s, { hope: -5, stress: 8 }); log(s, t('Revise and re-present in {month}. The committee wants “a clearer arc.” Arcs are for stories; this is a thesis.', { month: calLabel(s.month + 4, s) })); continueAt(); return; }
+    if (m.proposalAttempts < 2 && (!longRun(s) || s.month+6<=lastMonth(s))) { m.proposal = 'retake'; m.proposalMonth = s.month + 6; effects(s, { hope: -12, confidence: -8, stress: 12 }); log(s, t('The proposal was not accepted. Again in {month}.', { month: calLabel(s.month + 6, s) })); continueAt(); return; }
     if (agency(s)) { s.journey.vote=kind; s.stage='milestone'; return; }
     finish(s, s.coursework >= 55 ? 'master' : 'fail', s.coursework >= 55 ? t('Mastered Out') : t('Proposal Not Accepted'), t('The committee could not see the thesis. You leave with a master’s degree and, eventually, perspective.')); return;
   }
@@ -752,12 +758,12 @@ function milestone(s, kind, strategy, answers) {
     const chance=examOdds(s,kind,strategy,defenseChance(s)+style,room), r=random(s);
     if (r < chance || m.defenseAttempts >= 2) {
       if(objectiveRun(s)) {
-        const {accepted,review,credited}=defenseRecord(s);
-        m.defendedWith={accepted,review,credited};
+        const {accepted,review,credited,chapters}=defenseRecord(s);
+        m.defendedWith={accepted,review,credited,...(chapters?{chapters}:{})};
       }
       award(s, 'doctor');
       if (s.month < 60) award(s, 'express');
-      if (s.month >= TOTAL_MONTHS - 1) award(s, 'sixYears');
+      if (s.month >= NOTICE_MONTH) award(s, 'sixYears');
       effects(s, { hope: 20, confidence: 15, stress: -20 });
       log(s, t(verdicts.pass.defense));
       // Nobody leaves this one early. Everybody stands for the photograph, in an order they know,
@@ -770,7 +776,15 @@ function milestone(s, kind, strategy, answers) {
       continueAt();
       return;
     }
-    m.defense = 'revisions'; m.defenseMonth = Math.min(TOTAL_MONTHS - 1, s.month + 3); effects(s, { hope: -8, stress: 10 }); log(s, t('Major revisions. The committee wants Chapter 4 rewritten and one more experiment. Defense again in {month}.', { month: calLabel(m.defenseMonth, s) })); continueAt(); return;
+    if(longRun(s) && s.month===lastMonth(s)) {
+      m.defense='revisions';
+      finish(s,'abd',t('All But Dissertation'),say(s,'',{pair:[
+        'The committee wants another experiment and a second defense. The registrar has no dates left. Your advisor signs the MS form, then stays to help pack the lab.',
+        '委员要你补一组实验，再答辩一次。教务处的日历已经翻到底了。导师签完硕士离校表，留下来帮你收拾工位。',
+      ]}));
+      return;
+    }
+    m.defense = 'revisions'; m.defenseMonth = Math.min(lastMonth(s), s.month + 3); effects(s, { hope: -8, stress: 10 }); log(s, t('Major revisions. The committee wants Chapter 4 rewritten and one more experiment. Defense again in {month}.', { month: calLabel(m.defenseMonth, s) })); continueAt(); return;
   }
   if (kind === 'graduation') {
     const offer = offerFor(s, strategy);
@@ -1038,24 +1052,22 @@ function applyAction(s, a) {
       if (s.milestones.defenseMonth !== null && s.milestones.defenseMonth !== undefined) throw new Error(t('The defense is already scheduled.'));
       const schedulingBlocked = defenseScheduleUnavailable(s);
       if (schedulingBlocked) throw new Error(schedulingBlocked);
-      if (s.relationship.dependency >= 60 && !s.flags.defenseCleared && !s.flags.oneMorePaper && !retentionSettled(s)) { pushEvent(s, 'one_more_paper'); s.eventReturn = 'plan'; openNext(s); break; }
+      const expedited = longRun(s) && s.month >= PUSH_MONTH;
+      if (!expedited && s.relationship.dependency >= 60 && !s.flags.defenseCleared && !s.flags.oneMorePaper && !retentionSettled(s)) { pushEvent(s, 'one_more_paper'); s.eventReturn = 'plan'; openNext(s); break; }
       const target = s.milestones.targetGradYear || 6;
       const earliest = target === 5 ? 54 : 60;
       if (!s.grad?.settled && s.month < 54) throw new Error(t('Agree a finishing year with your advisor first. Ask them in the PhD Manager.'));
       // Leave room for revisions and the deposit; a defense with no room after it is not a favour.
-      // The outer max used to defeat this cap, so a defense booked past month 66 was scheduled
-      // anyway and could not possibly finish — the run ended ABD with a passed defense behind it.
       // Changing presentation cannot make a signed handover disappear or
       // free a student from a term promised to this supervisor.
       const signature=past(s,'signature');
       const signed=signature?.ref===s.advisor.id;
       const agreed=isReading(s) || retentionSettled(s) || signed;
-      const latest = TOTAL_MONTHS - (agreed?3:5);
-      // A cramped defense still beats no defense: refusing to schedule one past month 66 turned
-      // a run that sometimes made it into a run that never could.
+      const latest = totalMonths(s) - (agreed?3:5);
+      // Once the PI starts rushing the file, the room is available next month.
       const slot = agreed ? s.milestones.plannedDefense ?? earliest : earliest;
       const delay = Math.max(signed?signature.value||0:0,retentionDelay(s));
-      s.milestones.defenseMonth = Math.max(s.month + 1, Math.min(latest, Math.max(s.month + 2, slot) + delay));
+      s.milestones.defenseMonth = expedited ? s.month + 1 : Math.max(s.month + 1, Math.min(latest, Math.max(s.month + 2, slot) + delay));
       log(s, t('Defense scheduled for {month}. The room has a projector. The projector has opinions.', { month: calLabel(s.milestones.defenseMonth, s) }));
       message(s, t('Graduate Studies'), t('Dissertation defense scheduled'), t('Your defense is scheduled for {month}. Please submit the formatted dissertation two weeks prior. Margins will be checked by a machine that does not love you.', { month: calLabel(s.milestones.defenseMonth, s) }), 'portal', 'inbox', 'defenseScheduled');
       break;

@@ -1,3 +1,5 @@
+import { lastYearView } from '../last-year-scenes.js';
+import { totalMonths, lastMonth, longRun } from '../../data/horizon.js';
 import { esc, money, btn, bar, group, tag, note, signed, band, effectPills, gauge, gaugeRow, mood, faceFor, deltaBar, voiced, rollReadout } from '../helpers.js';
 import { openQuestion } from '../../data/defense-talk.js';
 import { agendaAtDesk } from '../../engine/defense-talk.js';
@@ -18,7 +20,7 @@ import { milestoneOf, dayEligible, paceOptions, DAYS_PER_WEEK, canDecideThesis, 
 import { diamonds, diamondBar, diamondWord } from '../../engine/paper.js';
 import { caffeineState, healthBand } from '../../engine/life.js';
 import { revisionsLeft, canDeposit, defenseScheduleUnavailable } from '../../engine/thesis.js';
-import { canAskTimeline, askAgainIn, timelineMoves, timelineCondition, gradRecord, gradWillingness, feasibleGraduationTarget, agreedGraduationMonth, graduationTargetMissed } from '../../engine/timeline.js';
+import { canAskTimeline, askAgainIn, timelineMoves, timelineCondition, gradRecord, gradWillingness, feasibleGraduationTarget, agreedGraduationMonth, graduationTargetMissed, closedTarget } from '../../engine/timeline.js';
 import { canApplyIntern, internWindow, internTalkMoves, collisions } from '../../engine/internship.js';
 import { availableWriters, letterCount, packetStrength, packetVerdictText, needsLetters, hasAdvisorLetter } from '../../engine/letters.js';
 import { LETTERS_REQUIRED, RANK_NOTE } from '../../data/letters.js';
@@ -134,7 +136,8 @@ function timelineConditionPanel(s, condition) {
 export function timelinePanel(s) {
   const scene = agendaAtDesk(s);
   if (scene && !s.journey.active) {
-    const view=scene.kind==='prelimPrep'?prelimView(s,scene):
+    const view=scene.kind==='lastYear'?lastYearView(s,scene):
+      scene.kind==='prelimPrep'?prelimView(s,scene):
       scene.kind==='proposalTalk'?proposalView(s,scene):talkView(s,scene);
     const moves=scene.options.map(({id})=>{
       const label=view.labels[id];
@@ -143,11 +146,12 @@ export function timelinePanel(s) {
         <b>${esc(choice)}</b><small class="muted">${esc(hint)}</small></button>`;
     });
     return `<div class="gradtalk"><b>${esc(view.kicker)}</b>
+      ${scene.kind==='lastYear'?'<h4>'+esc(view.title)+'</h4>':''}
       <p class="small">${esc(view.body)}</p><div class="gradmoves">${moves.join('')}</div></div>`;
   }
   const g = s.grad;
   const asked = !!(g && g.asked);
-  if (!g?.settled && !feasibleGraduationTarget(s)) return `<div class="gradtalk"><b>${t('Finishing')}</b><p class="small">${t('No new defense target fits before funding ends. An agreement cannot extend the funding window.')}</p></div>`;
+  if (!g?.settled && !feasibleGraduationTarget(s)) return `<div class="gradtalk"><b>${t('Finishing')}</b><p class="small">${closedTarget(s)}</p></div>`;
   if (!asked) {
     if (!canAskTimeline(s)) return '';
     return `<div class="gradtalk ask">
@@ -169,7 +173,7 @@ export function timelinePanel(s) {
       </div>` : ''}
       <p class="small muted">${esc(g.how || '')}</p>
       <p class="small">${missed ? t('The earlier agreement did not book a defense. Review the remaining work and discuss a new feasible target.') : t('This is a planning target, not a booking. Schedule the defense after the dissertation is approved; revisions and deposit still follow.')}</p>
-      ${missed ? canAskTimeline(s) ? btn(t('Revisit the finishing date'), 'ask-timeline', { cls: 'small primary', disabled: s.stage !== 'plan' }) : `<p class="small">${feasibleGraduationTarget(s) ? t('You can raise it again in {n} month(s).', { n: askAgainIn(s) }) : t('No new defense target fits before funding ends. An agreement cannot extend the funding window.')}</p>` : ''}
+      ${missed ? canAskTimeline(s) ? btn(t('Revisit the finishing date'), 'ask-timeline', { cls: 'small primary', disabled: s.stage !== 'plan' }) : `<p class="small">${feasibleGraduationTarget(s) ? t('You can raise it again in {n} month(s).', { n: askAgainIn(s) }) : closedTarget(s)}</p>` : ''}
     </div>`;
   }
   const cond = timelineCondition(s);
@@ -263,16 +267,16 @@ export function lettersPanel(s) {
 }
 const writerKindLabel = kind => ({ advisor: 'Your advisor', committee: 'A committee member', collaborator: 'An external collaborator', mentor: 'Your internship mentor', senior: 'A senior professor in the department', postdocmate: 'The postdoc who supervised you day to day', chair: 'The department chair' }[kind] || kind);
 
-// The six-year strip. Where you are, what is behind you, and the next thing with a date on it.
+// The program timeline. Where you are, what is behind you, and the next thing with a date on it.
 // Everything on it is drawn from real run state, so it changes shape as the story does.
 export function journeyBar(s) {
   if (s.phase !== 'playing' && s.phase !== 'epilogue') return '';
-  const TOTAL = 72;
+  const TOTAL = totalMonths(s);
   const now = Math.min(TOTAL, s.month);
   const pct = m => (Math.max(0, Math.min(TOTAL, m)) / TOTAL) * 100;
   let marks = [];
   const add = (m, kind, label, note = '') => {
-    if (m === null || m === undefined || m < 0 || m > TOTAL) return;
+    if (m === null || m === undefined || m < 0 || m >= TOTAL) return;
     marks.push({ m, kind, label, note, done: m < s.month });
   };
 
@@ -308,13 +312,16 @@ export function journeyBar(s) {
   const next = shown.find(x => x.m >= s.month);
   marks = shown;
 
-  // Year bands, so six years reads as six years rather than seventy-two of something.
-  const years = [1, 2, 3, 4, 5, 6].map(y => `<span class="jb-year" style="left:${pct((y - 1) * 12)}%;width:${100 / 6}%">${t('Y{n}', { n: y })}</span>`).join('');
+  const yearCount = TOTAL / 12;
+  const years = Array.from({ length: yearCount }, (_, i) => {
+    const label = longRun(s) ? tr('Y' + (i + 1), '博' + '一二三四五六七八'[i]) : t('Y{n}', { n: i + 1 });
+    return `<span class="jb-year" style="left:${pct(i * 12)}%;width:${100 / yearCount}%">${label}</span>`;
+  }).join('');
   // Terms: teaching terms shaded, summers left pale, so the rhythm of the year is visible.
   const terms = Array.from({ length: TOTAL }, (_, m) => isTeachingTerm(m)
     ? `<i class="jb-term" style="left:${pct(m)}%;width:${100 / TOTAL}%"></i>` : '').join('');
 
-  return `<div class="journey" title="${esc(t('Six years, and where you are in them.'))}">
+  return `<div class="journey" title="${esc(longRun(s) ? tr('Time in the program', '在读进度') : t('Six years, and where you are in them.'))}">
     <div class="jb-track">
       ${terms}${years}
       <i class="jb-fill" style="width:${pct(now)}%"></i>
@@ -386,8 +393,9 @@ export function managerNextStep(s) {
       const live = s.projects.filter(x => !x.prior && ['main', 'side'].includes(x.kind) && (editable(x) || x.status === 'Rebuttal'));
       const paper = live.find(x => x.status === 'Rebuttal') || live.find(x => x === p) || live[0];
       const detail = booked ? tr(`The registrar checks the file again in ${dateLabel(s.milestones.defenseMonth, s)}.`,
-        `教务处会在${dateLabel(s.milestones.defenseMonth, s)}复核录用信。`) : blocked;
-      const title = tr(`Accepted lead papers · ${g.have}/${g.need}`, `主导论文录用进度 · ${g.have}/${g.need}`);
+        `教务处会在${dateLabel(s.milestones.defenseMonth, s)}复核材料。`) : blocked;
+      const title = g.agreed ? tr(`After the qual · ${g.have}/${g.need}`, `开题后工作量 · ${g.have}/${g.need}`)
+        : tr(`Accepted lead papers · ${g.have}/${g.need}`, `主导论文录用进度 · ${g.have}/${g.need}`);
       if (paper && paper !== p) return { title, detail, cta: go(tr('Select paper', '选中论文'), 'select-project', { id: paper.id }) };
       if (!paper && canStartMain(s) && s.milestones.defenseMonth !== s.month)
         return { title, detail, cta: go(t('Start main project'), 'start-project') };
@@ -409,8 +417,10 @@ export function managerNextStep(s) {
           cta:selected?go(t('Continue →'),'continue'):go(plan,'plan',{id:focus.id})};
       }
     } else if (!booked) {
-      const detail = short ? tr(`The room can be held. You need ${g.need - g.have} more accepted lead paper${g.need - g.have === 1 ? '' : 's'} by the hearing.`,
+      const detail = short && g.agreed ? defenseRecord(s)
+        : short ? tr(`The room can be held. You need ${g.need - g.have} more accepted lead paper${g.need - g.have === 1 ? '' : 's'} by the hearing.`,
         `可以先订教室。答辩当天还得补齐 ${g.need - g.have} 封主导论文录用信。`)
+        : longRun(s) ? tr('Dissertation approved. Book your defense before enrollment ends.', '毕业论文已获批。请在学籍到期前安排答辩。')
         : t('The dissertation is approved. Book the defense before the funding window closes.');
       return { title: t('Schedule the defense'), detail: blocked || detail, cta: blocked ? '' : go(t('Schedule the defense'), 'schedule-defense') };
     }
@@ -562,7 +572,7 @@ export function agenda(s) {
   else if (s.milestones?.proposal === 'pass' && !s.milestones.thesisStarted) items.push(`<li>${icon('doc', 14)} ${t('Candidate. The dissertation can start from {month}.', { month: dateLabel(thesisFloor(s), s) })}</li>`);
   else if (s.milestones?.thesisStarted && !s.milestones.defenseMonth) items.push(`<li>${icon('doc', 14)} ${t('Dissertation in progress. Get it approved, then schedule the defense.')}</li>`);
   if (s.jobs?.track) items.push(`<li>${icon('case', 14)} ${t('Job market: {track} track', { track: t(s.jobs.track) })}${s.jobs.offers.length ? ` · ${t('offers')}: ${s.jobs.offers.map(o => esc(t(o))).join(', ')}` : ''}</li>`);
-  if (s.flags.fundingGap) items.push(`<li>${icon('money', 14)} ${t('Year-six funding gap: stipend at 70%')}</li>`);
+  if (s.flags.fundingGap) items.push(`<li>${icon('money', 14)} ${longRun(s) ? tr('Funding gap · 70% stipend', '经费缺口 · 津贴七折') : t('Year-six funding gap: stipend at 70%')}</li>`);
   return `<ul class="agenda">${items.join('')}</ul>`;
 }
 
@@ -684,7 +694,10 @@ export function reportDialog(s) {
   const ledger = r.ledgers ? r.ledgers.filter(Boolean).map(l => `<p class="small">${dateLabel(l.month, s)}: ${ledgerLine(l)}${l.note ? ` <span class="muted">(${esc(l.note)})</span>` : ''}</p>`).join('') : r.ledger ? `<p class="small">${ledgerLine(r.ledger)}${r.ledger.note ? `<br><span class="muted">${esc(r.ledger.note)}</span>` : ''}</p>` : '';
   const events = r.events.length ? r.events.map(e => { const line = e.i18n ? say(s, '', e.i18n) : ''; const [head, ...rest] = line ? line.split(' — ') : []; return `<div class="event-line"><b>${esc(line ? head : e.title)}</b>${esc(line ? rest.join(' — ') : e.choice + (e.result ? ` — ${e.result}` : ''))}${e.rolled ? rollReadout(e.rolled) : ''}</div>`; }).join('') : `<p class="muted small">${t('A quiet month. Suspicious, but welcome.')}</p>`;
   const msNow = milestoneOf(s);
-  const next = msNow && msNow.month === s.month ? t('Next: {what}.', { what: { prelim: t('the preliminary examination'), proposal: t('the thesis proposal'), defense: t('the dissertation defense') }[msNow.kind] }) : s.month >= 71 ? t('Next: the end of the funding.') : t('Next: {month}', { month: dateLabel(s.month + 1, s) }) + (holidays(s.month + 1, s).length ? ` · ${holidays(s.month + 1, s).map(h => esc(h.name)).join(', ')}` : '');
+  const end = longRun(s) ? tr('Enrollment ends this month.', '本月底学籍到期。') : t('Next: the end of the funding.');
+  const next = msNow && msNow.month === s.month ? t('Next: {what}.', { what: { prelim: t('the preliminary examination'), proposal: t('the thesis proposal'), defense: t('the dissertation defense') }[msNow.kind] })
+    : s.month >= lastMonth(s) ? end
+    : t('Next: {month}', { month: dateLabel(s.month + 1, s) }) + (holidays(s.month + 1, s).length ? ` · ${holidays(s.month + 1, s).map(h => esc(h.name)).join(', ')}` : '');
   return `<div class="modal"><section class="dialog wide report-statement" role="dialog" aria-modal="true" aria-labelledby="report-title"><div class="titlebar"><span class="tb-title">${icon('doc', 16)}<span>${r.monthsCovered > 1 ? t('Season statement — {from} to {to}', { from: dateLabel(r.fromMonth ?? s.month, s), to: dateLabel(r.throughMonth ?? (s.month + r.monthsCovered - 1), s) }) : t('Monthly statement — {month}', { month: dateLabel(s.month, s) })}</span></span></div><div class="body">
     <h2 id="report-title">${esc(r.focus || t('A month, week by week'))}</h2>
     ${r.interruptedSeason ? `<p class="small">${esc(t('Season paused after {n} month(s). The remaining planned work has not been applied.', { n: r.interruptedSeason.monthsCovered }))} ${esc(dateLabel(r.interruptedSeason.fromMonth, s))}–${esc(dateLabel(r.interruptedSeason.throughMonth, s))}</p>` : ''}

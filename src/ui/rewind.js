@@ -54,6 +54,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   const form=s.originalForm;
   let draft=enterJourney(prepareRun(form?createRun(s.seed,form):drawApplicant(s.seed)));
   if(s.journey.highlights) draft.journey.highlights=true;
+  if(s.journey.extraYear) draft.journey.extraYear=true;
   if(s.journey.objectives) { draft.journey.objectives=true; draft.milestones.proposalMonth=null; }
   if(s.journey.objectives) draft.journey.interviewEdition=s.journey.interviewEdition??
     Number(!pages.some(p=>p.kind==='interview' && p.round==null));

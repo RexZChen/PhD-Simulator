@@ -192,12 +192,14 @@ export function riteView(s,{kind,info:b}) {
       rest:tr('Leave the laptop in the bag. Go home.','电脑就留在包里，回家'),
     },tr('Back in 214 · 3:19 p.m.','回到 214 室 · 15:19'));
   const last=past(s,'photoExit')?.choice;
-  const before=last==='list'?tr('The list you started after your defense is still open. Item one is still blank.',
+  const before=past(s,'lastYear')?tr('On Friday the clerk typed your ID into the renewal form from memory. “Actually, I’m here to turn in my keycard.”',
+    '周五，窗口老师凭记忆把你的学号敲进了续期表。你说：“这回是来退卡的。”'):
+    last==='list'?tr('The list you started after your defense is still open. Item one is still blank.',
     '答辩那天建的待办清单还开着。第一条仍然是空的。'):
     last==='eat'?tr('The defense photos land in the lab chat. Even as you cut the cake you’re holding on to the clicker.',
       '组群里发来了答辩合照。你连切蛋糕都没把翻页笔放下。'):
       tr('You thought the hard part would be going home that afternoon.','你以为最难的是那天下午直接回家。');
-  const after=b.overtime>=2?tr('You pushed the boulder to the top. At 7:04 a.m. you are already halfway down the hill looking for it.',
+  const after=!past(s,'lastYear') && b.overtime>=2?tr('You pushed the boulder to the top. At 7:04 a.m. you are already halfway down the hill looking for it.',
     '石头明明已经推到山顶了。早上七点零四分，你又下山去找它。'):
     tr('You wake up guilty for sleeping in. Your hands have opened a blank weekly report.',
       '睡到自然醒，第一反应竟然是心虚。回过神来，周报已经建好了。');

@@ -1,6 +1,8 @@
+import { meeting } from '../data/last-year.js';
 import { negotiating, openQuestion, talks } from '../data/defense-talk.js';
 import { newCohort, requirement } from '../data/degree.js';
 import { dateLabel } from '../data/calendar.js';
+import { longRun } from '../data/horizon.js';
 import { tr } from './reader-text.js';
 import { objectiveRun, prelimRecord, proposalRecord, defenseRecord as defenseWork } from '../data/objectives.js';
 import { sealedPaper } from '../data/story.js';
@@ -49,6 +51,25 @@ export function currentObjective(s) {
     note:tr('“One more upload. It’s safe to call this file final.”','“再传一次。这次文件名可以放心写‘终稿’了。”')};
   if(g.kind!=='defense' || s.milestones.defense==='pass') return;
   const d=defenseWork(s);
+  if(d.agreed && d.have<d.need && meeting(s,'push')?.choice==='bind') {
+    const n=d.need-d.have;
+    const note=tr('“Put the missing work in the appendix. I’ll count it once I can read it.”',
+      '“剩下的工作，补进附录。得让我看见写出来的东西，才能给你算。”');
+    const detail=tr(`After the qual · ${d.have}/${d.need}. Finish the appendix to count ${n} more as chapters.`,
+      `开题后工作量 ${d.have}/${d.need}。补完附录，剩下的 ${n} 项就能按章节算。`);
+    return {...d,kind:'defense',date:s.milestones.defenseMonth,appendixDue:true,minAccepted:null,detail,note};
+  }
+  if(d.bound) {
+    const note=d.chapters?tr(
+      '“Those chapters count. Your dissertation still needs my signature. At least I answer faster than Reviewer 2.”',
+      '“这几章算数了。毕业论文还得我签字。放心，我比二号审稿人回得快。”'):
+      tr('“That covers the work. Save the next revision for your dissertation.”',
+        '“工作量已经够了。下一轮修改，留给毕业论文吧。”');
+    const chapters=d.chapters?tr(` + ${d.chapters} dissertation chapter${d.chapters===1?'':'s'}`,` + 毕业论文抵 ${d.chapters} 章`):'';
+    const detail=tr(`After the qual · ${Math.min(d.have,d.need)}/${d.need} studies. ${d.accepted} accepted + ${d.credited} review receipt${d.credited===1?'':'s'}`,
+      `开题后工作量 ${Math.min(d.have,d.need)}/${d.need} · 录用 ${d.accepted} 篇 + 在审抵 ${d.credited} 篇`)+chapters+tr('.','。');
+    return {...d,kind:'defense',date:s.milestones.defenseMonth,minAccepted:null,detail,note};
+  }
   const note=d.agreed?d.minAccepted<d.need?
     tr(`“For these ${d.need} new papers, I need at least ${d.minAccepted} accepted. Show me the review receipts for the rest.”`,
       `“开题后的 ${d.need} 篇，至少 ${d.minAccepted} 篇录用。剩下的，拿在审的回执来。”`):
@@ -98,11 +119,12 @@ export function petitionCopy(s, petition) {
     `The room is booked. The registrar has ${have} of the ${need} required acceptances. Only papers you led during this PhD count. `,
     `会议室订好了。教务处要看 ${need} 封录用信，你有 ${have} 封。只算读博期间你主导的论文。`
   )) + (months
-    ? tr('There is one extension. Funding still ends on the original date.', '可以延期一次，经费到期日不动。')
+    ? longRun(s)?tr('One extension is available. The enrollment deadline stays put.','可以推迟一次答辩，学籍到期日不动。')
+      : tr('There is one extension. Funding still ends on the original date.', '可以延期一次，经费到期日不动。')
     : tr('No extension is available.', '这次没有延期名额。'));
   const choices = petition.options.map(({id}) => {
     if (id === 'extend') return [id, tr(`Take the ${months}-month extension`, `延期 ${months} 个月`),
-      tr(`Next review · ${dateLabel(s.month + months, s)}`, `${dateLabel(s.month + months, s)}重新审核录用信。`)];
+      tr(`Next review · ${dateLabel(s.month + months, s)}`, `${dateLabel(s.month + months, s)}复核答辩材料。`)];
     if (id === 'master') return [id, tr('Leave with a master’s', '拿硕士学位离校'),
       tr('Your coursework qualifies. This ends the PhD.', '学分已经够了。博士阶段到此结束。')];
     return [id, tr('Close my file', '办理离校'),

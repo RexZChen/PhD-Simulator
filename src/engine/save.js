@@ -1,3 +1,4 @@
+import { totalMonths } from '../data/horizon.js';
 import { validNightLine, nightIndex, validNightItems, validDeskNote, validMoments } from './nightline.js';
 import { validBuddy } from './buddy.js';
 import { paperBests, revealedPapers, stampsFor, validBests, validStamps } from '../data/album.js';
@@ -10,7 +11,7 @@ import { validPlacement } from '../data/placements.js';
 import { validFaculty } from '../data/faculty.js';
 import { validOtherLife } from '../data/elsewhere.js';
 import { backgrounds, topics, skillNames } from '../data/catalog.js';
-import { VERSION, TOTAL_MONTHS, WEEKS } from './state.js';
+import { VERSION, WEEKS } from './state.js';
 import { maintainTenure, TENURE_EVENT_IDS, openTenureEvent } from './tenure.js';
 import { reviewLegacySupervision } from './supervision.js';
 import { validVenture, ventureEventEligible } from './venture.js';
@@ -109,7 +110,7 @@ export function validRun(s) {
   return !!(record(s) && s.version === VERSION && RUN_STAGES.has(s.stage) && ['prep', 'application', 'interviews', 'admissions', 'playing', 'epilogue', 'ending'].includes(s.phase)
     && (s.degreeEdition===undefined || s.degreeEdition===21)
     && Number.isInteger(s.rng) && Number.isInteger(s.month) && s.month >= 0
-    && (s.month < TOTAL_MONTHS || (s.phase === 'ending' && s.month === TOTAL_MONTHS))
+    && (s.month < totalMonths(s) || (s.phase === 'ending' && s.month === totalMonths(s)))
     && Number.isInteger(s.week) && s.week >= 0 && s.week <= WEEKS
     && record(s.player) && typeof s.player.name === 'string' && record(s.player.stats)
     && statNames.every(k => Number.isFinite(s.player.stats[k]))

@@ -7,7 +7,8 @@ import { CLUSTER_ENERGY, clusterGrades } from '../data/cluster.js';
 import { rebuttals, topics } from '../data/catalog.js';
 import { monthOf, dateLabel } from '../data/calendar.js';
 import { random, roll, clamp, pick } from './probability.js';
-import { effects, log, message, chat, award, activeProject, absWeek, lastName, editable, joined, fill, TOTAL_MONTHS } from './state.js';
+import { totalMonths } from '../data/horizon.js';
+import { effects, log, message, chat, award, activeProject, absWeek, lastName, editable, joined, fill } from './state.js';
 import { pushEvent, hooks } from './events.js';
 import { turnWeeks } from './time.js';
 
@@ -198,7 +199,7 @@ export function setTarget(s, p, mode = true) {
   if (typeof mode === 'string' && venueById[mode]) candidates = [venueById[mode]];
   else if (mode === 'top') candidates = candidates.filter(v => v.tier === 1);
   // Deadlines are absolute run months, so later research years need the full funding window.
-  const ranked = candidates.map(v => ({ v, at: nextDeadline(v, from, monthOf) })).filter(x => x.at < TOTAL_MONTHS).sort((a, b) => a.at - b.at || a.v.tier - b.v.tier);
+  const ranked = candidates.map(v => ({ v, at: nextDeadline(v, from, monthOf) })).filter(x => x.at < totalMonths(s)).sort((a, b) => a.at - b.at || a.v.tier - b.v.tier);
   const choice = (mode === true ? ranked.filter(x => x.v.tier <= 2 && x.at - s.month <= 5)[0] : ranked[0]) || ranked[0];
   if (!choice) return null;
   p.targetVenueId = choice.v.id; p.targetMonth = choice.at; p.targetVenue = choice.v.name;

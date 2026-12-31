@@ -6,7 +6,7 @@ import { schools, topics } from '../data/catalog.js';
 import { deskObjects } from '../data/desk-objects.js';
 import { endingCopy } from './ending-copy.js';
 import { past, totalCites } from '../data/degree.js';
-import { TOTAL_MONTHS } from '../engine/state.js';
+import { lastMonth, totalMonths } from '../data/horizon.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { tr } from './reader-text.js';
 import { deskPortrait } from './pixel-campus.js';
@@ -16,7 +16,7 @@ const sans='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
 const serif='"Iowan Old Style",Georgia,"Songti SC","Noto Serif CJK SC",serif';
 const mono='"SFMono-Regular",Menlo,Consolas,monospace';
 const date=({year,month})=>year+'.'+String(month).padStart(2,'0');
-const printedDate=s=>date(calendarOf(s.program?Math.min(s.month,TOTAL_MONTHS-1):s.april?-5:-6,s));
+const printedDate=s=>date(calendarOf(s.program?Math.min(s.month,lastMonth(s)):s.april?-5:-6,s));
 const printable=s=>s?.phase==='ending' && !!s.ending;
 const knownName=s=>s.drawn===true && !s.originalForm;
 
@@ -92,7 +92,7 @@ function counts(s) {
   if(s.program) {
     const cites=totalCites(s);
     return [
-      [Math.min(s.month+1,TOTAL_MONTHS),tr('Months','在读月数')],
+      [Math.min(s.month+1,totalMonths(s)),tr('Months','在读月数')],
       [s.counts.accepted,tr('Accepted','论文录用')],
       cites?[cites,tr('Citations','引用')]:[s.meetingStats.held,tr('Meetings','开会次数')],
     ];

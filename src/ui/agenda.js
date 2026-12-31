@@ -16,6 +16,7 @@ import { requirement } from '../data/degree.js';
 import { daysIn, firstWeekday, calendarOf, MONTHS, SHORT, holidays, shortLabel } from '../data/calendar.js';
 import { entryText,activePeers,firstName } from '../engine/state.js';
 import { tr, local, prof } from './reader-text.js';
+import { lastMonth as enrollmentEnd, longRun, finalBell } from '../data/horizon.js';
 import { esc } from './helpers.js';
 import { t } from '../i18n/index.js';
 
@@ -74,7 +75,7 @@ export function agendaSwitch(s,ui) {
 
 export function selectDay(s,month,day,slot) {
   const start=monthFor(periodOf(s));
-  if(!Number.isInteger(month) || month<start || month>lastMonth(s)) month=Math.min(71,start);
+  if(!Number.isInteger(month) || month<start || month>lastMonth(s)) month=Math.min(lastMonth(s),start);
   const first=month===start?today(s):1;
   if(!Number.isInteger(day) || day<first || day>daysIn(month,s)) day=first;
   const w=weekFor(month,day),item=planAt(s,w);
@@ -106,6 +107,7 @@ function reminders(s,month) {
   const g=requirement(s);
   if(locks[g.kind] && s.milestones[g.kind+'Month']!=null && g.date>lastMonth(s))
     add(g.date,local(locks[g.kind]));
+  if(longRun(s) && s.month>=finalBell(s)) add(enrollmentEnd(s),tr('Enrollment ends','学籍到期'));
   if(!rows.length) return '';
   const label=tr('Expected','预计');
   const list=rows.sort((a,b)=>a.when-b.when).map(r=>

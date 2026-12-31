@@ -6,7 +6,7 @@ import { eventById } from '../data/events.js';
 // Keep each channel recognisable by the little glyph and its name as well
 // as its ink. Never use a hidden PI attribute or an unopened decision here.
 const channels={
-  advisor:['labLoop','defenseTalk','proposalTalk','prelimPrep','request','negotiate','pushback','nextPaper','againPlease','key',
+  advisor:['lastYear','labLoop','defenseTalk','proposalTalk','prelimPrep','request','negotiate','pushback','nextPaper','againPlease','key',
     'illness','sickDay','minutes','signature','approval','retention','meeting','rupture','refusal','letterHome'],
   friend:['motivation','temper','friday','statement','circle','buddy','joint','groceries','ride','neighbor','flatmate','together',
     'confide','reachOut','mixer','byline','figure'],

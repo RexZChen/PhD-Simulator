@@ -2,6 +2,7 @@ import { monthOf, calendarOf, SHORT } from './calendar.js';
 import { openQuestion } from './defense-talk.js';
 import { requirement } from './degree.js';
 import { timelineFor } from './venues.js';
+import { longRun } from './horizon.js';
 
 // Use the venue's actual round. An early screening or rebuttal can rule a
 // paper out, but only the final decision can put it on the transcript.
@@ -50,7 +51,8 @@ export function replyReceipt(s,v) {
   const when=replyMonth(v,s.month);
   const {month,year}=calendarOf(when,s);
   const gate=paperCutoff(s);
-  const late=gate && !(gate.agreed && gate.accepted>=gate.minAccepted) && when>gate.date && lateNotice[gate.kind];
+  const warning=longRun(s) && gate?.kind==='funding'?['after enrollment ends','届时已过最长学制']:lateNotice[gate?.kind];
+  const late=gate && !(gate.agreed && gate.accepted>=gate.minAccepted) && when>gate.date && warning;
   return [
     'Decision expected '+SHORT[month-1]+' '+year+(late?', '+late[0]:'')+'.',
     '预计'+year+'年'+month+'月回信'+(late?'，'+late[1]:'')+'。',

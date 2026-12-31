@@ -6,7 +6,8 @@ import { firstNames, surnames } from '../data/names.js';
 import { monthOf, nextIndexFor, dateLabel } from '../data/calendar.js';
 import { venueById, venuesForTopic, nextDeadline } from '../data/venues.js';
 import { random, roll, clamp, pick, shuffle } from './probability.js';
-import { effects, log, message, chat, award, activeProject, lastName, firstName, fill, vars, joined, newName, TOTAL_MONTHS, activePeers } from './state.js';
+import { lastMonth, totalMonths } from '../data/horizon.js';
+import { effects, log, message, chat, award, activeProject, lastName, firstName, fill, vars, joined, newName, activePeers } from './state.js';
 import { milestoneOf } from './time.js';
 
 export const ensureIntern = s => (s.intern = s.intern || { season: null, offers: [], talk: null, history: [], applied: false });
@@ -57,7 +58,7 @@ export function applyInternships(s) {
       id: `int-${s.month}-${ty.id}`, typeId: ty.id,
       employer: ty.onCampus ? s.program.name : pick(s, internEmployers[ty.id] || [s.company]),
       mentor: `${pick(s, ['Dr.', 'Dr.', 'Prof.'])} ${newName(s)}`,
-      salary: Math.round(ty.salary * (.9 + random(s) * .25)), start, end: Math.min(start + 2, 71),
+      salary: Math.round(ty.salary * (.9 + random(s) * .25)), start, end: Math.min(start + 2, lastMonth(s)),
     });
   }
   s.intern.offers = offers;
@@ -220,7 +221,7 @@ export function playInternMove(s, id) {
 // A referral from the departing advisor is already an offer, not another application lottery.
 // Completion runs at end + 1, so leave a month inside the simulation for the return.
 export const advisorInternshipAvailable = s => s.phase === 'playing' && !s.internship
-  && nextIndexFor(6, s.month + 1) + 3 < TOTAL_MONTHS;
+  && nextIndexFor(6, s.month + 1) + 3 < totalMonths(s);
 
 export function acceptAdvisorInternship(s, { advisorId, advisorName, company }) {
   if (!advisorInternshipAvailable(s) || !advisorId || !advisorName || !company) return false;

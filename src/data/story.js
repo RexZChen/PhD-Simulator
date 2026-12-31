@@ -1,4 +1,5 @@
 import { echoFacts, validEchoFacts } from './echoes.js';
+import { totalMonths } from './horizon.js';
 
 // The same hour in the same week, revisited over the course of the degree.
 // Each passage reads the player's actual decision at the preceding table.
@@ -181,7 +182,7 @@ export const validStory = s => s.story === undefined || (!!s.story &&
   [undefined,'protect','work','off','highlights'].includes(s.story.policy) &&
   (s.story.tablePeer === undefined || (typeof s.story.tablePeer === 'string' && s.story.tablePeer.length <= 60)) &&
   (s.story.joined === undefined || (!!s.story.joined && typeof s.story.joined.schoolId==='string' && typeof s.story.joined.advisorId==='string')) &&
-  (s.story.searchAfter === undefined || (Number.isInteger(s.story.searchAfter) && s.story.searchAfter >= 0 && s.story.searchAfter <= 72)) &&
+  (s.story.searchAfter === undefined || (Number.isInteger(s.story.searchAfter) && s.story.searchAfter >= 0 && s.story.searchAfter <= totalMonths(s))) &&
   (s.story.automatic === undefined || (Number.isInteger(s.story.automatic) && s.story.automatic >= 0 && s.story.automatic <= 40)) &&
   (s.story.autoFrom === undefined || (Number.isInteger(s.story.autoFrom) && s.story.autoFrom >= 0 && s.story.autoFrom <= s.history.length)) &&
   validRoute(s.story.route) && validEcho(s.story.echo) && Number.isInteger(s.story.from) &&

@@ -1,4 +1,5 @@
 import { daysIn, firstWeekday } from './calendar.js';
+import { lastMonth as finalMonth, totalMonths } from './horizon.js';
 import { sealedPaper } from './story.js';
 import { past } from './degree.js';
 import { extraActivities } from './agenda-activities.js';
@@ -21,9 +22,10 @@ export const today=s=>{
   const w=periodOf(s),start=firstDay(w);
   return start+Math.ceil((s.dayIndex||0)*(lastDay(s,w)-start+1)/5);
 };
-export const lastMonth=s=>Math.min(71,monthFor(periodOf(s))+1);
+export const programWeeks=s=>4*totalMonths(s);
+export const lastMonth=s=>Math.min(finalMonth(s),monthFor(periodOf(s))+1);
 export const canPlan=s=>!!(s?.journey?.active && s.phase==='playing' && s.program && !s.thesis &&
-  !s.milestones.graduated && s.milestones.defense!=='pass' && !sealedPaper(s) && periodOf(s)<288);
+  !s.milestones.graduated && s.milestones.defense!=='pass' && !sealedPaper(s) && periodOf(s)<programWeeks(s));
 export const planToken=s=>[s.seed,s.journey.pages.length,nowTick(s),s.journey.agenda?.length||0].join('.');
 export const planAt=(s,week)=>{
   const task=s.journey?.agenda?.findLast(a=>a.week===week);
@@ -132,10 +134,11 @@ export function interruptedTask(s) {
 
 const integer=(n,min,max)=>Number.isInteger(n) && n>=min && n<=max;
 export function validAgenda(s) {
+  const weeks=programWeeks(s);
   const away=s.journey?.awayWeek;
-  if(away!==undefined && !integer(away,0,Math.min(287,periodOf(s)))) return false;
+  if(away!==undefined && !integer(away,0,Math.min(weeks-1,periodOf(s)))) return false;
   const b=s.summons?.block;
-  if(b!==undefined && (!b || !integer(b.week,0,288) ||
+  if(b!==undefined && (!b || !integer(b.week,0,weeks) ||
     !integer(b.day,firstDay(b.week),lastDay(s,b.week)) || !integer(b.slot,0,2))) return false;
   const all=s.journey?.agenda;
   if(all===undefined) return true;
@@ -145,7 +148,7 @@ export function validAgenda(s) {
   const notes=new Set([s.journey.purchases,s.journey.phone?.actions].flatMap(items=>
     Array.isArray(items)?items.map(x=>x?.note):[]));
   const intact=all.every((a,i)=>{
-    if(!a || !integer(a.page,0,s.journey.pages.length) || !integer(a.week,0,287) ||
+    if(!a || !integer(a.page,0,s.journey.pages.length) || !integer(a.week,0,weeks-1) ||
        !integer(a.day,firstDay(a.week),lastDay(s,a.week)) || !integer(a.slot,0,2) ||
        (typeof a.id!=='string' || (!activities.includes(a.id) && !Object.hasOwn(extraActivities,a.id) && a.id!=='clear')) ||
        (i && a.page<all[i-1].page) ||

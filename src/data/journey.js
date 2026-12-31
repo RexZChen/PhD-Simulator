@@ -1,3 +1,5 @@
+import { totalMonths } from './horizon.js';
+import { validLastYear } from './last-year.js';
 import { validInterviewReference } from './interview-story.js';
 import { validClasses } from './course-load.js';
 import { venueById } from './venues.js';
@@ -21,7 +23,7 @@ export const hasPlayed = (s,kind) => !!s.journey?.pages.some(p => p.kind === kin
 export const lastPage = s => s.journey?.pages.at(-1);
 export const kinds = [
   ...petKinds,
-  'audit','hearing','negotiate','pushback','interval',
+  'lastYear','audit','hearing','negotiate','pushback','interval',
   'circle','payday','sighting','mixer','podium','floor','byline','figure',
   'together','confide','reachOut','setback','paperwork','lease','flatmate',
   'committee','retention','ride','groceries','neighbor','defenseTalk','prelimPrep','proposalTalk','sideStory',
@@ -69,8 +71,8 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && typeof p.again === 'boolean' && index(p.start,s) && index(p.direct,s) && index(p.end,s)
   && p.start <= p.direct && p.direct <= p.end && natural(p.auto)
   && [p.accepted,p.rejected,p.papers,p.target,p.meet,p.cancelled,p.sent,p.drafts,p.week,p.elapsed].every(v=>v===undefined || natural(v))
-  && (p.week==null || p.week<=4) && (p.elapsed==null || p.elapsed<=288)
-  && (p.nextExam===undefined || natural(p.nextExam) && p.nextExam>=p.month && p.nextExam<80)
+  && (p.week==null || p.week<=4) && (p.elapsed==null || p.elapsed<=4*totalMonths(s))
+  && (p.nextExam===undefined || natural(p.nextExam) && p.nextExam>=p.month && p.nextExam<totalMonths(s)+8)
   && (p.batch===undefined || p.kind==='paper' && Array.isArray(p.batch) && p.batch.length<s.projects.length &&
     p.batch.every(x=>x && code(x.id) && natural(x.attempt) && x.attempt>0 &&
       s.projects.find(q=>q.id===x.id)?.submissionHistory?.[x.attempt-1]))
@@ -100,10 +102,11 @@ export function validJourney(s) {
     && (j.starterStamps===undefined || j.highlights && natural(j.starterStamps) && j.starterStamps<=stampIds.length)
     && (j.highlights===undefined || typeof j.highlights==='boolean')
     && (j.objectives===undefined || j.objectives===true)
+    && (j.extraYear===undefined || j.objectives && j.extraYear===true)
     && (j.interviewEdition===undefined || j.objectives && [0,1].includes(j.interviewEdition))
     && (s.flags.withheldBy===undefined || code(s.flags.withheldBy))
     && (s.flags.independentChair===undefined || code(s.flags.independentChair))
     && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every(p=>validPage(s,p)) &&
-       validTalks(s) && validScope(s) && validQuickActions(s) && validSideStories(s) && validPhone(s) && validTable(s) && validTemper(s) && validClasses(s)
+       validTalks(s) && validLastYear(s) && validScope(s) && validQuickActions(s) && validSideStories(s) && validPhone(s) && validTable(s) && validTemper(s) && validClasses(s)
     && (j.prior===undefined || (j.prior && natural(j.prior.at) && j.prior.at===j.pages.length && code(j.prior.choice))));
 }

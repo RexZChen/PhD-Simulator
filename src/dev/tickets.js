@@ -1,5 +1,5 @@
 // Little landmarks from the corresponding scenes. Keep the gallery cheap:
-// none of the sixteen simulations should run until its link is opened.
+// none of the simulations should run until its link is opened.
 const cream='#ffe6ba',rose='#ff8e77',gold='#ffd374',navy='#202342',mint='#78dfc2',paper='#e0eeff';
 const box=(x,y,w,h,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
 const path=(fill,d)=>`<path fill="${fill}" d="${d}"/>`;
@@ -30,6 +30,9 @@ const art={
   prelim:letter+box(14,11,11,7,rose)+box(19,12,1,3,navy)+box(19,16,1,1,navy),
   proposal:box(2,3,24,15,cream)+box(3,4,22,13,'#295361')+graph+box(11,18,6,2,cream),
   deal:box(8,6,13,12,cream)+box(20,8,4,8,cream)+box(21,10,2,4,navy)+box(10,11,9,2,rose)+box(5,18,19,2,gold)+box(12,1,2,3,paper),
+  renewal:box(2,5,24,14,paper)+box(2,8,24,3,navy)+box(5,13,5,3,gold)+box(19,13,4,3,rose),
+  overtime:box(4,4,20,16,cream)+box(4,4,20,5,rose)+box(8,2,2,5,gold)+box(18,2,2,5,gold)+
+    path(navy,'M10 10h8v3h-2v2h-2v3h-3v-4h2v-2h-3z'),
   defense:path(mint,'M7 9h15v7H7z')+path(navy,'M1 7h3V5h5V3h9v2h5v2h4v2h-4v2h-5v2H9v-2H4V9H1z')+
     box(13,7,11,1,gold)+box(23,7,1,9,gold)+box(22,15,3,4,gold),
 };

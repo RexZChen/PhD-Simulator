@@ -1,3 +1,4 @@
+import { lastMonth, longRun } from '../data/horizon.js';
 // The registrar can move a hearing. It cannot change a review or turn a
 // submitted paper into an acceptance. Use the same calendar on both paths.
 import { agency } from '../data/intervention.js';
@@ -7,14 +8,13 @@ import { manuscripts, underway, waiting } from '../data/manuscripts.js';
 import { quickRead, lastPage } from '../data/journey.js';
 import { decision, narrate, requirementScene } from './terms.js';
 import { projectFriend,sharedHistory } from '../data/household.js';
-import { effects, finish, say, firstName, lastName, TOTAL_MONTHS } from './state.js';
+import { effects, finish, say, firstName, lastName } from './state.js';
 import { milestoneOf } from './time.js';
 import { writtenAgreement } from './promises.js';
 import { clearTarget, syncProject } from './paper.js';
 import { applyStoryDraft } from './story.js';
 import { submissionPromise } from './deadline-meeting.js';
 
-const last=TOTAL_MONTHS-1;
 const onFile=(s,kind,key)=>s.journey.pages.findLast(p=>p.kind===kind && p.key===key);
 
 function record(s,g) {
@@ -170,6 +170,7 @@ function audit(s,p,info) {
 // An unsuccessful final vote and a file that never reached the room are
 // distinct. A second hearing is a last opportunity, not another automatic pass.
 function hearing(s,g,reason) {
+  const last=lastMonth(s);
   const info={...record(s,g),reason,degree:s.coursework>=55};
   const once=onFile(s,'hearing',g.kind);
   const filed=s.journey.pages.findLast(p=>p.kind==='audit' && p.key.split('@')[0]===g.kind && p.choice==='back');
@@ -177,7 +178,7 @@ function hearing(s,g,reason) {
   const ids=[];
   const ceiling=g.kind==='defense'?last:Math.min(last-3,s.month+4);
   const review=info.pending[info.shortfall-1];
-  if(reason==='clock' && !info.shortfall && s.milestones.proposal==='pass' &&
+  if(reason==='clock' && !info.shortfall && (!objectiveRun(s) || g.agreed) && s.milestones.proposal==='pass' &&
     !s.pendingRelocation && s.projects.some(p=>p.kind==='thesis' && p.status==='Ready')) ids.push('room');
   if(!once && s.month<ceiling) {
     if(reason!=='vote' && g.metric==='papers' && review?.timeline.decision>s.month &&
@@ -196,7 +197,7 @@ function hearing(s,g,reason) {
     // A student without a sponsor may buy one last term by taking a section.
     // Once the last summer arrives, there is no fall section to trade.
     const extra=Math.min(ceiling,s.month+(signer?4:3));
-    if((signer || s.month<66) && (!info.review || extra>info.review.timeline.decision) &&
+    if((signer || s.month<last-5) && (!info.review || extra>info.review.timeline.decision) &&
         (reason==='vote' || g.metric==='course' || (extra>s.month+1 &&
           (g.kind!=='defense' || info.shortfall<=extra-s.month+info.pending.length)))) {
       info.signer=signer;
@@ -217,6 +218,7 @@ function hearing(s,g,reason) {
 }
 
 export function hearingScene(s) {
+  const last=lastMonth(s);
   if(!agency(s) || s.phase!=='playing' || s.thesis) return;
   // A last-minute filing may settle the only remaining condition at the
   // start of the final month. Give the registrar the reply immediately.
@@ -258,6 +260,7 @@ function closeFile(s,p,info) {
   const pending=info.pending[0]?.submissionHistory?.at(-1)?.venue;
   const cause=reason==='vote'?
     ['The committee voted against a further attempt.','委员会没通过这次考试。']:
+    reason==='clock' && !info.shortfall && longRun(s)?['Enrollment ended before the defense.','答辩还没办，学籍先到期了。']:
     reason==='clock' && !info.shortfall?['Funding ended before the defense.','答辩前，经费先到期了。']:
     g.metric==='course'?['Coursework at the deadline, '+count+'.','截止当天，课程进度 '+count+'。']:
     objectiveRun(s) && g.kind==='defense'?['New studies meeting the agreement, '+count+'.','截止时，开题后符合约定的工作 '+count+' 项。']:

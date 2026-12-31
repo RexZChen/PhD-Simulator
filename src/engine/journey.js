@@ -1,3 +1,4 @@
+import { lastYearScene,playLastYear } from './last-year.js';
 // The same applicant, simulation, inbox and transcript as the desktop. This
 // controller advances between decisions. Nothing runs on a timer or on render.
 import { isReading, quickRead, hasPlayed, lastPage } from '../data/journey.js';
@@ -88,6 +89,7 @@ export function newJourney(s,settings={},starterStamps=0) {
   enterJourney(s,settings.handsOn || settings.readerPace==='story'?'story':'quick');
   s.journey.highlights=true;
   s.journey.objectives=true;
+  s.journey.extraYear=true;
   s.journey.interviewEdition=1;
   s.milestones.proposalMonth=null;
   if(starterStamps) s.journey.starterStamps=starterStamps;
@@ -316,6 +318,8 @@ function invitation(s,allowBuddy) {
 }
 
 function playing(s,allowBuddy) {
+  const late=lastYearScene(s) || (s.stage==='report' && defenseTalkScene(s));
+  if(late) return late;
   if(s.stage==='milestone') {
     const prep=prelimScene(s);
     if(prep) return prep;
@@ -534,6 +538,7 @@ function advance(s,action,page,scene) {
       startManuscript(draft,page,info);
       return draft;
     }
+    if(page.kind==='lastYear') { playLastYear(s,page,scene); return s; }
     if(page.kind==='defenseTalk') { playDefenseTalk(s,page,scene); return s; }
     if(page.kind==='classwork') { playClass(s,page,scene); return s; }
     if(page.kind==='roots') { playTable(s,page); return s; }

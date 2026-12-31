@@ -1,4 +1,5 @@
 import { workIdeas } from './quick-work.js';
+import { totalMonths } from './horizon.js';
 import { studyIdeas } from './quick-study.js';
 import { extras } from './quick-extras.js';
 import { chances,flattery } from './gambles.js';
@@ -58,7 +59,7 @@ export const shortcutsByStat={
 
 export function validQuickActions(s) {
   const rows=s.journey.boosts;
-  return rows===undefined || Array.isArray(rows) && rows.length<=72 && rows.every((a,i)=>{
+  return rows===undefined || Array.isArray(rows) && rows.length<=totalMonths(s) && rows.every((a,i)=>{
     const prior=rows[i-1];
     return a && Object.hasOwn(shortcutsByStat,a.stat) && shortcutsByStat[a.stat].some(x=>x.id===a.id) &&
       Number.isInteger(a.month) && a.month>=0 && a.month<=s.month &&

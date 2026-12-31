@@ -1,3 +1,4 @@
+import { lastYearView,lastYearTitle } from './last-year-scenes.js';
 import { temperTitle,temperReceipt,temperView } from './temperament.js';
 import { dreamSchool } from '../data/school-list.js';
 // The reader only names the decision on the table. All the effects, odds,
@@ -97,7 +98,7 @@ export function chapterDate(s,page,compact=false) {
   }
   if(phase==='ending') return tr('Epilogue','尾声');
   const idx=({prep:-11,application:-9,interviews:-7,admissions:(page?page.april:s.april)?-5:-6})[phase];
-  const label=idx==null?tr('Year '+yearOf({month}),'博'+['一','二','三','四','五','六'][Math.floor(month/12)]):
+  const label=idx==null?tr('Year '+yearOf({month}),'博'+['一','二','三','四','五','六','七','八'][Math.floor(month/12)]):
     (page?.again??s.flags.secondCycle)?tr(compact?'Retry':'Second cycle','再申请'):tr(compact?'Apply':'Applications','申请季');
   return label+' · '+shortLabel(idx??month,cycle);
 }
@@ -248,6 +249,7 @@ function sceneCopy(s,scene) {
   if(facultyKinds.includes(kind)) return facultyView(s,scene);
   if(kind==='retention') return retentionView(s,scene);
   if(kind==='classwork') return classView(s,scene);
+  if(kind==='lastYear') return lastYearView(s,scene);
   if(kind==='defenseTalk') return talkView(s,scene);
   if(kind==='temper') return temperView(s,scene);
   if(kind==='roots') return tableView(s,scene);
@@ -621,6 +623,7 @@ function pageTitle(s,p) {
   if(p.kind==='committee') return committeeName();
   if(facultyKinds.includes(p.kind)) return facultyName(p);
   if(p.kind==='retention') return retentionName();
+  if(p.kind==='lastYear') return lastYearTitle(p);
   if(p.kind==='defenseTalk') return talkTitle(p);
   if(p.kind==='temper') return temperTitle(p);
   if(p.kind==='roots') return tableTitle(p);

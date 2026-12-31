@@ -136,6 +136,16 @@ If you’re running out of time, look for a warning before the vote. What you ca
 
 收到预警，先看还差什么。有人能替你签字吗？审稿结果来得及吗？如果桌上已经摆了学籍变更单，你还可以先读完再签。
 
+### The keycard expires · 门禁卡到期了
+
+New stories can run through year eight. At the end of year six, your advisor renews your enrollment and asks about teaching. A year later they want you out, however many papers are missing. Keep publishing or document the remaining studies as dissertation chapters. The second route requires an appendix, a defense and a final deposit. The chapters stay off your publication list.
+
+新人生可以读到博八结束。博六末，门禁卡先到期，导师顺手问你秋天能不能带课。博七末，不管还差多少篇，导师都会找你谈毕业。你可以照原计划投稿，也可以在开题通过、谈妥条件后补写附录，把剩下的工作写进大论文。章节算工作量，简历不多一篇。答辩和交终稿照旧。
+
+Earlier saves and runs started on the classic desktop keep their original calendar. Switching a new story to the full desktop keeps the extension.
+
+旧档和从经典桌面开局的角色沿用原学制。从新人生切到完整桌面，续期仍然有效。
+
 ## One more application
 
 A faculty search can end before a video call. If you get one, it might lead to a campus visit. A student at lunch is taking notes. So is your advisor.
@@ -263,9 +273,9 @@ npm ci
 npm run dev
 ```
 
-Append `?demo=1` to the local development URL for 16 playable scenes, or `?demo=1&lang=en` for English. Each scene uses temporary storage. A reload restarts the scene. The gallery is excluded from production.
+Append `?demo=1` to the local development URL for 18 playable scenes, or `?demo=1&lang=en` for English. Each scene uses temporary storage. A reload restarts the scene. The gallery is excluded from production.
 
-开发地址后加 `?demo=1` 可以直达选校、面试、期末、开题等 16 个片段。刷新重试，不会覆盖正常存档。正式构建不包含这份目录。
+开发地址后加 `?demo=1` 可以直达选校、面试、期末、开题、博七催毕业等 18 个片段。刷新重试，不会覆盖正常存档。正式构建不包含这份目录。
 
 | | |
 |---|---|

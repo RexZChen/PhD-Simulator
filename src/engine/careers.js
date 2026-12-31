@@ -1,4 +1,6 @@
 import { past,took,connection } from '../data/degree.js';
+import { lastMonth,longRun,PUSH_MONTH,totalMonths } from '../data/horizon.js';
+import { phdYear } from '../data/calendar.js';
 import { pathways,careerPath,canRefer,hasReferral,regionsFor,placement,placementGoals,timelyOffers,
   contactWith,boardSearch,disputedOffer } from '../data/placements.js';
 import { effects,award,firstName,lastName } from './state.js';
@@ -73,7 +75,8 @@ export function careerScene(s) {
   if (disputedOffer(s)) {
     const condition=timelineCondition(s);
     const handoff=condition?.id==='handover' && !condition.met && !condition.blocked;
-    return decision('refusal',['committee',...(handoff?['notes']:[]),'wait','leave'],{...clock,condition});
+    const room=!longRun(s) || s.month<lastMonth(s);
+    return decision('refusal',[...(room?['committee']:[]),...(room && handoff?['notes']:[]),'wait','leave'],{...clock,condition});
   }
   if(offer && !clock && canAskTimeline(s) && !onSabbatical(s)) return decision('clock',['show','ask','wait'],offer);
 }
@@ -82,7 +85,7 @@ export function careerScene(s) {
 // No bonus roll on graduation. Its offer goes through the real defense negotiation.
 export const placementDue=s=>s.jobs?.regional?.stage==='offer' ? s.month>s.jobs.regional.startBy :
   !!past(s,'region') && pathways.includes(s.jobs?.track) && s.jobs.track!=='tenure_track' && !s.jobs.regional &&
-  (s.month>=past(s,'region').month+4 || !!s.thesis || s.month>=66);
+  (s.month>=past(s,'region').month+4 || !!s.thesis || s.month>=totalMonths(s)-6);
 export function placementResult(s) {
   const page=s.journey.pages.at(-1),receipt={};
   if (s.jobs.regional?.stage==='offer') {
@@ -295,7 +298,7 @@ function clock(s,p) {
     p.ref=offer.employerId;
     if(p.choice==='wait') {
       p.result='wait';
-      if(offer===s.jobs.regional) offer.startBy=71;
+      if(offer===s.jobs.regional) offer.startBy=lastMonth(s);
       effects(s,{stress:4,pressure:5});
       narrate(s,p,'The employer holds the start date. You leave your advisor off the thread.',
         '对方同意等一等。邮件里没抄送导师。');
@@ -330,8 +333,11 @@ function clock(s,p) {
       s.grad.condition=null;
       s.grad.burned=false;
       s.grad.settled=true;
-      s.grad.targetYear=s.month<58?5:6;
-      s.grad.targetMonth=Math.min(70,Math.max(s.month+3,57));
+      // Respect the expedited booking after the advisor's final push.
+      // A replay of an older run keeps the committee's original date.
+      s.grad.targetMonth=longRun(s) && s.month>=PUSH_MONTH ? s.month+1 :
+        Math.min(lastMonth(s)-1,Math.max(s.month+3,57));
+      s.grad.targetYear=longRun(s)?phdYear(s.grad.targetMonth):s.month<58?5:6;
       s.milestones.plannedDefense=s.grad.targetMonth;
       s.milestones.targetGradYear=s.grad.targetYear;
     }
@@ -348,7 +354,7 @@ function clock(s,p) {
       '你放弃了 offer。人事回信比组里那封温和。');
   } else {
     if(timelineMoves(s).some(o=>o.id==='accept')) playTimelineMove(s,'accept');
-    if(s.jobs.regional?.employerId===past(s,'clock').ref) s.jobs.regional.startBy=71;
+    if(s.jobs.regional?.employerId===past(s,'clock').ref) s.jobs.regional.startBy=lastMonth(s);
     effects(s,{satisfaction:6,hope:-5});
     narrate(s,p,'HR agrees to a later start. The word “final” appears twice in their reply.',
       '人事同意延后入职。回信里“最后一次”出现了两次。');

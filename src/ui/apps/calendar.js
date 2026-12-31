@@ -1,3 +1,5 @@
+import { totalMonths, lastMonth, longRun } from '../../data/horizon.js';
+import { tr } from '../reader-text.js';
 import { esc, group, tag } from '../helpers.js';
 import { dateLabel, monthOf, daysIn, firstWeekday, holidays, semester } from '../../data/calendar.js';
 import { deadlineDay } from '../../data/observances.js';
@@ -37,8 +39,9 @@ export function calendarApp(s, ui) {
   if (s.milestones?.prelimMonth === s.month && !s.milestones.prelim) add(28, t('PRELIM'), 'red');
   if (s.milestones?.proposalMonth === s.month && s.milestones.prelim && !['pass'].includes(s.milestones.proposal)) add(28, t('PROPOSAL'), 'red');
   if (s.milestones?.defenseMonth === s.month) add(28, t('DEFENSE'), 'red');
+  if (longRun(s) && s.month === lastMonth(s)) add(days, tr('Enrollment ends', '学籍到期'), 'red');
   const today = s.week * 7 + 1;
-  const upcoming = venuesForTopic(s.player.profile.topic).filter(v => !v.rolling).map(v => ({ v, at: nextDeadline(v, s.month + 1, monthOf) })).filter(x => x.at < 72 && x.at - s.month <= 4).sort((a, b) => a.at - b.at);
+  const upcoming = venuesForTopic(s.player.profile.topic).filter(v => !v.rolling).map(v => ({ v, at: nextDeadline(v, s.month + 1, monthOf) })).filter(x => x.at < totalMonths(s) && x.at - s.month <= 4).sort((a, b) => a.at - b.at);
   const weekdays = [t('SUN'), t('MON'), t('TUE'), t('WED'), t('THU'), t('FRI'), t('SAT')];
   return `<div class="row between" style="margin-bottom:8px"><h1 style="margin:0">${dateLabel(s.month, s)}</h1><span class="muted small">${esc(semester(s.month))} · ${s.tempo === 'week' ? t('week {n} of 4', { n: Math.min(4, s.week + 1) }) : s.tempo === 'season' ? t('season view') : t('month view')}</span></div>
   ${relocationPanel(s)}

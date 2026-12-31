@@ -21,11 +21,16 @@ export const stops=[
   ['prelim',1,'rejected','pi','Prelim after rejection','预考 · 被拒之后','Bring the reviews into the room','把拒信也带进考场'],
   ['proposal',6,'proposal','pi','The proposal','开题 · 现场问答','Ask for a live oral exam','选现场口试，试试怎么守住工作量'],
   ['deal',6,'deal','pi','What counts as done?','和导师谈答辩条件','Ask for credit for work in review','争取把在审稿算进来'],
+  ['renewal',1,'renew','life','The keycard expires','博六 · 门禁卡失效','Negotiate a seventh year','导师有个秋季助教岗'],
+  ['overtime',1,'push','pi','Seven years in','博七 · 导师催毕业','Trade papers for chapters or keep publishing','补写章节，还是继续投稿？'],
   ['defense',6,'defense','paper','The defense','走进答辩室','One acceptance, two pending reviews','一篇录用，两篇在审'],
 ];
 
 export function previewRun(stop) {
-  const [,seed,key]=stop;
+  const [id,seed,key]=stop;
+  // Take time off each term and defend a bold proposal. This student
+  // reaches the extension without fabricating a single paper or exam.
+  const extended=id==='renewal' || id==='overtime';
   let run=newJourney(prepareRun(drawApplicant(seed)));
   for(let turn=0;turn<180;turn++) {
     const scene=journeyMoment(run);
@@ -33,7 +38,9 @@ export function previewRun(stop) {
       if(!validRun(run)) break;
       return run;
     }
-    const option=scene.kind==='defenseTalk' && scene.key==='deal' && scene.options.find(o=>o.id==='cut') ||
+    const option=extended && scene.kind==='term' && scene.options.at(-1) ||
+      extended && scene.kind==='exam' && scene.key==='proposal' && scene.options.find(o=>o.id==='bold') ||
+      !extended && scene.kind==='defenseTalk' && scene.key==='deal' && scene.options.find(o=>o.id==='cut') ||
       scene.options.find(o=>!o.detail?.ending && !o.detail?.endingOnFail) || scene.options[0];
     if(!option) break;
     run=choosePage(run,option.id);

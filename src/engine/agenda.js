@@ -1,6 +1,6 @@
 import {
   activities, extraActivities, blockValue, breakHealth, canPlan, firstDay, fixedMeeting, frozenPlan, hearing, interruptedTask, invitationTime, lastDay, lastMonth, lockedAt,
-  monthFor, nowTick, periodOf, planAt, plans, planToken, tickFor, validAgenda, weeklyCopies, currentPresets,
+  monthFor, nowTick, periodOf, planAt, plans, planToken, programWeeks, tickFor, validAgenda, weeklyCopies, currentPresets,
 } from '../data/agenda.js';
 import { connection, requirement } from '../data/degree.js';
 import { activeProject, activePeers, award, effects, firstName, hasPartner, lastName, log, say } from './state.js';
@@ -451,7 +451,7 @@ export function useTime(s,weeks,leave) {
 
 // A flight or a direct jump out of an exam cannot award work never done.
 export function travelTime(s) {
-  if(s.journey && periodOf(s)<288) s.journey.awayWeek=periodOf(s);
+  if(s.journey && periodOf(s)<programWeeks(s)) s.journey.awayWeek=periodOf(s);
   if(!s.journey?.agenda?.length) return;
   for(const a of plans(s)) if(!a.result && a.week===s.month*4+s.week) settle(s,a,'trip',
     ['You’re at the conference. The two-hour block stayed in your home time zone.','人到了会场，原来的安排还在另一个时区。']);

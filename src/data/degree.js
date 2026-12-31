@@ -4,6 +4,7 @@ import { agreement, negotiating, openingBid } from './defense-talk.js';
 import { courseworkTarget, defenseRecord, objectiveRun, prelimGpa, prelimRecord, proposalRecord } from './objectives.js';
 import { agency } from './intervention.js';
 import { isReading } from './journey.js';
+import { lastMonth } from './horizon.js';
 
 // An existing save keeps the contract it started with, including on rewind.
 export const newCohort = s => s?.degreeEdition===21;
@@ -53,8 +54,8 @@ export function requirement(s,kind) {
   const n=s.counts.accepted;
   kind ||= prelim?'prelim':m.prelim==='conditional' && !n?'condition':
     m.proposal!=='pass'?'proposal':s.thesis?'deposit':'defense';
-  const date=m[kind+'Month'] ?? (kind==='condition'?35:71);
-  if (kind==='deposit') return {kind,date:Math.min(71,s.thesis.dueMonth),metric:'edits',have:s.thesis.done,need:s.thesis.needed,desired:s.thesis.needed};
+  const date=m[kind+'Month'] ?? (kind==='condition'?35:lastMonth(s));
+  if (kind==='deposit') return {kind,date:Math.min(lastMonth(s),s.thesis.dueMonth),metric:'edits',have:s.thesis.done,need:s.thesis.needed,desired:s.thesis.needed};
   if (kind==='condition') return {kind,date,metric:'papers',have:n,need:1,desired:1};
   if (kind==='prelim') {
     const need=courseworkTarget(s);
@@ -101,12 +102,12 @@ export function extension(s,g) {
   const used=(agency(s) && s.journey.pages.some(p=>p.kind==='hearing' && p.key===g.kind)) ||
     (g.kind==='defense' && s.milestones.defensePetitionUsed) ||
     s.journey?.pages.some(p=>p.kind==='petition' && p.choice==='extend' && p.key===g.kind);
-  if (used || g.date>=69) return 0;
+  if (used || g.date>=lastMonth(s)-2) return 0;
   const support=connection(s)+(s.advisor.caring-50)*.24+(funded(s)?25:0)+
     Math.min(7,s.player.skills.communication/12)+Math.min(7,s.readiness/13);
   const near=g.need-g.have<=(g.kind==='prelim'?15:1);
   const bar=45+(s.program.difficulty-60)*.55+(near?0:26)+(g.kind==='defense'?9:0);
-  return support>=bar ? Math.min(g.kind==='prelim'?6:5,70-s.month) : 0;
+  return support>=bar ? Math.min(g.kind==='prelim'?6:5,lastMonth(s)-1-s.month) : 0;
 }
 
 export function committeeAdjustment(s,kind) {

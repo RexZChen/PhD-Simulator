@@ -1,3 +1,4 @@
+import { lastMonth } from '../data/horizon.js';
 import { icon } from './icons.js';
 import { t } from '../i18n/index.js';
 import { dateLabel } from '../data/calendar.js';
@@ -212,4 +213,4 @@ export function deltaBar(label, before, after, { max = 100, fmt = null, invert =
 // "September 2028" on scenes that fired in the autumn of 2027 — the game contradicting itself on
 // screen, in the first twenty minutes, on about a dozen dialogs. One function, so the title bar,
 // the taskbar and every modal say the same thing.
-export const stamp = s => phaseLabel(s?.ending?.id === 'no_offer' ? 'admissions' : s?.phase, s) || dateLabel(Math.min(71, s?.month ?? 0), s);
+export const stamp = s => phaseLabel(s?.ending?.id === 'no_offer' ? 'admissions' : s?.phase, s) || dateLabel(Math.min(lastMonth(s), s?.month ?? 0), s);

@@ -1,3 +1,4 @@
+import { finalBell, longRun, totalMonths } from '../data/horizon.js';
 // Defending is not finishing. This is the part between.
 import { t } from '../i18n/index.js';
 import { openQuestion } from '../data/defense-talk.js';
@@ -6,7 +7,7 @@ import { isReading } from '../data/journey.js';
 import { revisionItems, formatFaults, postDefensePings, hooding } from '../data/thesis.js';
 import { monthOf, nextIndexFor, dateLabel } from '../data/calendar.js';
 import { random, roll, clamp, pick, pickWeighted, shuffle } from './probability.js';
-import { effects, log, message, chat, award, lastName, vars, joined, say, TOTAL_MONTHS } from './state.js';
+import { effects, log, message, chat, award, lastName, vars, joined, say } from './state.js';
 import { familyDefense } from './family-visit.js';
 import { requirementScene } from './terms.js';
 
@@ -29,8 +30,11 @@ export function defensePetition(s) {
 export const degreeTransferPending = s => checksRecord(s) && !!s.pendingRelocation && !s.pendingRelocation.visitor;
 
 export function defenseScheduleUnavailable(s) {
-  if (s.month + 1 >= TOTAL_MONTHS)
-    return t('There is no remaining defense date before funding ends. An approved draft is not a completed defense.');
+  if (s.month + 1 >= totalMonths(s))
+    return longRun(s)?say(s,'',{pair:[
+      'Enrollment ends this month. No new defense dates are available.',
+      '本月学籍到期，已经约不到新的答辩日期了。',
+    ]}):t('There is no remaining defense date before funding ends. An approved draft is not a completed defense.');
   if (degreeTransferPending(s)) return say(s, '', {pair:[
     'The new registrar will check your file when the transfer goes through next month.',
     '下个月学籍转过去，新校教务处才会核对答辩条件。',
@@ -39,14 +43,14 @@ export function defenseScheduleUnavailable(s) {
     'First agree on a paper target with your advisor in the PhD Manager.',
     '先去博士管理器，跟导师谈好答辩篇数。',
   ]});
-  // Keep the negotiated target provisional. Calling the committee in month
-  // 64 leaves two months to convene and up to four for a formal extension.
+  // A last-chance booking triggers a hearing even when papers are missing.
+  // Don't commit the student to that risk before the final warning.
   const gap = defensePaperGap(s);
-  if(gap && s.journey?.objectives && s.month<TOTAL_MONTHS-8) return say(s,'',{pair:[
+  if(gap && s.journey?.objectives && s.month<(longRun(s)?finalBell(s):totalMonths(s)-8)) return say(s,'',{pair:[
     `${gap} more proposed ${gap===1?'study needs':'studies need'} to meet the terms you agreed on. Check the meeting notes.`,
     `开题后还有 ${gap} 项没达到约定的标准。翻翻谈话记录，再来订答辩室。`,
   ]});
-  if (gap && s.month < TOTAL_MONTHS - 8) return say(s, '', {pair:[
+  if (gap && s.month < totalMonths(s) - 8) return say(s, '', {pair:[
     `The program needs ${gap} more accepted lead paper${gap===1?'':'s'} before you can book the room.`,
     `还差 ${gap} 篇主导论文的录用通知，学院暂时不给订答辩室。`,
   ]});

@@ -1,4 +1,5 @@
 import { temperament } from '../data/temperament.js';
+import { totalMonths } from '../data/horizon.js';
 import { newCohort, past, requirement } from '../data/degree.js';
 import { folio,manuscripts } from '../data/manuscripts.js';
 import { quickRead } from '../data/journey.js';
@@ -27,7 +28,7 @@ const checks={
 // Fast reading leaves new work on that routine after the first meeting.
 export function labLoop(s,answering=false) {
   if(!newCohort(s) || s.thesis || s.leaveWeeks || s.pendingRelocation || s.flags.remoteTerm ||
-    s.month>=67 || s.milestones.defenseMonth!=null || onSabbatical(s)) return;
+    s.month>=totalMonths(s)-5 || s.milestones.defenseMonth!=null || onSabbatical(s)) return;
   const previous=past(s,'labLoop');
   if(quickRead(s) && previous && !answering) return;
   const gate=requirement(s,'defense');

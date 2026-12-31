@@ -1,9 +1,11 @@
+import { lastYearNotes } from './last-year-scenes.js';
 import { temperBadge } from './temperament.js';
 import { openQuestion, negotiating } from '../data/defense-talk.js';
 import { contactsBook } from './circle.js';
 import { souvenirs } from './field-scenes.js';
 import { distinctionShelf } from './distinctions.js';
 import { shortLabel } from '../data/calendar.js';
+import { lastMonth, longRun, NOTICE_MONTH } from '../data/horizon.js';
 import { personalFile } from '../data/nightline.js';
 import { deskObjects } from '../data/desk-objects.js';
 import { requirement,past,totalCites,transcript } from '../data/degree.js';
@@ -117,7 +119,7 @@ function objectiveFile(s) {
   const g=currentObjective(s);
   if(!g) return '';
   const row=(name,value,tone='',stat)=>{
-    const mark=tone==='j-met'?'✓':tone==='j-low'?'!':tone==='j-credit'?'＋':'○';
+    const mark=tone==='j-met'?'✓':tone==='j-low'?'!':tone==='j-credit'||tone==='j-chapter'?'＋':'○';
     return `<li class="${tone}"><span aria-hidden="true">${mark}</span>${esc(name)}${statLink(value,stat,'objective')}</li>`;
   };
   const yes=ok=>ok?'j-met':'';
@@ -145,10 +147,12 @@ function objectiveFile(s) {
     const ready=s.projects.some(p=>p.kind==='thesis' && p.status==='Ready');
     title=tr('Defense','答辩')+date;
     evidence=row(tr('New work after qual','开题后新作'),tally,yes(g.have>=g.need),g.have<g.need?workStep(s):null)+
-      row(g.agreed?tr(`Accepted ≥ ${g.minAccepted}`,`录用至少 ${g.minAccepted} 篇`):tr('Accepted','已录用'),
-        g.accepted,yes(g.agreed && g.accepted>=g.minAccepted))+
+      row(g.minAccepted!=null?tr(`Accepted ≥ ${g.minAccepted}`,`录用至少 ${g.minAccepted} 篇`):tr('Accepted','已录用'),
+        g.accepted,yes(g.bound || g.appendixDue?g.accepted>0:g.agreed && g.accepted>=g.minAccepted))+
       row(tr('In review','在审'),g.agreed?tr(`${g.review} · ${g.credited} count`,`${g.review} 篇 · 计入 ${g.credited} 篇`):
         tr(`${g.review} · Terms open`,`${g.review} 篇 · 待商量`),g.credited?'j-credit':'')+
+      (g.appendixDue?row(tr('Appendix','附录'),tr('In progress','待补写'),''):'')+
+      (g.chapters?row(tr('Thesis chapters','毕业论文抵扣'),tr(`${g.chapters} counted`,`计入 ${g.chapters} 章`),'j-chapter'):'')+
       row(tr('Dissertation','毕业论文'),ready?tr('Approved','已获批'):tr('Needs approval','待获批'),yes(ready),
         s.activeProjectId==='thesis'?workStep(s):null);
     why=(g.extra?tr('Three studies proposed. The panel added one during Q&A. ','开题提了三项，问答时委员又加了一项。'):
@@ -156,8 +160,10 @@ function objectiveFile(s) {
       tr(`The ${g.baseline} papers already accepted at the qual stay on your CV. You start this list at zero.`,
         `当时已录用的 ${g.baseline} 篇留在履历里。新进度从零算起。`);
   } else evidence=row(tr('Revisions','修改进度'),tally,yes(g.have>=g.need));
+  const limit=longRun(s) && s.month>NOTICE_MONTH && shortLabel(lastMonth(s),s);
   return `<section class="j-objectives" data-objective="${g.kind}">
     <h3>${esc(title)}</h3>
+    ${limit?`<p>${tr(`Enrolled through ${limit} · funding is separate`,`学籍至 ${limit} · 经费另算`)}</p>`:''}
     <ul class="j-evidence">${evidence}</ul>
     <blockquote><b>${esc(prof(s.advisor))}</b>${esc(g.note)}</blockquote>
     ${why?`<p>${esc(why)}</p>`:''}
@@ -231,6 +237,7 @@ function targets(s) {
   return `${objectiveRun(s)?objectiveFile(s):previousGoals(s)}
     ${extraActions(s)}
     ${meetingNotes(s)}
+    ${lastYearNotes(s)}
     ${researchRecord(s)}
     ${signed?`<h3>${tr('Offer on file','收到的录用')}</h3><p>${esc(signed)}</p>`:''}
     ${list.length?`<h3>${esc([label,dest].filter(Boolean).join(' · '))}</h3>${search?`<p>${esc(search)}</p>`:''}<ul>${list.map(g=>check(g.met,roleGoals()[g.id],progress(g),({career:'career',profile:'visibility',support:'advisor'})[g.id])).join('')}</ul>`:''}`;

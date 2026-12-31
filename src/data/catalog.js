@@ -183,7 +183,7 @@ export const achievements = {
   doctor: { name: 'Doctor, Apparently', desc: 'Defend the dissertation. The committee says “congratulations, Doctor” and then asks for revisions.' },
   cycle: { name: 'The Cycle Continues', desc: 'Accept a faculty offer and begin recruiting students.' },
   express: { name: 'Express Lane', desc: 'Defend before the end of year five.' },
-  sixYears: { name: 'The Full Six', desc: 'Defend in the last possible month.' },
+  sixYears: { name: 'The Full Six', desc: 'Defend in the final month of year six or later.' },
   // ── The ones you get for surviving the parts nobody warns you about ────────────────────────
   signedout: { name: 'Against Medical Advice', desc: 'Sign yourself out of the hospital. There is a form for that too, and it is one page.' },
   tookthebed: { name: 'Eleven Days', desc: 'Let them keep you. The paragraph was still there afterwards; so were you.' },

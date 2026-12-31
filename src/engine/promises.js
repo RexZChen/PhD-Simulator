@@ -1,6 +1,7 @@
 // A student review, the minutes of a meeting and a missing signature can all
 // turn into evidence years later. Their value depends on who was in the room.
 import { past,took,connection,requirement } from '../data/degree.js';
+import { finalBell, longRun, PUSH_MONTH } from '../data/horizon.js';
 import { openQuestion, writtenDeal } from '../data/defense-talk.js';
 import { quickRead } from '../data/journey.js';
 import { decision,narrate } from './terms.js';
@@ -12,6 +13,7 @@ import { retentionSettled } from './retention.js';
 import { contactWith,hasReferral } from '../data/placements.js';
 
 export const promiseKinds=['evaluation','minutes','signature'];
+const expedited=s=>longRun(s) && s.month>=PUSH_MONTH;
 export function writtenAgreement(s) {
   const prior=past(s,'minutes');
   return writtenDeal(s) || took(s,'refusal','committee') && s.flags.committeeBacking ||
@@ -27,7 +29,7 @@ export function evidence(s) {
 }
 
 export function promiseScene(s) {
-  if(s.leaveWeeks>0 || s.thesis || s.pendingRelocation) return;
+  if(expedited(s) || s.leaveWeeks>0 || s.thesis || s.pendingRelocation) return;
   if(s.month>=5 && s.month<26 && s.counts.taSemesters && !past(s,'evaluation') &&
     (!quickRead(s) || s.player.profile.ambition==='academic') && circumstance(s,0x3371)<.72)
     return decision('evaluation',['hours','rubric','close']);
@@ -41,8 +43,8 @@ export function promiseScene(s) {
 // The PI doesn't get to cancel the defense by random draw. They can ask for
 // another paper; the player picks who to involve and how much time to spend.
 export function signatureScene(s) {
-  if(past(s,'signature') || s.flags.defenseCleared || s.flags.oneMorePaper || retentionSettled(s) || onSabbatical(s)) return;
-  if(s.month>=68 || s.milestones.defenseMonth!=null || degreeTransferPending(s) || defensePaperGap(s)) return;
+  if(expedited(s) || past(s,'signature') || s.flags.defenseCleared || s.flags.oneMorePaper || retentionSettled(s) || onSabbatical(s)) return;
+  if(s.month>=finalBell(s) || s.milestones.defenseMonth!=null || degreeTransferPending(s) || defensePaperGap(s)) return;
   const wait=took(s,'joint','paper');
   const leverage=s.relationship.dependency>=60 || hasReferral(s);
   const difficult=directive(s) || connection(s)<38 || leverage;
@@ -99,14 +101,15 @@ function signature(s,p) {
   const a=p.choice;
   const delay=a==='agree'?6:a==='record'?({record:0,sent:2,ally:1,alone:4})[file]:a==='coauthor'?1:2;
   p.result=file;
-  p.value=Math.min(delay,Math.max(0,68-s.month));
+  const latest=finalBell(s)+1;
+  p.value=Math.min(delay,Math.max(0,latest-1-s.month));
   // This is a minimum wait beyond the next available slot. Scheduling still
   // checks for a ready dissertation and the program's outer time limit.
   s.flags.defenseCleared=true;
   const booked=Number.isFinite(s.milestones.plannedDefense)?s.milestones.plannedDefense:
     s.milestones.targetGradYear===5?54:60;
   const ready=Math.max(s.month+2,booked);
-  p.value=Math.max(0,Math.min(p.value,69-ready));
+  p.value=Math.max(0,Math.min(p.value,latest-ready));
   if(a==='agree') {
     effects(s,{satisfaction:10,trust:7,dependency:9,health:-10,stress:13,hope:-8});
     const offer=s.jobs.regional?.stage==='offer' || s.jobs.apps?.some(a=>a.stage==='offer');

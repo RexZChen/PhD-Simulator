@@ -17,8 +17,8 @@ export function deadlineDay(venue,month) {
 
 // A dinner someone actually put on this applicant's calendar. Personal dates
 // are independent of citizenship, language and name. No faith is a stat.
-// MMDD. The first two columns are New Year's Eve and Mid-Autumn, checked
-// against the Hong Kong Observatory's annual Gregorian–Lunar tables.
+// MMDD. The first two columns are New Year's Eve and Mid-Autumn, based on
+// the HKO tables through 2035 and the ICU Chinese calendar for 2036–37.
 // https://www.hko.gov.hk/en/gts/time/conversion.htm
 // The remaining entries are fictional shared meals *within* Ramadan,
 // never claims about the start or end of local observance. Two different
@@ -34,6 +34,8 @@ const meals={
   2033:[130,908,1127,1208],
   2034:[218,927,1120,1207],
   2035:[207,916,1113],
+  2036:[127,1004,1104],
+  2037:[214,924,1025],
 };
 
 export const traditions=['lunar','iftar','shabbat','choir','potluck','call','solo'];

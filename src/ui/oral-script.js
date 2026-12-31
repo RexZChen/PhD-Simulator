@@ -308,6 +308,21 @@ function defense({again,pages,hard,scope},a) {
     {b:['A pen taps the page.','笔尖在那页上点了两下。'],h:['Someone makes a note.','有人低头记了一笔。'],r:['A laptop snaps shut.','有台笔记本啪地合上了。'],_:['A page turns.','有人翻了一页。']}[a]:
     snacks?{b:['A can hisses open.','嗤的一声，拉环开了。'],h:['Water splashes into a cup.','有人往纸杯里倒水。'],r:['The front row starts digging.','第一排真的翻找起来。'],_:['A friend finds a can.','同门递过去一罐。']}[a]:
       {b:['The plate travels down the table.','纸盘沿着长桌传了下去。'],h:['A napkin unfolds.','有人抖开一张餐巾纸。'],r:['Chairs scrape the floor.','椅子腿在地板上刮了一阵。'],_:['A friend passes the plate.','同门把盘子递了过去。']}[a];
+  const appendix=pages.findLast(p=>p.kind==='lastYear' && p.key==='appendix');
+  if(appendix) {
+    const scripts=appendix.choice==='replicate';
+    const callback=scripts?['“My student ran your script. We got the same number. What does that prove?”','“我学生跑了你的脚本，数一样。这能证明什么？”']:
+      ['“Your appendix has six pages of failed runs. Which one would you keep?”','“附录里六页失败记录。只能留一条，你留哪条？”'];
+    const line=reaction.map((text,i)=>text+(i?'':' ')+callback[i]);
+    return scripts?ask(1,line,
+      ['Show exactly which claim the check supports','指出复现验证了哪条结论'],
+      ['“Same inputs. We still need fresh data.”','“输入也一样。还得换批数据试。”'],
+      ['Ask for their machine so it never changes','申请把那台电脑封存']):
+      ask(1,line,
+      ['Show the run that disproved my first guess','挑出推翻最初假设的那次'],
+      ['Explain the failure I still can’t pin down','讲讲至今没找到的原因'],
+      ['“The one that cost the most GPU hours.”','“最费显卡的那条。”']);
+  }
   if(scope) {
     const callback=scope.need===4?['“The fourth study we added at your proposal. Was it worth it?”','“开题时多加的第四项。现在看，值吗？”']:
       promise==='h'?['“You saved that point for the discussion. What did you conclude?”','“你说要留到讨论部分。现在有结论了吗？”']:

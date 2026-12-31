@@ -1,4 +1,5 @@
 import { coupons } from './album.js';
+import { totalMonths } from './horizon.js';
 
 // The first few visits have their own stories. Regulars can still have
 // dinner in year six. Their usual order gives a more modest lift.
@@ -122,7 +123,7 @@ const within=(n,max)=>Number.isSafeInteger(n) && n>=0 && n<=max;
 export function validPurchases(s) {
   const j=s?.journey,orders=j?.purchases;
   if(orders===undefined) return true;
-  if(!Array.isArray(orders) || orders.length>72) return false;
+  if(!Array.isArray(orders) || orders.length>totalMonths(s)) return false;
   const seen=[];
   for(const order of orders) {
     const item=catalog.find(o=>o.id===order?.id);

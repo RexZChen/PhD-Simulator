@@ -1,3 +1,4 @@
+import { longRun } from '../data/horizon.js';
 import { personName, playerName } from '../i18n/people.js';
 import { activityControls } from './activity.js';
 import { meetingContext, meetingRoom } from './meeting.js';
@@ -208,7 +209,7 @@ export function milestoneDialog(s, pace='') {
   const choices = review ? review.choices : kind === 'graduation'
     ? (s.jobs.market || []).map(o => [o.kind, t('Take it: {name}', { name: t(o.name) }), `${esc(o.org)} · ${o.salary ? money(o.salary) : t('no salary, yet')}`])
     : kind === 'defense'
-      ? [['balanced', t('Present the work carefully'), t('Let six years speak.')], ['honest', t('Be honest about the limitations'), t('Committees respect it, mostly.')], ['bold', s.player.stats.confidence > 65 ? t('Defend the big claim') : t('Try to sound certain'), t('Confidence can help; overconfidence can hurt.')]]
+      ? [['balanced', t('Present the work carefully'), longRun(s) ? t('Let the work speak.') : t('Let six years speak.')], ['honest', t('Be honest about the limitations'), t('Committees respect it, mostly.')], ['bold', s.player.stats.confidence > 65 ? t('Defend the big claim') : t('Try to sound certain'), t('Confidence can help; overconfidence can hurt.')]]
       : [['balanced', t('Present the evidence carefully'), t('Let the work speak.')], ['honest', t('Explain the limitations honestly'), t('A small bonus for intellectual clarity.')], ['bold', s.player.stats.confidence > 65 ? t('Defend the big idea') : t('Try to sound certain'), t('Confidence can help; overconfidence can hurt.')], ['master', t('Choose the MS exit'), t('Requires 55 coursework progress. A degree, not an apology.')]];
   const subtitle = { prelim: t('PRELIMINARY EXAMINATION'), proposal: t('THESIS PROPOSAL'), defense: t('DISSERTATION DEFENSE'), graduation: t('COMMENCEMENT') }[kind];
   return `<div class="modal"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="milestone-title"><div class="titlebar"><span class="tb-title">${icon('portal', 16)}<span>${title}</span></span><span class="tb-right">${esc(stamp(s))}</span></div><div class="body"><div class="scene-strip committee"><div class="s-screen">${esc(kind === 'defense' && thesis ? thesis.title : best?.title || t('A Work in Progress'))}<small>${subtitle} · ${esc(playerName(s).toUpperCase())}</small></div><div class="portrait" style="right:6%;--shirt:#637ab0"><i></i></div><div class="portrait p2" style="right:20%"><i></i></div><div class="portrait p3" style="right:34%"><i></i></div><div class="s-table"></div><span class="scene-caption">${t('COMMITTEE')}: ${s.committee.map(c => esc(personName(c).toUpperCase())).join(' · ')}</span></div>

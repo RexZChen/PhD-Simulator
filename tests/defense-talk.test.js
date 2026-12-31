@@ -20,6 +20,7 @@ const current=(seed=1,settings)=>newJourney(prepareRun(drawApplicant(seed)),sett
 // replay and enforce the single whole-degree agreement in their journal.
 function fresh(seed,settings) {
   const s=current(seed,settings);
+  delete s.journey.extraYear;
   delete s.journey.objectives;
   delete s.journey.interviewEdition;
   s.milestones.proposalMonth=44;
@@ -37,6 +38,7 @@ test('a fresh applicant starts in Quick and keeps their edition on redraw, an ol
   const other=redraw(s,scene(s).token,null,5);
   assert.equal(other.journey.highlights,true);
   assert.equal(other.journey.objectives,true);
+  assert.equal(other.journey.extraYear,true);
   assert.equal(other.journey.pace,'quick');
   const old=readUntil(start(1,'quick'),'labLoop');
   enterJourney(old);

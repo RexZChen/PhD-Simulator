@@ -1,3 +1,4 @@
+import { longRun } from '../data/horizon.js';
 import { events, eventById } from '../data/events.js';
 import { isReading, quickRead } from '../data/journey.js';
 import { agency } from '../data/intervention.js';
@@ -45,6 +46,8 @@ const transferConflict = (s, e) => !!e && (
 
 // ctx: { tempo, crunch (null|{type}), cancelled, actor }
 export function eligible(s, e, ctx = {}) {
+  // The new cohort actually plays through the seventh-year renewal.
+  if(e.id==='perpetual' && longRun(s)) return false;
   // In the reader, filter the old adoption scene after drawing the ordinary
   // queue. Declining a companion must not reshuffle later paper decisions.
   if(!isReading(s) && e.id==='pet' && (s.flags.dog || s.flags.cat || s.journey?.pages.some(p=>p.kind==='roommate'))) return false;

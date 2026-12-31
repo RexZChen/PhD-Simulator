@@ -4,7 +4,8 @@ import { monthOf } from '../data/calendar.js';
 import { requirement } from '../data/degree.js';
 import { isReading } from '../data/journey.js';
 import { t } from '../i18n/index.js';
-import { effects, log, say, award, newName, lastName, preserveStoryCast, TOTAL_MONTHS } from './state.js';
+import { lastMonth } from '../data/horizon.js';
+import { effects, log, say, award, newName, lastName, preserveStoryCast } from './state.js';
 import { newAdvisor } from './advisor.js';
 import { completeTenureDeparture } from './tenure.js';
 import { endSupervision } from './supervision.js';
@@ -36,7 +37,7 @@ const hash = text => {
 // Rendering a quote must never consume the run's random stream.
 export function relocationQuote(s, { abroad = false, independent = false } = {}) {
   if (s.pendingRelocation) return structuredClone(s.pendingRelocation);
-  if (s.phase !== 'playing' || !s.advisor || !s.program || s.month + 1 >= TOTAL_MONTHS) return null;
+  if (s.phase !== 'playing' || !s.advisor || !s.program || s.month >= lastMonth(s)) return null;
   const others = schools.filter(x => x.id !== s.program.id);
   const matching = others.filter(x => x.topics.includes(s.player.profile.topic));
   const pool = matching.length ? matching : others;
@@ -46,7 +47,7 @@ export function relocationQuote(s, { abroad = false, independent = false } = {})
   return { advisorId: s.advisor.id, advisorName: s.advisor.name, fromSchoolId: s.program.id,
     schoolId: destination.id, schoolName: destination.name, moveMonth: s.month + 1,
     cost: destination.country ? 2600 : 1600, stipend: destination.stipend, rent: destination.rent,
-    supportMonths: Math.min(12, TOTAL_MONTHS - s.month - 1) };
+    supportMonths: Math.min(12, lastMonth(s) - s.month) };
 }
 
 export function commitRelocation(s, options) {

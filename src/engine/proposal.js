@@ -5,7 +5,8 @@ import { objectiveRun, proposalRecord, proposalPrompts as prompts } from '../dat
 import { sealedPaper } from '../data/story.js';
 import { t } from '../i18n/index.js';
 import { syncProject } from './paper.js';
-import { award, editable, effects, TOTAL_MONTHS } from './state.js';
+import { lastMonth } from '../data/horizon.js';
+import { award, editable, effects } from './state.js';
 import { decision, narrate } from './terms.js';
 import { crunchSnapshot, tempoOf } from './time.js';
 
@@ -22,7 +23,7 @@ export const outlines={
 // The committee can move a rehearsal online late in the fourth year.
 // Never postpone a qualified student past month 44 solely for this meeting.
 function dates(s) {
-  const at=n=>Math.min(TOTAL_MONTHS-1,s.month+Math.min(n,Math.max(1,44-s.month)));
+  const at=n=>Math.min(lastMonth(s),s.month+Math.min(n,Math.max(1,44-s.month)));
   return {slot:at(1),rehearse:at(3),chair:at(2)};
 }
 

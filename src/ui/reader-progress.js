@@ -7,6 +7,7 @@ import { sealedPaper } from '../data/story.js';
 import { lastPage } from '../data/journey.js';
 import { manuscripts, manuscriptNo, folio, underway, waiting } from '../data/manuscripts.js';
 import { shortLabel } from '../data/calendar.js';
+import { finalBell, longRun, totalMonths } from '../data/horizon.js';
 import { applicationProgress } from './application-progress.js';
 import { applicationChecklist, delegateButton } from './application-pass.js';
 import { paperTitle, tr } from './reader-text.js';
@@ -153,9 +154,14 @@ function stageProgress(s,scene) {
   const g=currentObjective(s);
   if(!g) return {kind:'complete',name:tr('Defense passed','答辩通过'),task:tr('Check your file','看看档案'),
     count:'✓',detail:tr('Defense passed','答辩通过')};
+  // An unbooked defense or qual has no exam date. In the last term the
+  // remaining time refers to enrollment, including the current month.
+  const expiring=longRun(s) && g.date==null && s.month>=finalBell(s);
+  const months=totalMonths(s)-s.month;
   const due=g.date!=null?' · '+remaining(g.date-s.month):'';
-  const urgent=g.date!=null && g.date-s.month<4 && !(g.eligible??(g.have>=g.need));
-  const result=(name,task,label)=>({...g,name,task,urgent,count:label+' '+Math.min(g.need,g.have)+'/'+g.need});
+  const urgent=expiring || (g.date!=null && g.date-s.month<4 && !(g.eligible??(g.have>=g.need)));
+  const result=(name,task,label)=>({...g,task,urgent,count:label+' '+Math.min(g.need,g.have)+'/'+g.need,
+    name:expiring?tr(`Enrollment · ${months} mo left`,`${gateName(g.kind)} · 学籍余 ${months} 个月`):name});
   if(g.kind==='prelim') {
     const task=scene?.kind==='classwork'?tr('Protect your GPA','课业撞期，保住 GPA'):
       g.status==='missing'?firstSubmission(s,scene):
@@ -183,6 +189,9 @@ function stageProgress(s,scene) {
   const phase=!g.agreed?tr('Terms open','标准待谈'):!ready?tr('Agreed','已谈妥'):
     approved?tr('Get a date','等签字定日期'):tr('Thesis','准备毕业论文');
   const label=gateName('defense')+(due||' · '+phase);
+  if(g.appendixDue) return result(label,tr('Finish the appendix','补完附录就能抵扣'),tr('New work','开题后'));
+  if(g.bound) return result(label,research(s,g),g.chapters?
+    tr(`Incl. ${g.chapters} ch.`,`含 ${g.chapters} 章`):tr('New work','开题后'));
   const papers=tr(`${g.accepted} accepted · ${g.review} pending`,`录用 ${g.accepted} · 在审 ${g.review}`);
   const credited=tr(`${g.accepted} accepted + ${g.credited} pending`,`录用 ${g.accepted} + 在审抵 ${g.credited}`);
   const task=!g.agreed?papers:g.credited?credited:ready?research(s,g):
@@ -200,7 +209,7 @@ function stageVitals(g) {
   const slots=Math.min(g.need,5);
   const filled=g.kind==='deposit'?Math.floor(slots*g.have/g.need):g.have;
   const track=Array.from({length:slots},(_,i)=>
-    `<i class="${i>=filled?'':g.credited && i>=g.accepted?'full credit':'full'}"></i>`).join('');
+    `<i class="${i>=filled?'':g.chapters && i>=filled-g.chapters?'full chapter':g.credited && i>=g.accepted?'full credit':'full'}"></i>`).join('');
   return `<b class="${g.have>=g.need?'done':''}">${count}</b><span class="j-track" aria-hidden="true">${track}</span>`;
 }
 
@@ -219,7 +228,7 @@ export function progressOf(s,scene) {
   const g=scene?.kind==='audit' || scene?.kind==='hearing'?scene.info.g:requirement(s);
   const open=g.kind==='defense' && s.milestones.defenseMonth==null;
   const stage=(g.kind==='proposal' || g.kind==='condition') && g.have<g.need?` ${g.have}/${g.need}`:'';
-  const name=open?tr(`Funding · ${remaining(72-s.month)}`,`资助期 · ${remaining(72-s.month)}`):
+  const name=open?(longRun(s)?tr('Enrollment','学籍'):tr('Funding','资助期'))+' · '+remaining(totalMonths(s)-s.month):
     gateName(g.kind)+stage+' · '+remaining(g.date-s.month);
   return {name,task:task(s,scene,g),have:end.have,need,urgent:(g.kind!=='defense' || need!=null) && g.date-s.month<4 && g.have<g.need};
 }

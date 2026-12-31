@@ -1,3 +1,5 @@
+import { tr } from '../reader-text.js';
+import { longRun } from '../../data/horizon.js';
 import { esc, btn, group, tag, money, note } from '../helpers.js';
 import { icon } from '../icons.js';
 import { avatar } from '../avatars.js';
@@ -19,7 +21,7 @@ export function commencementScreen(s, ui) {
   const running = Math.min(100, shown.reduce((a, l) => a + l.points, 0));
   const done = step >= cv.lines.length;
   const bySection = cvSections.map(sec => ({ ...sec, lines: shown.filter(l => l.section === sec.id) })).filter(sec => sec.lines.length);
-  const band = cv.score >= 72 ? t('a strong file') : cv.score >= 50 ? t('a real file') : cv.score >= 30 ? t('a thin file, honestly kept') : t('a short file and a long six years');
+  const band = cv.score >= 72 ? t('a strong file') : cv.score >= 50 ? t('a real file') : cv.score >= 30 ? t('a thin file, honestly kept') : longRun(s) ? tr('a short file and a long PhD', '简历很短，博士读得很长') : t('a short file and a long six years');
 
   return `<div class="commence">
     <div class="ceremony">

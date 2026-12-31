@@ -1,11 +1,12 @@
 import { agency } from '../data/intervention.js';
+import { finalBell, lastMonth, longRun, NOTICE_MONTH, PUSH_MONTH } from '../data/horizon.js';
 import { objectiveRun, proposalRecord } from '../data/objectives.js';
 import { focuses, internshipFocus } from '../data/catalog.js';
 import { dayBlocks } from './../data/life.js';
 import { focusAvailability } from '../data/calendar.js';
 import { venueById } from '../data/venues.js';
 import { t } from '../i18n/index.js';
-import { TOTAL_MONTHS, editable, activeProject } from './state.js';
+import { editable, activeProject } from './state.js';
 
 export const sprintSets = {
   deadline: [
@@ -59,11 +60,16 @@ export function crunchOf(s) {
   if (s.flags.zoomMonth === s.month) return { type: 'zoom', project: null, venue: null, venueName: null };
   return null;
 }
+// Both a season and fast-forward can land on a review, but neither should
+// play through the appointment before the student sees it.
+export const reviewDue = (s, through = s.month) => longRun(s) &&
+  [NOTICE_MONTH, PUSH_MONTH, finalBell(s), lastMonth(s)].some(m => s.month <= m && m <= through);
+
 // Seasons: three calm months at once, once the prelim is behind you.
 export function seasonEligible(s) {
   if (s.phase !== 'playing' || s.leaveWeeks > 0 || s.month < 24 || s.week !== 0 || s.dayIndex > 0 || s.pace === 'month' || crunchOf(s)) return false;
-  if (s.month + 3 > TOTAL_MONTHS - 1) return false;
   const horizon = s.month + 3;
+  if (horizon > lastMonth(s) || reviewDue(s, horizon - 1)) return false;
   if (agency(s) && s.milestones?.prelim==='conditional' && !s.counts.accepted &&
       (s.milestones.conditionMonth??35)<horizon) return false;
   if (s.advisorTenure?.status === 'notice' && s.advisorTenure.advisorId === s.advisor?.id && s.advisorTenure.departureMonth < horizon) return false;

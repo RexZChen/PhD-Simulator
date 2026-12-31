@@ -1,3 +1,4 @@
+import { lastMonth, longRun } from '../../data/horizon.js';
 import { esc, btn, bar, group, tag, money, note, gaugeRow } from '../helpers.js';
 import { icon } from '../icons.js';
 import { cohortYear, dateLabel } from '../../data/calendar.js';
@@ -25,7 +26,10 @@ export function portalApp(s, ui) {
   const guidance = qual ? tr('Submit at least one paper and maintain a GPA of 3.5 or higher. A rejection still counts as a submission.',
     '至少投出一篇论文，GPA 不低于 3.5。被拒也算投过。') :
     (s.program.structure === 'exam' ? t('Coursework and presentation preparation carry more weight.') : t('A strong research project carries more weight.'))+' '+t('An accepted paper helps; it is not mandatory. Committee support matters.');
-  const audit = `<table class="grid"><tr><th>${t('Milestone')}</th><th>${t('Status')}</th><th>${t('When')}</th></tr><tr><td>${t('Coursework (MS exit at 55)')}</td><td>${Math.round(s.coursework)}/100</td><td>${t('years 1–2')}</td></tr><tr><td>${t('Preliminary examination')}</td><td>${mark(ms.prelim)} ${word(ms.prelim)}</td><td>${dateLabel(ms.prelimMonth ?? 23, s)}</td></tr><tr><td>${t('Thesis proposal (candidacy)')}</td><td>${mark(ms.proposal)} ${word(ms.proposal)}</td><td>${qualDate}</td></tr><tr><td>${t('Dissertation')}</td><td>${ms.thesisStarted ? t(s.projects.find(p => p.kind === 'thesis')?.status || 'Drafting') : t('not started')}</td><td>${thesisDate}</td></tr><tr><td>${t('Defense')}</td><td>${mark(ms.defense)} ${ms.defense ? t(ms.defense) : (ms.defenseMonth !== null && ms.defenseMonth !== undefined ? t('scheduled') : t('unscheduled'))}</td><td>${ms.defenseMonth !== null && ms.defenseMonth !== undefined ? dateLabel(ms.defenseMonth, s) : t('by {month}', { month: dateLabel(71, s) })}</td></tr></table>${record ? `<p class="small">${esc(record)}</p>` : ''}`;
+  const limit = dateLabel(lastMonth(s), s);
+  const defenseDate = ms.defenseMonth != null ? dateLabel(ms.defenseMonth, s)
+    : longRun(s) ? tr('Enrolled through ' + limit, '学籍至 ' + limit) : t('by {month}', { month: limit });
+  const audit = `<table class="grid"><tr><th>${t('Milestone')}</th><th>${t('Status')}</th><th>${t('When')}</th></tr><tr><td>${t('Coursework (MS exit at 55)')}</td><td>${Math.round(s.coursework)}/100</td><td>${t('years 1–2')}</td></tr><tr><td>${t('Preliminary examination')}</td><td>${mark(ms.prelim)} ${word(ms.prelim)}</td><td>${dateLabel(ms.prelimMonth ?? 23, s)}</td></tr><tr><td>${t('Thesis proposal (candidacy)')}</td><td>${mark(ms.proposal)} ${word(ms.proposal)}</td><td>${qualDate}</td></tr><tr><td>${t('Dissertation')}</td><td>${ms.thesisStarted ? t(s.projects.find(p => p.kind === 'thesis')?.status || 'Drafting') : t('not started')}</td><td>${thesisDate}</td></tr><tr><td>${t('Defense')}</td><td>${mark(ms.defense)} ${ms.defense ? t(ms.defense) : (ms.defenseMonth !== null && ms.defenseMonth !== undefined ? t('scheduled') : t('unscheduled'))}</td><td>${defenseDate}</td></tr></table>${record ? `<p class="small">${esc(record)}</p>` : ''}`;
   const settled = s.ledger?.month === s.month;
   const budget = settled ? s.ledger : monthlyBudget(s);
   const bills = ['rent', 'food', 'premium', 'fees', 'visa', 'remit', 'other', 'interest'].reduce((sum, key) => sum + (budget[key] || 0), 0);

@@ -1,7 +1,8 @@
 import { agency } from '../data/intervention.js';
 import { calendarOf, monthOf, SHORT } from '../data/calendar.js';
 import { nextDeadline, venueById, venuesForTopic } from '../data/venues.js';
-import { activeProject, TOTAL_MONTHS } from './state.js';
+import { totalMonths } from '../data/horizon.js';
+import { activeProject } from './state.js';
 import { canSetTarget, clearTarget } from './paper.js';
 import { narrate } from './terms.js';
 
@@ -31,7 +32,7 @@ export function nextMeetingTarget(s) {
   const from=Math.max(old,s.month)+1;
   const venues=venuesForTopic(p.topic).filter(v=>v.id!=='workshop');
   return venues.map(v=>({v,at:nextDeadline(v,from,monthOf)}))
-    .filter(x=>x.at<TOTAL_MONTHS)
+    .filter(x=>x.at<totalMonths(s))
     .sort((a,b)=>a.v.rolling-b.v.rolling || a.at-b.at || a.v.tier-b.v.tier)[0];
 }
 

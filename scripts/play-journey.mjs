@@ -22,6 +22,7 @@ import { purchase, shelf } from '../src/engine/pocket.js';
 import { pocket } from '../src/ui/student-store.js';
 import { newCohort, requirement } from '../src/data/degree.js';
 import { agreement, talks } from '../src/data/defense-talk.js';
+import { totalMonths } from '../src/data/horizon.js';
 import { oralStyle, questionCount } from '../src/data/oral.js';
 
 const legacy=process.argv.includes('--legacy');
@@ -154,8 +155,10 @@ function verifyProgress(s) {
     assert.ok(s.milestones.prelimGrade>=3.5 && scope.baseline>=3);
     assert.ok(scope.need===3 || scope.need===4);
     assert.equal(g.need,scope.need);
-    assert.equal(g.have,g.accepted+g.credited);
-    assert.ok(g.have>=scope.need && g.accepted>=agreement(s).value);
+    const chapters=g.chapters||0;
+    if(chapters) assert.ok(s.journey.pages.some(p=>p.kind==='lastYear' && p.key==='appendix'));
+    assert.equal(g.have,g.accepted+g.credited+chapters);
+    assert.ok(g.have>=scope.need && g.accepted+chapters>=agreement(s).value);
     assert.ok(g.credited<=g.review && g.credited<=g.need-agreement(s).value);
     assert.ok(led.length>=scope.baseline+g.accepted,'Missing accepted manuscripts on the signed transcript');
     return;
@@ -267,7 +270,9 @@ function play(seed,pace,lang,trace) {
       const clock=[s.phase,s.month,!!s.flags.secondCycle].join('.');
       const n=(ticks.get(clock)||0)+1;
       ticks.set(clock,n);
-      assert.ok(n<=32 && pages.length<240,'Did not finish at '+clock);
+      // Same overall stop budget per academic year for both calendars.
+      const limit=40*(totalMonths(s)/12);
+      assert.ok(n<=32 && pages.length<limit,'Did not finish at '+clock);
       assert.ok(scene.kind!=='resume' && scene.options.length,'Empty scene');
       const buyFirst=(s.seed+s.journey.pages.length)%2;
       if(agenda && buyFirst) s=shop(s,scene);

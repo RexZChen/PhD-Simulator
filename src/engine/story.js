@@ -1,6 +1,7 @@
 // A shorter way through the same save. Each shortcut uses the ordinary actions,
 // so arriving at a desk mid-chapter never creates a second version of a decision.
 import { shortlist } from './school-list.js';
+import { totalMonths } from '../data/horizon.js';
 import { fridays, sealedPaper, verdicts, marginalia } from '../data/story.js';
 import { routines, highlights } from '../data/story-routines.js';
 import { questioners, talkSlots } from '../data/conference.js';
@@ -16,7 +17,7 @@ import { isReading } from '../data/journey.js';
 import { validAnswers } from '../data/oral.js';
 import { tableChat } from './buddy.js';
 import { applicationCost, emergencyLetter, interviewStep, unopenedDecisions } from './apply.js';
-import { canDecideThesis, canStartThesis, focusOptions } from './time.js';
+import { canDecideThesis, canStartThesis, focusOptions, reviewDue } from './time.js';
 import { canStartMain, canSubmitNow, submissionVenues } from './paper.js';
 import { submissionPromise } from './deadline-meeting.js';
 import { canDeposit, defensePaperGap, defenseScheduleUnavailable, degreeTransferPending } from './thesis.js';
@@ -253,6 +254,7 @@ function fastForward(s, start) {
   const roll = s.lastRoll;
   const resolved = s.counts.accepted + s.counts.rejected;
   while (count < 40 && s.month < start+3) {
+    if (s.month!==start && reviewDue(s)) break;
     if (s.counts.accepted+s.counts.rejected !== resolved) break;
     const action = routineAction(s);
     if (!action) break;
@@ -390,7 +392,7 @@ function shortcut(s, {id, value, answers}) {
     const beat = careerBeat(s);
     if (!beat) return unavailable();
     if (value === 'later' || value === 'manual') {
-      s.story.searchAfter = value === 'later' ? s.month+1 : 72;
+      s.story.searchAfter = value === 'later' ? s.month+1 : totalMonths(s);
       return s;
     }
     if (value === 'ask' && beat.writers) {

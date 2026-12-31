@@ -1,10 +1,11 @@
 import { t } from '../i18n/index.js';
-import { effects, log, activeProject, editable, TOTAL_MONTHS } from './state.js';
+import { effects, log, activeProject, editable } from './state.js';
+import { totalMonths } from '../data/horizon.js';
 import { clamp } from './probability.js';
 import { monthOf } from '../data/calendar.js';
 
 export function retirementOffer(s) {
-  const from = s.month + 1, until = Math.min(TOTAL_MONTHS, from + 3);
+  const from = s.month + 1, until = Math.min(totalMonths(s), from + 3);
   return { from, until, months: Math.max(0, until - from), maintenanceEnergy: 4, maintenanceStress: 2, mentorEnergy: 4 };
 }
 

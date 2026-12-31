@@ -2309,7 +2309,7 @@ export const ui = {
   "Express Lane": "快速通道",
   "Defend before the end of year five.": "在第五年结束前完成答辩。",
   "The Full Six": "满打满算六年",
-  "Defend in the last possible month.": "在可能的最后一个月完成答辩。",
+  "Defend in the final month of year six or later.": "在博六最后一个月或更晚完成答辩。",
   "A summer of real salaries and fake urgency.": "一个有真工资和假紧迫感的夏天。",
   "Wrist pain": "手腕疼",
   "Fourteen hours of typing a day for six years. Who could have predicted.": "每天打十四个小时字，连着六年。谁能想到呢。",

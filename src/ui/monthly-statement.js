@@ -2,7 +2,7 @@ import { shortLabel } from '../data/calendar.js';
 import { sealedPaper } from '../data/story.js';
 import { monthlyBudget } from '../engine/life.js';
 import { payrollIncident } from '../engine/payroll-delay.js';
-import { TOTAL_MONTHS } from '../engine/state.js';
+import { totalMonths } from '../data/horizon.js';
 import { esc,money } from './helpers.js';
 import { tr } from './reader-text.js';
 
@@ -11,8 +11,8 @@ const optional=['premium','other','remit','interest','support','fees','visa','re
 
 // The card payment moves cash to debt already on the books. Only the new
 // interest changes the monthly margin. Tax is already included in net.
-function totals(b) {
-  if(!b || !Number.isInteger(b.month) || b.month<0 || b.month>=TOTAL_MONTHS ||
+function totals(s,b) {
+  if(!b || !Number.isInteger(b.month) || b.month<0 || b.month>=totalMonths(s) ||
       ![b.stipend,b.net,b.rent,b.food].every(Number.isFinite)) return;
   const bill={...b,tax:b.tax??b.stipend-b.net};
   for(const key of optional) bill[key]??=0;
@@ -26,15 +26,15 @@ function posted(s) {
   // A new lease or budget chosen mid-month only affects the next payslip.
   // Some older files retained the last slip on the activity report.
   const saved=Array.isArray(s.report?.ledgers)?s.report.ledgers:[];
-  return [s.ledger,s.report?.ledger,...saved].map(totals)
+  return [s.ledger,s.report?.ledger,...saved].map(b=>totals(s,b))
     .filter(b=>b && b.month<=s.month).sort((a,b)=>b.month-a.month)[0];
 }
 
 function estimate(s) {
-  if(s.phase!=='playing' || s.milestones?.graduated || s.pendingRelocation || s.month+1>=TOTAL_MONTHS ||
+  if(s.phase!=='playing' || s.milestones?.graduated || s.pendingRelocation || s.month+1>=totalMonths(s) ||
      (s.journey && (!Array.isArray(s.journey.pages) || s.journey.pages.at(-1)?.ref==='waiting' || s.journey.vote)) ||
      !s.flags || !s.housing || !s.player?.profile || ![s.program.stipend,s.program.rent].every(Number.isFinite)) return;
-  return totals(monthlyBudget({...s,month:s.month+1}));
+  return totals(s,monthlyBudget({...s,month:s.month+1}));
 }
 
 function context(s,paid,next) {

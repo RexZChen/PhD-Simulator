@@ -1,4 +1,5 @@
 import { shortLabel } from '../data/calendar.js';
+import { longRun } from '../data/horizon.js';
 import { creditedPapers } from '../data/objectives.js';
 import { negotiating, openQuestion } from '../data/defense-talk.js';
 import { folio,manuscriptNo } from '../data/manuscripts.js';
@@ -35,6 +36,7 @@ export function registrarSlip(s,scene) {
   const vote=reason==='vote';
   const date=shortLabel(g.date,s);
   const mark=vote?tr('Not passed','未通过'):g.metric==='course'?tr('Coursework','课程进度'):
+    g.chapters?tr(`Incl. ${g.chapters} ch.`,`含 ${g.chapters} 章`):
     g.kind==='defense' && negotiating(s) && !openQuestion(s)?tr('Agreed with advisor','与导师约好'):tr('Accepted','主导录用');
   const count=vote?tr('Attempt ','第 ')+s.milestones[g.kind+'Attempts']+tr('',' 次'):
     g.kind==='defense' && openQuestion(s)?g.have:g.have+' / '+g.need;
@@ -54,12 +56,17 @@ function audit(s,b) {
   const {g,shortfall:d,unbooked,draft,signer,renewal}=b;
   const pending=g.kind==='defense' && openQuestion(s);
   const agreed=g.kind==='defense' && negotiating(s) && !pending;
+  const extended=longRun(s);
   const title=b.final?tr('The date is in ink','日期已经写死了'):renewal?tr('What will you do with it?','多出来的时间，给谁？'):
     g.metric==='course'?tr('An incomplete','还差一门课'):
     pending?tr('A blank on the form','有一栏还是空的'):
     tr(d===1?'One paper short':d+' papers short','还差 '+d+' 篇');
-  const body=(b.final?
+  const body=(b.final && extended?
+    tr('The room still needs a name. Your enrollment already has an end date.','答辩室门口还没贴你的名字。学籍表上的截止日期倒是早就填好了。'):
+    b.final?
     tr('The room still needs a name. The last paycheck already has a date.','答辩室门口还没贴你的名字。最后一张工资单已经有了日期。'):
+    renewal && extended?
+    tr('The room booking moved. The enrollment deadline didn’t.','会议室往后挪了。学籍到期日没挪。'):
     renewal?
     tr('The room booking moved. The last paycheck didn’t.','会议室往后挪了。最后一张工资单没挪。'):
     unbooked?tr('“When are you defending?” You ask the department. They ask you the same thing.',
@@ -68,7 +75,10 @@ function audit(s,b) {
     agreed?tr('“What did you two agree on?” You unfold your copy.','“你和导师怎么约的？”你摊开手里的备份。'):
     tr('The registrar circles the number in red. “Everyone misses the small print.”','教务员拿红笔圈了个数。“这行小字，年年都有人漏看。”'))+
     (g.metric==='course'?tr(' You need the credits to sit the prelim.',' 学分不够，进不了预考。'):
+      pending && extended?tr(' Settle the terms with your advisor before enrollment ends.',' 学籍到期前，得和导师谈妥答辩条件。'):
       pending?tr(' Settle the terms with your advisor before funding runs out.',' 资助到期前，得和导师谈妥答辩条件。'):
+      g.agreed && g.minAccepted<g.need?tr(` At least ${g.minAccepted} must be accepted. A review receipt can cover the rest.`,
+        ` 至少 ${g.minAccepted} 篇得录用。剩下的，在审回执也算。`):
       tr(' Only acceptances count. Miss the cutoff and you could leave with an MS.',
         ' 只算录用。到期还缺篇数，可能只能拿硕士离校。'));
   const ready=draft && ['Ready','Advisor Review'].includes(draft.status);
@@ -90,7 +100,8 @@ function audit(s,b) {
     rest:[tr('Take the weekend off','这周末，先不碰邮箱'),tr('Recover energy · costs trust','恢复精力，损失信任')],
     practice:[tr('Rehearse with the lab','找同门排练'),tr('Get ready for questions · costs energy','多练几轮问答，消耗精力')],
   };
-  return chapter('report',title,body,labels,(unbooked?tr('End of funding','资助截止'):examName(g.kind))+' · '+tr('File check','材料预审'));
+  const cutoff=extended?tr('Enrollment ends','学籍到期'):tr('End of funding','资助截止');
+  return chapter('report',title,body,labels,(unbooked?cutoff:examName(g.kind))+' · '+tr('File check','材料预审'));
 }
 
 function hearing(s,b) {
@@ -100,6 +111,7 @@ function hearing(s,b) {
   let body;
   if(!canContinue) {
     const why=reason==='vote'?tr('No further sitting was approved.','重考申请没再获批。'):
+      reason==='clock' && !b.shortfall && longRun(s)?tr('Enrollment ended before you could defend.','没能赶在学籍到期前答辩。'):
       reason==='clock' && !b.shortfall?tr('The room was never booked. The funding ran out.','答辩室没订上，经费先到期了。'):
       tr('The deadline has passed. No further extension was approved.','已经过了截止日，学院没再批延期。');
     body=why+(degree?tr(' Your PhD ends with an MS.',' 博士读到这里，能领一张硕士文凭。'):
