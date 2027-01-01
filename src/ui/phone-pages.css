@@ -387,3 +387,12 @@
 .pa-patent dt {font-weight:620}
 .pa-patent dd {margin:0; font-variant-numeric:tabular-nums}
 .pa-patent p {font-size:.92em; color:var(--pa-muted); margin-top:.8rem}
+
+.reader .pa-welcome {
+  color:var(--pa-muted); background:var(--pa-wash); border-left:3px solid var(--pa-primary);
+  padding:.6rem .8rem; margin:0 0 .85rem; font-size:.94rem;
+}
+.pa-welcome strong { display:block; color:var(--friend); }
+.pa-welcome [data-voice=faculty] { color:var(--advisor); }
+.pa-citation { margin:1rem 0; }
+.pa-citation>svg { max-width:100%; }

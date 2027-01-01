@@ -5,6 +5,7 @@ import { shortLabel } from '../data/calendar.js';
 import { local,tr } from './reader-text.js';
 import { esc } from './helpers.js';
 import { stillMode } from './reel.js';
+import { appMark } from './app-marks.js';
 
 export function postText(row) {
   return personName(row)+' · '+local(replyPair(row));
@@ -41,8 +42,9 @@ export function showBuddy(root,before,s,settings) {
   bubble.className='buddy-bubble';
   bubble.dataset.action='journey-buddy';
   bubble.dataset.service='slack';
-  bubble.innerHTML=labNote(s,post);
-  bubble.setAttribute('aria-label',postText(post)+' · '+tr('Open LabChat','打开群聊'));
+  bubble.setAttribute('aria-haspopup','dialog');
+  bubble.innerHTML=`${appMark('slack')}<span><b>LabChat · ${tr('Direct message','私信')}</b>
+    <small>${esc(personName(post))}</small></span>`;
   const time=()=> {
     if(!slot.isConnected || slot.querySelector('.j-film,.reel,.cut-in') || document.hidden) return;
     if(root.querySelector('.modal,.reel[open],.j-new-post,.j-decision,.dist-drop,.j-stat-pop')) return;

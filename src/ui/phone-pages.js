@@ -38,10 +38,10 @@ const label={
 
 export function appDock(available) {
   if(!available.length) return '';
-  const row=available.map(([id,name,actionable])=>{
+  const row=available.map(([id,name,unread])=>{
     const title=tr('Open ','打开 ')+name;
     return `<button type="button" data-action="journey-phone" data-service="${id}" aria-haspopup="dialog"
-      aria-label="${title}" title="${title}"><span>${appMark(id)}${actionable?'<i aria-hidden="true"></i>':''}</span>${tr(...label[id])}</button>`;
+      aria-label="${title}" title="${title}"><span>${appMark(id)}${unread?'<i aria-hidden="true"></i>':''}</span>${tr(...label[id])}</button>`;
   }).join('');
   return `<nav class="j-app-dock" aria-label="${tr('Apps','应用')}">${row}</nav>`;
 }
@@ -59,6 +59,24 @@ function mail(s,kinds,limit) {
   return (s.inbox||[]).filter(m=>m.phase==='playing' && m.month<s.month && kinds.includes(m.kind)).slice(0,limit)
     .map(m=>group(`<span><b>${esc(mailSender(s,m))}</b>${stamp(s,m.month)}<br>${esc(mailSubject(s,m))}</span>`,
       `<p class="pa-letter">${esc(mailBody(s,m))}</p>`)).join('');
+}
+
+// Some apps place a live decision above today's message. Keep the header
+// visible when the destination already fits, and scroll only the app if not.
+const destinations={
+  mail:'.pa-mail .pa-group[open]',chat:'.pa-chat .pa-group[open]',dm:'.buddy-history',
+  reply:'.j-feed-response',follow:'.pa-callback',paper:'.pa-record[open]',reviews:'.pa-record[open]',
+  invite:'.pa-review',sealed:'.pa-sealed',citations:'.pa-citation',authors:'.pa-author',
+  profile:'.pa-scholar',network:'.pa-post',
+};
+export function revealNotice(app,kind) {
+  const panel=app?.querySelector('.pa-scroll');
+  const target=panel?.querySelector(destinations[kind]);
+  if(!target) return;
+  if(kind==='dm') target.open=true;
+  const r=target.getBoundingClientRect(),frame=panel.getBoundingClientRect();
+  if(kind==='dm' || r.top+Math.min(r.height,144)>frame.bottom)
+    panel.scrollTop+=r.top-frame.top-8;
 }
 
 // Search is local to the visible mailbox/channel/profile. Text hidden inside
@@ -244,7 +262,9 @@ function scholar(s,item,{sort='cites',reply,work:w,tab,record}) {
   const heading=(id,title)=>`<button type="button" data-action="journey-sort" data-id="${id}"
     aria-pressed="${sort===id}">${title}${sort===id?' ↓':''}</button>`;
   const alerts=mail(s,['citation'],4);
-  if(tab==='alerts') return sections+(alerts||empty(tr('No earlier citation emails yet.','暂时还没有往期引用邮件。')))+
+  if(tab==='alerts') return sections+
+    (item.action?.id==='share'?`<section class="pa-citation"><h3>${esc(item.v.preview)}</h3>${item.v.html}${reply}</section>`:'')+
+    (alerts||empty(tr('No earlier citation emails yet.','暂时还没有往期引用邮件。')))+
     group(tr('My replies','我的回复'),sent(s,'scholar'))+w.history+w.now;
   const patent=indexedPatent(s);
   const entries=patent?[patent,...me.papers]:me.papers;
@@ -293,7 +313,7 @@ function review(s,{v,action},{reply,work:w,tab,record}) {
   const sections=tabs(tab,[['papers',tr('Author console','作者中心')+' · '+files.length],['reviewer',tr('Reviewing','审稿任务')],['private',tr('Notebook','私人笔记')]]);
   const invite=action?.id==='review'?'<p>'+tr('Review invitation · Due Sunday','审稿邀请 · 周日前提交意见')+'</p>':'';
   if(tab==='reviewer') return sections+`<div class="pa-review"><h3>${tr('Reviewer console','审稿人中心')}</h3>
-    ${invite||empty(tr('No pending invitations.','暂无待处理的审稿邀请。'))}${invite?reply:''}${sent(s,'openreview')}</div>`;
+    ${v.invitation||empty(tr('No pending invitations.','暂无待处理的审稿邀请。'))}${invite?reply:''}${sent(s,'openreview')}</div>`;
   if(tab==='private') return sections+(files.map(({project:p})=>{
     const notes=p.submissionHistory.map((f,i)=>privateNote(s,p,i+1)).filter(Boolean);
     if(p.pitch) notes.unshift(pitchNote(s,p));

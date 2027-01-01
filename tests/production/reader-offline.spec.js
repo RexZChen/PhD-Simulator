@@ -113,8 +113,8 @@ async function labChat(page) {
   await openFeed(page,action(page,'journey-inbox').first());
   const card=page.locator('.j-feed-card[data-service="slack"]');
   await expect(card).toContainText('LabChat');
-  if(await card.getAttribute('open')===null) await card.locator('summary').tap();
-  return card;
+  await card.tap();
+  return page.locator('.j-phone-app[data-service=slack]');
 }
 
 test('the first desktop visit can happen after the phone has gone offline',async({page,baseURL,disconnect})=>{

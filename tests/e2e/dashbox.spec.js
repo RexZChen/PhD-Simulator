@@ -8,6 +8,7 @@ import { SAVE_KEY } from '../../src/engine/save.js';
 import { setPlan } from '../../src/engine/agenda.js';
 import { planToken } from '../../src/data/agenda.js';
 import { orderErrand,errandMenu } from '../../src/engine/errands.js';
+import { replyPair } from '../../src/data/buddy-replies.js';
 import { publicYearbook } from '../../src/ui/yearbook-pdf.js';
 
 test.use({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
@@ -206,11 +207,15 @@ test('a late draft plays its editing film first. The reply never covers a choice
   await expect(button(page,'buddy')).toHaveCount(0);
   await page.locator('.pf-skip').tap();
   await page.clock.runFor(1900);
-  const post=page.locator('.buddy-bubble [data-buddy-post=draft] p');
+  const post=page.locator('.buddy-bubble');
   await expect(post).toBeInViewport();
-  const text=await post.innerText();
-  await expect(page.locator('button button')).toHaveCount(0);
+  await expect(post).toContainText('LabChat · 私信');
   const before=await restore(page);
+  const row=before.run.journey.phone.pings.at(-1);
+  expect(row.topic).toBe('draft');
+  const text=replyPair(row)[1];
+  await expect(post).not.toContainText(text);
+  await expect(page.locator('button button')).toHaveCount(0);
   await tap(page,'buddy');
   await page.clock.runFor(600);
   await expect(page.locator('.buddy-history[open] [data-buddy-post] p').first()).toHaveText(text);

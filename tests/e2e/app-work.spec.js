@@ -81,8 +81,9 @@ test('book a seminar from Scholar and answer the Slack follow-up without leaving
   await reply.tap();
   await expect(reply).toHaveCount(0);
   await expect(app.locator('.j-feed-response')).toContainText(option.note[1]);
-  await tap(page,'phone-back');
   await expect(page.locator('.j-feed-receipt')).toContainText(option.note[1]);
+  await tap(page,'phone-back');
+  await expect(page.locator('.j-feed')).not.toContainText(option.note[1]);
   const after=await saved(page);
   expect(after.journey.phone.followups).toMatchObject([{service:'slack',key:arc.key,id:option.id,pick:1}]);
   expect(after.journey.pages).toEqual(target.journey.pages);

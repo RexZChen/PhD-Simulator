@@ -9,7 +9,7 @@ import { unlockedPhones,services,threadLimit } from '../src/data/phone.js';
 import { sealedPaper,paperLetters } from '../src/data/story.js';
 import { validRun,saveRun,loadSave,emptyMeta } from '../src/engine/save.js';
 import { exportBackup,importBackup } from '../src/engine/backup.js';
-import { dateButton,notifications,respond } from '../src/ui/phone.js';
+import { dateButton,notifications,phonePage,respond } from '../src/ui/phone.js';
 import { consequence } from '../src/ui/chapter.js';
 import { forkIndex,rewind } from '../src/ui/rewind.js';
 import { esc } from '../src/ui/helpers.js';
@@ -32,9 +32,10 @@ function reach(kind,seed=1) {
 }
 
 // Read the buttons the player actually gets, including the turn they carry.
-const buttons=(s,enabled=true)=>[...notifications(s,enabled).matchAll(
-  /data-service="(\w+)" data-id="(\w+)" data-turn="([^"]+)"/g
-)].map(([,service,id,turn])=>({service,id,turn}));
+const buttons=(s,enabled=true)=>unlockedPhones(s).flatMap(phoneFocus=>
+  [...phonePage(s,{phoneFocus},enabled).matchAll(
+    /data-action="journey-respond"\s+data-service="(\w+)" data-id="(\w+)" data-turn="([^"]+)"/g
+  )].map(([,service,id,turn])=>({service,id,turn})));
 const tap=(s,service,id)=>respond(s,{service,id,turn:journeyMoment(s).token});
 function storage() {
   const m=new Map();
@@ -92,12 +93,14 @@ test('private replies are local, bilingual, optional and limited to one per mont
   assert.deepEqual(s,before);
   try {
     const en=asideText(thread);
-    assert.ok(notifications(replied).includes(esc(en)));
+    assert.ok(!notifications(replied).includes(esc(en)));
+    assert.ok(phonePage(replied,{phoneFocus:'slack'}).includes(esc(en)));
     setAppLanguage('zh');
     const zh=asideText(thread);
     assert.match(zh,/\p{Script=Han}/u);
     assert.notEqual(en,zh);
-    assert.ok(notifications(replied).includes(esc(zh)));
+    assert.ok(!notifications(replied).includes(esc(zh)));
+    assert.ok(phonePage(replied,{phoneFocus:'slack'}).includes(esc(zh)));
     assert.deepEqual(respond(s,send).journey.phone.threads,[thread]);
   } finally {setAppLanguage('en');}
 });

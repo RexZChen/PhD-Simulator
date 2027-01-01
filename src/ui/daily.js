@@ -44,7 +44,8 @@ export function shortcuts(s,scene,ui,settings) {
   return `<nav class="j-tools" aria-label="${tr('Daily life','读博日常')}">
     ${button('agenda',clock,tr('Plan','花时间'),time,canPlan(s)||recent.length,interrupted?'!':recent.length?'✓':'')}
     ${button('wallet',cash,tr('Spend','花钱'),offer,!pending)}
-    ${cue?button('inbox',message,tr('Inbox','消息'),added||cue.line,true,cue.count||'',!!added||cue.fresh,ui.readerPanel==='fan'):''}
+    ${cue?button('inbox',message,tr('Inbox','消息'),added||(cue.count?cue.line:tr('All caught up','暂无新消息')),
+      true,cue.count||'',!!added||cue.fresh,ui.readerPanel==='fan'):''}
   </nav>`;
 }
 

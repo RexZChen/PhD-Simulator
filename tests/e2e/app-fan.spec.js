@@ -87,7 +87,10 @@ test('buying a car quietly flags the new icon once and reopening the app never b
   await inbox(page);
   const state=await read(page);
   await expect(icon(page,'car').locator('.f-new')).toHaveCount(1);
-  await icon(page,'car').tap();
+  const added=page.locator('.f-notice');
+  await expect(added).toHaveAttribute('data-service','car');
+  await expect(added).toContainText('新应用');
+  await added.tap();
   await expect(page.locator('.car-panel')).toContainText('$165');
   await back(page);
   await expect(icon(page,'car').locator('.f-new')).toHaveCount(0);

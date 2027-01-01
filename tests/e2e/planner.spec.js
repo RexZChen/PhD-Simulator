@@ -203,7 +203,7 @@ test.describe('life between decisions',()=>{
     await expect(action(page,'tour')).toHaveAttribute('data-service','slack');
     await fits(page);
     await action(page,'tour').tap();
-    const card=page.locator('.j-feed-card[open]');
+    const card=page.locator('.j-phone-app');
     await expect(card).toHaveAttribute('data-service','slack');
     await expect(card.locator('blockquote')).toContainText(/lab/i);
     await action(page,'close').tap();

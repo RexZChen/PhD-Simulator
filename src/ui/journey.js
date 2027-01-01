@@ -433,7 +433,7 @@ function sheet(s,ui,meta) {
   const title=id==='timeline'?tr('My PhD timeline','读博时间轴'):id==='margin'?tr('Scene & choices','原文和选项说明'):id==='album'?albumTitle(ui.stampGroup):id==='custom'?tr('Customize applicant','自定义申请人'):id==='exit'?tr('Change of degree','学籍变更单'):tool?panelName(id):id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
     fork?tr('Make that choice again?','从这一步重新选？'):replay?tr('Reopen the same file?','用同一个人从申请季重来？'):tr('Start a new life?','换个人重新开始？');
   const body=id==='timeline'?degreeSheet(s):id==='margin'?margin(s):id==='album'?album(s,meta,ui.newStamps,ui.stamp,ui.stampGroup,ui.newLife):id==='custom'?customForm(s,journeyMoment(s)):id==='exit'?signExit(s,ui):tool?warning(ui,[])+(id==='agenda'?agenda(s,ui,meta.settings):pocket(s)):
-    id==='feed'?warning(ui,[])+notifications(s,meta.settings.buddy!==false,ui.phoneFocus)+item('journey-journal',tr('Story so far','回顾故事')):
+    id==='feed'?warning(ui,[])+notifications(s,meta.settings.buddy!==false,ui)+item('journey-journal',tr('Story so far','回顾故事')):
     id==='letters'?referenceReview(s):id==='file'?item('journey-album',albumLabel(meta))+dossier(s):review?journal(s,meta):id==='menu'?menu(s,ui,meta):
     `${fork?`${otherDate(s,at)||'<h3>'+esc(historyTitle(s,fork))+'</h3>'}<blockquote class="j-recall">${esc(consequence(s,fork)||historyTitle(s,fork))}</blockquote><p>${tr('Everything up to this moment stays the same.','这一步之前的进度都会保留。')}</p>
       <p class="j-replay-count">${tr('Last time, '+(s.journey.pages.length-at)+' pages remained.','上一次，从这里到结局还有 '+(s.journey.pages.length-at)+' 页。')}</p>`:''}
@@ -485,7 +485,7 @@ export function journeyScreen(s,ui,meta,notices) {
     <div class="j-stage">
     ${campus?'<div class="v-scroll">':''}
     <header class="j-bar">${head}${soundButton(meta.settings.sound)}${control('journey-menu',label,dots)}</header>
-    ${home?'':phoneTour(s,scene,ui)}
+    ${home?'':phoneTour(s,scene,ui,meta.settings.buddy!==false)}
     ${stage==='filing'?schoolMapButton(s):`<div class="j-picture" data-paint="${art}" data-subject="${stage||'home'}" data-person="${esc(scene?.info?.who?.name||scene?.info?.name||'')}" tabindex="0" role="button"
       aria-label="${art==='interviewDesk'?tr('Inspect the backup slide','检查备用幻灯片'):art==='interviewLive'?tr('Try the mute button in the illustration','试试插画里的静音键'):art==='secondLink'?tr('Test the microphone in the illustration','试试插画里的麦克风'):art==='courseDesk'?tr('Make a mark on the practice sheet','在样卷上做个记号'):art==='labSlide'?tr('Inspect the outlier','放大那个点'):['lastBus','transferBus','market'].includes(art)?tr('Ring the bus bell','按一下下车铃'):['lab','home','chat'].includes(art)?
         !home && s?.flags.dog?tr('Play with the dog or the desk','摸摸小狗，碰一碰书桌上的东西'):

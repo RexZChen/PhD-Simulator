@@ -11,33 +11,43 @@ const labels={
 };
 
 function tile(app) {
-  const {key,name,actionable,added}=app;
+  const {key,name,actionable,added,unread}=app;
   const campus=Object.hasOwn(labels,key);
-  const title=tr('Open ','打开 ')+name+(added?tr(' · New',' · 新应用'):actionable?tr(' · Reply available',' · 可以回复'):'');
+  const title=tr('Open ','打开 ')+name+(added?tr(' · New',' · 新应用'):unread?tr(' · Unread',' · 未读'):actionable?tr(' · Reply available',' · 可以回复'):'');
   return `<button type="button" class="f-launch" data-service="${key}" aria-label="${esc(title)}"
       title="${esc(title)}" aria-haspopup="dialog" data-action="journey-${campus?'phone':'extra'}">
-    <span>${appLogo(key)}${added?'<i class="f-new" aria-hidden="true">✦</i>':actionable?'<i aria-hidden="true"></i>':''}</span>
+    <span>${appLogo(key)}${added?'<i class="f-new" aria-hidden="true">✦</i>':unread?'<i aria-hidden="true"></i>':''}</span>
     <b>${esc(campus?local(labels[key]):app.label)}</b>
   </button>`;
 }
 
-// This is a launcher, not a notification read. Leave the badge and the
-// introduction alone until the player actually opens an app or the inbox.
+// Expanding the launcher leaves each message unread until its app opens.
 export function appFan(s,ui,settings) {
   const enabled=settings.buddy!==false;
   const apps=phoneLaunchers(s,enabled);
   const cue=phoneCue(s,journeyMoment(s),ui,enabled);
   const extra=shelfApps(s);
+  // Match a named install on the dock. A batch of installs has its own stars.
+  const added=ui.newApps?.length===1 && cue?.kind!=='sealed' && extra.find(a=>a.key===ui.newApps[0]);
+  const install=tr('New app','新应用');
+  const latest=added?{service:added.key,name:added.name,shortName:added.label,type:install,detail:install}:cue?.count?cue:null;
   return `<div class="modal j-app-fan">
     <section class="f-stage" role="dialog" aria-modal="true" aria-label="${tr('My apps','我的应用')}">
       <div class="f-arc" aria-hidden="true"></div>
-      <nav class="f-campus" aria-label="${tr('Campus apps','校园应用')}">${apps.map(tile).join('')}</nav>
+      <nav class="f-campus" aria-label="${tr('Campus apps','校园应用')}">${apps.map(a=>tile({...a,unread:cue?.unreadServices.includes(a.key)})).join('')}</nav>
       ${extra.length?`<nav class="f-extras" aria-label="${tr('Apps from your story','故事解锁的应用')}">${extra.map(a=>tile({...a,added:ui.newApps?.includes(a.key)})).join('')}</nav>`:''}
-      <button type="button" class="f-feed" data-action="journey-feed" aria-haspopup="dialog">
-        <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8a7 7 0 0 1 14 0v5l2 4H3l2-4zM10 21h4"/></svg>
-          ${tr('All messages','全部消息')}${cue?.count?`<i>${cue.count}</i>`:''}</b>
-        ${cue?.line?`<small>${esc(cue.line)} ›</small>`:''}
-      </button>
+      <div class="f-hub">
+        ${latest?`<button type="button" class="f-notice" data-service="${latest.service}" data-action="journey-${added?'extra':'notice'}"
+            aria-label="${esc(tr('Open ','打开 ')+latest.name+' · '+latest.detail)}" aria-haspopup="dialog">
+          <strong>${esc(latest.shortName)}</strong><small>${esc(latest.type)} ›</small>
+        </button>`:''}
+        <button type="button" class="f-feed" data-action="journey-feed" aria-haspopup="dialog"
+            aria-label="${tr('All messages','全部消息')}">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8a7 7 0 0 1 14 0v5l2 4H3l2-4zM10 21h4"/></svg>
+            ${cue?.count?`<i>${cue.count}</i>`:''}</span>
+          <small>${latest?tr('All','全部'):tr('All messages','全部消息')}</small>
+        </button>
+      </div>
       <button class="f-fold" type="button" data-action="journey-inbox" aria-expanded="true" aria-label="${tr('Close apps','收起应用')}">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         <span>${tr('Close','收起')}</span>
@@ -102,7 +112,7 @@ function layout(stage) {
     set(extras,'start',clamp(cx-width/2,edge,w-width-edge));
   }
   // The endpoint of every animation is the untransformed hit box.
-  for(const el of stage.querySelectorAll('.f-launch,.f-feed')) {
+  for(const el of stage.querySelectorAll('.f-launch,.f-hub')) {
     const r=el.getBoundingClientRect();
     el._origin=[x+box.left-r.left-r.width/2,y+box.top-r.top-r.height/2];
   }
@@ -121,7 +131,7 @@ function fanMotion(stage,closing) {
   anim(stage.querySelector('.f-arc'),[{opacity:0,transform:'scale(.42)'},{opacity:1,transform:'scale(1)'}],closing?155:375);
   anim(stage.querySelector('.f-extras'),[{opacity:0},{opacity:1}],closing?150:330);
   anim(stage.querySelector('.f-fold svg'),[{transform:'rotate(-115deg) scale(.5)'},{transform:'rotate(0) scale(1)'}],closing?160:325);
-  for(const [i,tile] of stage.querySelectorAll('.f-launch,.f-feed').entries()) {
+  for(const [i,tile] of stage.querySelectorAll('.f-launch,.f-hub').entries()) {
     const [dx,dy]=tile._origin||[0,0];
     const angle=Math.atan2(dx,dy||1)*180/Math.PI;
     const at=(x,y,r,z)=>`translate(${x}px,${y}px) rotate(${r}deg) scale(${z})`;

@@ -138,12 +138,10 @@ export function openreview(s) {
   } else if(file.outcome.endsWith('Reject')) {
     html+=line(tr('Reports','审稿意见'),tr('No reports attached.','未附审稿意见。'));
   }
-  if(action?.id==='review') {
-    html+=line(tr('Reviewer invitation','审稿邀请')+' · '+invite.file.venue,tr(
-      '“Could you do one by Sunday? Just eight pages.” The appendix starts on page nine and ends on page 73.',
-      '“周日能交吗？就八页。”附录从第九页开始，到第七十三页结束。'));
-  }
-  return {preview,html,action};
+  const invitation=action?.id==='review'?line(tr('Reviewer invitation','审稿邀请')+' · '+invite.file.venue,tr(
+    '“Could you do one by Sunday? Just eight pages.” The appendix starts on page nine and ends on page 73.',
+    '“周日能交吗？就八页。”附录从第九页开始，到第七十三页结束。')):'';
+  return {preview,html:html+invitation,action,invitation,hasReviews:p.status==='Rebuttal',record:p.id+'/'+attempt};
 }
 
 export function researchAction(s,service,id) {

@@ -8,7 +8,7 @@ import { buddy } from '../src/engine/buddy.js';
 import { emptyMeta } from '../src/engine/save.js';
 import { services, unlockedPhones } from '../src/data/phone.js';
 import { sealedPaper, paperLetters } from '../src/data/story.js';
-import { phoneTour, notifications, respond } from '../src/ui/phone.js';
+import { phoneTour, phoneCue, phonePage, notifications, respond } from '../src/ui/phone.js';
 import { journeyScreen } from '../src/ui/journey.js';
 import { loadLanguage } from '../src/i18n/index.js';
 import { setAppLanguage } from '../src/i18n/apply.js';
@@ -27,7 +27,8 @@ function* read(seed=1,pace='story') {
   }
 }
 
-const firstCard=(s,enabled=true,focus)=>notifications(s,enabled,focus).split('</details>')[0];
+const firstCard=(s,enabled=true,phoneFocus=phoneCue(s,journeyMoment(s),{},enabled).service)=>
+  phonePage(s,{phoneFocus},enabled);
 const introductions=seed=>Object.fromEntries([...read(seed)].filter(x=>x.k).map(x=>[x.k,x]));
 
 test('one optional notification per unlock, at both paces, without spending a decision or a random draw',()=>{
@@ -52,12 +53,9 @@ test('one optional notification per unlock, at both paces, without spending a de
       assert.equal(phoneTour(s,m,{readerPanel:'menu'}),'');
       const feed=journeyScreen(s,{...ui,readerPanel:'feed',phoneRead:m.token},emptyMeta(),[]);
       assert.doesNotMatch(feed,/journey-tour/);
-      const open=feed.match(/<details name="services"[^>]+ open>/g);
-      assert.equal(open.length,1);
-      assert.ok(open[0].includes(`data-service="${k}"`));
-      // Old disclosure keys must not reopen an earlier card in this exclusive group.
-      assert.doesNotMatch(feed,/data-disclosure="feed-(slack|outlook|scholar|linkedin|openreview)"/);
-      assert.match(firstCard(s),/<blockquote>/);
+      assert.equal(feed.match(/data-action="journey-notice" data-service="(\w+)"/)?.[1],k);
+      assert.doesNotMatch(notifications(s),/j-feed-ask|journey-respond|<blockquote|class="j-feed-info"/);
+      if(!sealedPaper(s)) assert.match(firstCard(s),/<blockquote class="pa-welcome">/);
       assert.deepEqual(s,before);
     }
     assert.deepEqual(seen,new Set(services));
@@ -90,7 +88,7 @@ test('the guide points to live actions in either language, including a disabled 
         assert.equal(journeyMoment(after).token,m.token);
         assert.equal(phoneTour(after,m),'');
         const reply=firstCard(after,true,k);
-        assert.doesNotMatch(reply,/<blockquote>/);
+        assert.doesNotMatch(reply,/pa-welcome/);
         assert.match(reply,/j-feed-(receipt|reply)/);
       }
     }
@@ -122,7 +120,7 @@ test('an unopened decision cannot leak through the preview or an imported introd
   // player whose first eligible page is the unopened decision itself.
   s.journey.phone.first.openreview=s.journey.pages.length;
   const html=phoneTour(s,m)+notifications(s);
-  assert.match(html,/stays sealed/);
+  assert.match(html,/Decision · Unopened/);
   assert.doesNotMatch(html,/LabChat|Gaggle Scholar|LockedIn|Overlook/);
   assert.ok(!html.includes(file.venue) && !html.includes(file.outcome));
   s.journey.phone.first.openreview=-1;

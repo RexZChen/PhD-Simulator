@@ -260,6 +260,7 @@ test('a meal and a reply during the same pause play in order at the same minute'
   await action(page,'wallet').tap();
   await action(page,'buy','bowl').tap();
   await action(page,'tool','feed').tap();
+  await page.locator('.j-feed-card[data-service=outlook]').tap();
   await action(page,'respond','piano').tap();
   await expect(page.locator('.j-feed-receipt').first()).toBeVisible();
   await action(page,'close').tap();

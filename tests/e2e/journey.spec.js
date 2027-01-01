@@ -210,9 +210,13 @@ test.describe('One screen on a phone',()=>{
     await expect(shade.locator('.j-feed-card')).toHaveCount(1);
     await expect(shade).not.toContainText(/rejected|accepted|Gaggle Scholar/i);
     const pray=button(page,'respond','pray');
+    await expect(pray).toHaveCount(0);
+    await shade.locator('.j-feed-card').tap();
+    await expect(page.locator('.pa-sealed')).toBeVisible();
     await pray.tap();
     await expect(pray).toHaveCount(0);
-    await expect(shade.locator('.j-feed-receipt')).toContainText('breath');
+    await expect(page.locator('.j-phone-app .j-feed-receipt')).toContainText('breath');
+    await button(page,'phone-back').tap();
     await pull(shade.locator('header'),-29);
     await expect(shade).toHaveCount(0);
     const after=await run(page);
@@ -244,10 +248,10 @@ test.describe('One screen on a phone',()=>{
     const cards=page.locator('.j-feed-card');
     await expect(cards).toHaveCount(5);
     const lab=cards.filter({hasText:'LabChat'});
-    // A follow-up on a failed experiment may already have opened LabChat.
-    if(!await lab.evaluate(card=>card.open)) await lab.locator(':scope > summary').tap();
-    await lab.locator('.j-feed-ask').tap();
-    await expect(lab.locator('.j-feed-reply')).toBeVisible();
+    await lab.tap();
+    const chat=page.locator('.j-phone-app[data-service=slack]');
+    await chat.locator('.j-feed-ask').tap();
+    await expect(chat.locator('.j-feed-reply')).toBeVisible();
     await expect(page.locator('.j-feed-ask')).toHaveCount(0);
     await button(page,'close').tap();
     expect(await type(page)).toBe('target');

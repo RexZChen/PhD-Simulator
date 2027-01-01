@@ -99,13 +99,13 @@ import { journeyScreen, needsSignature } from './ui/journey.js';
 import { syncChoiceJump } from './ui/choice-jump.js';
 import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
 import { rewind,forks } from './ui/rewind.js';
-import { respond,phoneCue } from './ui/phone.js';
+import { respond,phoneNotice } from './ui/phone.js';
 import { applyAppTask, handlesScene } from './engine/app-work.js';
 import { services,unlockedPhones } from './data/phone.js';
 import { syncFan,collapseFan,fanKeys } from './ui/app-fan.js';
 import { shelfApps,newApps } from './ui/app-shelf.js';
 import { petTap } from './ui/pet-app.js';
-import { filterAppRows } from './ui/phone-pages.js';
+import { filterAppRows,revealNotice } from './ui/phone-pages.js';
 import { downloadSouvenir } from './ui/souvenir.js';
 import { downloadPDF } from './ui/yearbook-pdf.js';
 import { downloadYearbook } from './ui/yearbook-poster.js';
@@ -707,7 +707,7 @@ function perform(action, options = {}) {
 function resetScreening() {
   movie?.stop();
   movie=null;
-  Object.assign(ui,{campusTurn:null,moviePaused:false,sceneGap:0,inserts:[],playhead:null,seenLines:[],newApps:[],phonePage:null,phoneRead:null,phoneFromFan:false,extraReturn:null});
+  Object.assign(ui,{campusTurn:null,moviePaused:false,sceneGap:0,inserts:[],playhead:null,seenLines:[],newApps:[],phonePage:null,phoneRead:null,noticeRead:{},phoneFromFan:false,extraReturn:null});
 }
 function startRun(seed, answers, story = false, echo = null) {
   resetScreening();
@@ -816,11 +816,7 @@ function openDaily(id,switching=false,focus=null) {
     ui.calendar=null;
     ui.calendarList=false;
   }
-  if(id==='feed') {
-    ui.phoneFocus=focus;
-    ui.phoneRead=journeyMoment(run).token;
-    ui.phonePage=run.journey.pages.length;
-  }
+  if(id==='feed') ui.phoneFocus=focus;
   ui.readerPanel=id;
   render({preserveScroll:false,fresh:true});
 }
@@ -1279,17 +1275,6 @@ root.addEventListener('touchend',event=>{
   }
 },{passive:false});
 
-// Keep the opened conversation in view when the previous card collapses.
-root.addEventListener('toggle',event=>{
-  const node=event.target;
-  if(!node.matches('.j-feed-card[open]') || !node.isConnected) return;
-  const body=node.closest('.j-sheet-body');
-  // The app dock is above the first notification. Keep it on screen on entry.
-  if(!body.scrollTop && !node.previousElementSibling?.matches('.j-feed-card')) return;
-  if(node.offsetHeight>body.clientHeight || node.getBoundingClientRect().top<body.getBoundingClientRect().top)
-    node.scrollIntoView({block:'start'});
-  else node.scrollIntoView({block:'nearest'});
-},true);
 root.addEventListener('click', event => {
   if (ui.readerBusy) return;
   if(movie && !ui.readerPanel && !ui.saves && !ui.confirm && event.target.closest('button') && !event.target.closest('dialog.reel')) checkpointMovie();
@@ -1714,19 +1699,6 @@ root.addEventListener('click', event => {
       if(ui.readerPanel==='fan') closeApps();
       else if(!ui.readerPanel) openApps();
       return;
-    case 'journey-buddy':
-      if(ui.readerPanel || !target.isConnected || sealedPaper(run) || meta.settings.buddy===false) return;
-      Object.assign(ui,{readerPanel:'phone',phoneFocus:'slack',phoneTab:'dm',phoneRecord:null,phoneResult:null,
-        timelineReturn:null,extraReturn:null,phoneFromFan:true,readerError:null});
-      render({preserveScroll:false});
-      root.querySelector('.j-phone-app')?.classList.add('j-phone-enter');
-      if(root.querySelector('.buddy-history')) {
-        const notes=root.querySelector('.buddy-history');
-        notes.open=true;
-        notes.scrollIntoView({block:'start'});
-      }
-      return;
-    case 'journey-tour':
     case 'journey-feed':
       openDaily('feed',false,target.dataset.service||null); return;
     case 'journey-atlas':
@@ -1797,23 +1769,35 @@ root.addEventListener('click', event => {
       render({preserveScroll:false});
       root.querySelector('.j-extra-app')?.classList.add('j-phone-enter');
       return;
-    case 'journey-phone':
-      if(!['feed','fan'].includes(ui.readerPanel) || !target.isConnected || !services.includes(target.dataset.service)) return;
-      ui.phoneFromFan=ui.readerPanel==='fan';
-      ui.phoneFocus=target.dataset.service;
-      if(ui.phoneFromFan) {
-        const moment=journeyMoment(run);
-        if(phoneCue(run,moment,ui,meta.settings.buddy!==false)?.service===ui.phoneFocus) {
-          ui.phoneRead=moment.token;
+    case 'journey-buddy':
+    case 'journey-tour':
+    case 'journey-notice':
+    case 'journey-phone': {
+      const service=target.dataset.service;
+      if(!target.isConnected || !services.includes(service) || ui.saves || ui.confirm) return;
+      const dm=action==='journey-buddy',enabled=meta.settings.buddy!==false;
+      if(dm && (!enabled || service!=='slack' || sealedPaper(run))) return;
+      if((action==='journey-tour'||dm)?ui.readerPanel:!['feed','fan'].includes(ui.readerPanel)) return;
+      const fromFan=ui.readerPanel==='fan'||dm,banner=action!=='journey-phone';
+      const item=phoneNotice(run,service,ui,enabled);
+      if(!item && (banner || !fromFan)) return;
+      if(item) {
+        if(item.primary) {
+          ui.phoneRead=journeyMoment(run).token;
           ui.phonePage=run.journey.pages.length;
         }
+        (ui.noticeRead??={})[service]=item.key;
       }
-      ui.extraReturn=null;
-      Object.assign(ui,{phoneSort:'cites',phoneTab:null,phoneRecord:null,phoneResult:null,timelineReturn:null,readerError:null});
-      ui.readerPanel='phone';
+      const phoneTab=dm?'dm':banner?item.tab:null;
+      Object.assign(ui,{phoneFocus:service,phoneFromFan:fromFan,phoneFromNotice:banner,readerPanel:'phone',
+        phoneSort:'cites',phoneTab,phoneRecord:null,phoneResult:null,
+        timelineReturn:null,extraReturn:null,readerError:null});
       render({preserveScroll:false});
-      root.querySelector('.j-phone-app')?.classList.add('j-phone-enter');
+      const app=root.querySelector('.j-phone-app');
+      app?.classList.add('j-phone-enter');
+      if(banner) revealNotice(app,dm?'dm':item.kind);
       return;
+    }
     case 'journey-phone-back':
       if(!target.isConnected) return;
       if(ui.readerPanel==='atlas') { ui.readerPanel=null; render(); return; }
@@ -1858,7 +1842,7 @@ root.addEventListener('click', event => {
       }
       ui.readerPanel='feed';
       render({preserveScroll:false});
-      root.querySelector(`.j-app-dock [data-service="${ui.phoneFocus}"]`)?.focus({preventScroll:true});
+      root.querySelector(`${ui.phoneFromNotice?'.j-feed-card':'.j-app-dock button'}[data-service="${ui.phoneFocus}"]`)?.focus();
       return;
     case 'journey-app-view': {
       const timeline=ui.readerPanel==='timeline' && target.dataset.jump && !sealedPaper(run);
@@ -1918,7 +1902,7 @@ root.addEventListener('click', event => {
       render();
       return;
     case 'journey-respond': {
-      if(!['feed','phone'].includes(ui.readerPanel) || !target.isConnected) return;
+      if(ui.readerPanel!=='phone' || !target.isConnected) return;
       const {service}=target.dataset;
       try {
         ui.phoneResult=null;

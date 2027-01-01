@@ -128,9 +128,10 @@ test('payroll reminders wait for both replies, branch on the first answer and re
   assert.equal(storyAt(s,service),undefined);
   const started=tap(s,service,'forms');
   const firstId='story-payroll-0-0';
+  const mail=v=>phonePage(v,{phoneFocus:service},false);
   assert.equal(storyAt(started,service,started.month+arc.wait-1),undefined);
   assert.throws(()=>tap(started,service,firstId));
-  const due=readUntil(started,v=>v.month>=started.month+arc.wait && notifications(v,false).includes(firstId));
+  const due=readUntil(started,v=>v.month>=started.month+arc.wait && mail(v).includes(firstId));
   const first=storyAt(due,service);
   assert.equal(first.key,'payroll');
   assert.equal(first.since,s.month);
@@ -145,11 +146,12 @@ test('payroll reminders wait for both replies, branch on the first answer and re
     assert.equal(replied.rng,due.rng);
     assert.deepEqual(replied.history.at(-1).i18n.pair,answer.note);
     assert.equal(storyAt(replied,service,replied.month+arc.wait-1),undefined);
+    assert.ok(!mail(replied).includes(firstId));
     assert.ok(!notifications(replied,false).includes(firstId));
     for(const choice of first.choices) assert.throws(()=>tap(replied,service,choice.id));
     reopen(replied);
 
-    const later=readUntil(replied,v=>v.month>=replied.month+arc.wait && notifications(v,false).includes('story-payroll-1-'));
+    const later=readUntil(replied,v=>v.month>=replied.month+arc.wait && mail(v).includes('story-payroll-1-'));
     const follow=storyAt(later,service);
     assert.deepEqual(follow.previous,answer.label);
     assert.deepEqual(follow.body,arc.after[index].body);

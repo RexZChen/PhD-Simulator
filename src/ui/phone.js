@@ -12,12 +12,11 @@ import { castText,givenName,personName } from '../i18n/people.js';
 import { journeyMoment } from '../engine/journey.js';
 import { asideText, canRespond, correspondent, phoneChoice, relocating } from '../engine/phone.js';
 import { outlook, linkedin, networkAction } from './phone-network.js';
-import { everydayMail } from './everyday-mail.js';
 import { slack, labAction } from './phone-lab.js';
 import { openreview, scholar, researchAction } from './phone-research.js';
 import { workFor } from './phone-work.js';
 import { appDock, appPreview, appScreen } from './phone-pages.js';
-import { tr, local, prof, rotate } from './reader-text.js';
+import { tr, local, prof } from './reader-text.js';
 import { esc } from './helpers.js';
 import { t } from '../i18n/index.js';
 import { spanText } from './passage.js';
@@ -71,52 +70,41 @@ function guide(s,scene,k) {
   return {name:givenName(person),id:person.id,role};
 }
 
-// The small lock-screen preview and the line inside the notification both
-// describe things that are actually available on this particular page.
+// Guides are part of the opened app, never the notification preview.
 function intro(s,k,offer,dm) {
   switch(k) {
-    case 'outlook': return [tr('Still a draft?','信还没发？'),
-      s.program?tr('“Tap Inbox to check your mail. Yes, I checked. Your email is still a draft.”',
-        '“点「消息」能查邮件。查了，没收到。你那封还在草稿箱里。”'):
+    case 'outlook': return s.program?
+      tr('“I checked my inbox. Have you checked your drafts?”','“我看过收件箱了。你要不要看看自己的草稿箱？”'):
       tr('“Tap the bell or pull down on the picture for mail. I can’t reply to a draft.”',
-        '“点铃铛，或者在插画上往下拉，就能查邮件。你那封还在草稿箱里，我怎么回？”')];
-    case 'slack': return [tr('Another chat?','还有个群？'),dm?
-      tr('“One lab, one group chat. Officially.”',
-        '“一个组就一个群。对外都这么说。”'):
+        '“点铃铛，或者在插画上往下拉，就能查邮件。你那封还在草稿箱里，我怎么回？”');
+    case 'slack': return dm?
+      tr('“One lab, one group chat. Officially.”','“一个组就一个群。对外都这么说。”'):
       tr('“Check here if the lab meeting moves. The meeting about moving it has moved.”',
-        '“组会改期看这里。讨论改期的会，也改期了。”')];
-    case 'openreview': return sealedPaper(s)?
-      [tr('Tap. It stays sealed.','看收件箱不会自动拆信。'),tr('“No spoilers here. You open the decision back on the story page, when you’re ready.”',
-        '“放心，这里不剧透。想看结果的时候，回到故事里亲手拆信。”')]:
-      [offer==='pray'?tr('Make a wish.','来许个愿。'):tr('Check status.','稿件到哪了？'),offer==='pray'?
-        tr('“Wishes work on your nerves. Reviewer 2 is immune.”',
-          '“许愿能缓解焦虑。二号审稿人免疫。”'):
-        tr('“Your submissions and reviews live here. I know the exact shade of that login button.”',
-          '“投稿和审稿意见都在这儿。登录按钮的色号我都背下来了。”')];
-    case 'scholar': return [tr('Refresh again?','又刷引用了？'),offer==='compare'?
-      tr('“Go ahead, check a classmate’s profile. For the reading list. Obviously.”',
-        '“看同届的主页？我当然是去找文献的。”'):
-      offer==='share'?tr('“You can send a citation home from here. My dad printed mine out.”',
-        '“点下面就能把引用截图发回家。我爸把我那张打印出来了。”'):
+        '“组会改期看这里。讨论改期的会，也改期了。”');
+    case 'openreview': return offer==='pray'?
+      tr('“Wishes work on your nerves. Reviewer 2 is immune.”','“许愿能缓解焦虑。二号审稿人免疫。”'):
+      tr('“Your submissions and reviews live here. I know the exact shade of that login button.”',
+        '“投稿和审稿意见都在这儿。登录按钮的色号我都背下来了。”');
+    case 'scholar': return offer==='compare'?
+      tr('“Go ahead, check a classmate’s profile. For the reading list. Obviously.”','“看同届的主页？我当然是去找文献的。”'):
+      offer==='share'?tr('“You can send a citation home from here. My dad printed mine out.”','“点下面就能把引用截图发回家。我爸把我那张打印出来了。”'):
       tr('“Check citations here. I used to refresh while the kettle boiled. The kettle was faster.”',
-        '“到这儿查引用。我以前烧水的时候就刷，水次次都赢。”')];
+        '“到这儿查引用。我以前烧水的时候就刷，水次次都赢。”');
     case 'linkedin': return offer==='post'?
-      [tr('Humbled yet?','准备好谦虚了吗？'),tr('“Just post the paper link. I spent longer on ‘humbled’ than on my abstract.”',
-        '“直接发论文链接吧。上次我光琢磨怎么谦虚，就比写摘要还久。”')]:
-      offer==='reply'?[tr('Alumni ping!','校友群来问你了。'),tr('“The alumni group wants one sentence about your work. Try the version you use at home.”',
-        '“校友群想听你用一句话介绍研究。下面有个现成的版本，家里人听得懂的那个。”')]:
-      [tr('Career news.','看看职业动态。'),tr('“Paper posts and alumni messages go here. Please scroll past my job title.”',
-        '“论文动态和校友消息都在这儿。我的头衔那行，你划过去就行。”')];
+      tr('“Just post the paper link. I spent longer on ‘humbled’ than on my abstract.”','“直接发论文链接吧。上次我光琢磨怎么谦虚，就比写摘要还久。”'):
+      offer==='reply'?tr('“The alumni group wants one sentence about your work. Try the version you use at home.”',
+        '“校友群想听你用一句话介绍研究。下面有个现成的版本，家里人听得懂的那个。”'):
+      tr('“Paper posts and alumni messages go here. Please scroll past my job title.”','“论文动态和校友消息都在这儿。我的头衔那行，你划过去就行。”');
   }
 }
 
-export function phoneTour(s,scene,ui={}) {
+export function phoneTour(s,scene,ui={},enabled=true) {
   if(!scene || seenHere(s,scene,ui) || ui.readerPanel) return '';
   const k=introduction(s,scene,unlockedPhones(s));
-  const v=k && view(s,k,scene);
-  if(!v) return '';
+  const item=k && phoneNotice(s,k,ui,enabled);
+  if(!item?.unread) return '';
   const who=guide(s,scene,k);
-  const [line]=intro(s,k,invitation(s,scene,k,v) && v.action.id);
+  const line=item.detail;
   const label=[feedTitle(),apps[k][0],who.name,line].join(' · ');
   const face=who.id?`${avatar(who.id,30)}<i>${appMark(k)}</i>`:appMark(k);
   return `<button type="button" class="j-phone-tour" data-action="journey-tour" data-service="${k}"
@@ -175,12 +163,10 @@ const invitation=(s,scene,k,v)=>canRespond(s,scene) && v.action &&
   !s.journey.phone?.followups?.some(a=>a.service===k && a.month===s.month) &&
   !s.journey.phone?.actions.some(a=>a.service===k && (a.month===s.month || a.id===v.action.id));
 
-// The strip and the shade must agree, especially while a paper is sealed.
-// Count one DM across the entire inbox, even when there are five topics.
+// Use the same eligibility rules for banners, app pages and their actions.
 function inbox(s,scene,enabled) {
   const ids=unlockedPhones(s);
   // A reply clears the introductory pin, even after reloading the same page.
-  // The open shade still uses its explicit focus to show the reply in place.
   const first=answeredHere(s)?null:introduction(s,scene,ids);
   const send=enabled && correspondent(s,scene);
   const cards=[];
@@ -195,7 +181,6 @@ function inbox(s,scene,enabled) {
     cards.push({key,v,action,recent,last,follow});
   }
   const available=cards.filter(c=>c.action);
-  const count=available.length+Number(!!send && !!cards.length)+cards.reduce((n,c)=>n+(c.follow?.choices?.length||0),0);
   // Lab invitations can disappear by the next month. Rotate the other
   // opportunities so an untouched post doesn't sit on top for years.
   const pick=list=>list.length?list[(s.seed+s.month)%list.length]:null;
@@ -203,49 +188,80 @@ function inbox(s,scene,enabled) {
     available.find(c=>c.action.id==='pastExam') || available.find(c=>c.action.id==='keepsake') || available.find(c=>c.key==='slack') || pick(available) ||
     (send && pick(cards.filter(c=>c.recent?.month!==s.month))) ||
     cards.find(c=>c.last?.month===s.month || c.recent?.month===s.month) || pick(cards);
-  return {cards,lead,count,first,send};
+  return {cards,lead,first,send};
 }
 
-// Invitations can outlast a season. Rotate the invitation on the shortcut
-// and its matching inbox badge together, never on a redraw or a reload.
-const teasers={
-  pastExam:[['Practice exam','期中样卷'],['Marked copy','有份批注'],['Old midterm','历年真题']],
-  keepsake:[['Photo for you','老照片来信'],['A familiar face','还记得吗？']],
-  piano:[['Free piano?','有人白送钢琴？'],['Last chance?','最后一天？'],['Adopt a piano?','钢琴求收留'],['Free shipping?','运费多少？']],
-  forms:[['Paycheck SOS','新生没领到钱'],['Paid $0?','工资是零？'],['47 forms','附件竟有47份']],
-  rejections:[['Rejection club','拒稿互助会'],['Hidden column','被藏起的那列']],
-  quiet:[['Silent company','来连麦自习？'],['Mic off?','关麦一起自习？']],
-  pray:[['Make a wish','在线求接收'],['Feeling lucky?','攒点好运？']],
-  review:[['Your turn!','轮到你审稿了'],['By Sunday?','周日前交评语？']],
-  compare:[['Peek at a peer','偷看同届主页'],['Peer pressure?','同届发了几篇']],
-  share:[['Tell the folks','发截图报喜'],['Citation alert','有人引用你']],
-  post:[['Go public?','发条论文动态？'],['Humbled yet?','我很荣幸地…'],['Post the link?','只贴个链接？']],
-  reply:[['Alumni ping','校友群喊你'],['One sentence?','一句话讲清楚']],
+// Only metadata crosses the lock screen. Subjects, jokes, reply choices and
+// even the sender of a paper decision stay inside the app.
+const categories={
+  mail:['Mail','邮件','Email','一封邮件'],
+  chat:['Chat','群聊','Group message','群聊消息'],
+  dm:['DM','私信','Direct message','一条私信'],
+  reply:['Reply','回复','New reply','收到回复'],
+  follow:['Reply','跟进','Follow-up','后续消息'],
+  paper:['Paper','稿件','Submission update','投稿状态更新'],
+  reviews:['Reviews','评语','Reviews available','审稿意见已到'],
+  invite:['Invite','邀请','Review invitation','审稿邀请'],
+  sealed:['Letter','回信','Decision · Unopened','决定信 · 待拆'],
+  citations:['Cites','引用','Citation alert','引用提醒'],
+  authors:['Peers','学者','Author profile','学者动态'],
+  profile:['Profile','档案','Profile update','主页动态'],
+  network:['Post','动态','Network update','职场动态'],
 };
-const teaser=(s,action)=>rotate(teasers[action.id],s.month);
-// The lock-screen message has room for seven Han characters or fifteen
-// Latin letters. Keep the full subject line inside the app.
-const replyTeasers={
-  payroll:['Payday again?','工资到账没？'],sheet:['Rejection log','小群拒稿表'],
-  reviewer:['Public now?','私评公开了'],home:['Family chat','家里看引用了'],
-  alumni:['Paywall','读论文要付钱'],outtakes:['Failed runs','没写进论文的图'],
-};
-const topics={
-  outlook:['Mail frozen?','邮箱又卡了？'], slack:['Lab gossip','去小群吃瓜'],
-  openreview:['Review dreams','梦见打分没？'], scholar:['Refresh again?','又刷引用了？'],
-  linkedin:['Humbled yet?','又荣幸了？'],
-};
+function category(s,card,enabled) {
+  const {key,follow,action,last,recent}=card;
+  if(sealedPaper(s)) return 'sealed';
+  if(follow) return 'follow';
+  if(key==='slack' && enabled && s.journey.phone?.pings?.at(-1)?.page===s.journey.pages.length) return 'dm';
+  if(!action && (last?.month===s.month || recent?.month===s.month)) return 'reply';
+  switch(key) {
+    case 'outlook': return 'mail';
+    case 'slack': return 'chat';
+    case 'openreview': return action?.id==='review'?'invite':card.v.hasReviews?'reviews':'paper';
+    case 'scholar': return action?.id==='share'?'citations':action?.id==='compare'?'authors':'profile';
+    case 'linkedin': return 'network';
+  }
+}
+
+function notice(s,card,first,enabled,ui) {
+  const {key:service,action,follow}=card;
+  const kind=category(s,card,enabled);
+  const [en,zh,detailEn,detailZh]=categories[kind];
+  const name=apps[service][0],shortName=service==='scholar'?'Scholar':name;
+  const type=tr(en,zh),detail=tr(detailEn,detailZh);
+  const tab=({dm:'dm',invite:'reviewer',authors:'authors',citations:'alerts'})[kind] || null;
+  // A single thread can have several possible answers. Count it once.
+  // Read marks belong to the UI and never mutate a run or consume a turn.
+  const occurrence=kind==='dm'?s.journey.phone.pings.length:kind==='sealed'?s.journey.pages.length:
+    follow?follow.key+'/'+follow.since:card.v.record || s.journey.phone?.first[service];
+  const key=[s.seed,kind,action?.id,occurrence].join('/');
+  const sealed=kind==='sealed' && !(card.recent?.id==='pray' && card.recent.page===s.journey.pages.length);
+  const pending=!!(service===first || action || follow || sealed || kind==='dm' || kind==='reviews');
+  const unread=pending && ui.noticeRead?.[service]!==key;
+  return {service,name,shortName,type,detail,line:shortName+' · '+type,kind,key,tab,unread};
+}
+
+function messages(s,scene,ui,enabled) {
+  const {cards,lead,first}=inbox(s,scene,enabled);
+  const items=cards.map(card=>notice(s,card,first,enabled,ui));
+  const order=n=>Number(!n.unread)*2+Number(n.service!==lead?.key);
+  return items.sort((a,b)=>order(a)-order(b));
+}
+
 export function phoneCue(s,scene,ui={},enabled=true) {
   if(!scene || !unlockedPhones(s).length) return null;
-  const {lead,count,first,send}=inbox(s,scene,enabled);
-  if(!lead) return null;
-  const {key:service,action,last,recent}=lead;
-  const line=lead.follow?local(replyTeasers[lead.follow.key]):action?teaser(s,action):sealedPaper(s)?tr('Still sealed','还没拆信'):
-    send?local(topics[service]):last?.month===s.month?tr('DM received','同学回你了'):
-    recent?.month===s.month?tr('See reply','看对方怎么回'):tr(apps[service][0],'查看消息');
-  const fresh=!seenHere(s,scene,ui) && !!(first || sealedPaper(s) ||
-    count && s.journey.pages.at(-1)?.month!==s.month);
-  return {service,line,count,fresh};
+  const items=messages(s,scene,ui,enabled);
+  if(!items.length) return null;
+  const unreadServices=items.filter(item=>item.unread).map(item=>item.service);
+  const count=unreadServices.length;
+  return {...items[0],unreadServices,count,fresh:count>0 && !seenHere(s,scene,ui)};
+}
+
+// Resolve at tap time. A stale banner must never open a now-hidden app.
+export function phoneNotice(s,service,ui={},enabled=true) {
+  const items=messages(s,journeyMoment(s),ui,enabled);
+  const item=items.find(n=>n.service===service);
+  return item && {...item,primary:item===items[0]};
 }
 
 // The sender remembers the wording, too. Reconstruct it from the saved
@@ -308,40 +324,26 @@ function followup(k,scene,arc) {
 }
 function controls(s,scene,{key:k,action,recent,last,follow},send) {
   const now=last?.month===s.month;
-  const pair=last && exchange(s,k,last);
+  const pair=now && exchange(s,k,last);
   const ask=send?button(k,scene,'ask',tr('DM ','私聊 ')+givenName(send),
     question(s,k,s.month),'j-feed-ask',avatar(send.id,30)):'';
   const reply=action?button(k,scene,action.id,action.label,action.hint):'';
   const update=recent?.month===s.month?`<p class="j-feed-receipt">${esc(castText(s,entryText(s,s.history[recent.note])))}</p>`:'';
-  const response=`<div class="j-feed-response" role="status">${update}${now?pair:''}</div>
+  const response=`<div class="j-feed-response" role="status">${update}${pair||''}</div>
     ${now?coffee(s,scene,last):''}`;
-  return {now,pair,ask,reply,update,response:response+followup(k,scene,follow)};
+  return {now,ask,reply,update,response:response+followup(k,scene,follow)};
 }
 
-function card(s,scene,item,first,send,open) {
-  const {key:k,v,action,last}=item;
-  const {now,pair,ask,reply,update,response}=controls(s,scene,item,send);
-  const who=k===first && !update && !now && guide(s,scene,k);
-  const greeting=who?`<blockquote><strong data-voice="${who.faculty?'faculty':'friend'}">${esc(who.name)}${who.role?' · '+esc(who.role):''}</strong>
-    ${esc(intro(s,k,action?.id,send)[1])}</blockquote>`:'';
-  const status=item.follow?local(item.follow.title):action?teaser(s,action):now?tr('Replied','已回复'):update?tr('Done','已处理'):'';
-  const badge=status?`<small class="j-feed-tag">${esc(status)}</small>`:'';
-  // A review, list of papers or chart can fill a whole small screen.
-  // Leave the actual conversation or invitation near the top.
-  const long=k==='scholar' || k==='openreview' && !sealedPaper(s) || k==='slack' && !action && who;
-  return `<details name="services" class="j-feed-card" data-service="${k}"${open?' open':''}>
-    <summary>${mark(k)}<span><b>${apps[k][0]}${badge}</b><span>${esc(v.preview)}</span></span></summary>
-    <div class="j-feed-info">
-      ${greeting}${response}
-      ${long?'':v.html}${reply}${ask}${long?v.html:''}
-      ${k==='outlook'?everydayMail(s):''}
-      ${last && !now?`<details class="j-fold"><summary>${tr('Last DM','上条私信')} · ${esc(personName(last))}</summary>${pair}</details>`:''}
-    </div>
-  </details>`;
+function banner(item) {
+  const {service,name,detail,unread}=item;
+  return `<button type="button" class="j-feed-card" data-action="journey-notice" data-service="${service}"
+      aria-haspopup="dialog"${unread?' data-unread':''}>
+    ${mark(service)}<span><b>${esc(name)}</b><small>${esc(detail)}</small></span>
+    ${unread?`<i aria-label="${tr('Unread','未读')}"></i>`:''}
+  </button>`;
 }
 
-// A badge means the same thing on both launchers. The shared monthly DM
-// is one invitation, not five pending replies.
+// Reply availability stays independent of whether the banner has been read.
 const actionable=card=>!!(card?.action || card?.follow);
 export function phoneLaunchers(s,enabled=true) {
   const cards=s?.journey?.active?inbox(s,journeyMoment(s),enabled).cards:[];
@@ -351,26 +353,25 @@ export function phoneLaunchers(s,enabled=true) {
   });
 }
 
-export function notifications(s,enabled=true,focus) {
+export function notifications(s,enabled=true,ui={}) {
   const scene=journeyMoment(s);
-  const {cards,lead,count,first,send}=inbox(s,scene,enabled);
-  const dock=appDock(cards.map(c=>[c.key,apps[c.key][0],actionable(c)]));
-  const active=cards.find(c=>c.key===focus) || lead;
-  // Retain the response on the screen even if another app now has priority.
-  // A fresh visit leads with the next opportunity.
-  const order=c=>c===active?0:c.action?1:2;
-  const content=cards.sort((a,b)=>order(a)-order(b))
-    .map(c=>card(s,scene,c,first,send,c===active)).join('');
-  const hint=count?`<div class="j-feed-hint"><b>${tr('No time cost','回复不耗时')}</b>
-    ${send?tr('One DM per month','每月可私聊一次'):''}</div>`:'';
-  return `<div class="j-feed">${dock}${hint}${content || `<p>${tr('No new messages.','暂时没有消息。')}</p>`}${contactsBook(s)}</div>`;
+  const items=messages(s,scene,ui,enabled);
+  // Keep the launcher positions stable when a read banner moves down.
+  const dock=appDock(services.flatMap(key=>{
+    const item=items.find(n=>n.service===key);
+    return item?[[key,item.name,item.unread]]:[];
+  }));
+  const content=items.map(banner).join('');
+  return `<div class="j-feed">${dock}
+    <div class="j-notices">${content || `<p>${tr('No new messages.','暂时没有消息。')}</p>`}</div>
+    ${contactsBook(s)}</div>`;
 }
 
 // Recheck the exact same visibility rules as the shade. In particular,
 // a stale app selection must not reveal a paper before the envelope opens.
 export function phonePage(s,ui,enabled=true,warning='') {
   const scene=journeyMoment(s);
-  const {cards,send}=inbox(s,scene,enabled);
+  const {cards,first,send}=inbox(s,scene,enabled);
   const item=cards.find(c=>c.key===ui.phoneFocus);
   const fromFan=ui.phoneFromFan===true;
   if(!item && fromFan && services.includes(ui.phoneFocus)) {
@@ -385,6 +386,11 @@ export function phonePage(s,ui,enabled=true,warning='') {
   if(!item) return appScreen(s,null,'',{},warning);
   const {key:k}=item;
   const parts=controls(s,scene,item,send);
+  if(k===first && !parts.update && !parts.now && !sealedPaper(s)) {
+    const who=guide(s,scene,k);
+    parts.response+=`<blockquote class="pa-welcome"><strong data-voice="${who.faculty?'faculty':'friend'}">${esc(who.name)}${who.role?' · '+esc(who.role):''}</strong>
+      ${esc(intro(s,k,item.action?.id,send))}</blockquote>`;
+  }
   const lines=sealedPaper(s)?[]:(s.journey.phone?.threads||[])
     .filter(a=>a.service===k && a.month!==s.month)
     .map(a=>[a.month,exchange(s,k,a)]);

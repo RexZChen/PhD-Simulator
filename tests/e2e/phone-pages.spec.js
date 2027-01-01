@@ -73,8 +73,10 @@ test('sealed decisions stay private and responding inside the app is a single sa
   await wish.tap();
   await expect(wish).toHaveCount(0);
   await expect(dialog.locator('.j-feed-response')).toBeFocused();
-  await act(page,'phone-back').tap();
   await expect(page.locator('.j-feed-receipt')).toContainText('breath');
+  await act(page,'phone-back').tap();
+  await expect(page.locator('.j-feed-receipt')).toHaveCount(0);
+  await expect(page.locator('.j-feed-card')).toContainText('Unopened');
   await act(page,'close').tap();
   await expect(page.locator('[data-scene=paper]')).toBeVisible();
   const after=await run(page);

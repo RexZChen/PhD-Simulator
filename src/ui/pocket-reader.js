@@ -34,9 +34,10 @@ export function fitReader(root) {
   if(slot && receipt && !receipt.offsetHeight && !page.querySelector('.j-pulse')) slot.append(receipt);
 }
 
-let watcher;
+let watcher,fitFrame;
 export function watchReader(root) {
   watcher?.disconnect();
+  cancelAnimationFrame(fitFrame);
   const page=root.querySelector('.reader.j-life');
   if(!page) return;
   fitReader(root);
@@ -47,7 +48,10 @@ export function watchReader(root) {
     if(w===surface.clientWidth && h===surface.clientHeight) return;
     w=surface.clientWidth;
     h=surface.clientHeight;
-    fitReader(root);
+    // Fitting can resize the observed artwork. Coalesce toolbar changes
+    // outside WebKit's current ResizeObserver delivery.
+    cancelAnimationFrame(fitFrame);
+    fitFrame=requestAnimationFrame(()=>fitReader(root));
   });
   watcher.observe(page);
   const pane=page.querySelector('.v-scroll');
