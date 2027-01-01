@@ -87,7 +87,10 @@ function checkRun(seed,mode) {
     if(s.phase==='playing' && turn%13===0 && seed<=16) {
       for(const [stat,value] of Object.entries(quickValues(s))) if(value!=null) {
         const menu=statMenu(s,stat,3);
-        add('stat_'+(menu.reason||menu.ideas.length));
+        // A capped meter collects alternatives for several pages. Count
+        // only the cards the player sees before tapping More.
+        add('stat_'+(menu.reason||Math.min(3,menu.ideas.length)));
+        if(menu.related) add('relatedMenus');
       }
     }
     checkText(s,scene,seen);
