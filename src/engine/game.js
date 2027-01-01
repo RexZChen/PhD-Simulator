@@ -10,6 +10,7 @@ import { enrollmentUpdate } from './last-year.js';
 import { discussAtDesk } from './defense-talk.js';
 import { isReading } from '../data/journey.js';
 import { useTime, closeTime } from './agenda.js';
+import { rollRoutines } from './routines.js';
 import { beginCampus, finishCampus } from './campus.js';
 import { blockBudget } from '../data/transport.js';
 import { retentionSettled,retentionDelay } from './retention.js';
@@ -309,6 +310,7 @@ function beginTurn(s) {
     s.pendingTrip = null;
     if (p) prepareTrip(s, p);
   }
+  rollRoutines(s);
 }
 
 function applyTurn(s, { seasonChunk = false, deferEvents = false } = {}) {

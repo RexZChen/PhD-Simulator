@@ -1,3 +1,4 @@
+import { storeById,groceries } from '../data/grocers.js';
 import { monthFor, slots, lockedAt, extraActivities } from '../data/agenda.js';
 import { calendarOf, SHORT } from '../data/calendar.js';
 import { activityWho, blockLimits, blockReason, forecast, walkingWith } from '../engine/agenda.js';
@@ -14,6 +15,8 @@ export const tasks={
 };
 
 export function taskName(s,block) {
+  const shop=block.store && storeById(block.store);
+  if(shop) return tr('Shop at '+shop.name,'去 '+shop.name+' 买菜');
   if(block.id==='friend' && !block.result) {
     const peer=walkingWith(s);
     return peer?tr('Walk with '+firstName(peer.name),'和 '+firstName(peer.name)+' 散步'):tr('Call home','给家里打电话');
@@ -40,8 +43,9 @@ const icons={
 };
 export const activityIcon=id=>`<svg width="14" height="14" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">${icons[id]||''}</svg>`;
 
-export function blockExplanation(b,reason) {
+export function blockExplanation(b,reason,s) {
   const limits=blockLimits(b.id,b.slot);
+  if(b.store && s) limits.energy=groceries(s,b.store,monthFor(b.week),0,b).energy;
   return ({
     health:tr('Health below '+limits.health,'健康不足 '+limits.health),
     energy:tr('Energy below '+limits.energy,'精力不足 '+limits.energy),
@@ -68,7 +72,7 @@ export function prediction(s,a) {
   if(!a || a.result || lockedAt(s,a.week,a.day,a.slot)) return '';
   const reason=blockReason(s,a);
   if(reason && a.rules) return '<div class="j-projection is-warning">'+
-    esc(blockExplanation(a,reason))+tr(' · rest if unchanged',' · 到时条件不够就休息')+'</div>';
+    esc(blockExplanation(a,reason,s))+tr(' · rest if unchanged',' · 到时条件不够就休息')+'</div>';
   const v=forecast(s,a);
   const main=['health','energy','hope','advisor'];
   const skills=Object.keys(measures).filter(k=>!main.includes(k) && v[k]);
@@ -98,8 +102,8 @@ function dates(s,copies) {
   return [...months].map(([m,days])=>tr(SHORT[m-1]+' '+days.join(', '),m+' 月 '+days.join('、')+' 日')).join(' · ');
 }
 
-export function seriesCost(id,n) {
-  const price=extraActivities[id]?.price || 0;
+export function seriesCost(id,n,store) {
+  const price=storeById(store)?.price || extraActivities[id]?.price || 0;
   return price?tr(' · $'+price*n+' total',' · 共 $'+price*n):'';
 }
 
@@ -116,5 +120,5 @@ export function allWeeks(s,item,applied) {
   return '<button type="button" class="j-series" data-action="journey-'+(applied?'unfill':'fill')+
     '" data-id="'+example.id+'" data-week="'+example.week+'" data-day="'+example.day+
     '" data-slot="'+example.slot+'" data-turn="'+esc(seriesToken(s,copies))+'">'+
-    '<span>'+title+'<small>'+what+dates(s,copies)+seriesCost(example.id,n)+'</small></span><b>'+label+'</b></button>';
+    '<span>'+title+'<small>'+what+dates(s,copies)+seriesCost(example.id,n,example.store)+'</small></span><b>'+label+'</b></button>';
 }

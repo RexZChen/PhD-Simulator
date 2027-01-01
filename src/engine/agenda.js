@@ -5,10 +5,12 @@ import {
 import { connection, requirement } from '../data/degree.js';
 import { activeProject, activePeers, award, effects, firstName, hasPartner, lastName, log, say } from './state.js';
 import { projectFriend } from '../data/household.js';
+import { rulesOf,covers } from '../data/term-plans.js';
 import { seasonalActivities } from '../data/agenda-activities.js';
 import { origin,tradition } from '../data/tradition.js';
 import { personalDate } from '../data/observances.js';
 import { companion } from '../data/pets.js';
+import { groceries,serves,storeById,storeVisits } from '../data/grocers.js';
 import { blockBudget } from '../data/transport.js';
 import { t } from '../i18n/index.js';
 
@@ -34,11 +36,16 @@ export function activityWho(s,{id,ref}) {
   }
 }
 
+// A calendar entry keeps the store, not today's car or today's weather.
+const planned=schedule=>schedule.store?storeById(schedule.store):extra(schedule.id);
+const activity=(s,a,visits=0)=>a.store && a.id==='groceries'?groceries(s,a.store,monthFor(a.week),visits,a):extra(a.id);
+
 function offered(s,block) {
   const {id,week}=block;
   const profile=s.player.profile;
   const month=monthFor(week);
   switch(id) {
+    case 'groceries': return block.store===undefined || serves(s,block.store);
     case 'teach': return !!s.ta;
     case 'international': return s.program?.country==='CA'?origin(s)!=='ca' && !!origin(s):
       !!profile.international && !s.flags.permanentResident;
@@ -107,17 +114,17 @@ export function blockLimits(id,slot=0) {
 // that can change between booking a free slot and actually working it.
 export function blockReason(s,block) {
   const {id,day,slot,week}=block;
-  const task=extra(id);
-  if(task && !offered(s,block)) return 'context';
+  const task=activity(s,block);
+  if((block.store!==undefined && (id!=='groceries'|| !task || !block.store)) || (task && !offered(s,block))) return 'context';
   const {health,energy}=blockLimits(id,slot);
   if(s.player.stats.health<health) return 'health';
-  if(s.player.stats.energy<energy) return 'energy';
+  if(s.player.stats.energy<(task?.energy??energy)) return 'energy';
   if(task?.price) {
     // Reserve enough room for already booked outings, without charging
     // them until they happen. If funds run short, earlier plans go first.
     const existing=day!==undefined && slot!==undefined && planAt(s,week,day,slot);
     const held=plans(s).reduce((sum,a)=>a.result || a===existing || existing===block && planOrder(a,block)>0?
-      sum:sum+(extra(a.id)?.price||0),0);
+      sum:sum+(planned(a)?.price||0),0);
     if(s.player.stats.money-(s.debt||0)-held<task.price) return 'money';
   }
   if(projectTask(id) && !manuscript(s,block)) return 'paper';
@@ -129,7 +136,7 @@ export function blockReason(s,block) {
 
 // Saving a block never advances a turn. Coalesce only edits to the same
 // slot on this page. Rewind preserves the original scope of older edits.
-export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,project,ref,bySlot}) {
+export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,project,ref,store,bySlot,rule,skipped}) {
   if(!canPlan(state) || turn!==planToken(state) || !Number.isInteger(week) || week<0 ||
     monthFor(week)>lastMonth(state) || !Number.isInteger(day) || day<firstDay(week) ||
     day>lastDay(state,week) || !Number.isInteger(slot) || slot<0 || slot>2 ||
@@ -138,11 +145,15 @@ export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,
   const atTarget=s=>legacy?planAt(s,week):planAt(s,week,day,slot);
   const old=atTarget(state);
   if(old?.result || frozenPlan(state,old)) return blocked();
-  if(id==='clear' && (!old || old.day!==day || old.slot!==slot)) return blocked();
+  if(id==='clear' && !(replay && skipped) && (!old || old.day!==day || old.slot!==slot)) return blocked();
   if(id!=='clear' && lockedAt(state,week,day,slot)) return blocked();
   const page=state.journey.pages.length;
   const task={page,week,day,slot,id};
   if(!legacy) task.bySlot=true;
+  if(id!=='clear' && store!==undefined) {
+    if(id!=='groceries' || !storeById(store)) return blocked();
+    task.store=store;
+  }
   if(named(id) && ref!==undefined) task.ref=ref;
   if(projectTask(id) && project!==undefined) task.project=project;
   if(replay) {
@@ -150,9 +161,14 @@ export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,
     // snack may have paid for the extra work between these two actions.
     if(at!==page || (!legacy && bySlot!==true) || (extra(id) && !offered(state,task))) return blocked();
     if(rules!==undefined) task.rules=rules;
+    if(rule!==undefined) task.rule=rule;
+    if(skipped!==undefined) task.skipped=skipped;
   } else {
     if(blockReason(state,task)) return blocked();
     task.rules=1;
+    // Keep a one-date exception even when both edits happened on the
+    // same page. Later rules can reuse the freed slot.
+    if(id==='clear' && rulesOf(state).some(r=>covers(state,r,task))) task.skipped=rulesOf(state).length;
     if(projectTask(id)) task.project=manuscript(state,task).id;
     if(named(id)) task.ref=activityWho(state,task).id;
   }
@@ -162,7 +178,7 @@ export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,
   const existing=list.findIndex(a=>a.page===page && a.week===week && a.bySlot===task.bySlot &&
     (legacy || a.day===day && a.slot===slot));
   if(existing>=0) list.splice(existing,1);
-  if(id!=='clear' || atTarget(s)) list.push(task);
+  if(id!=='clear' || task.skipped || atTarget(s)) list.push(task);
   if(!validAgenda(s)) return blocked();
   // Invalidate immediately so restoring an edited slot by hand can't
   // resurrect an old undo. Browsing and identical edits keep it intact.
@@ -181,7 +197,7 @@ export function movePlan(state,{turn,week,day,slot,toWeek,toDay,toSlot}) {
   if(!old || planAt(state,toWeek,toDay,toSlot)) return blocked();
   const draft=setPlan(state,{turn,week,day,slot,id:'clear'});
   return setPlan(draft,{turn:planToken(draft),week:toWeek,day:toDay,slot:toSlot,
-    id:old.id,ref:old.ref,project:old.project});
+    id:old.id,ref:old.ref,project:old.project,store:old.store});
 }
 
 // The confirmation can undo just the new dates. A stale UI must never
@@ -197,7 +213,7 @@ export function repeatPlan(state,{turn,week,day,slot,id},undo=null) {
   for(const copy of copies) {
     if(undo) {
       const old=planAt(state,copy.week,copy.day,copy.slot);
-      if(!old || old.day!==copy.day || old.id!==id || old.slot!==slot || old.ref!==copy.ref ||
+      if(!old || old.day!==copy.day || old.id!==id || old.slot!==slot || old.ref!==copy.ref || old.store!==copy.store ||
          old.project!==copy.project || old.page!==state.journey.pages.length ||
          copy.week<=week || monthFor(copy.week)!==monthFor(week) || copy.day!==day+7*(copy.week-week)) return blocked();
     } else if(blockReason(next,copy)) continue;
@@ -248,8 +264,8 @@ function doTask(s,a,calendar=plans(s)) {
   const {value,repeat}=rate;
   const energy=-blockLimits(a.id,a.slot).energy;
   const prior=calendar.filter(old=>old.id===a.id && old.result && planOrder(old,a)<0);
-  const kept=prior.filter(old=>old.result==='done' || old.result==='short').length;
-  if(extra(a.id)) return doExtra(s,a,extra(a.id),rate,kept);
+  const kept=a.store?storeVisits(s,a.store):prior.filter(old=>old.result==='done' || old.result==='short').length;
+  if(extra(a.id)) return doExtra(s,a,activity(s,a,kept),rate,kept);
   const bumped=prior.at(-1)?.result==='lost';
   switch(a.id) {
     case 'shift':

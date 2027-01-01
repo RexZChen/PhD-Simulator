@@ -1,3 +1,5 @@
+import { expandedSchools } from './expanded-schools.js';
+
 // Placeholder parody content. Every name here is meant to be easy to replace.
 export const topics = { ml: 'Machine learning', nlp: 'Natural language processing', systems: 'Systems', theory: 'Theory', hci: 'Human–computer interaction', robotics: 'Robotics' };
 
@@ -26,7 +28,7 @@ const TAX = {
   losalamosly: .14, solarstate: .14, buffalonely: .19, alohastate: .18,
 };
 
-export const schools = [
+export const originalSchools = [
   ['mitt', 'MITT', 'Sleep is an implementation detail.', 98, 0.030, 2300, 3900, 85, ['theory', 'systems'], 'exam', 'cold', { symbol: 'gear', motto: 'Mens et Manus et GPU', c1: 'slate', c2: 'gold' }],
   ['stanfurd', 'Stanfurd', 'The startup with a university attached.', 96, 0.038, 2600, 4000, 80, ['ml', 'hci'], 'project', 'warm', { symbol: 'tree', motto: 'Disrupt, Then Cite', c1: 'red', c2: 'cream' }],
   ['caltek', 'Caltek', 'Two hundred undergraduates and a particle accelerator.', 95, 0.044, 2300, 3900, 88, ['theory', 'systems'], 'exam', 'warm', { symbol: 'atom', motto: 'The Truth Shall Make You Anxious', c1: 'gold', c2: 'slate' }],
@@ -62,6 +64,15 @@ export const schools = [
 ].map(([id, name, tagline, prestige, baseline, rent, stipend, difficulty, topics, structure, climate, crest]) => ({ id, name, tagline, prestige, baseline, rent, stipend, difficulty, topics, topic: topics[0], structure, climate, crest, fee: 75, tax: TAX[id] ?? TAX.default }));
 
 
+
+// Existing IDs and indices are part of saved applications.
+export const schools = [...originalSchools,...expandedSchools];
+// The original automatic shortlist, its contacts and faculty searches
+// share a seeded pool. Applying to an additional campus opens the wider
+// network without reshuffling a search that was already in somebody's save.
+const originalIds=new Set(originalSchools.map(x=>x.id));
+export const networkSchools=s=>s.applications?.some(a=>!originalIds.has(a.schoolId)) ||
+  s.program?.id && !originalIds.has(s.program.id) && s.program.id!=='northquay'?schools:originalSchools;
 
 // Where your advisor is on their own clock. This is the cage: the reason a person behaves the way
 // they do is usually the thing standing behind them, and the game was only ever showing it for

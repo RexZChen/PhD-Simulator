@@ -18,6 +18,30 @@ Appending “Ph.D.” to your name in five years<sup>*</sup>.
 
 [中文玩法与反馈核对表](docs/feedback-review.zh.md) · 从材料和面试，到论文开奖、答辩和三路求职，含后期剧透。
 
+## Saturday at Trader Joe’s · 周五见导师，周六去买菜
+
+[Watch the 58-second campus tour · 手机实机，从阿拉斯加看极光到波士顿囤陈皮鸡](https://rexzchen.github.io/PhD-Simulator/campus-local.mp4)
+
+Pick from **100 fictional graduate programs** across all 50 states and DC. Tap a region on the US map, zoom in around Boston or the Bay Area, and mark your dream school. The list also accepts searches like `UC`, `UAF` and `NYC`. Open a school’s seasons before you apply. Check when the sun sets on a June night in Fairbanks.
+
+选校时点地图放大地区。波士顿的六所学校挤在一起，放大后可以逐个点。点星号标出梦校，点学校详情里的 **看看这里的四季** 试住一天。玩到入学后，点小电影左上角的城市与温度就能再看。
+
+<div align="center">
+<img src="docs/screens/school-map.png" width="31%" alt="US map with a six-school list and insets for Alaska and Hawaii.">
+<img src="docs/screens/winter-tour.png" width="31%" alt="Fairbanks under the aurora on a December night.">
+<img src="docs/screens/island-tour.png" width="31%" alt="A rainy December morning in Honolulu on the same student's school tour.">
+</div>
+
+**Plan** a trip to a local store and pay when you go. **Spend** buys the groceries now. Pick Trader Joe’s in Boston, H-E-B in Austin, Foodland in Honolulu or Fred Meyer in Fairbanks. Rain, heat, cold and access to a car affect the effort of getting the bags home. At Trader Joe’s, the menu changes every month. Make it to your fourth checkout for a mini tote.
+
+在 **花钱** 里可以当场结账。想固定每周六去，点 **花时间**，选周六的空档，找到 **逛超市**，排好后点 **每周**。开学自动继续，放假和期末暂停。想临时偷懒，取消 **仅这次** 就好。Trader Joe’s 每月换菜单，第四次结账还有个迷你帆布袋。
+
+<div align="center">
+<img src="docs/screens/boston-schools.png" width="31%" alt="Six distinct pins in the Boston close-up.">
+<img src="docs/screens/groceries.png" width="31%" alt="Boston student grocery baskets with price, food, number of meals and effort.">
+<img src="docs/screens/term-repeat.png" width="31%" alt="Friday's meeting survives a new recurring Saturday trip to Trader Joe's.">
+</div>
+
 ## A window seat for your poster · 海报筒靠窗，你坐中间
 
 [Watch one student’s application, paper decision, conference flight and trip home · 中文实机，竖屏无声，约 55 秒](https://rexzchen.github.io/PhD-Simulator/campus-air.mp4)
@@ -25,6 +49,8 @@ Appending “Ph.D.” to your name in five years<sup>*</sup>.
 The photo booth prints your name first. Pause, skip ahead, or tap **My file** at dinner to reread the details. The cat stamps your CV. You still have to write it.
 
 先拍张申请照。姓名、来自哪里、之前做什么、想研究什么、兜里有多少钱，一项项揭晓。可以暂停或跳过，饭桌上点 **看档案** 随时重看。猫负责给简历盖章，简历还得自己写。
+
+Short conference trips now distinguish a [visa, a waiver, an electronic registration and a return to the campus country](docs/travel.md). The simulation uses fictional fees and risks.
 
 Tap the airport code on a boarding pass for its full name. A New York lab can leave from JFK, LGA or EWR. The ticket stays the same when you replay the trip or print your postcard.
 
@@ -436,6 +462,10 @@ Browser tests use installed Chrome by default. To run locally with WebKit, first
 For the story screenshots and social preview, use `npm run build` followed by `node scripts/capture-journey.mjs`. The story captures use draws 83, 1 and 28. Only the time of the draw is fixed. Each choice is made through the game’s controls. For a local Chromium binary, set `PHD_CHROMIUM` to its path.
 
 To capture the six extra apps and their yearbook map from the same playthrough, run `node scripts/capture-apps.mjs` after building.
+
+Rebuild the US map with `node scripts/build-campus-map.mjs PATH_TO_TOOLS`. The optional generator lists its dependencies at the top. The checked-in paths and license come from [us-atlas](https://github.com/topojson/us-atlas) and the US Census. The game makes no mapping or location requests. Weather, store catchments, rent and basket prices are approximations.
+
+For the phone travel clips, run `node scripts/capture-keepsakes.mjs` after building, then run it with `--tour` for the school tour. Add `--check` to verify the actions without encoding or `--stills` to refresh the screenshots.
 
 To record a phone preview after building, run `node scripts/capture-campus.mjs` for a day in the lab, `node scripts/capture-orals.mjs` for the exam or `node scripts/capture-fieldwork.mjs` for the conference with game audio. These scripts require Chrome and ffmpeg. Only the preview links load the MP4s. The game draws each frame locally.
 

@@ -1,3 +1,7 @@
+import { schools } from '../data/catalog.js';
+import { townWeather } from '../data/campus-weather.js';
+import { vista,falling } from './town-art.js';
+import { postcard as campusArrival } from './town-street.js';
 import { paint,portrait } from './pixel-campus.js';
 import { flightChart,flightProgress } from './atlas-art.js';
 import { routeView } from './route-path.js';
@@ -23,8 +27,8 @@ function cloud(p,x,y,c,scale=1) {
   p.ctx.restore();
 }
 
-function airport(p,t,night,shuttle=false) {
-  const {r,box,oval,line,light,grad}=p;
+function distantSky(p,t,night) {
+  const {r,box,oval,light,grad}=p;
   const sun=night?'#ffe9b2':'#fff4ab';
   r(0,0,360,240,grad(0,185,night?['#172046','#504279','#c06a95','#fbab85']:['#235a9e','#72cacc','#ffdd8f','#fb9777']));
   light(262,81,73,sun+'80');oval(262,81,25,25,sun);
@@ -43,10 +47,16 @@ function airport(p,t,night,shuttle=false) {
     box(x,y,12+i%7,68,c,2);r(x+4,y-4,2,6,c);
     for(let b=0;b<8;b++) if((i+b*3)%4!==2) r(x+3+5*(b%2),y+5+(b>>1)*6,2,3,(b+i)%4?'#efaa78':'#ffe679');
   }
+}
+
+function airport(p,t,night,shuttle,weather) {
+  const {r,box,line,light}=p;
+  if(weather) vista(p,weather,t*2,360,182,89*t);
+  else distantSky(p,t,night);
   if(shuttle) {
     // At a local venue the same skyline moves past the bus windows.
     r(0,175,360,65,dark);
-    r(0,179,360,8,'#91809b');
+    r(0,179,360,8,weather?.cover?'#dbedf0':'#91809b');
     r(0,190,360,32,'#474363');
     for(let i=0;i<6;i++) {
       const x=round((i*149+580-t*396)%635)-85;
@@ -68,7 +78,7 @@ function airport(p,t,night,shuttle=false) {
   for(let i=-1;i<=1;i++)line(tower+i*9,102,tower+i*6,117,dark,2);
   r(tower-21,100,43,3,'#554660');r(tower-19,120,39,2,'#262943');
   if(t%.45<.31) {r(tower-1,71,4,3,'#ff6a6e');light(tower,72,9,'#ff8777aa');}
-  r(0,176,360,64,dark);r(0,178,360,13,'#58506b');r(0,183,360,2,'#fbba77');
+  r(0,176,360,64,dark);r(0,178,360,13,weather?.cover?'#acc6db':'#58506b');r(0,183,360,2,'#fbba77');
   r(0,196,360,28,'#393c59');r(0,218,360,2,'#fedb8a');
   for(let x=-110-round((t*584)%110);x<400;x+=110) {
     r(x,206,64,5,cream);r(x+17,226,78,2,'#de9962');
@@ -250,6 +260,14 @@ export function paintFlight(canvas,s,route) {
   const seed=s.seed+(route.month||0);
   const home=route.kind==='home';
   const visit={player:s.player,trip:route.to};
+  // Derive both ends from the recorded leg. A later move or visit
+  // must not change the view on an earlier ticket.
+  const at=place=>({...s,month:route.month??0,
+    program:schools.find(sc=>sc.id===place.schoolId) || {id:place.schoolId}});
+  const night=home || seed%2===0;
+  const away=townWeather(at(route.from),{day:12,minute:night?1260:1030});
+  const next=route.to.schoolId && at(route.to);
+  const local=next && townWeather(next,{day:13,minute:910});
   const {panel,view}=chartBase(route,seed);
   const end=document.createElement('canvas');
   end.width=360;end.height=240;
@@ -259,10 +277,11 @@ export function paintFlight(canvas,s,route) {
   return (t,still=false)=>{
     const p=paint(cache,seed);
     if(t<.23) {
-      airport(p,t/.23,home || seed%2===0,route.shuttle);
+      airport(p,t/.23,night,route.shuttle,away);
       if(route.shuttle) campusBus(p,t/.23);
       else aircraft(p,t/.23);
-    } else if(t<.752 || !home && route.kind!=='trip') {
+      if(away?.snow || away?.rain) falling(p,away,t*7,360,240);
+    } else if(t<.752 || !home && !local && route.kind!=='trip') {
       p.r(0,0,360,240,'#112344');
       p.ctx.drawImage(panel,0,30);
       p.ctx.save();
@@ -274,13 +293,16 @@ export function paintFlight(canvas,s,route) {
         sparkle(p,x,j%2?17:222,round(1.1+sin(j+t*22)));
       }
     } else if(home) homeScene(p,s,(t-.752)/.248,route.to.occasion);
-    else {
+    else if(local) {
+      const travel=(t-.752)/.248;
+      campusArrival(p,next,local,travel*2.7,{arrival:true,travel:1-(1-travel)**2});
+    } else {
       p.ctx.drawImage(end,0,0);
       animatePostcard(p,visit,null,round(51+200*(t-.752)),null);
     }
     if(!still) {
       clouds(p,(t-.174)/.112);
-      if(home || route.kind==='trip') clouds(p,(t-.696)/.112);
+      if(home || local || route.kind==='trip') clouds(p,(t-.696)/.112);
     }
     const ctx=canvas.getContext('2d');
     ctx.imageSmoothingEnabled=false;

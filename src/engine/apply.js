@@ -12,11 +12,12 @@ import { recommenderPools, LETTERS_EXPECTED } from '../data/recommenders.js';
 import { insiderNotes, poolsFor, NOTE_SOURCES } from '../data/insider.js';
 import { firstNames, surnames } from '../data/names.js';
 import { random, roll, clamp, pick, pickWeighted, jitter } from './probability.js';
-import { effects, log, message, finish, lastName, firstName, fill, vars, newName, cadenceFor, joined, say } from './state.js';
+import { assignOpenings, extendFaculty, effects, log, message, finish, lastName, firstName, fill, vars, newName, cadenceFor, joined, say } from './state.js';
 import { openNext } from './events.js';
 
 // ---- Preparation (fall 2027) ----
 export function initPrep(s) {
+  extendFaculty(s);
   const bg = s.player.profile.background;
   const pool = recommenderPools[bg] || recommenderPools.undergrad;
   const used = new Set();
@@ -33,7 +34,7 @@ export function initPrep(s) {
     })),
   };
   s.threads = {};
-  for (const a of s.advisors) { a.openings = random(s) < .2 ? 0 : random(s) < .6 ? 1 : 2; a.fitBonus = 0; }
+  assignOpenings(s);
 }
 // A first letter is mandatory. An exhausted applicant can still send one awkward request.
 export const emergencyLetter = s => s.player.stats.energy < 2 && !s.prep.letters.some(l => l.asked);
@@ -408,6 +409,9 @@ function interviewSummary(s,poi,delta) {
 // is a year — you keep the statement, the letters, the people you emailed and everything you
 // learned about what a long shot looks like — and only the second one is an ending.
 function anotherCycle(s) {
+  // A pre-map application save might reach its second fall without
+  // reloading. The new labs must already exist when the map opens.
+  extendFaculty(s);
   archiveInterviews(s);
   s.cycles = (s.cycles || 1) + 1;
   s.phase = 'prep';

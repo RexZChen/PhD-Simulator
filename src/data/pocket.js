@@ -1,3 +1,4 @@
+import { groceryOrder } from './grocers.js';
 import { coupons } from './album.js';
 import { totalMonths } from './horizon.js';
 
@@ -126,7 +127,8 @@ export function validPurchases(s) {
   if(!Array.isArray(orders) || orders.length>totalMonths(s)) return false;
   const seen=[];
   for(const order of orders) {
-    const item=catalog.find(o=>o.id===order?.id);
+    // A student may have moved. The receipt belongs to the old campus.
+    const item=catalog.find(o=>o.id===order?.id) || groceryOrder(s,order?.id,order?.month);
     if(!item || Object.keys(order).length!==5 || order.price!==itemPrice(s,item,seen) || !within(order.month,s.month) ||
       !within(order.page,j.pages?.length) || !within(order.note,s.history?.length-1) ||
       stock(item,seen,order.month)!=='ready') return false;

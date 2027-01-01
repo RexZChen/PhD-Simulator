@@ -1,14 +1,16 @@
-import { daysIn, firstWeekday } from './calendar.js';
+import { storeById } from './grocers.js';
+import { daysIn, firstWeekday, startsAt } from './calendar.js';
 import { lastMonth as finalMonth, totalMonths } from './horizon.js';
 import { sealedPaper } from './story.js';
 import { past } from './degree.js';
+import { cadences,covers,dateKey,daysOff,rulesOf,sameWork } from './term-plans.js';
 import { extraActivities } from './agenda-activities.js';
 export { extraActivities,activityGroups } from './agenda-activities.js';
 
 // The engine has four work periods in each civil month. Give the last period
 // the remaining dates (including leap day) and subdivide each into the same
 // five turns that a deadline week uses. Never consult the device's timezone.
-export const slots=['10:00','14:00','19:00'];
+export const slots=startsAt.map(m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0'));
 export const activities=['paper','study','jobs','friend','break','practice','shift','crunch'];
 export const dayOfWeek=(s,m,d)=>(firstWeekday(m,s)+d-1)%7;
 export const weekFor=(month,day)=>4*month+Math.min(3,Math.floor((day-1)/7));
@@ -25,7 +27,7 @@ export const periodStart=s=>{
 // A running film keeps the academic turn intact until the last work day.
 // The calendar, however, must stop offering hours that have already passed.
 export const today=s=>s.journey?.live?.day??periodStart(s);
-export const startsAt=[600,840,1140];
+export { startsAt };
 export const endsAt=startsAt.map(minute=>minute+120);
 export const throughSlot=(cursor,a)=>a.day<cursor.day || a.day===cursor.day && endsAt[a.slot]<=cursor.minute;
 export function periodEnd(s) {
@@ -87,7 +89,7 @@ export function planningWeeks(s) {
 // preserving existing undo receipts for months with one booking per week.
 export const monthVersion=(s,month)=>JSON.stringify([s.seed,s.journey.pages.length,nowTick(s),
   ...Array.from({length:4},(_,i)=>{
-    const week=plans(s,month*4+i).map(a=>[a.page,a.day,a.slot,a.id,a.ref,a.project,a.rules,a.result]);
+    const week=plans(s,month*4+i).map(a=>[a.page,a.day,a.slot,a.id,a.ref,a.project,a.rules,a.result,...a.store?[a.store]:[]]);
     return week.length>1?week:week[0];
   })]);
 export function currentPresets(s) {
@@ -173,7 +175,7 @@ export function weeklyCopies(s,a) {
   for(let week=a.week+1;monthFor(week)===monthFor(a.week);week++) {
     const day=a.day+7*(week-a.week);
     if(!planAt(s,week,day,a.slot) && !lockedAt(s,week,day,a.slot)) copies.push({week,day,slot:a.slot,id:a.id,
-      ...(a.ref?{ref:a.ref}:{}),...(a.project?{project:a.project}:{})});
+      ...(a.store?{store:a.store}:{}),...(a.ref?{ref:a.ref}:{}),...(a.project?{project:a.project}:{})});
   }
   return copies;
 }
@@ -193,9 +195,38 @@ export function interruptedTask(s) {
 }
 
 const integer=(n,min,max)=>Number.isInteger(n) && n>=min && n<=max;
+function validBinding(s,a) {
+  if(a.store!==undefined && (a.id!=='groceries' || !storeById(a.store))) return false;
+  // A transfer can leave a scheduled call with a former classmate.
+  if(a.id==='exchange' || a.id==='coffee') {
+    const roster=a.id==='coffee'?s.peers:s.contacts;
+    if(typeof a.ref!=='string' || !a.ref.length || a.ref.length>160 ||
+       !Array.isArray(roster) || !roster.some(person=>person?.id===a.ref)) return false;
+  } else if(a.ref!==undefined) return false;
+  if(a.id==='crunch' || a.id==='reproduce') {
+    return typeof a.project==='string' && s.projects.some(p=>p.id===a.project && !p.prior &&
+      (['main','side'].includes(p.kind) || (p.kind==='thesis' && a.id==='crunch')));
+  }
+  return a.project===undefined;
+}
+
+function validRoutines(s,weeks) {
+  const rules=s.journey?.routines;
+  if(rules===undefined) return true;
+  if(!Array.isArray(rules) || !Array.isArray(s.journey?.agenda) || !s.journey.pages || rules.length>weeks*32) return false;
+  const last=s.journey.pages.length;
+  return rules.every((r,i)=>r && integer(r.page,i?rules[i-1].page:0,last) && integer(r.source,0,r.page) &&
+    integer(r.week,0,weeks-1) && integer(r.day,firstDay(r.week),lastDay(s,r.week)) &&
+    integer(r.slot,0,2) && cadences.includes(r.every) && typeof r.id==='string' &&
+    (activities.includes(r.id) || Object.hasOwn(extraActivities,r.id)) && validBinding(s,r) &&
+    (r.until===undefined?r.ended===undefined:integer(r.ended,r.page,last) && integer(r.until,dateKey(r),weeks*8)));
+}
+
 export function validAgenda(s) {
   if(!validScreening(s)) return false;
   const weeks=programWeeks(s);
+  if(!validRoutines(s,weeks)) return false;
+  const repeats=rulesOf(s),off=new Map();
   const away=s.journey?.awayWeek;
   if(away!==undefined && !integer(away,0,Math.min(weeks-1,periodOf(s)))) return false;
   const b=s.summons?.block;
@@ -227,18 +258,18 @@ export function validAgenda(s) {
     // sprint always belongs to a particular manuscript, even on a reload.
     const extra=extraActivities[a.id];
     if((a.rules!==undefined || extra || bySlot) && a.rules!==1) return false;
-    if(a.id==='exchange' || a.id==='coffee') {
-      // Old appointments can refer to an inactive contact or a former
-      // classmate, both of whom remain in the file after a transfer.
-      const roster=a.id==='coffee'?s.peers:s.contacts;
-      if(typeof a.ref!=='string' || !a.ref.length || a.ref.length>160 ||
-         !Array.isArray(roster) || !roster.some(person=>person?.id===a.ref)) return false;
-    } else if(a.ref!==undefined) return false;
     const paper=a.id==='crunch' || a.id==='reproduce';
-    if(paper) {
-      if(a.rules!==1 || typeof a.project!=='string' || !s.projects.some(p=>p.id===a.project && !p.prior &&
-          (['main','side'].includes(p.kind) || (p.kind==='thesis' && a.id==='crunch')))) return false;
-    } else if(a.project!==undefined) return false;
+    if((paper && a.rules!==1) || !validBinding(s,a)) return false;
+    if(a.skipped!==undefined && (!integer(a.skipped,1,repeats.length) || a.id!=='clear' || !bySlot || !repeats.length)) return false;
+    if(a.auto!==undefined && (a.auto!==true || a.rule===undefined)) return false;
+    if(a.rule!==undefined) {
+      if(!bySlot || !integer(a.rule,0,repeats.length-1)) return false;
+      const r=repeats[a.rule],m=monthFor(a.week);
+      if(!off.has(m)) off.set(m,daysOff(s,m));
+      // A historic, superseded booking can lie past the new stop date.
+      if(a.page<r.page || dateKey(a)<=dateKey(r) || !sameWork(r,a) ||
+        !covers(s,{...r,until:undefined},a) || !off.get(m) || off.get(m).has(a.day)) return false;
+    }
     if(a.result==='rest') {
       const why=a.reason;
       if(a.rules!==1 || ['break','friend','clear'].includes(a.id) ||

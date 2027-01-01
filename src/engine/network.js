@@ -8,7 +8,7 @@ import {
   fadeLines, rekindleLines, letterAsk, introLines, REGARD_FADE, REGARD_DECAY, NETWORK_MAX,
 } from '../data/network.js';
 import { firstNames, castSurnames, companies } from '../data/names.js';
-import { schools } from '../data/catalog.js';
+import { networkSchools } from '../data/catalog.js';
 import { t } from '../i18n/index.js';
 import { random, roll, clamp, pick } from './probability.js';
 import { effects, log, message, award, activeProject, lastName, firstName, fill } from './state.js';
@@ -35,6 +35,7 @@ function freshName(s) {
 // Where they work. A professor is at a fictional school; industry people are at fictional companies.
 function orgFor(s, kind) {
   if (kind === 'researcher') return pick(s, companies);
+  const schools=networkSchools(s);
   const other = schools.filter(x => x.id !== s.program?.id);
   return pick(s, other.length ? other : schools).name;
 }

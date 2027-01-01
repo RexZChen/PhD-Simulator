@@ -18,6 +18,7 @@ import { calendarMemory } from './deadline-scenes.js';
 import { familyMeans } from '../engine/elsewhere.js';
 import { monthlyStatement } from './monthly-statement.js';
 import { householdReceipt } from './support-scenes.js';
+import { windowButton } from './town-view.js';
 import { currentHousehold,hasPartner } from '../engine/state.js';
 import { cold } from '../engine/callbacks.js';
 import { companion } from '../data/pets.js';
@@ -305,6 +306,8 @@ const itemText=s=>({
   photo:tr('A photo of people I can still call','一张合照，有些人现在还能打电话'),
   key:tr('A spare key and a late-night favor','备用钥匙和半夜的人情'),
   diploma:tr('A diploma in a cheap frame','装在廉价相框里的博士证书'),
+  tote:tr('The mini tote from Trader Joe’s. Lunch on weekdays. Six chargers at conferences.',
+    'Trader Joe’s 迷你帆布袋。平时装饭，开会装六个充电器。'),
   pin:tr('A pin with a small red dot, just off center','一枚红点徽章，点偏在右上角'),
   print:tr('A bound copy of my first paper. The other one went home.','第一篇论文印了两本，留在这儿的是其中一本'),
 });
@@ -324,6 +327,7 @@ export function dossier(s) {
     ${visit?field(tr('Visiting student','访问生'),visit.host+tr(' · Return to my university to defend',' · 回原校答辩')):''}
     ${notice?field(tr('Advisor leaves by','导师聘期截止'),shortLabel(notice.departureMonth,s)):''}
     ${targets(s)}
+    ${windowButton(s)}
     ${past(s,'committee')?`<div class="j-field j-roster"><span>${tr('Committee','学位委员会')}</span>
       ${s.committee.map(name=>`<b>${esc(name)}${name===s.flags.independentChair?tr(' · Chair',' · 答辩主席'):''}</b>`).join('')}</div>`:''}
     ${s.flags.independentChair && (!past(s,'committee') || !s.committee.includes(s.flags.independentChair))?

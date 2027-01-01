@@ -1,3 +1,4 @@
+import { hasMiniTote } from './grocers.js';
 import { past,took,funded,weekends } from './degree.js';
 
 // Both the illustration and the drawer read these facts. A remote talk
@@ -12,7 +13,7 @@ export function deskObjects(s) {
   const holiday=past(s,'holiday');
   const bought=id=>s.journey.purchases?.some(p=>p.id===id)||false;
   return {
-    pin:bought('pin'),print:bought('print'),
+    pin:bought('pin'),print:bought('print'),tote:hasMiniTote(s),
     map:!!past(s,'course'),
     frog:!!past(s,'photoExit'),
     note:s.deskNote?.kept || s.story.choices[0]===0,

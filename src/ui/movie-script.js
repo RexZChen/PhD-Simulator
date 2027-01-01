@@ -1,6 +1,8 @@
 import { periodStart,periodEnd,dayOfWeek,weekFor,plans,monthFor,startsAt,endsAt,fixedMeeting,absenceOn,hearing,planAt } from '../data/agenda.js';
 import { classMeetings } from '../data/timetable.js';
+import { townWeather } from '../data/campus-weather.js';
 import { calendarOf,SHORT } from '../data/calendar.js';
+import { groceryOrder,hasMiniTote } from '../data/grocers.js';
 import { counter,specials } from '../data/pocket.js';
 import { extraActivities } from '../data/agenda-activities.js';
 import { quickRead } from '../data/journey.js';
@@ -81,7 +83,7 @@ function personal(s,a) {
       title:person?tr('Walking with '+firstName(person.name),'和 '+firstName(person.name)+' 散步'):tr('Calling home','给家里打电话')});
   }
   const ref=a.ref??activityWho(s,a)?.id;
-  return asSlot(a.day,a.slot,{kind,id:a.id,title,source:'plan',block:a.slot,ref});
+  return asSlot(a.day,a.slot,{kind,id:a.id,title,source:'plan',block:a.slot,ref,...a.store && {store:a.store}});
 }
 
 // Different parts of the same job. Changing a camera angle or the
@@ -167,7 +169,8 @@ export function movieShots(s) {
 function dress(s,a,salt) {
   const m=calendarOf(s.month,s).month;
   const season=m<=2 || m===12?'winter':m<=5?'spring':m<=8?'summer':'fall';
-  return {...a,focus:s.focus,variant:(salt+a.day*17+a.start*3)>>>0,season,night:midnight(a.start),
+  const weather=townWeather(s,a);
+  return {...a,...a.store==='trader' && hasMiniTote(s) && {tote:true},focus:s.focus,variant:(salt+a.day*17+a.start*3)>>>0,season,weather,night:weather?.dark??midnight(a.start),
     stress:Math.round(s.player.hidden.stress)>=thresholds.stress,
     tired:Math.round(s.player.stats.energy)<thresholds.energy || Math.round(s.player.stats.health)<thresholds.health};
 }
@@ -245,6 +248,9 @@ function intervention(s,previous) {
   }
   const purchase=s.journey.purchases?.at(-1);
   if(recent(purchase)) {
+    const basket=groceryOrder(s,purchase.id);
+    if(basket) return {id:'groceries',store:basket.shop.id,kind:'walk',title:basket.shop.name,
+      note:purchase.note,source:'purchase',changes:changed(s,previous)};
     const item=[...counter,...specials].find(c=>c.id===purchase.id);
     if(item) return {id:item.id,kind:purchaseKind[item.id]||'meal',title:local(item.name),note:purchase.note,source:'purchase',changes:changed(s,previous)};
   }

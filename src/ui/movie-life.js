@@ -1,5 +1,8 @@
 // The off-campus reel. Poses are sampled from the scene clock. Nothing
 // here retains a frame, reads wall time or advances the player's RNG.
+import { vista,falling,roadsideTree } from './town-art.js';
+import { miniTote } from './grocery-art.js';
+import { neighborhoodStore,storeById,storefront } from '../data/grocers.js';
 import { appearance } from './avatars.js';
 import { tableGuest } from '../data/story.js';
 import { friendPage } from '../data/household.js';
@@ -177,6 +180,10 @@ const leaves={
   winter:['#434572','#637aaa','#9bb9da','#edf4ec'],
 };
 function skyline(p,m,w,h,pan=0) {
+  if(m.weather) {
+    const view=m.night && !m.weather.dark?{...m.weather,light:'night',dark:true,rain:false}:m.weather;
+    return vista(p,view,m.t,w,h,pan);
+  }
   const {r,box,oval,light,line}=p;
   const {night,rain,t}=m;
   const colors=rain?['#27304f','#626f93','#ae95ad','#ffc49d']:
@@ -221,6 +228,7 @@ function skyline(p,m,w,h,pan=0) {
 }
 
 function weather(p,m,w,h) {
+  if(m.weather) return falling(p,m.weather,m.t,w,h);
   const {t,rain,season}=m;
   if(!rain && season==='summer') return;
   const snow=season==='winter';
@@ -557,8 +565,8 @@ function foodCounter(p,m) {
     r(x-8,20,16,3,gold);r(x-8,49,16,3,gold);r(x-2,52,5,11,apricot);
     r(x-7,25,2,20,'#ffb982');heart(p,x+2,35,gold);p.light(x,35,23,'#ff942550');
   }
-  box(128,26,104,23,ink);r(130,28,100,19,'#2d4d55');
-  const sign=shared || (pantry?'FOOD BANK':prep?'LUNCH LAB':'MARKET');
+  box(128,26,104,23,ink);r(130,28,100,19,m.shop?.ink||'#2d4d55');
+  const sign=m.shop?storefront(m.shop):shared || (pantry?'FOOD BANK':prep?'LUNCH LAB':'MARKET');
   type(181-sign.length*4,33,sign,cream,2);
   const lean=round(11*pass);
   const x=pantry?125+lean:shared?125:164;
@@ -598,13 +606,27 @@ function foodCounter(p,m) {
     }
     arm(p,actor,[x-18,133],[mix(135,153,pick),mix(164,147,lift)],[px-7,py-3]);
     if(tick<1.8)fruit(p,px,py,second?gold:'#ee5347');
-    if(!prep)paperBag(p,217,193);
+    if(m.tote)miniTote(p,217,193);
+    else if(!prep)paperBag(p,217,193);
+    if(m.shop) {
+      if(!m.tote) {
+        r(205,167,24,16,m.shop.ink);
+        type(210,170,m.shop.sign,white,2);
+      }
+      for(let j=0;j<(m.shop.club?3:1);j++) {
+        const y=182-12*j;
+        box(265,y,39,13,ink);
+        r(266,y+1,36,10,m.shop.ink);
+        type(271,y+4,m.shop.club?'FAMILY':'FRESH',cream);
+      }
+    }
   }
   plants(p,30,186,true);
   p.light(195,126,104,m.night?'#ff8c3928':'#ffe9912d');
 }
 
-function tree(p,m,x,y,small=false) {
+function tree(p,m,x,y,small=false,style=0) {
+  if(m.weather) return roadsideTree(p,m.weather,x,y,small?43:91,m.t,style);
   const {r,line,oval}=p;
   const colors=leaves[m.season],size=small?22:39,top=y-size*2;
   line(x-4,y,x-5,top,ink,8);
@@ -671,7 +693,7 @@ function walkFriend(p,m,x,floor,phase,speed) {
     at(p,0,dy,1,()=>{
       arm(p,friend,[17,32],[17-swing,50],[18-swing,62]);
       torso(p,friend);
-      if(m.season==='winter') {
+      if(m.weather?m.weather.temp<6:m.season==='winter') {
         p.box(-18,16,42,12,ink);p.box(-16,18,38,8,mint);
         p.r(13,24,7,24,mint);p.r(13,44,7,2,cream);
       }
@@ -691,16 +713,16 @@ function walk(p,m) {
   const pan=t*pace*81,phase=t*pace*tau,beat=mod(t,5.2);
   const check=!rain && !jog && !together?gesture(beat,2.1,2.67,3.54,4.2):0;
   const speed=jog?1:tired?.57:.8;
-  const ground=night?'#34385e':rain?'#66566e':'#ac6b65';
+  const ground=night?'#34385e':m.weather?.cover?'#c3d1db':rain?'#66566e':'#ac6b65';
   const floor=197;
   r(0,0,360,240,ground);
   crop(p,0,0,360,151,()=>skyline(p,m,360,150,pan));
-  tower(p,m,round(mod(307-pan*.25,550))-83);
-  for(let i=0;i<6;i++) tree(p,m,round(mod(89*i-pan*.34,534))-70,153,true);
+  if(!m.weather) tower(p,m,round(mod(307-pan*.25,550))-83);
+  if(!m.weather) for(let i=0;i<6;i++) tree(p,m,round(mod(89*i-pan*.34,534))-70,153,true);
   r(0,131,360,5,ink);r(0,135,360,2,'#9b7892');
   for(let i=0;i<25;i++) r(round(mod(17*i-pan*.45,425)),134,3,21,ink);
   r(0,149,360,9,night?'#232441':'#67516b');r(0,151,360,2,'#de947e');
-  for(let i=0;i<3;i++) tree(p,m,round(mod(269*i+118-pan*.52,807))-75,160);
+  for(let i=0;i<3;i++) tree(p,m,round(mod(269*i+118-pan*.52,807))-75,160,false,i);
   if(night) r(0,0,360,163,'#11163b71');
   for(let j=0;j<4;j++) {
     const y=159+j*18;
@@ -756,7 +778,7 @@ function walk(p,m) {
       r(-37,bagY+20,11,2,gold);r(-35,bagY+25,6,3,cream);
       torso(p,actor);
       line(-16,23,-7,44,ink,6);line(-15,24,-6,43,'#c35c50',3);
-      if(season==='winter' || stress) {
+      if((m.weather?m.weather.temp<6:season==='winter') || stress) {
         for(let i=0;i<46;i+=2) {
           const y=24+round(sin(t*6+i*.14)*i*.11);
           r(-16-i,y,3,10,ink);r(-16-i,y+2,3,6,i%10<3?gold:'#ed644b');
@@ -1494,7 +1516,7 @@ function laundry(p,m) {
 
 // The controller also supplies the underlying appointment when there is
 // one. A bought bowl of noodles must never turn into a coffee date.
-export function lifeFrame(p,s,{kind,t=0,progress=0,variant=0,night=false,season='fall',stress=false,tired=false,id,start,ref}) {
+export function lifeFrame(p,s,{kind,t=0,progress=0,variant=0,night=false,season='fall',stress=false,tired=false,id,start,ref,store,weather,tote}) {
   const invited=id==='dinner' && s.journey?.pages && friendPage(s,'soup')?.ref;
   const student=ref!=null && s.peers?.find(u=>u.id===ref);
   const contact=ref!=null && s.contacts?.find(u=>u.id===ref);
@@ -1503,8 +1525,10 @@ export function lifeFrame(p,s,{kind,t=0,progress=0,variant=0,night=false,season=
   const home=['parentcall','call'].includes(id)||id==='friend' && !companion;
   const family=['date','distance'].includes(id)?'Partner':home?'Parent':undefined;
   const actor=appearance(s.player?.name),friend=appearance(family?family+' · '+s.seed:peer?.name || 'Friday · '+s.seed);
-  const rain=season!=='winter' && variant%3===2;
-  const m={kind,t,progress,variant,night,season,stress,tired,actor,friend,rain,id,start,companion:!!companion,
+  const rain=weather?.rain??(season!=='winter' && variant%3===2);
+  if(weather) season=weather.leaf;
+  const m={kind,t,progress,variant,night,season,stress,tired,actor,friend,rain,weather,id,start,companion:!!companion,
+    tote,shop:id==='groceries'?(storeById(store)||neighborhoodStore(s)):undefined,
     price:id==='bowl'||id==='dinner'?s.journey?.purchases?.findLast(item=>item.id===id)?.price:undefined,
     cat:s.flags?.cat,dog:s.flags?.dog};
   p.ctx.save();

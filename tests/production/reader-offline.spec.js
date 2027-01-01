@@ -67,7 +67,7 @@ async function relaunch(page,path) {
   return next;
 }
 
-async function fileApplications(page) {
+async function fileApplications(page,hold=false) {
   await tap(page,'journey-start');
   await page.locator('dialog.reel-photo [data-reel=close]').tap();
   await scene(page,'motivation');
@@ -88,7 +88,7 @@ async function fileApplications(page) {
   await scene(page,'filing');
   await expect(page.locator('.j-folder-list li.complete')).toHaveCount(4);
   await expect(action(page,'journey-auto-apply')).toBeVisible();
-  await choose(page,'send');
+  if(!hold) await choose(page,'send');
 }
 
 async function apply(page) {
@@ -552,5 +552,106 @@ test('a cold offline launch keeps the interview follow-up, prior answer and seal
     expect(sealed.pages.slice(-3).map(p=>p.choice)).toEqual(['spread','control','mentors']);
     expect(sealed.decisions).toHaveLength(6);
     expect(sealed.opened).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+test('the offline school map lets an applicant visit Alaska and file a Hawaiian dream school after a cold start',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    await disconnect();
+    await fileApplications(page,true);
+    const before=await bookmark(page);
+    await page.locator('.usa-open').tap();
+    const map=page.locator('dialog.school-atlas');
+    await map.locator('button[data-area=alaska]').tap();
+    await map.locator('[data-site=fairbanks] [data-do=look]').tap();
+    await map.locator('[data-site=fairbanks] [data-do=seasons]').tap();
+    const tour=page.locator('.reel-town');
+    await tour.locator('[data-reel=summer]').tap();
+    await expect(tour.locator('.town-daylight')).toContainText('+1 day');
+    await tour.locator('[data-reel=close]').tap();
+    await map.locator('[data-do=back]').tap();
+    await map.locator('button[data-area=hawaii]').tap();
+    const row=map.locator('[data-site=hilo]');
+    await row.locator('[data-do=add]').tap();
+    await map.locator('[data-replace]').first().tap();
+    await row.locator('[data-do=dream]').tap();
+    await expect(row.locator('[data-do=dream]')).toHaveAttribute('aria-pressed','true');
+    const edited=await bookmark(page);
+    expect(edited.pages.at(-1).schoolPlan.dream).toBe('hilo');
+    expect(edited.rng).toBe(before.rng);
+    const next=await relaunch(page,'./');
+    await tap(next,'journey-start');
+    await scene(next,'filing');
+    expect(await bookmark(next)).toEqual(edited);
+    await expect(next.locator('button[data-mode=dream][data-school=hilo]')).toHaveAttribute('aria-pressed','true');
+    await tap(next,'journey-auto-apply');
+    await scene(next,'letters');
+    expect((await bookmark(next)).decisions.map(a=>a[0])).toContain('hilo');
+    expect(errors).toEqual([]);
+  });
+
+test('an offline grocery receipt and weekly term bookings persist separately and stop without a second charge',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    const run=readUntil(1,'lab1');
+    await restoreOffline(page,disconnect,run);
+    const cart=p=>p.evaluate(()=>{
+      const {player,journey:j}=JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run;
+      return {cash:player.stats.money,orders:j.purchases,bookings:j.agenda.filter(a=>a.store),rules:j.routines};
+    });
+    await tap(page,'journey-wallet');
+    await page.locator('.grocery-list summary').tap();
+    await tap(page,'journey-market','basket-trader');
+    await expect(page.locator('.j-pocket-ticket')).toContainText('Trader Joe');
+    await tap(page,'journey-close');
+    await tap(page,'journey-agenda');
+    await page.locator('.cal-mode [data-view=week]').tap();
+    await page.locator('.cal-week [data-day="2"][data-slot="1"]').tap();
+    await tap(page,'journey-category','life');
+    await page.locator('.grocery-list summary').tap();
+    await page.locator('[data-action=journey-schedule][data-store=trader]').tap();
+    await page.locator('.term-scope [data-id=week]').tap();
+    const order=await cart(page);
+    expect(order.cash).toBe(run.player.stats.money-19);
+    expect(order.orders).toHaveLength(1);
+    expect(order.rules[0]).toMatchObject({store:'trader',every:'week'});
+    expect(order.bookings.length).toBeGreaterThan(4);
+    const next=await relaunch(page,'./');
+    await tap(next,'journey-start');
+    expect(await cart(next)).toEqual(order);
+    await tap(next,'journey-agenda');
+    await tap(next,'journey-routine-list');
+    await expect(next.locator('.term-list')).toContainText('Trader Joe');
+    await tap(next,'journey-routine-stop');
+    const stopped=await cart(next);
+    expect(stopped.cash).toBe(order.cash);
+    expect(stopped.orders).toEqual(order.orders);
+    expect(stopped.bookings).toHaveLength(1);
+    expect(stopped.bookings[0]).toMatchObject({day:2,slot:1,store:'trader'});
+    expect(errors).toEqual([]);
+  });
+
+test('an offline approval skips the visitor visa and the price of a second Canadian eTA',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    const run=readUntil(10,'visa');
+    run.player.profile.origin='br';
+    run.trip.cityId='toronto';
+    run.travelPermits={caETA:run.month+25};
+    await restoreOffline(page,disconnect,run);
+    await scene(page,'boarding');
+    await expect(page.locator('.j-copy')).toContainText('eTA');
+    await expect(action(page,'journey-choose','rush')).toHaveCount(0);
+    const next=await relaunch(page,'./');
+    await tap(next,'journey-start');
+    await scene(next,'boarding');
+    await choose(next,'fly');
+    const paid=await next.evaluate(()=>{
+      const s=JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run;
+      return {permits:s.travelPermits,money:s.player.stats.money,cost:s.trip?.yours};
+    });
+    expect(paid.permits).toEqual(run.travelPermits);
+    expect(paid.money).toBe(run.player.stats.money-paid.cost);
     expect(errors).toEqual([]);
   });

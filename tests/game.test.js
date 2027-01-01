@@ -598,11 +598,12 @@ test('a conference trip runs: costs, a talk, a Q&A, days, and something to show 
   assert.ok((s.citations?.[p.id] || 0) > 0, 'a good talk brings citations home');
 });
 
-test('international students need a visa for most of the world and domestic students mostly do not', () => {
+test('a conference visa depends on passport and destination, independently of F-1 status', () => {
   let intl = enterProgram(12); intl.player.profile.international = true;
+  intl.player.profile.origin='in';
   let dom = enterProgram(12); dom.player.profile.international = false;
   assert.equal(visaNeed(intl, cities.sandiego), null, 'no visa for a domestic conference');
-  assert.ok(visaNeed(intl, cities.vienna), 'Schengen needs paperwork on an F-1');
+  assert.ok(visaNeed(intl, cities.vienna), 'Schengen needs paperwork for this Indian passport');
   assert.equal(visaNeed(dom, cities.vienna), null, 'and none on a US passport');
   assert.ok(visaNeed(intl, cities.addis).risk > visaNeed(intl, cities.seoul).risk, 'some borders are harder than others');
 });

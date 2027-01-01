@@ -64,6 +64,8 @@ import { chatBody, entryText, fill, lastName, requestText, say, yearOf } from '.
 import { offerView, beatText, offerFor } from '../engine/epilogue.js';
 import { eventText, templateById, proposedQualMonth } from '../engine/events.js';
 import { fieldName,fieldView,fieldReceipt } from './field-scenes.js';
+import { departureCopy,paperwork } from './entry-copy.js';
+import { passportOf } from '../data/entry.js';
 import { tripCity, visaFee } from '../engine/trip.js';
 import { money } from './helpers.js';
 
@@ -391,48 +393,47 @@ function sceneCopy(s,scene) {
     case 'holiday': return chapter('lab',tr('“Are you coming home?”','“今年回来吗？”'),
       (b.strict?tr('Your advisor asks you to stay on campus. ','导师希望你留下。'):tr('Your advisor says, “Enjoy the break.” ','导师说“好好放假”。'))+
       tr('Everybody in your cohort is racing to submit. ','同届都在赶投稿。')+
-      (b.intl?tr('You’re more worried about getting back into the U.S.','你担心出境之后回不来。'):tr('Dinner at home starts at six.','家里六点开饭。')),{
+      (b.intl?tr('You’re more worried about getting back to campus.','你担心出境之后回不来。'):tr('Dinner at home starts at six.','家里六点开饭。')),{
         visit:tr('Go home for ten days','回家十天')+(b.intl?' · $1,080':' · $220'),
         short:tr('Go home but attend meetings online','回家，照常线上开会')+(b.intl?' · $1,080':' · $220'),
         stay:tr('Stay on campus and work','留下和大家一起赶稿'),
       },tr('Winter break','冬假'));
     case 'boarding': {
       const city=t(tripCity(s).name);
+      const {title,body,fly,video,approved}=departureCopy(s);
       const last=s.journey.pages.findLast(p=>p.kind==='boarding');
-      if(!last) return chapter('travel',tr('Visa approved','签证批了'),
-        tr('You can get to the conference in '+city+'. A labmate asks, “Can you get back?” The booking site doesn’t have a box for that.',
-          '可以去'+city+'开会了。同门问，“那回来呢？”订票网站没这一栏。'),{
-          fly:tr('Book the flight and present in person','订票，出发参会'),video:tr('Skip the trip and present online','改成远程报告，省下机票'),
-        },b.venueName);
+      if(!last || !approved || b.need?.kind==='hongkong' || b.need?.kind==='taiwan')
+        return chapter('travel',title,body,{fly,video},b.venueName+tr(' · Travel simulation',' · 模拟入境手续'));
       const border=s.journey.pages.findLast(p=>p.kind==='returning' && p.month>=last.month);
       const reminder=last.choice==='video'?tr(
         'Last time you presented at 3 a.m. Two people asked questions. Your roommate had a third.',
         '上次你凌晨三点线上报告，听众问了两个问题。室友还有一个，能不能小点声？'):
         border?.key==='stamp'?tr('You remember waiting for the consulate to mail your passport back.',
           '还记得上回领馆扣着护照，你每天刷几次快递。'):
-        border?tr('You remember being denied entry with a valid visa.','上回签证明明还有效，返程时还是被拒绝入境了。'):
+        border?tr('Last time, the trip home ended at passport control.','上回返程，入境那一关就没过。'):
         tr('You flew last time. Your advisor asks if you can bring back a few contacts. And a tote bag.',
           '上次你飞去开会。这回导师让你多带几张同行的名片回来。还有帆布袋。');
       return chapter('travel',tr('Fly to '+city+'?','这回去'+city+'吗？'),reminder+tr(
         ' Your visa came through. Reentry is still a risk.','这回签证批了，返程入境仍有风险。'),{
         fly:tr('Book a flight to '+city,'订机票，去'+city+'参会'),
         video:tr('Present online and save the airfare','留在学校线上报告，省下机票'),
-      },b.venueName);
+      },b.venueName+tr(' · Travel simulation',' · 模拟入境手续'));
     }
     case 'returning': return chapter('travel',key==='stamp'?tr('The consulate keeps your passport','护照留在了领馆'):tr('Denied entry','又回到登机口'),
       key==='stamp'?tr(`The passport takes ${b.weeks} weeks to come back. Your advisor wants to know if you can still make group meetings.`,
         `护照要等 ${b.weeks} 周才寄回来。导师问，组会还能正常参加吧？`):
+        passportOf(s)==='ca'?tr('The officer denies entry. The airline books you on the next flight back. Your lab asks if you’ll be in tomorrow.',
+          '海关拒绝你入境，航司帮你订了下一班回去的机票。组里问你明天来不来。'):
         tr('Your visa is valid. The officer still denies entry. You’re booked on the next flight back. Your lab asks if you’ll be in tomorrow.',
           '签证还在有效期内，海关仍拒绝了你入境。返程航班订好了。组里问你明天来不来。'),{
         remote:tr('Arrange remote work with the department','联系学院，安排远程工作'),
         leave:tr('Request a leave of absence','向学院请假'),exit:tr('Withdraw from the PhD','退出博士项目'),
       },tr('Fictional event · Return journey','虚构事件 · 返程'));
-    case 'visa': return chapter('travel',t(tripCity(s).name),
-      tr('Your paper cleared peer review. Your passport has another committee to please.','论文已经被接收了。护照还要再过一轮审核。'),{
-        normal:tr('Apply for a visa','申请签证')+' · '+money(visaFee(b.need)),
+    case 'visa': return chapter('travel',t(tripCity(s).name),paperwork(s).body,{
+        normal:paperwork(s).label+' · '+money(visaFee(b.need)),
         rush:tr('Pay for priority processing','加急办理')+' · '+money(visaFee(b.need)+240),
         skip:tr('Ask a coauthor to present','请合作者代为报告'),
-      },b.venueName);
+      },b.venueName+tr(' · Travel simulation',' · 模拟入境手续'));
     case 'caught': return chapter('travel',prof(s.advisor),fill(s,t(b.text)).replace('{place}',s.trip.caughtScene.place),{
       honest:tr('Admit I’m out sightseeing','承认我在逛景点'),back:tr('Head straight back to the conference','现在就回会场'),
       later:tr('Ask to catch up tomorrow','约明天再聊'),join:tr('Invite my advisor along','邀请导师一起逛'),awkward:tr('Pretend I’m on my way out','假装正要走'),

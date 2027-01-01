@@ -1,3 +1,5 @@
+import { campusNote } from '../data/campus-notes.js';
+import { basketAt,traderLine } from '../data/grocers.js';
 import { monthFor,plans,startsAt } from '../data/agenda.js';
 import { facultySearch } from '../data/placements.js';
 import { shortcutsByStat } from '../data/quick-actions.js';
@@ -773,6 +775,11 @@ function commonEnding(shot) {
     case 'break': return ['Two hours off. The email can wait.','休息了两小时。邮件可以晚点再说。'];
   }
 }
+function groceryLine(s,key,paid) {
+  const store=basketAt(key,s.month);
+  const portion=paid?[' · '+store.meals+' meals',' · 够吃 '+store.meals+' 顿']:[' · $'+store.price,' · $'+store.price];
+  return local(store.food)+local(portion);
+}
 function receipt(s,shot) {
   const full=s.history && shotReceipt(s,shot);
   const limit=local([52,25]);
@@ -781,6 +788,12 @@ function receipt(s,shot) {
   if(shot.source==='action') {
     const text=quickReceipt(s,note);
     if(text) return text;
+  }
+  if(shot.store && !interrupted[result]) {
+    const regular=shot.store==='trader' && traderLine(s,note);
+    const short=regular && local(regular);
+    if(short && short.length<=limit) return short;
+    return groceryLine(s,shot.store,true);
   }
   if(shot.source==='purchase' && purchase[id]) {
     const orders=(s.journey?.purchases||[]).filter(p=>p.id===id);
@@ -817,6 +830,7 @@ export function caption(s,shot,recent=[]) {
     const text=receipt(s,shot);
     if(text) return text;
   }
+  if(shot.store) return groceryLine(s,shot.store,false);
   let n=variant+day+6*Math.floor((day-1)/7)+Math.max(0,startsAt.indexOf(start));
   if(source==='plan' && id && s.journey?.agenda?.length) {
     const visits=plans(s).filter(a=>a.id===id && (!a.result || a.result==='done' || a.result==='short'));
@@ -847,6 +861,10 @@ export function caption(s,shot,recent=[]) {
     if(purchase[id]) return local(purchase[id][0]);
     if(culture[id]) return pick(culture[id]);
     if(booked[id] && id!=='swim' && id!=='jobs') return pick(booked[id]);
+  }
+  if(source==='break' && !id && shot.weather && (kind==='walk'||kind==='meal') && variant%3!==2) {
+    const localLine=local(campusNote(shot.weather));
+    if(!recent.includes(localLine)) return localLine;
   }
   if(kind==='meal' && !id && variant%2===1 && variant%6!==5) return pick(scene.coffee);
   const pool=source!=='class' && booked[id] || scene[kind] || scene.study;

@@ -1,5 +1,8 @@
-// 校园气质（简体中文）。学校名与校训保持英文——那些名字本身就是英文双关。
+// 校园气质（简体中文）。校名由 schools.js 统一处理。
+import { campusSeasons } from '../../data/campus-notes.js';
+import { expandedSchools } from '../../data/expanded-schools.js';
 export const campusZh = {
+  ...Object.fromEntries(expandedSchools.flatMap(sc=>[[sc.tagline,sc.zhTag],[sc.detail,sc.zhDetail],...campusSeasons(sc.id)])),
   'The paper deadline is this month. They have had an idea. It sounds promising, which is the problem, and substantial, which is the other problem.': '这月就截稿了，导师突然有个好点子。好到什么程度呢？够再做半年。',
   '“One more experiment.” There is already a paper deadline on your calendar. They sound as though they are helping.': '“再补一个实验。”导师说得像在帮你省事。你看了看截稿日。',
   'You leave with one concrete check to consider and an agreement about what can wait. The meeting took time. At least the task is smaller now.': '商量好只补一项，剩下的都能等等。会开得值，清单居然变短了。',

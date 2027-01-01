@@ -1,6 +1,8 @@
 // Keep the catalog names as keys. Former classmates, search committees
 // and old offers refer to the same campus by its English name.
+import { expandedSchools } from '../../data/expanded-schools.js';
 export const schoolsZh = {
+  ...Object.fromEntries(expandedSchools.map(sc=>[sc.name,sc.zh])),
   // Admissions. These also need to fit in the mobile school picker.
   'MITT': '麻省熬夜理工',
   'Stanfurd': '斯坦福报大学',

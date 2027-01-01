@@ -1,3 +1,5 @@
+import { hasMiniTote } from '../data/grocers.js';
+import { groceryList } from './grocery-list.js';
 import { counter } from '../data/pocket.js';
 import { canPlan, plans } from '../data/agenda.js';
 import { blockLimits } from '../engine/agenda.js';
@@ -72,6 +74,11 @@ const icons={
     '   w      w','  s      s    l','   s      s  l','       a    l a','  lll a    l a',
     ' wlyllw   ylyll','wwwwwwww wyyywl',' rrlrrrawwwwwww',' rrrrrratttlltg',
     '  rrrra ttttttg','   aaa   gtttg','   www    ggg','  ddddd   www','         ddddd',
+  ],
+  tote:[
+    '     rrrrr','    rp   pr','    r     r','   gr     rg','  gtg    gyyg',
+    ' rrrrrrrrrrrrr',' awwrwwwwwrwwa',' awwrwwwwwrwwa',' awwrwrwrarwwa',
+    ' awwrwrwrarwwa',' awwrwwrawrwwa',' awwrwwwwwrwwa',' rrrrrrrrrrrrr','  aaaaaaaaaaa',
   ],
   chair:[
     '   sssss','  stttttg','  sgggggg','  stttttg','  stttttg','  sgggggg',
@@ -185,6 +192,7 @@ function stockList(s,store,balance) {
   const hint=first?tr('Tap a price to buy','点价格付款'):
     blocked.some(o=>o.reason==='funds')?tr('Not enough cash','可花余额不够'):tr('Nothing available yet','暂时买不了');
   return `<p class="j-pocket-limit"><span>${tr('One order per month','每月限一单')}</span><span>${hint}</span></p>
+    ${groceryList(s,store)}
     <ul class="j-pocket-stock">${items.map(o=>offerRow(s,o,store.turn,o===first,balance)).join('')}</ul>`;
 }
 
@@ -197,6 +205,7 @@ export function pocket(s) {
   const fresh=all.at(-1)?.month===s.month;
   const prior=fresh?all.slice(0,-1):all;
   const kept=counter.filter(item=>item.keep && all.some(o=>o.id===item.id));
+  if(hasMiniTote(s)) kept.push({id:'tote',name:['Trader Joe’s mini tote','Trader Joe’s 迷你帆布袋']});
   const balance=spendable(s);
   const debt=s.debt>0?`<small>${esc(tr('Cash ','现金 ')+money(s.player.stats.money)+' − '+tr('debt ','欠款 ')+money(s.debt))}</small>`:'';
   const display=fresh?`<div role="status">

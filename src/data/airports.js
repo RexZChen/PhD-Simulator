@@ -1,3 +1,4 @@
+import { campusTowns } from './campus-towns.js';
 import { pick } from '../engine/probability.js';
 
 // Passenger airports serving the fictional campuses and meeting cities.
@@ -10,16 +11,8 @@ const tokyo='HND NRT', seoul='ICN GMP', osaka='KIX ITM UKB';
 const mexico='MEX NLU TLC', rio='GIG SDU', toronto='YYZ YTZ';
 const london='LHR LGW LCY STN LTN SEN', montreal='YUL YHU';
 
-export const campusAirports={
-  mitt:'BOS', stanfurd:bay, caltek:la, harvarsity:'BOS', princetron:'EWR PHL',
-  brrkeley:bay, melon:'PIT', udub:seattle, yail:'HVN BDL', columbiad:NYC,
-  nyuniverse:NYC, cornhell:'ITH SYR', uclost:la, ucsandiego:sanDiego,
-  utawesome:'AUS', ricearoni:'IAH HOU', michigoon:'DTW', uscry:la, twerk:'ATL',
-  uiucorn:'CMI', wiscornsin:'MSN', notreshame:'SBN', umassive:'BDL',
-  losalamosly:'ABQ SAF', purdont:'LAF IND', cornbelt:'DSM', solarstate:'PHX AZA',
-  schoolofvibes:'DEN', buffalonely:'BUF', newyikes:NYC, alohastate:'HNL',
-  state:'LAN', northquay:vancouver,
-};
+export const campusAirports=Object.fromEntries(Object.entries(campusTowns)
+  .map(([id,town])=>[id,town.airports]));
 
 export const conferenceAirports={
   vancouver, neworleans:'MSY', sandiego:sanDiego, paris:'CDG ORY BVA',

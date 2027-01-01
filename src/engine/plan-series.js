@@ -45,6 +45,7 @@ export function seriesPreview(s,item) {
     // Keep the intended person or paper if the active one changes before
     // the student uses their last appointment as a template.
     if(item.ref!=null) block.ref=item.ref;
+    if(item.store) block.store=item.store;
     if(item.project!=null) block.project=item.project;
     copies.push(block);
   }
@@ -52,7 +53,7 @@ export function seriesPreview(s,item) {
 }
 
 export const seriesToken=(s,copies)=>planToken(s)+'/'+copies.map(b=>
-  [b.week,b.day,b.slot,b.id,b.ref,b.project].filter(x=>x!=null).join('.')).join('-');
+  [b.week,b.day,b.slot,b.id,b.ref,b.project,b.store].filter(x=>x!=null).join('.')).join('-');
 
 export function fillWeeks(s,{week,day,slot,id,turn}) {
   const item=planAt(s,week,day,slot);
@@ -72,7 +73,7 @@ export function undoWeeks(s,turn,added) {
     const old=planAt(run,b.week,b.day,b.slot);
     if(!old || old.page!==s.journey.pages.length || old.result ||
        old.id!==b.id || old.day!==b.day || old.slot!==b.slot ||
-       old.ref!==b.ref || old.project!==b.project) return blocked();
+       old.ref!==b.ref || old.store!==b.store || old.project!==b.project) return blocked();
     run=setPlan(run,{...b,id:'clear',turn:planToken(run)});
   }
   return run;

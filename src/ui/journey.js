@@ -7,6 +7,7 @@ import { pitchInvite, stopForTopics } from './pitch-room.js';
 import { choiceCue, cueLabel } from './choice-cues.js';
 import { temperBadge } from './temperament.js';
 import { schoolPicker } from './school-list.js';
+import { schoolMapButton } from './school-atlas.js';
 import metadata from '../../package.json' with {type:'json'};
 import { speaker as soundButton, soundtrack, trackName } from './soundtrack.js';
 import { t } from '../i18n/index.js';
@@ -484,12 +485,12 @@ export function journeyScreen(s,ui,meta,notices) {
     <div class="j-stage">
     <header class="j-bar">${head}${soundButton(meta.settings.sound)}${control('journey-menu',label,dots)}</header>
     ${home?'':phoneTour(s,scene,ui)}
-    <div class="j-picture" data-paint="${art}" data-subject="${stage||'home'}" data-person="${esc(scene?.info?.who?.name||scene?.info?.name||'')}" tabindex="0" role="button"
+    ${stage==='filing'?schoolMapButton(s):`<div class="j-picture" data-paint="${art}" data-subject="${stage||'home'}" data-person="${esc(scene?.info?.who?.name||scene?.info?.name||'')}" tabindex="0" role="button"
       aria-label="${art==='interviewDesk'?tr('Inspect the backup slide','检查备用幻灯片'):art==='interviewLive'?tr('Try the mute button in the illustration','试试插画里的静音键'):art==='secondLink'?tr('Test the microphone in the illustration','试试插画里的麦克风'):art==='courseDesk'?tr('Make a mark on the practice sheet','在样卷上做个记号'):art==='labSlide'?tr('Inspect the outlier','放大那个点'):['lastBus','transferBus','market'].includes(art)?tr('Ring the bus bell','按一下下车铃'):['lab','home','chat'].includes(art)?
         !home && s?.flags.dog?tr('Play with the dog or the desk','摸摸小狗，碰一碰书桌上的东西'):
         tr('Play with the cat or the desk','摸摸猫，碰一碰书桌上的东西'):tr('Play with the picture','戳一戳插画')}">
       <canvas width="360" height="240" aria-hidden="true"></canvas><canvas width="360" height="240" aria-hidden="true"></canvas>
-    </div>
+    </div>`}
     ${home || ['interview','interviewPrep','filing','temper','motivation','cv'].includes(stage)?'':
       `<div class="pocket-slot">${action('journey-margin','<span>'+tr('Details','细看')+'</span>','pocket-details','aria-haspopup="dialog"')}</div>`}
     ${home?'':onSite(s)?conferenceBadge(s):instruments(s,scene)}

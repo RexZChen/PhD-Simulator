@@ -1,4 +1,5 @@
 import { schools, topics } from '../../data/catalog.js';
+import { schoolName } from '../../i18n/companies.js';
 import { campus } from '../../data/campus.js';
 import { applicationCost } from '../../engine/apply.js';
 import { t } from '../../i18n/index.js';
@@ -57,9 +58,9 @@ export function campusWire(s, ui) {
     <section class="campus-wire">
       <header><b>Campus Wire</b><small>${t('Student posts')} · ${index+1} / ${list.length}</small></header>
       <nav>${paging(t('← Previous'),-1)}${paging(t('Next post →'),1)}</nav>
-      <article><div class="wire-school">${crest(sc,46)}<div><h2>${esc(sc.name)}</h2>
+      <article><div class="wire-school">${crest(sc,46)}<div><h2>${esc(schoolName(sc.name))}</h2>
         <small>${who.map(a=>esc(topics[a.topic])).join(' · ')}</small></div></div>
-        <p>${esc(sc.tagline)}</p><b>${t('Stipend/mo')} ${money(sc.stipend)} · ${t('Rent/mo')} ${money(sc.rent)}</b></article>
+        <p>${esc(t(sc.tagline))}</p><b>${t('Stipend/mo')} ${money(sc.stipend)} · ${t('Rent/mo')} ${money(sc.rent)}</b></article>
       ${comments.filter(([,body])=>body).map(([name,body],i)=>`<div class="wire-comment">
         ${avatar(sc.id+i,34)}<div><b>${esc(name)}</b><p>${esc(t(body))}</p></div></div>`).join('')}
       <footer>${visit}${btn(t('Money'), 'open',{app:'life'})}${back(s)}</footer>

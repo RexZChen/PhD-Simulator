@@ -5,46 +5,43 @@ import { esc, btn, group, tag, money, note, bar } from '../helpers.js';
 import { icon } from '../icons.js';
 import { avatar } from '../avatars.js';
 import { cities, flights, hotels, questioners, talkSlots, tripActivities, caughtScenes } from '../../data/conference.js';
-import { tripCity, tripProject, tripVenue, TRIP_DAYS, upgradeOptions } from '../../engine/trip.js';
+import { tripCity, tripProject, tripVenue, TRIP_DAYS, upgradeOptions, bookingReady } from '../../engine/trip.js';
 import { diamondBar, diamonds } from '../../engine/paper.js';
 import { dateLabel } from '../../data/calendar.js';
 import { fill, lastName } from '../../engine/state.js';
-import { t, getLanguage } from '../../i18n/index.js';
+import { canExpedite,visaNeed,visaFee } from '../../data/entry.js';
+import { departureCopy,paperwork } from '../entry-copy.js';
+import { tr } from '../reader-text.js';
+import { t } from '../../i18n/index.js';
 
 const DAY_LABEL = n => [t('Day one'), t('Day two'), t('Day three'), t('Day four')][n] || t('Day {n}', { n: n + 1 });
 
 // ── The border ────────────────────────────────────────────────────────────────
 function visaScreen(s) {
   const trip = s.trip, city = cities[trip.cityId];
-  if(trip.cleared) {
-    const zh=getLanguage()==='zh';
-    return `<div class="trip visa-screen"><h2>${zh?'签证获批':'Visa approved'} · ${esc(t(city.name))}</h2>
-      <button class="option" data-action="trip-visa" data-id="fly">${zh?'出发参会':'Attend in person'}</button>
-      <button class="option" data-action="trip-visa" data-id="video">${zh?'远程报告':'Present remotely'}</button></div>`;
+  if(bookingReady(s)) {
+    const {title,body,fly,video}=departureCopy(s);
+    return `<div class="trip visa-screen"><h2>${esc(title)}</h2><p>${esc(body).replace('\n','<br>')}</p>
+      <p class="tiny muted">${tr('Travel simulation. Rules and fees can change.','模拟入境手续。实际规定和费用会有变化。')}</p>
+      <button class="option" data-action="trip-visa" data-id="fly">${esc(fly)}</button>
+      <button class="option" data-action="trip-visa" data-id="video">${esc(video)}</button></div>`;
   }
-  const need = trip.need;
-  const fee = { schengen: 105, canada: 185, uk: 140, easy: 60, hard: 195, evisa: 45 }[need.kind] || 0;
-  const risk = Math.round(need.risk * 100);
-  const blurb = {
-    schengen: t('A Schengen short-stay visa. An appointment at a consulate in another city, a bank statement, a letter from your department, and proof you intend to come back.'),
-    canada: t('A Canadian temporary resident visa. Biometrics at an application centre, and a processing time that is a range rather than a number.'),
-    uk: t('A UK standard visitor visa. The online form asks for every country you have visited in ten years, by month.'),
-    easy: t('A short-stay visa, usually straightforward, occasionally not.'),
-    hard: t('A full visa application. An interview slot, six weeks minimum, and a folder of documents proving you are a real person doing a real thing.'),
-    evisa: t('An electronic travel authorisation. Twenty minutes online and a small fee.'),
-  }[need.kind];
+  const need=visaNeed(s,city);
+  const fee=visaFee(need);
+  const risk=Math.round(need.risk*100);
+  const {body,title:blurb,label}=paperwork(s);
   return `<div class="trip visa-screen">
     <div class="trip-head"><h1>${icon('plane', 22)} ${t('{venue} is in {city}', { venue: trip.venueName, city: t(city.name) })}</h1>
-      <p class="muted">${t('Your paper is accepted. There is one more gate between you and the room.')}</p></div>
+      <p class="muted">${esc(body)}</p></div>
     <div class="cols two">
       <div>${group(t('The application'), `<p class="small">${esc(blurb)}</p>
         <table class="grid"><tr><td>${t('Fee')}</td><td class="num">${money(fee)}</td></tr>
         <tr><td>${t('Typical processing')}</td><td class="num">${t('{n} weeks', { n: need.weeks })}</td></tr>
         <tr><td>${t('Rough chance of a problem')}</td><td class="num">${risk}%</td></tr></table>
-        <p class="tiny muted">${s.player.profile.international ? t('Your classmate with the other passport books a flight and goes. You file a folder. Both of you are doing a PhD.') : t('You are travelling on a passport that opens most doors. This is luck, not merit, and it is worth noticing.')}</p>`)}</div>
+        <p class="tiny muted">${tr('Fees, timing and risks are fictional.','费用、等待时间和概率均为游戏设定。')}</p>`)}</div>
       <div>${group(t('How you file'), `<div class="radio-list">
-        <button class="option" data-action="trip-visa" data-id="normal"><span class="radio"></span>${icon('doc', 22)}<span><b>${t('File it the ordinary way')}</b><span class="muted">${t('The fee, the queue, the wait. Usually fine.')}</span></span></button>
-        <button class="option" data-action="trip-visa" data-id="rush"><span class="radio"></span>${icon('warn', 22)}<span><b>${t('Pay for expedited processing (+$240)')}</b><span class="muted">${t('Slightly better odds, definitely worse for the account.')}</span></span></button>
+        <button class="option" data-action="trip-visa" data-id="normal"><span class="radio"></span>${icon('doc', 22)}<span><b>${esc(label)}</b><span class="muted">${t('The fee, the queue, the wait. Usually fine.')}</span></span></button>
+        ${canExpedite(need)?`<button class="option" data-action="trip-visa" data-id="rush"><span class="radio"></span>${icon('warn', 22)}<span><b>${t('Pay for expedited processing (+$240)')}</b><span class="muted">${t('Slightly better odds, definitely worse for the account.')}</span></span></button>`:''}
         <button class="option" data-action="trip-visa" data-id="skip"><span class="radio"></span>${icon('home', 22)}<span><b>${t('Do not go')}</b><span class="muted">${t('A co-author presents. You save the money and lose the room.')}</span></span></button>
       </div>`)}</div>
     </div></div>`;

@@ -1,3 +1,4 @@
+import { expandedIds } from '../data/expanded-schools.js';
 import { schools } from '../data/catalog.js';
 import { isReading } from '../data/journey.js';
 import { schoolRoute,validSchoolPlan } from '../data/school-list.js';
@@ -18,7 +19,9 @@ export function schoolCandidates(s,route) {
 }
 
 export function presetSchools(s,route) {
-  const rank=schoolCandidates(s,route);
+  // The familiar suggested six stay stable across upgrades. The map and
+  // searchable picker expose the entire directory, including new campuses.
+  const rank=schoolCandidates(s,route).filter(x=>!expandedIds.has(x.school.id));
   const band=(low,high,size)=>rank.filter(x=>x.school.prestige>=low && x.school.prestige<high).slice(0,size);
   return isReading(s)
     ? [...band(0,70,2), ...band(70,79,2), ...band(79,101,2)]

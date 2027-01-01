@@ -1,5 +1,7 @@
 // Tiny, silent cutaways. All movement is a function of the shot's own
 // playhead. Nothing here knows whether a choice succeeds or spends money.
+import { miniTote } from './grocery-art.js';
+import { neighborhoodStore,hasMiniTote } from '../data/grocers.js';
 import { appearance } from './avatars.js';
 
 const ink='#14142e',shade='#352346',paper='#fff2cd',sun='#ffce55',red='#f05744',ice='#6ae8ee';
@@ -14,6 +16,7 @@ const palette={
   stamp:['#923459','#dd5042','#ff964c',sun],
   pay:['#0b274b','#118275','#a5d44c',paper],
   fees:['#22245d','#5f4b9e','#bc689e','#eeccff'],
+  groceries:['#1b3853','#0d8290','#45b880',paper],
   bowl:['#782053','#c63140','#ff7939',paper],
   coffee:['#432361','#ad3841','#ff8741',sun],
   nap:['#271e57','#344894','#528bcd',ice],
@@ -407,9 +410,49 @@ function server(p,s,kind,t){
   if(t>.4) star(p,265,90,2,sun);
 }
 
+// Bagging the last apple. The cat appears in the second bag, just in
+// time for the very long receipt to start printing.
+function checkout(p,s,kind,t) {
+  const {oval,r,line,box,type}=p;
+  const shop=neighborhoodStore(s);
+  const x=150-66*pop(t*3),y=126+3*wave(t*2);
+  closeUp(p,s.player.name,x,y,'bowl',t);
+  const left=225+94*(1-pop(t*3));
+  ginger(p,left+50,188-79*pop((t-.28)*4),kind,t);
+  for(let i=0;i<5;i++) {
+    const u=pop((t-.065*i)*3);
+    const cx=left-64+i*16+126*(1-u),cy=115+7*(i%2)+41*(1-u)-30*Math.sin(u*Math.PI);
+    oval(cx,cy,14,13,ink);
+    oval(cx,cy,12,11,[red,sun,'#8bd158'][i%3]);
+    line(cx-4,cy-5,cx-7,cy-2,paper,3);
+    line(cx,cy-9,cx+3,cy-17,shade,2);oval(cx-3,cy-14,4,2,'#44a57a');
+  }
+  for(const a of [-37,48]) {
+    const bx=left+a;
+    if(a<0 && shop?.id==='trader' && hasMiniTote(s)) {
+      miniTote(p,bx-2,193,1.52);
+      continue;
+    }
+    box(bx-39,126,78,67,ink,3);r(bx-36,128,72,61,'#d58a48');r(bx-34,129,60,55,'#ffc876');
+    r(bx-37,128,74,7,paper);r(bx-36,135,72,3,'#ac5934');
+    if(a<0) {
+      r(bx-27,141,48,26,shop?.ink||'#457074');
+      type(bx-14,146,shop?.sign||'OK',paper,3);
+    }
+  }
+  const tape=pop((t-.36)*3);
+  if(tape>0) {
+    const top=172-80*tape;
+    r(306,top,29,100,paper);
+    for(let i=0;i<11;i++)r(310,top+6+6*i,19-i%3*3,2,i===9?red:shade);
+    star(p,136,90+15*wave(t*2),2,sun);
+    star(p,301,88+5*wave(t*3),1,paper);
+  }
+}
+
 const scenes={accept:reaction,prize:reaction,reject:reaction,submit:paperwork,stamp:paperwork,
   talk:spotlight,nervous:spotlight,doze:spotlight,
-  pay:wallet,fees:wallet,bowl:snack,coffee:snack,nap:snooze,compute:server};
+  pay:wallet,fees:wallet,groceries:checkout,bowl:snack,coffee:snack,nap:snooze,compute:server};
 
 // Inclined comic panel. Outside the ribbon the live movie keeps playing.
 // A short horizontal wipe avoids a frame of white or page-wide shaking.

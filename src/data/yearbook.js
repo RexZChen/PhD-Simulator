@@ -1,3 +1,4 @@
+import { storeVisits } from './grocers.js';
 import { footprint } from './footprint.js';
 import { replyMonth } from './submission-window.js';
 import { venueById } from './venues.js';
@@ -46,6 +47,7 @@ export function recordOf(s) {
     blocks:agenda.length,keptHours:kept.length*2,lost:agenda.filter(a=>a.result==='lost').length,
     unspent:left?{id:left.id,month:calendarOf(monthFor(left.week),s).month,day:left.day,time:slots[left.slot]}:null,
     free:kept.filter(a=>['break','friend'].includes(a.id)).length,
+    trader:storeVisits(s,'trader'),
     dinners:s.journey?.purchases?.filter(o=>o.id==='bowl').length||0,
     sprints:terms.filter(p=>p.choice==='sprint').length,kept:completed.length,
     travel,trips:travel.trips.length,fridays:s.story?.choices?.length||0,

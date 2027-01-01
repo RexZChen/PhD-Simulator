@@ -1,0 +1,84 @@
+.reader .grocery-list {
+  --price:#ffcf83;
+  color:#fff3dd;
+  background:#112939;
+  box-shadow:inset 0 1px #ffffff12;
+  border:1px solid #3b616a;
+  border-radius:12px;
+  padding:0;
+  margin:.52rem 0;
+  overflow:hidden;
+  line-height:1.28;
+  font-variant-numeric:tabular-nums;
+}
+.j-picker .grocery-list { --price:#8be8c7; }
+.reader .grocery-list summary {
+  display:grid;
+  min-height:56px;
+  grid-template-columns:32px minmax(0,1fr) max-content;
+  align-items:center;
+  gap:.52rem;
+  padding:.55rem .65rem;
+  cursor:pointer;
+  background:linear-gradient(112deg,#183e46,#162c43);
+  list-style:none;
+  font-size:.94rem;
+  border:0;
+}
+.grocery-list summary::-webkit-details-marker { display:none; }
+.grocery-list summary::after { display:none; }
+.grocery-list summary span:last-child { color:#9ceac5; font-size:.84rem; font-weight:700; }
+.grocery-list summary i { display:inline-block; font:700 1.4rem/.6 sans-serif; vertical-align:middle; }
+.grocery-list[open] summary i { transform:rotate(90deg); }
+.grocery-list summary b { display:block; }
+.reader .grocery-list small { display:block; color:#c1d5e1; font-size:.8rem; line-height:1.36; margin-top:.08rem; }
+.reader .grocery-list summary small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.reader .grocery-list p { font-size:.82rem; padding:.48rem .7rem; margin:0; color:var(--price); line-height:1.35; }
+.grocery-list ul { margin:0; padding:0; list-style:none; }
+.reader .grocery-list li {
+  margin:0;
+  background:#141f35;
+  border-top:1px dashed #465873;
+  display:grid;
+  align-items:center;
+  grid-template-columns:29px minmax(0,1fr) max-content;
+  gap:.22rem .55rem;
+  padding:.64rem;
+  text-align:left;
+  word-break:normal;
+}
+.grocery-list li>span {
+  display:grid;
+  place-items:center;
+  background:var(--bag-ink);
+  height:29px;
+  border:2px solid #ffffffdc;
+  border-radius:6px;
+  box-shadow:0 2px #0e162a;
+  font:800 14px/1 monospace;
+  color:white;
+}
+.grocery-list li strong { color:#fff0d6; font-size:.94rem; }
+.grocery-list li div:last-child { grid-column:1/3; }
+.grocery-list li div:last-child small:last-child { color:#9de2cd; }
+.grocery-list li.bag-locked div:last-child small:last-child { color:#f7b990; }
+.reader .grocery-list li button {
+  align-self:center;
+  text-align:center;
+  grid-area:1/3/3;
+  min-width:58px;
+  min-height:50px;
+  border-radius:10px;
+  background:var(--price);
+  color:#152039;
+  padding:.4rem;
+  border:0;
+  box-shadow:0 3px #0b1325;
+  font-size:1.02rem;
+  font-weight:800;
+  line-height:1.15;
+}
+.reader .grocery-list li button small { font-size:.75rem; color:inherit; }
+.reader .grocery-list li button:disabled { background:#394b60; color:#d5e2ee; opacity:1; }
+.reader .grocery-list summary:focus-visible { outline:2px solid #fff4bb; outline-offset:-3px; }
+.reader .grocery-list .bag-tote { color:#ffe09f; font-weight:690; }

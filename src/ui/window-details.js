@@ -1,30 +1,30 @@
 import { monthOf } from '../data/calendar.js';
+import { coveredInSnow } from '../data/campus-weather.js';
 import { schools } from '../data/catalog.js';
 
 // Sky and buildings come first, then these trees, then the actual windows.
 // The host campus is the view from the desk, even when the registrar and
 // the diploma still belong to the previous school.
-const palms=['uscry','alohastate','uclost','ucsandiego','caltek'];
+const palms=['uscry','alohastate','hilo','uclost','ucsandiego','caltek','santabarbara','riverside','irvine','miami','ucf','florida'];
 const coast=['alohastate','ucsandiego'];
 const bay=['brrkeley','stanfurd'];
 const plains=['uiucorn','purdont','cornbelt','state','michigoon'];
 const lakes=['cornhell','notreshame','wiscornsin','buffalonely'];
-const desert=['solarstate','losalamosly'];
+const desert=['solarstate','losalamosly','tucson','vegas'];
+const cactusTowns=['solarstate','tucson','vegas'];
 const city=['columbiad','nyuniverse','newyikes','twerk'];
 const northern=s=>s.program.country==='CA' || s.program.id==='northquay';
 const waterfrontCampus=id=>coast.includes(id)||bay.includes(id)||lakes.includes(id)||id==='melon';
 
 export function snowyCampus(s,time) {
   if(!s?.program) return false;
-  const m=monthOf(s.month);
-  return (s.program.climate==='cold' || northern(s) || s.program.id==='schoolofvibes')
-    && ([12,1,2].includes(m) || (northern(s) && m===3 && time==='rain'));
+  return coveredInSnow(s,monthOf(s.month),time);
 }
 
 function season(s,time) {
   const m=monthOf(s.month);
   if(snowyCampus(s,time)) return 'snow';
-  if(palms.includes(s.program.id) || s.program.id==='solarstate') {
+  if(palms.includes(s.program.id) || cactusTowns.includes(s.program.id)) {
     if(m>=3 && m<=5) return 'flowers';
     if(m>=9 && m<=11) return 'turning';
     return m>=6 && m<=8?'green':'evergreen';
@@ -431,13 +431,13 @@ function glass(p,n,snow) {
   }
 }
 
-export function drawWindow(p,s,time) {
+export function drawWindow(p,s,time,panorama=false) {
   if(!s?.program) return;
   const n=landscape(s.program.id);
   const day=time==='day'||time==='dawn';
   const which=season(s,time),snow=which==='snow';
   const id=s.program.id;
-  landmarks(p,s,n,day,which,time);
+  if(!panorama) landmarks(p,s,n,day,which,time);
   banners(p,s);
   // Only the landscape receives the cool glaze. Lamp, window and desk are
   // painted by the caller after restoring the original canvas state.
@@ -449,7 +449,7 @@ export function drawWindow(p,s,time) {
       for(const [x,y] of [[15,88],[35,96],[56,102],[288,80],[319,85],[345,72]])
         leaves(p,n,x,y,10,leafColors.flowers);
     }
-  } else if(id==='solarstate') {
+  } else if(cactusTowns.includes(id)) {
     cactus(p,47,51,day,which);
     cactus(p,299,42,day,which);
   } else {
@@ -523,7 +523,7 @@ export function drawWeather(p,s,time,frame,scene='lab') {
   const dark=time==='evening'||time==='night';
   const summer=which==='green' && dark && !desert.includes(id);
   const petals=which==='flowers' || (['turning','gold','copper'].includes(which)
-    && !palms.includes(id) && id!=='solarstate');
+    && !palms.includes(id) && !cactusTowns.includes(id));
   const sparkle=waterfrontCampus(id) && (scene==='lunch'||scene==='campus');
   const beacon=dark && plains.includes(id) && id!=='purdont';
   if(!rain && !snow && !summer && !petals && !sparkle && !beacon) return;

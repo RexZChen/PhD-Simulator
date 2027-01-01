@@ -2,6 +2,7 @@ import './ui/proof.css';
 import { showPaper, replayPaper } from './ui/proof-film.js';
 import { selectReport,editOpening,readReply,restoreReply } from './ui/proof-copy.js';
 import { editSchoolPlan } from './engine/school-list.js';
+import { openSchoolMap } from './ui/school-atlas.js';
 import './styles.css';
 import './ui/journey.css';
 import './ui/pitch.css';
@@ -22,6 +23,11 @@ import './ui/reel.css';
 import { showApplicant } from './ui/applicant-photo.js';
 import { playCut,pageCut,actionCut } from './ui/cut-ins.js';
 import './ui/agenda.css';
+import './ui/term-plans.css';
+import './ui/school-atlas.css';
+import { startRoutine,stopRoutine,changeRoutine } from './engine/routines.js';
+import { routineReceipt } from './ui/term-plans.js';
+import { tr } from './ui/reader-text.js';
 import './ui/daily.css';
 import './ui/app-fan.css';
 import './ui/app-shelf.css';
@@ -44,6 +50,7 @@ import './ui/transitions.css';
 import './ui/venue-calendar.css';
 import './ui/calendar-views.css';
 import './ui/student-store.css';
+import './ui/grocery-list.css';
 import './ui/monthly-statement.css';
 import './ui/oral.css';
 import './ui/research-desk.css';
@@ -55,7 +62,7 @@ import { syncInterviewClock } from './ui/interview-clock.js';
 import './ui/interview-clock.css';
 import './ui/circle.css';
 import './ui/voices.css';
-import { selectDay,contactDay,shiftDay,nextOpen,appDay } from './ui/agenda.js';
+import { selectDay,contactDay,shiftDay,nextOpen,appDay,archiveRows } from './ui/agenda.js';
 import { planAt, weekFor, monthFor } from './data/agenda.js';
 import { setPlan, repeatPlan, movePlan } from './engine/agenda.js';
 import { applyPreset } from './engine/agenda-presets.js';
@@ -72,8 +79,10 @@ import './ui/state-signals.css';
 import './ui/cover-v3.css';
 import './ui/campus.css';
 import './ui/movie.css';
+import './ui/town-view.css';
 import './ui/degree-line.css';
 import { growDegree,markReceipt } from './ui/degree-line.js';
+import { openTown } from './ui/town-view.js';
 import { screenMovie,movieClip } from './ui/campus-movie.js';
 import { cutaway } from './ui/movie-script.js';
 import { clockSpeed,campusDate } from './ui/campus-time.js';
@@ -1072,6 +1081,11 @@ root.addEventListener('change', e => {
     if(!run.originalForm?.name && name.value===run.player.name) name.value='';
     return;
   }
+  if(e.target.matches('select[data-archive-month]') && ui.readerPanel==='agenda') {
+    const rows=e.target.closest('.j-fold')?.querySelector('[data-archive-rows]');
+    if(rows && e.target.isConnected) rows.innerHTML=archiveRows(run,Number(e.target.value));
+    return;
+  }
   if(e.target.matches('select[data-school-select]')) return updateSchools(e.target);
   if(e.target.hasAttribute('data-fork') && ui.readerPanel==='rewind' && !ui.readerBusy) {
     const at=Number(e.target.value);
@@ -1308,7 +1322,7 @@ root.addEventListener('click', event => {
   }
   if (action !== 'start-menu') ui.startMenu = false;
   if (action !== 'menu' && !String(action).startsWith('text-size') && action !== 'sound' && action !== 'quiet') ui.menu = null;
-  if (!['choice','continue','dismiss-report','boot-skip','wb-mark','sound','journey-buy','journey-turn',
+  if (!['choice','continue','dismiss-report','boot-skip','wb-mark','sound','journey-market','journey-buy','journey-turn',
         'journey-schedule','journey-preset','journey-fill','journey-repeat','journey-unfill','journey-respond'].includes(action)) {
     const cue={'journey-dive':'draw','journey-start':'draw','journey-sign':'stamp',
       'journey-confirm':ui.readerPanel==='rewind'?'rewind':'draw','journey-choose':'pen'}[action];
@@ -1325,6 +1339,9 @@ root.addEventListener('click', event => {
       if(!['0','1','2','4'].includes(id) || !ui.reader || !target.isConnected) return;
       meta.settings.daySpeed=Number(id);
       saveMeta(); render();
+      return;
+    case 'journey-town':
+      if(run?.program && target.isConnected && !ui.readerBusy) openTown(root,run,meta.settings,target);
       return;
     case 'journey-hold':
       if(!run?.journey?.live || !movie || ui.readerPanel || !target.isConnected) return;
@@ -1366,6 +1383,22 @@ root.addEventListener('click', event => {
         render({preserveScroll:false});
       }
       return;
+    case 'journey-map': {
+      if(ui.readerBusy || ui.readerPanel || !run?.journey?.active || !target.isConnected) return;
+      const scene=journeyMoment(run);
+      if(scene.kind!=='filing' || document.querySelector('.school-atlas[open]')) return;
+      const initial=event.target.closest('[data-area]')?.dataset.area;
+      openSchoolMap(run,{initial,quiet:meta.settings.quiet,edit(mode,school,value){
+        run=editSchoolPlan(run,journeyMoment(run),{turn:scene.token,mode,school},value);
+        ui.readerError=null;
+        persist(); play(mode==='dream'?'pencil':'click');
+        return run;
+      },finish(){
+        render({preserveScroll:true});
+        root.querySelector('.usa-cover')?.focus({preventScroll:true});
+      }});
+      return;
+    }
     case 'journey-school': return updateSchools(target);
     case 'journey-auto-apply':
     case 'journey-choose': {
@@ -1466,6 +1499,46 @@ root.addEventListener('click', event => {
       ui.calendarList=!ui.calendarList;
       render({preserveScroll:false});
       return;
+    case 'journey-routine-list':
+    case 'journey-scope':
+    case 'journey-routine-stop':
+    case 'journey-routine': {
+      if(ui.readerPanel!=='agenda' || !target.isConnected) return;
+      const calendar=ui.calendar||{};
+      const area=action==='journey-scope'?'.term-scope':'.term-bar';
+      const turn=target.closest('[data-term-token]')?.dataset.termToken;
+      try {
+        ui.readerError=null;
+        if(action==='journey-routine-list') ui.calendar={...calendar,terms:!calendar.terms};
+        else if(action==='journey-scope') ui.calendar={...calendar,future:id==='future'};
+        else {
+          const {month,day,slot}=target.dataset;
+          let receipt;
+          if(action==='journey-routine-stop') {
+            run=stopRoutine(run,{turn,rule:Number(id)});
+            receipt=tr('Stopped. Your own entries are still here.','已停用。手动排的都保留了。');
+          } else {
+            const result=startRoutine(run,{turn,month:Number(month),day:Number(day),
+              slot:slot===undefined?undefined:Number(slot),every:id});
+            run=result.run;
+            receipt=routineReceipt(result);
+          }
+          ui.calendar={...calendar,terms:true,receipt,applied:null,added:null,future:false,revise:false};
+          persist();
+          play(action==='journey-routine-stop'?'rewind':'fill');
+        }
+      } catch(error) {
+        ui.readerError=error.message||t('That action is unavailable.');
+      }
+      render({preserveScroll:!ui.readerError});
+      const box=root.querySelector(area);
+      if(box) {
+        box.tabIndex=-1;
+        box.focus({preventScroll:true});
+        if(action!=='journey-scope') box.scrollIntoView({block:'start'});
+      }
+      return;
+    }
     case 'journey-category': {
       if(ui.readerPanel!=='agenda' || !target.isConnected) return;
       const {month,day,slot}=target.dataset;
@@ -1543,8 +1616,9 @@ root.addEventListener('click', event => {
     case 'journey-unfill':
     case 'journey-repeat':
     case 'journey-schedule':
+    case 'journey-market':
     case 'journey-buy': {
-      const buy=action==='journey-buy';
+      const buy=action==='journey-buy'||action==='journey-market';
       const before=run;
       if(ui.readerPanel!==(buy?'wallet':'agenda') || !target.isConnected) return;
       const {week,day,slot,turn}=target.dataset;
@@ -1556,7 +1630,7 @@ root.addEventListener('click', event => {
           if(!run.journey.live) ui.receiptCut={state:run,kind:actionCut({source:'purchase',id})};
         }
         else {
-          const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot),ref:target.dataset.ref};
+          const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot),ref:target.dataset.ref,store:target.dataset.store};
           if(action==='journey-move-here') {
             const source=ui.calendar.moving;
             if(!source) return;
@@ -1583,7 +1657,7 @@ root.addEventListener('click', event => {
           } else {
             const previous=planAt(run,block.week,block.day,block.slot);
             if(previous && id!=='clear' && !ui.calendar?.revise) return;
-            run=setPlan(run,block);
+            run=ui.calendar?.future?changeRoutine(run,block):setPlan(run,block);
             ui.calendar={...selectDay(run,monthFor(block.week),block.day,block.slot),
               view:ui.calendar?.view,category:ui.calendar?.category,invite:ui.calendar?.invite};
           }

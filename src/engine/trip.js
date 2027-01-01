@@ -1,6 +1,7 @@
 // A conference is four days long and contains exactly one thing you flew there for.
 import { t } from '../i18n/index.js';
 import { cities, venueCities, flights, hotels, talkSlots, questioners, tripActivities, caughtScenes } from '../data/conference.js';
+import { passportOf,entryRule,visaNeed,visaFee,permits,canExpedite } from '../data/entry.js';
 import { localConference } from '../data/airports.js';
 import { venueById } from '../data/venues.js';
 import { dateLabel } from '../data/calendar.js';
@@ -31,22 +32,34 @@ function pickHotel(s, funded) {
   return s.player.stats.money < 700 ? 'hostel' : 'far';
 }
 
-// Crossing a border to give a twelve-minute talk. Easy with one passport, a project with another.
-// Domestic students mostly need nothing; F-1 students need the destination's visa AND, for
-// re-entry, a valid US stamp. It usually works. "Usually" is doing a lot of work in that sentence.
-export function visaNeed(s, city) {
-  if (city.country === 'USA' || (city.country === 'Canada' && s.program?.country === 'CA')) return null;
-  const intl = s.player.profile.international;
-  const visaFree = ['Canada', 'United Kingdom', 'Ireland', 'France', 'Austria', 'Germany', 'Spain', 'Portugal', 'Netherlands', 'Denmark', 'Sweden', 'Switzerland', 'Czechia', 'Hungary', 'Japan', 'South Korea', 'Singapore', 'Taiwan', 'Hong Kong', 'Mexico', 'Thailand', 'Australia', 'South Africa', 'Brazil'];
-  if (!intl) return visaFree.includes(city.country) ? null : { kind: 'evisa', risk: .04, weeks: 2 };
-  const easy = ['Japan', 'South Korea', 'Singapore', 'Thailand', 'Mexico', 'Hong Kong', 'Taiwan'];
-  const schengen = ['France', 'Austria', 'Germany', 'Spain', 'Portugal', 'Netherlands', 'Denmark', 'Sweden', 'Switzerland', 'Czechia', 'Hungary'];
-  if (schengen.includes(city.country)) return { kind: 'schengen', risk: .10, weeks: 6 };
-  if (city.country === 'Canada') return { kind: 'canada', risk: .12, weeks: 8 };
-  if (city.country === 'United Kingdom' || city.country === 'Ireland') return { kind: 'uk', risk: .11, weeks: 6 };
-  if (easy.includes(city.country)) return { kind: 'easy', risk: .05, weeks: 3 };
-  return { kind: 'hard', risk: .18, weeks: 10 };
+// Conference admission and permission to return to campus are separate.
+export { visaNeed,visaFee };
+
+// A traveler who is already visa-exempt goes straight to the booking
+// choice. This also fixes unpaid visa screens in old saves. An approval
+// already bought in a saved run stays an approval.
+export function bookingReady(s) {
+  const trip=s.trip;
+  return !!trip && trip.phase==='visa' && (!!trip.cleared || !visaNeed(s,cities[trip.cityId]));
 }
+
+export function bookingEntry(s) {
+  const trip=s.trip;
+  if(trip.cleared && trip.need) return {reason:trip.need.kind==='taiwan'||trip.need.kind==='hongkong'?'approvedPermit':'approved'};
+  return entryRule(s,cities[trip.cityId]);
+}
+
+function authorize(s,cityId) {
+  const entry=bookingEntry(s);
+  if(entry.code && !entry.reuse) {
+    if(entry.cost) charge(s,entry.cost,'fees');
+    s.travelPermits??={};
+    s.travelPermits[entry.code]=s.month+permits[entry.code][2];
+    log(s,t('Travel registration complete. {form} · ${cost}.',{form:entry.label,cost:entry.cost}));
+  }
+  if(!s.trip.need || !s.trip.cleared) s.visaCase={cityId,outcome:'exempt',entry:entry.reason};
+}
+
 // Re-entering the country you live in.
 //
 // The trip system asks whether you can get *into* Barcelona. For most of the people who play this
@@ -59,7 +72,7 @@ export function visaNeed(s, city) {
 // It is the single largest fact about being an international doctoral student in the United States
 // and this function was written, exported, and then never called by anything. So the risk was real
 // in the source and zero in the game.
-export const stampRisk = s => !s.program?.country && s.player.profile.international && s.month >= 30 && !s.flags.stampRenewed ? .12 : 0;
+export const stampRisk = s => !s.program?.country && s.player.profile.international && (s.journey?.historicTravel || passportOf(s)!=='ca') && s.month >= 30 && !s.flags.stampRenewed ? .12 : 0;
 
 // Whether this trip takes you out of the country at all. Domestic conferences carry none of this.
 // The country field in src/data/conference.js is 'USA', not 'United States' — getting that wrong
@@ -71,7 +84,10 @@ export const leavesCountry = (cityId,program) =>
 // and nothing you could have done would have prevented it, which is the part that has to be true.
 export function reentry(s) {
   const trip = s.trip;
-  if (!trip || !leavesCountry(trip.cityId,s.program)) return null;
+  // This draw represents the US stamp specifically. A Canadian transfer
+  // has zero risk and keeps the original trip's RNG checkpoint even for
+  // Toronto. Whether the trip crossed a border is checked separately.
+  if (!trip || !leavesCountry(trip.cityId)) return null;
   // exactly(), not roll(): roll has a 3% floor, and without it a domestic student gets held at a
   // consulate they never went to.
   if (!exactly(s, stampRisk(s))) return null;
@@ -86,39 +102,44 @@ export function reentry(s) {
   return { weeks };
 }
 
-export const visaFee = need => ({ schengen: 105, canada: 185, uk: 140, easy: 60, hard: 195, evisa: 45 })[need?.kind] || 0;
 export function applyForVisa(s, cityId, choice) {
   const city = cities[cityId];
   const need = visaNeed(s, city);
-  s.visaCase = s.visaCase || {};
+  if(!need) return 'exempt';
+  if(!['normal','skip','rush'].includes(choice) || choice==='rush' && !s.journey?.historicTravel && !canExpedite(need))
+    throw new Error(t('That action is unavailable.'));
   if (choice === 'skip') {
     s.visaCase = { cityId, outcome: 'skipped' };
     log(s, t('You do not apply. A co-author presents in {city} and sends you a photograph of eleven people in a room.', { city: t(city.name) }));
     effects(s, { hope: -8, academicCapital: -3, stress: -4 });
     return 'skipped';
   }
+  const permit=['taiwan','hongkong'].includes(need.kind);
   const fee = visaFee(need);
   const rush = choice === 'rush';
   charge(s, fee + (rush ? 240 : 0), 'fees');
   const risk = clamp((need?.risk || 0) * (rush ? .8 : 1) - (s.program.prestige > 90 ? .02 : 0), 0, .5);
-  const r = random(s);
+  // Electronic filings added for US passports get a separate, stable
+  // draw. A change in the rules shouldn't reroll the rest of the trip.
+  const online=!s.player.profile.international && ['aueta','brazil'].includes(need.kind);
+  const r = random(online?{rng:s.rng^Math.imul(s.month+1,0x3dda24b1)}:s);
   if (r < risk * .45) {
     s.visaCase = { cityId, outcome: 'denied' };
-    log(s, t('The visa is refused. The session chair adds a video link beside your name.'));
+    log(s, permit?t('The entry permit is denied. Your presentation moves online.'):t('The visa is refused. The session chair adds a video link beside your name.'));
     message(s, t('Consular Section'), t('Decision on your application'), t('Your application has been refused. The processing fee is nonrefundable.'), 'life', 'inbox', 'visaDenied');
     effects(s, { hope: -16, stress: 16, confidence: -6 });
     return 'denied';
   }
   if (r < risk) {
     s.visaCase = { cityId, outcome: 'delayed' };
-    log(s, t('Administrative processing. The passport is in a building somewhere. The conference starts on Monday.'));
+    log(s, permit?t('The entry permit is still pending. The meeting starts tomorrow.'):t('Administrative processing. The passport is in a building somewhere. The conference starts on Monday.'));
     message(s, t('Consular Section'), t('Your case is in administrative processing'), t('Your application requires additional administrative processing. Processing times vary and cannot be estimated. Please do not make travel arrangements until your passport is returned.'), 'life', 'inbox', 'visaDelayed');
     effects(s, { hope: -10, stress: 14 });
     return 'delayed';
   }
   s.visaCase = { cityId, outcome: 'granted' };
-  log(s, t('The visa comes through {when}. You exhale for the first time in three weeks.', { when: rush ? t('in nine days') : t('four days before the flight') }));
-  effects(s, { stress: -6, hope: 5 });
+  log(s, permit?t('The entry permit arrives four days before the flight.'):t('The visa comes through {when}. You exhale for the first time in three weeks.', { when: rush ? t('in nine days') : t('four days before the flight') }));
+  if(!online) effects(s, { stress: -6, hope: 5 });
   return 'granted';
 }
 
@@ -127,9 +148,16 @@ export function prepareTrip(s, project) {
   const venue = venueById[project.venueId];
   if (!venue) return null;
   const cityId = pickCity(s, venue);
-  const need = visaNeed(s, cities[cityId]);
-  if (!need) return startTrip(s, project, cityId);
-  s.trip = { phase: 'visa', projectId: project.id, venueId: venue.id, venueName: venue.name, cityId, need, day: 0 };
+  const {need,reason,code} = entryRule(s,cities[cityId]);
+  const ask=!s.journey?.historicTravel && reason!=='domestic' && (code || isReading(s) && s.player.profile.international);
+  if(!need && !ask) return startTrip(s,project,cityId);
+  s.trip = { phase: 'visa', projectId: project.id, venueId: venue.id, venueName: venue.name, cityId, ...(need?{need}:{cleared:true}), day: 0 };
+  if(!need && s.player.profile.international) {
+    // Replace the former visa roll with a hitch in the packing process.
+    // The student gets good news without a fictional refusal or extra stop.
+    s.trip.packing=pick(s,['slides','poster','plug','coffee','date','phone']);
+    effects(s,{stress:-6,hope:5});
+  }
   s.stage = 'trip';
   return s.trip;
 }
@@ -137,14 +165,18 @@ export function resolveVisa(s, choice) {
   const trip = s.trip;
   if (!trip || trip.phase !== 'visa') throw new Error(t('There is no application open.'));
   const project = s.projects.find(p => p.id === trip.projectId);
-  if(trip.cleared) {
-    if(choice==='fly') return startTrip(s,project,trip.cityId);
-    if(choice!=='video') throw new Error(t('That action is unavailable.'));
+  if(bookingReady(s)) {
+    if(choice==='fly' || choice==='normal' && !isReading(s)) {
+      authorize(s,trip.cityId);
+      return startTrip(s,project,trip.cityId);
+    }
+    if(choice!=='video' && !(choice==='skip' && !isReading(s))) throw new Error(t('That action is unavailable.'));
     remotePresentation(s,project,trip.cityId,'video');
     s.trip=null;
     s.stage='plan';
     return 'video';
   }
+  trip.need=visaNeed(s,cities[trip.cityId]);
   const outcome = applyForVisa(s, trip.cityId, choice);
   if(outcome==='granted' && isReading(s) && s.player.profile.international && leavesCountry(trip.cityId,s.program)) {
     trip.cleared=true;
@@ -164,7 +196,7 @@ export function startTrip(s, project, forcedCity = null) {
   const cityId = forcedCity || pickCity(s, venue);
   const city = cities[cityId];
   const funded = !!s.flags.travelFunded || (s.advisor.funding > 45 && roll(s, clamp(.35 + s.advisor.funding / 140, 0, .92)));
-  const local = localConference(s.program?.id,cityId);
+  const local = !s.journey?.historicTravel && localConference(s.program?.id,cityId);
   const flightId = local ? 'shuttle' : pickFlight(s, funded);
   const hotelId = local ? 'home' : pickHotel(s, funded);
   const base = { short: 380, medium: 620, long: 1180, 'very long': 1650 }[city.flight] || 800;

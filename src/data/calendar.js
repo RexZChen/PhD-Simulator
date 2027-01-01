@@ -2,6 +2,8 @@
 // Every date-related label and seasonal rule derives from this file so the start year
 // can be changed in one place.
 import { t, rememberSource } from '../i18n/index.js';
+// Hours shared by the calendar, the movie clock and shopping forecasts.
+export const startsAt=[600,840,1140];
 export const START = { year: 2028, month: 9 };
 let locale = 'en';
 export const setCalendarLocale = l => { locale = l; };

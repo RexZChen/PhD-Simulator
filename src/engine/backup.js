@@ -1,3 +1,4 @@
+import { packFields,unpackFields,packedVersion } from './save-fields.js';
 import { validBests, validStamps, canWear } from '../data/album.js';
 import { validNightItems, validDeskNote } from './nightline.js';
 import { VERSION } from './state.js';
@@ -81,12 +82,24 @@ function parseBackup(text) {
   try {
     const backup = JSON.parse(text);
     if (!record(backup) || ![FORMAT, RESCUE_FORMAT].includes(backup.format) || !record(backup.data)) return failed('invalid');
-    if (backup.backupVersion !== 1 || backup.data.version !== VERSION) return failed('version');
+    if(backup.backupVersion===2 && backup.format===FORMAT && backup.data.version===packedVersion) {
+      backup.data=unpackFields(backup.data);
+      if(!record(backup.data) || backup.data.recovery?.length) return failed('invalid');
+    } else if(backup.backupVersion!==1) return failed('version');
+    if(backup.data.version!==VERSION) return failed('version');
     if (typeof backup.createdAt !== 'string' || !Number.isFinite(Date.parse(backup.createdAt)) || !safeTree(backup)) return failed('invalid');
     const rescue = backup.format === RESCUE_FORMAT;
     if (rescue ? !validPortableRun(backup.data.run) || Object.keys(backup.data).some(k => !['version', 'run'].includes(k)) : !validData(backup.data)) return failed('invalid');
     return { backup, kind: rescue ? 'current-run' : 'backup', error: null };
   } catch { return failed('invalid'); }
+}
+
+// Compress only oversized multi-run libraries. Preserve the existing
+// safety limits on recovery originals and single-run rescue files.
+function compactBackup(data,raw) {
+  if(data.recovery?.length || !Object.values(data.slots||{}).some(Boolean)) return;
+  const table=packFields(raw);
+  if(table && bytes(JSON.stringify(table))<=BACKUP_MAX_BYTES-1024) return table;
 }
 
 // Overrides rescue the live session when browser writes fail. A memory-only save folds the
@@ -95,7 +108,7 @@ export function exportBackup(storage, run, meta) {
   try {
     let data = readSaveEnvelope(storage);
     if (!record(data) || !safeTree(data)) return failed('read');
-    if (bytes(JSON.stringify(data)) > BACKUP_MAX_BYTES - 1024) return failed('too-large');
+    if (data.recovery?.length && bytes(JSON.stringify(data)) > BACKUP_MAX_BYTES - 1024) return failed('too-large');
     if (run !== undefined || meta !== undefined) {
       const memory = { getItem: () => JSON.stringify(data), setItem: (_key, value) => { data = JSON.parse(value); } };
       const result = saveRun(memory, structuredClone(run === undefined ? data.run || null : run), structuredClone(meta === undefined ? data.meta || emptyMeta() : meta));
@@ -103,7 +116,11 @@ export function exportBackup(storage, run, meta) {
     }
     data = { ...data, version: data.version ?? VERSION, run: data.run ?? null, meta: data.meta ?? emptyMeta(), slots: data.slots ?? {} };
     if (!validData(data)) return failed('invalid');
-    const text = JSON.stringify({ format: FORMAT, backupVersion: 1, createdAt: new Date().toISOString(), data });
+    const raw=JSON.stringify(data);
+    const compact=bytes(raw)>BACKUP_MAX_BYTES-1024;
+    const body=compact?compactBackup(data,raw):data;
+    if(!body) return failed('too-large');
+    const text=JSON.stringify({format:FORMAT,backupVersion:compact?2:1,createdAt:new Date().toISOString(),data:body});
     if (bytes(text) > BACKUP_MAX_BYTES) return failed('too-large');
     return { text, error: null };
   } catch { return failed('read'); }
@@ -152,7 +169,7 @@ export function importBackup(storage, text) {
     } catch { return failed('read'); }
     const raw = JSON.stringify(data);
     // Leave room for a later full-backup wrapper, including preserved originals.
-    if (bytes(raw) > BACKUP_MAX_BYTES - 1024) return failed('rescue-large');
+    if (bytes(raw)>BACKUP_MAX_BYTES-1024 && !compactBackup(data,raw)) return failed('rescue-large');
     try { writeSaveText(storage, raw); return { error: null }; }
     catch { return failed('write'); }
   }

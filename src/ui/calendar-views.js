@@ -2,6 +2,7 @@ import {
   dayOfWeek, endsAt, lastMonth, lockedAt, monthFor, periodOf, planAt, plans, planToken, slots, startsAt, today, weekFor,
 } from '../data/agenda.js';
 import { calendarOf, daysIn, firstWeekday, holidays, MONTHS, SHORT } from '../data/calendar.js';
+import { routineFor } from '../data/term-plans.js';
 import { classMeetings, courseSummary } from '../data/timetable.js';
 import { blockReason } from '../engine/agenda.js';
 import { t } from '../i18n/index.js';
@@ -88,8 +89,9 @@ export function timeCell(s,week,day,slot) {
   const now=activeSlot(s,{week,day,slot});
   const name=mark?taskName(s,own):reason?now && reason==='past'?tr('Already started','已开始'):local(locks[reason]):
     own?taskName(s,own):tr('Add plan','加安排');
-  const title=range(slot)+' '+name+(mark?' · '+mark.label:'');
-  const cls=mark?'cm-own cm-'+mark.kind:reason==='past'?'j-unavailable':reason?'cm-fixed':own?'cm-own':'cm-free';
+  const repeating=own && !mark && routineFor(s,own)>=0;
+  const title=range(slot)+' '+name+(mark?' · '+mark.label:repeating?tr(' · Repeats in term',' · 学期重复'):'');
+  const cls=mark?'cm-own cm-'+mark.kind:reason==='past'?'j-unavailable':reason?'cm-fixed':repeating?'cm-own cm-series':own?'cm-own':'cm-free';
   return {own,mark,reason,now,name,title,cls};
 }
 

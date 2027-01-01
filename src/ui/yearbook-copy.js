@@ -1,3 +1,4 @@
+import { toteVisit } from '../data/grocers.js';
 import { castTranslator, playerName } from '../i18n/people.js';
 import { tableMemory } from './roots.js';
 import { tr,local } from './reader-text.js';
@@ -139,6 +140,10 @@ function life(s,k) {
     home={title:tr('A paper boat','小纸船'),
       body:tr(`${guest} folded the receipt into a boat. It had a pocket to itself all the way home.`,
         `那顿饭你买的单。${guest} 把小票折成一只纸船。一路上，你都没敢把手插进兜里。`)};
+  } else if(!home && k.trader>=6) {
+    home={title:tr('Acknowledgments','致谢'),
+      body:tr('The cashier at Trader Joe’s asked how the paper turned out. You cut “the anonymous reviewers” from the acknowledgments to make room for her.',
+        'Trader Joe’s 收银员还惦记着你那篇论文。回家改致谢时，你把「匿名审稿人」换成了她的名字。')};
   } else if(!home) {
     const memory=kitchenMemory(s);
     home=memory && kitchenCopy(s,memory);
@@ -155,6 +160,7 @@ function life(s,k) {
     body:home?.body || (pet?petText:local(table).replace(/^Friday, 12:04\. |^周五 12:04，/,'')||tr('Your keys wore a hole in the lining of your coat pocket.', '那串钥匙，把外套口袋磨出了一个洞。')),
     stats:[['moon',k.sprints,tr('Crunch terms','爆肝学期')],
       k.weekends?['heart',k.kept+'/'+k.weekends,tr('Plans kept','没加班的周末')]:['ticket',k.trips,tr('Conference trips','出门参会')],
+      k.trader>=toteVisit?['cup',k.trader,tr('Trader Joe’s runs','逛 Trader Joe’s')]:
       k.dinners>=3?['cup',k.dinners,tr('Bowls of noodles','加蛋热汤面')]:['together',people,tr('Invites accepted','答应赴约')]]};
 }
 

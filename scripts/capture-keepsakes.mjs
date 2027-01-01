@@ -1,6 +1,6 @@
 // Phone footage from one student's actual save points. Film cuts omit
 // uneventful months. Pointer rings are for the recording, not game UI.
-// npm run build && node scripts/capture-keepsakes.mjs [output.mp4] [--check] [--stills]
+// npm run build && node scripts/capture-keepsakes.mjs [output.mp4] [--check] [--stills] [--tour]
 import { chromium,expect } from '@playwright/test';
 import { preview } from 'vite';
 import { once } from 'node:events';
@@ -15,11 +15,13 @@ import { trialStorage } from '../src/dev/chapters.js';
 
 const stills=process.argv.includes('--stills');
 const check=stills || process.argv.includes('--check');
-const out=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--'))||'public/campus-air.mp4');
-const seed=10,fps=18;
+const tour=process.argv.includes('--tour') && await import('./campus-tour.mjs');
+const out=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--'))||(tour?'public/campus-local.mp4':'public/campus-air.mp4'));
+const seed=tour?3:10,fps=18;
 const marks={};
 let s=newJourney(prepareRun(drawApplicant(seed)));
-for(let i=0;i<165;i++) {
+if(tour) Object.assign(marks,tour.chapters(s));
+else for(let i=0;i<165;i++) {
   const m=scene(s);
   marks[m.key]??=s;
   marks[m.kind]??=s;
@@ -28,7 +30,7 @@ for(let i=0;i<165;i++) {
     m.options.find(x=>!x.detail?.ending && !x.detail?.endingOnFail) || m.options[0];
   s=pick(s,choice.id);
 }
-expect(marks.end).toBeTruthy();
+expect(tour?marks.offer:marks.end).toBeTruthy();
 const server=await preview({logLevel:'error',preview:{host:'127.0.0.1',port:0}});
 const url=`http://127.0.0.1:${server.httpServer.address().port}/PhD-Simulator/`;
 const errors=[];
@@ -85,11 +87,14 @@ try {
       pulse.style.cssText=`position:fixed;pointer-events:none;z-index:2147483647;
         border:3px solid white;border-radius:50%;box-shadow:0 0 0 2px #122541a8;
         width:30px;height:30px;background:#a0ffe92b;left:${pt.x-15}px;top:${pt.y-15}px`;
-      document.body.append(pulse);
+      const parent=[...document.querySelectorAll('dialog[open]')].at(-1)||document.body;
+      parent.append(pulse);
+      const b=pulse.getBoundingClientRect();
+      pulse.style.translate=`${pt.x-b.x-b.width/2}px ${pt.y-b.y-b.height/2}px`;
     },point);
   }
-  async function tap(name,id,hold) {
-    const node=control(name,id);
+  const tap=(name,id,hold)=>touch(control(name,id),hold);
+  async function touch(node,hold) {
     await expect(node).toBeEnabled();
     await node.scrollIntoViewIfNeeded();
     const box=await node.boundingBox();
@@ -99,82 +104,87 @@ try {
     await shoot(hold);
   }
 
-  await chapter();
-  await expect(page.locator('dialog.reel-photo')).toBeVisible();
-  await shoot(133);
-  await still('booth');
-  await shoot(40);
-  await expect(control('bio')).toBeVisible();
-  await chapter('cv');
-  await shoot(14);
-  await tap('choose','record',30);
-  await expect(page.locator('[data-scene=statement]')).toBeVisible();
+  if(tour) await tour.record({chapter,shoot,still,tap,ring,touch,get page(){return page;}});
+  else await keepsakes();
 
-  await chapter('lab1');
-  await control('choose','check').tap();
-  await expect(page.locator('.v-camera')).toBeVisible();
-  await shoot(12);
-  await tap('wallet',null,12);
-  await tap('buy','bowl',12);
-  await control('close').tap();
-  await expect(page.locator('[data-activity=bowl]')).toBeVisible();
-  await shoot(48);
+  async function keepsakes() {
+    await chapter();
+    await expect(page.locator('dialog.reel-photo')).toBeVisible();
+    await shoot(133);
+    await still('booth');
+    await shoot(40);
+    await expect(control('bio')).toBeVisible();
+    await chapter('cv');
+    await shoot(14);
+    await tap('choose','record',30);
+    await expect(page.locator('[data-scene=statement]')).toBeVisible();
 
-  await chapter('submit');
-  await shoot(14);
-  await tap('choose','chill',18);
-  // Selecting CHIll leaves Labor Day unresolved. The upload is still pending.
-  await expect(page.locator('[data-scene=deadline]')).toBeVisible();
-  await tap('choose','work',9);
-  await expect(page.locator('.cut-in[data-cut=submit]')).toBeAttached();
-  await shoot(23);
+    await chapter('lab1');
+    await control('choose','check').tap();
+    await expect(page.locator('.v-camera')).toBeVisible();
+    await shoot(12);
+    await tap('wallet',null,12);
+    await tap('buy','bowl',12);
+    await control('close').tap();
+    await expect(page.locator('[data-activity=bowl]')).toBeVisible();
+    await shoot(48);
 
-  await chapter('paper');
-  const face=page.locator('.sc-face');
-  await expect(face).toBeVisible();
-  await shoot(19);
-  const foil=await face.boundingBox();
-  for(let i=0;i<24;i++) {
-    const x=foil.x+foil.width*(.12+i*.034);
-    const y=foil.y+foil.height*(.5+.09*Math.sin(i/2));
-    await ring({x,y});
-    await page.mouse.move(x,y);
-    if(!i) await page.mouse.down();
-    await shoot(1);
-    if(i===9) await still('foil');
-  }
-  await ring(null);await page.mouse.up();
-  await expect(page.locator('.sc-done')).toHaveAttribute('data-hit','yes');
-  await shoot(49);
+    await chapter('submit');
+    await shoot(14);
+    await tap('choose','chill',18);
+    // Selecting CHIll leaves Labor Day unresolved. The upload is still pending.
+    await expect(page.locator('[data-scene=deadline]')).toBeVisible();
+    await tap('choose','work',9);
+    await expect(page.locator('.cut-in[data-cut=submit]')).toBeAttached();
+    await shoot(23);
 
-  for(const [key,id,kind] of [['boarding','fly','trip'],['holiday','short','home']]) {
-    await chapter(key);
+    await chapter('paper');
+    const face=page.locator('.sc-face');
+    await expect(face).toBeVisible();
     await shoot(19);
-    await tap('choose',id,6);
-    await expect(page.locator('dialog.reel-flight')).toHaveAttribute('data-route',kind);
-    if(kind==='trip') {
-      await shoot(10);
-      const airport=page.locator('.air-code[data-reel=departure]');
-      await airport.tap();
-      await expect(page.locator('.air-detail')).toContainText('佩恩');
-      await shoot(34);
-      await airport.tap();
-      await shoot(76);
-    } else await shoot(86);
-    if(kind==='home') await still('air-home');
-    await shoot(21);
-    await expect(page.locator('dialog.reel-flight')).toHaveCount(0);
-  }
+    const foil=await face.boundingBox();
+    for(let i=0;i<24;i++) {
+      const x=foil.x+foil.width*(.12+i*.034);
+      const y=foil.y+foil.height*(.5+.09*Math.sin(i/2));
+      await ring({x,y});
+      await page.mouse.move(x,y);
+      if(!i) await page.mouse.down();
+      await shoot(1);
+      if(i===9) await still('foil');
+    }
+    await ring(null);await page.mouse.up();
+    await expect(page.locator('.sc-done')).toHaveAttribute('data-hit','yes');
+    await shoot(49);
 
-  await chapter('end');
-  for(let i=0;i<12 && !await page.locator('[data-sheet=atlas]').count();i++) await page.locator('.b-next').tap();
-  await expect(page.locator('.b-flight')).toBeVisible();
-  await shoot(146);
-  await still('campus-atlas');
-  await tap('atlas',null,18);
-  await expect(page.locator('.xa-atlas')).toContainText('探亲');
-  await still('campus-passport');
-  await shoot(35);
+    for(const [key,id,kind] of [['boarding','fly','trip'],['holiday','short','home']]) {
+      await chapter(key);
+      await shoot(19);
+      await tap('choose',id,6);
+      await expect(page.locator('dialog.reel-flight')).toHaveAttribute('data-route',kind);
+      if(kind==='trip') {
+        await shoot(10);
+        const airport=page.locator('.air-code[data-reel=departure]');
+        await airport.tap();
+        await expect(page.locator('.air-detail')).toContainText('佩恩');
+        await shoot(34);
+        await airport.tap();
+        await shoot(76);
+      } else await shoot(86);
+      if(kind==='home') await still('air-home');
+      await shoot(21);
+      await expect(page.locator('dialog.reel-flight')).toHaveCount(0);
+    }
+
+    await chapter('end');
+    for(let i=0;i<12 && !await page.locator('[data-sheet=atlas]').count();i++) await page.locator('.b-next').tap();
+    await expect(page.locator('.b-flight')).toBeVisible();
+    await shoot(146);
+    await still('campus-atlas');
+    await tap('atlas',null,18);
+    await expect(page.locator('.xa-atlas')).toContainText('探亲');
+    await still('campus-passport');
+    await shoot(35);
+  }
   expect(errors).toEqual([]);
   if(encoder) {
     encoder.stdin.end();

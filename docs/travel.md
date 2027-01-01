@@ -1,0 +1,42 @@
+# Campus Air · Travel in PhD Simulator
+
+[Play](https://rexzchen.github.io/PhD-Simulator/) · [中文玩法](feedback-review.zh.md) · [Trip code](../src/engine/trip.js) · [Passport rules](../src/data/entry.js)
+
+**游戏里的入境手续是剧情模拟。** 以 2027 年 1 月 1 日核对的资料为参考，游戏里的年份从 2028 年开始。短期、无报酬的学术活动也可能有专门规定。真实出行前，请按本人护照、证件、行程和活动内容向目的地主管部门、学校国际处核实，也要确认返校所需证件。
+
+The story assumes a short, unpaid conference trip by air on an ordinary passport. Reference check on 1 January 2027. The rules stay fixed while the story advances into future years. All fees, waiting times, reentry incidents and refusal rates are game mechanics. For real travel, confirm the requirements for your particular documents and activity with the relevant authorities and your international office.
+
+## What changes in play
+
+- A meeting in the campus country does not trigger an international visa application. A Canadian host campus counts as Canada. A local meeting gets a shuttle and a registration bill.
+- The student’s country of origin supplies one passport in this simplified model. A domestic US student uses a US passport. An unspecified international background gets a document check. Name, language and religion have no effect.
+- For an exempt trip, go straight to the booking decision. No visa filing fee or refusal draw. Electronic registrations use a separate path. Pay once when flying, reuse the approval while it lasts, or present online and skip the charge. An Australian ETA and an Australian eVisitor are visas.
+- For some destinations, an unexpired US visa matters. The game uses the existing 30-month renewal storyline as a proxy for the stamp. It does not derive this benefit from student status, an I-20 or an expired visa. The model omits dual citizenship, residence permits, passport expiry, transit exceptions, prior travel history and individual admissibility.
+- Coming back to campus is a separate story. Canadian students do not roll the US visa stamp renewal event. A visa or a successful registration does not guarantee admission. An old paid approval stays paid. Unpaid cases use the new rules.
+- The map adds in-person conferences at arrival. A video talk, uncompleted application or invitation alone adds no pin. International trips home use a representative gateway for the country the student gave. An unspecified home is recorded without inventing a location. A domestic visit has no fabricated cross-country flight.
+- Each recorded leg keeps the campus where it began. [IATA identifiers](../src/data/airports.js) were checked against [OurAirports](https://ourairports.com/data/). A metro can have several airports. Replay, the pass and the downloadable card agree on the draw for a given trip. Curves connect the endpoints and omit layovers.
+- The yearbook counts each country or region and continent once, with conference cities counted separately. Honolulu and Hilo are in the US and count toward Oceania.
+
+## Entry references
+
+These sources inform the branches in the game. A general visitor waiver may exclude employment, professional services or speaking at a particular event. When eligibility depends on details the game lacks, the international office checks the invitation in the story.
+
+| Destination | Examples in the game | Public references |
+| --- | --- | --- |
+| US | Campus country, Canadian study exception and return paperwork | [Students](https://travel.state.gov/content/travel/en/us-visas/study/student-visa.html) · [Automatic revalidation](https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/visa-expiration-date/auto-revalidate.html) · [ESTA](https://esta.cbp.dhs.gov/) |
+| Canada | US passport exemption, air eTA and possible eTA for Mexican and Brazilian students with qualifying documents | [IRCC country list](https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/entry-requirements-country.html) · [Conditional eligibility](https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta/eligibility/eta-x.html) |
+| Mexico | Separate visa waived for eligible holders of a valid US visa | [Mexican consulate in Houston](https://consulmex.sre.gob.mx/houston/index.php/visas/visas-english) |
+| Brazil | eVisa for the US and Canada. The Chinese passport concession we found ended on 31 December 2026, so this combination prompts a document check | [Brazil eVisa](https://brazil.vfsevisa.com/) · [US State Department](https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Brazil.html) · [驻巴西使馆公告](https://br.china-embassy.gov.cn/chn/lsfw/lqfw10/202605/t20260510_11907939.htm) |
+| Schengen area | Eleven destinations share one short-stay list. ETIAS was not operational at the reference check | [Regulation 2018/1806](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32018R1806) · [EU visa policy](https://home-affairs.ec.europa.eu/policies/schengen/visa-policy_en) · [ETIAS status](https://home-affairs.ec.europa.eu/policies/schengen/smart-borders/european-travel-information-authorisation-system_en) |
+| UK and Ireland | Two separate sets of visitor rules. A UK ETA is not an Irish entry document | [UK visitor list](https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-visitor-visa-national-list) · [UK ETA](https://www.gov.uk/guidance/check-when-you-can-get-an-electronic-travel-authorisation-eta) · [Irish visa order, Schedule 1](https://www.irishstatutebook.ie/eli/2014/si/473/made/en/print) |
+| Japan and Singapore | A Japanese passport holder going to Singapore goes directly to booking. Singapore also waives the short-stay visa for the Chinese passport in this model | [Japan MOFA](https://www.mofa.go.jp/j_info/visit/visa/short/novisa.html) · [Singapore ICA](https://www.ica.gov.sg/enter-transit-depart/entering-singapore/visa_requirements) |
+| South Korea | Selected short stays use K-ETA. The simulation freezes the temporary exceptions at the reference date | [K-ETA](https://www.k-eta.go.kr/portal/guide/viewetaalification.do?locale=EN) · [British passport](https://www.gov.uk/foreign-travel-advice/south-korea/entry-requirements) · [German passport](https://www.auswaertiges-amt.de/de/reiseundsicherheit/koreasuedkoreasicherheit-216132) |
+| Hong Kong | Pre-arrival registration for India and separate treatment for a mainland Chinese passport | [Immigration Department](https://www.immd.gov.hk/eng/services/visas/visit-transit/visit-visa-entry-permit.html) · [PAR](https://www.immd.gov.hk/eng/services/visas/pre-arrival_registration_for_indian_nationals.html) · [Chinese residents overseas](https://www.immd.gov.hk/eng/services/visas/overseas-chinese-entry-arrangement.html) · [Permitted activities](https://www.immd.gov.hk/eng/services/visas/permissible-activities.html) |
+| Taiwan | A visiting student may need an entry permit. The conditional travel certificate assumes an eligible Indian passport and supporting documents | [BOCA](https://www.boca.gov.tw/cp-149-4486-7785a-2.html) · [Travel certificate](https://niaspeedy.immigration.gov.tw/nia_southeast/) |
+| Thailand | Check the invitation and purpose. A tourism-only exemption does not establish conference eligibility | [British passport and conference restrictions](https://www.gov.uk/foreign-travel-advice/thailand/entry-requirements) · [US guidance](https://travel.state.gov/content/travel/en/international-travel/International-Travel-Country-Information-Pages/Thailand.html) |
+| Australia | ETA, eVisitor or business visitor process | [Australian High Commission](https://uk.embassy.gov.au/lhlh/visas_and_migration.html) · [ETA](https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/electronic-travel-authority-601) · [eVisitor](https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/evisitor-651) |
+| South Africa and Ethiopia | Check the ordinary passport column in South Africa. Model a conference invitation for Ethiopia | [South African Home Affairs](https://www.dha.gov.za/index.php/immigration-services/exempt-countries) · [Ethiopia entry guidance](https://www.gov.uk/foreign-travel-advice/ethiopia/entry-requirements) |
+
+## Regression checks
+
+Run `node --test tests/{entry,flights,footprint,trip-resume}.test.js` for the document matrix, old tickets, repeated registrations, travel chronology and interrupted conferences. The matrix covers every background and conference country twice, on both sides of the simulated stamp renewal point. It checks the behavior of the game, not the completeness of any country’s immigration law.

@@ -388,9 +388,9 @@ test('a conference trip: a real city, a talk you perform, questions, and a bill'
     p.novelty = 72; p.evidence = 72; p.writingQuality = 70; p.reproducibility = 68;
     p.submissionHistory = [{ venueId: 'osdisaster', venue: 'OSDIsaster', month: 2, outcome: 'Accept', reviewers: [], quality: 72, diamonds: 4 }];
     s.player.stats.money = 12000;
-    trip.startTrip(s, p, 'boston');`);
+    trip.startTrip(s, p, 'seattle');`);
   await expect(page.locator('.trip.days')).toBeVisible();
-  await expect(page.locator('.trip-head h1')).toContainText('Boston');
+  await expect(page.locator('.trip-head h1')).toContainText('Seattle');
   expect(await page.locator('.upgrade').count()).toBe(3);
   await page.locator('[data-action="trip-upgrade"][data-id="extend"]').click();
   await expect(page.locator('.trip-head p')).toContainText('5');
@@ -421,6 +421,23 @@ test('a conference trip: a real city, a talk you perform, questions, and a bill'
   expect(st.qa).toBe(3);
   expect(st.days).toBe(5);
   expect(st.yours).toBeGreaterThanOrEqual(0);
+});
+
+test('a Boston student at a Boston conference pays no airfare or hotel and can still book a tour',async({page})=>{
+  await seedPlay(page,`p.status='Accepted'; p.venueId='osdisaster';
+    p.submissionHistory=[{venueId:'osdisaster',venue:'OSDIsaster',month:2,outcome:'Accept',reviewers:[],quality:72,diamonds:4}];
+    s.player.stats.money=12000;
+    trip.startTrip(s,p,'boston');`);
+  await expect(page.locator('.trip.days')).toContainText('Campus shuttle');
+  await expect(page.locator('.trip-head h1')).toContainText('Boston');
+  await expect(page.locator('.upgrade')).toHaveCount(1);
+  await expect(page.locator('.upgrade')).toHaveAttribute('data-id','tour');
+  const bill=await page.evaluate(async()=>{
+    const {loadSave}=await import('/src/engine/save.js');
+    return loadSave(localStorage).run.trip;
+  });
+  expect(bill).toMatchObject({airfare:0,lodging:0,nightly:0,flight:'shuttle',hotel:'home'});
+  expect(bill.yours+bill.covered).toBe(bill.registration);
 });
 
 test('a late defense booking without enough acceptances can end in a master’s without opening the exam', async ({ page }) => {

@@ -26,7 +26,9 @@ export const given={
 
 // A surname has to stand on its own at a lectern. These include the
 // pre-byline spellings, since earlier letters retain the name they used.
+import { campusFaculty } from '../../data/campus-faculty.js';
 export const family={
+  ...campusFaculty,
   Abernathy:'艾博纳西', Brightwater:'布莱特沃', Castellane:'卡斯特兰', Duvelle:'杜维尔',
   Everhart:'艾弗哈特', Fairweather:'费维瑟', Galleyway:'改里维', Hartwick:'哈特维克',
   'Ibarra-Kane':'伊巴拉凯恩', Jorgensby:'约根斯比', Kowalczyk:'科瓦奇克', Lindqvist:'林奎思',

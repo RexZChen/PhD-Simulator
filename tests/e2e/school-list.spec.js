@@ -102,3 +102,117 @@ for(const [width,height,lang] of [[320,568,'zh'],[568,320,'en'],[390,844,'zh'],[
     });
   });
 }
+
+for(const [width,height,lang] of [[320,568,'zh'],[568,320,'en'],[390,844,'zh'],[1280,800,'en']]) {
+  test.describe(`Campus atlas · ${width}px`,()=>{
+    test.use({viewport:{width,height},isMobile:width<900,hasTouch:true});
+    test('zoom down to Boston, add a campus, search across islands, mark a dream, reload and send',async({page})=>{
+      const errors=[];
+      page.on('pageerror',err=>errors.push(err.message));
+      await ready(page,lang);
+      const original=await read(page);
+      const atlas=page.locator('dialog.school-atlas');
+      const area=id=>atlas.locator(`button[data-area="${id}"]`);
+      const site=(id,act)=>atlas.locator(`[data-site="${id}"] [data-do="${act}"]`);
+      const button=act=>atlas.locator(`[data-do="${act}"]`);
+      const pen=atlas.locator('input');
+      const layout=async()=>{
+        const clipped=await atlas.locator('.usa-inner,.usa-tools,.usa-scroll,.usa-areas,.usa-row,.usa-tray,.usa-tabs,.usa-crumbs')
+          .evaluateAll(rows=>rows.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.className));
+        expect(clipped).toEqual([]);
+      };
+      await expect(page.locator('.usa-cover .usa-dot')).toHaveCount(100);
+      await page.locator('.usa-open').tap();
+      await expect(atlas).toBeVisible();
+      await expect(atlas.locator('[data-lit]')).toHaveCount(6);
+      await layout();
+      await area('northeast').tap();
+      await atlas.locator('button[data-city=boston]').tap();
+      await expect(atlas.locator('.usa-row')).toHaveCount(6);
+      await atlas.locator('[data-pin=bu]').tap();
+      await expect(atlas.locator('[data-site=bu] .usa-detail')).toContainText('$');
+      await site('bu','add').tap();
+      await layout();
+      await expect(atlas.locator('[data-replace]')).toHaveCount(6);
+      await page.keyboard.press('Escape');
+      expect(await read(page)).toEqual(original);
+      await site('bu','add').tap();
+      await atlas.locator('[data-replace=cornbelt]').tap();
+      await site('bu','dream').tap();
+      await expect(site('bu','dream')).toHaveAttribute('aria-pressed','true');
+      await button('back').tap();
+      await button('back').tap();
+      await area('hawaii').tap();
+      await expect(atlas.locator('.usa-row')).toHaveCount(2);
+      await site('hilo','add').tap();
+      await atlas.locator('[data-replace=caltek]').tap();
+      await pen.fill('UC');
+      await expect(atlas.locator('.usa-row')).toHaveCount(10);
+      await pen.fill(lang==='zh'?'阿拉斯加':'AK');
+      await expect(atlas.locator('.usa-row')).toHaveCount(2);
+      await site('fairbanks','add').tap();
+      await atlas.locator('[data-replace=notreshame]').tap();
+      await button('mine').tap();
+      await layout();
+      await expect(atlas.locator('.usa-row')).toHaveCount(6);
+      await expect(atlas.locator('[data-lit=fairbanks]')).toHaveCount(1);
+      await expect(atlas.locator('[data-lit=hilo]')).toHaveCount(1);
+      await button('done').tap();
+      await expect(atlas).toHaveCount(0);
+      await fits(page);
+      const after=await read(page);
+      expect(after).toEqual({...original,dream:'bu',ids:['buffalonely','bu','wiscornsin','fairbanks','mitt','hilo']});
+      await page.reload();
+      await action(page,'start').tap();
+      await expect(star(page,'bu')).toHaveAttribute('aria-pressed','true');
+      await action(page,'auto-apply').tap();
+      await expect(page.locator('[data-scene=letters]')).toBeVisible();
+      expect((await read(page)).filed).toEqual(after.ids);
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+for(const [width,height,lang] of [[320,568,'zh'],[568,320,'en']]) {
+  test.describe(`Four seasons · ${width}px`,()=>{
+    test.use({viewport:{width,height},isMobile:true,hasTouch:true});
+    test('a tour has its own date and daylight and keeps the map selection intact',async({page})=>{
+      const errors=[];
+      page.on('pageerror',err=>errors.push(err.message));
+      await ready(page,lang);
+      const before=await read(page);
+      await page.locator('.usa-open').tap();
+      const atlas=page.locator('dialog.school-atlas'),viewer=page.locator('dialog.reel-town');
+      const season=key=>viewer.locator(`button[data-reel="${key}"]`);
+      for(const [id,q] of [['fairbanks','Fairbanks'],['alohastate','Honolulu']]) {
+        await atlas.locator('input').first().fill(q);
+        const row=atlas.locator(`[data-site="${id}"]`);
+        await row.locator('[data-do=look]').tap();
+        await row.locator('[data-do=seasons]').tap();
+        await expect(viewer).toBeVisible();
+        await expect(viewer.locator('canvas')).toBeInViewport({ratio:.99});
+        await season('winter').tap();
+        await expect(season('winter')).toHaveAttribute('aria-pressed','true');
+        await expect(viewer.locator('.town-now span')).toContainText(id==='fairbanks'?/3 ?(时|h)/:/10 ?(时|h)/);
+        const slider=viewer.locator('input');
+        await slider.focus();
+        await page.keyboard.press('End');
+        await expect(viewer.locator('time')).toContainText('23:59');
+        if(id==='fairbanks') await expect(viewer.locator('.town-stamp')).toContainText(/极光|Northern lights/);
+        await season('summer').tap();
+        if(id==='fairbanks') await expect(viewer.locator('.town-daylight')).toContainText(/次日|[+]1 day/);
+        for(const k of ['spring','fall']) await season(k).tap();
+        const clipped=await viewer.locator('.town-card,.town-header,.town-page,.town-seasons,.town-now,.town-locals')
+          .evaluateAll(rows=>rows.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.className));
+        expect(clipped).toEqual([]);
+        await season('close').tap();
+        await expect(viewer).toHaveCount(0);
+        await expect(atlas).toBeVisible();
+        await expect(row.locator('[data-do=seasons]')).toBeVisible();
+      }
+      await atlas.locator('[data-do=done]').tap();
+      expect(await read(page)).toEqual(before);
+      expect(errors).toEqual([]);
+    });
+  });
+}

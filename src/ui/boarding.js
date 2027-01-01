@@ -231,7 +231,7 @@ function fly(root,s,settings,{log,flights},source,done) {
       if(mode!==state) {
         mode=state;
         const btn=get('[data-reel=hold]');
-        btn.hidden=api.still && !['trip','home'].includes(route.kind);
+        btn.hidden=api.still && !['trip','home'].includes(route.kind) && !route.to.schoolId;
         btn.textContent=({pause:tr('Ⅱ Pause','Ⅱ 暂停'),play:tr('▷ Resume','▷ 播放'),
           replay:tr('↻ Again','↻ 重播'),city:tr('Postcard','明信片'),map:tr('Route','航线')})[mode];
       }

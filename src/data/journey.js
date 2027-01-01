@@ -114,7 +114,8 @@ export function validJourney(s) {
     && (j.sceneSet===undefined || j.objectives && Number.isInteger(j.sceneSet) && j.sceneSet>=0 && j.sceneSet<sceneSetCount)
     && (j.searchFrom===undefined || j.objectives && natural(j.searchFrom) && j.searchFrom<=j.pages?.length)
     && (j.interactiveFrom===undefined || (natural(j.interactiveFrom) && j.interactiveFrom<=j.pages?.length))
-    && j.reconstructing===undefined
+    && (j.entryFrom===undefined || natural(j.entryFrom) && j.entryFrom<=j.pages?.length)
+    && j.historicTravel===undefined && j.reconstructing===undefined
     && (j.dives===undefined || natural(j.dives) && j.dives<=3 && s.phase==='prep' &&
       Array.isArray(j.pages) && j.pages.every(p=>p?.kind==='gift'))
     && (j.replayable===undefined || typeof j.replayable==='boolean')

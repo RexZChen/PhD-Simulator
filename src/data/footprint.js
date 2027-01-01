@@ -1,3 +1,4 @@
+import { campusTowns } from './campus-towns.js';
 import { cities } from './conference.js';
 import { flightAirports,homeGateway } from './airports.js';
 import { origin } from './tradition.js';
@@ -65,17 +66,8 @@ export function conferenceVisits(s) {
 
 // Fictional campuses have approximate map positions, never airport or
 // passport data. Their locations are independent of the language in use.
-export const campusPoints={
-  mitt:[-71.1,42.4],stanfurd:[-122.2,37.4],caltek:[-118.1,34.1],harvarsity:[-71.2,42.4],
-  princetron:[-74.7,40.4],brrkeley:[-122.3,37.9],melon:[-80,40.4],udub:[-122.3,47.7],
-  yail:[-72.9,41.3],columbiad:[-74,40.8],nyuniverse:[-74,40.7],cornhell:[-76.5,42.4],
-  uclost:[-118.4,34.1],ucsandiego:[-117.2,32.9],utawesome:[-97.7,30.3],ricearoni:[-95.4,29.7],
-  michigoon:[-83.7,42.3],uscry:[-118.3,34],twerk:[-84.4,33.8],uiucorn:[-88.2,40.1],
-  wiscornsin:[-89.4,43.1],notreshame:[-86.2,41.7],umassive:[-72.5,42.4],losalamosly:[-106.3,35.9],
-  purdont:[-86.9,40.4],cornbelt:[-93.6,42],solarstate:[-111.9,33.4],schoolofvibes:[-105.3,40],
-  buffalonely:[-78.8,43],newyikes:[-73.9,40.8],alohastate:[-157.8,21.3],state:[-84.5,42.7],
-  northquay:[-123.2,49.3],
-};
+export const campusPoints=Object.fromEntries(Object.entries(campusTowns)
+  .map(([id,town])=>[id,[town.lon,town.lat]]));
 
 function campus(id,code) {
   if(Object.hasOwn(campusPoints,id)) return [id==='northquay'?'Canada':'USA',...campusPoints[id]];
@@ -123,7 +115,7 @@ export function footprint(s,{inProgress=false}={}) {
   function add(where,kind,month,details={}) {
     if(!where) return;
     const [region,lon,lat]=where;
-    const continent=details.cityId==='honolulu' || details.schoolId==='alohastate'?'oc':regions[region][0];
+    const continent=details.cityId==='honolulu' || campusTowns[details.schoolId]?.state==='HI'?'oc':regions[region][0];
     places.push({region,continent,lon,lat,kind,month,...details});
   }
   const moves=(s.relocationHistory||[]).filter(m=>m?.status==='completed' && validMonth(s,m.resolvedMonth));

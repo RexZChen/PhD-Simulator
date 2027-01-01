@@ -1,3 +1,8 @@
+import { schools } from '../data/catalog.js';
+import { townWeather } from '../data/campus-weather.js';
+import { paint } from './pixel-campus.js';
+import { postcard } from './town-street.js';
+import { vista,falling } from './town-art.js';
 import { sealedPaper } from '../data/story.js';
 import { appearance } from './avatars.js';
 import { local, tr } from './reader-text.js';
@@ -69,13 +74,29 @@ export function showTransition(root,before,s,settings={}) {
   if(id) screen(root,slot,s,id,settings,false);
 }
 
+// A replay belongs to the original offer, even after the player changes
+// schools. The last bus and the train both arrive just before local sunset.
+function movingDay(s) {
+  const page=s.journey.pages[milestones(s).get('arrival')];
+  const program=schools.find(x=>x.id===page?.choice) || s.program;
+  const first={...s,program,month:page?.month??0};
+  const day=townWeather(first,{day:1});
+  if(!day) return;
+  const weather=townWeather(first,{day:1,minute:day.set-36});
+  const {metro,city,zh,state}=day.town;
+  const place=tr(city.endsWith(', '+state)?city:city+', '+state,zh+' · '+state);
+  const rail=['boston','nyc','chicago','sfbay','dmv'].includes(metro) || program.id==='udub';
+  return {first,weather,rail,caption:tr('Next stop · ','下一站 · ')+place};
+}
+
 const active=new WeakMap();
 function screen(root,slot,s,id,settings,replay) {
   active.get(root)?.();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const still=settings.quiet || reduced.matches;
   if(!replay && still) return;
-  const film=films[id],caption=local(film.caption);
+  const film=films[id],move=id==='arrival' && movingDay(s);
+  const caption=move?.caption || local(film.caption);
   const old=slot.getAttribute('aria-label');
   const stage=document.createElement('span');
   stage.className='j-film';
@@ -129,7 +150,7 @@ function screen(root,slot,s,id,settings,replay) {
       return;
     }
     if(t===0 || previous<0 || now-previous>=42) {
-      renderFrame(stage,canvas,slot,film,s,id,t,replay);
+      renderFrame(stage,canvas,slot,film,s,id,t,replay,move);
       stage.style.opacity=replay?1:1-ease(t,.91,1);
       previous=now;
     }
@@ -159,20 +180,31 @@ const phase=(t,a,b)=>clamp((t-a)/(b-a));
 const ease=(t,a,b)=>{const u=phase(t,a,b);return u*u*(3-2*u);};
 const arc=(t,a,b)=>sin(PI*phase(t,a,b));
 
-function renderFrame(stage,canvas,slot,film,s,id,t,replay) {
+function renderFrame(stage,canvas,slot,film,s,id,t,replay,move) {
   const box=slot.getBoundingClientRect();
   if(!box.width || !box.height) return;
   let top=0,bottom=0;
   if(!replay) for(const node of slot.parentNode.querySelectorAll('.j-hud,.j-tools,.j-bar')) {
     const b=node.getBoundingClientRect(),y=b.top-box.top;
-    if(y<box.height*.38 && b.bottom>box.top) top=Math.max(top,b.bottom-box.top);
+    if(b.right<=box.left || b.left>=box.right) continue;
+    if((y<box.height*.38 || node.classList.contains('j-tools') && y<box.height*.5) && b.bottom>box.top) top=Math.max(top,b.bottom-box.top);
     else if(y>=0 && y<box.height-10) bottom=Math.max(bottom,box.height-y);
   }
-  const short=box.height<175;
+  const short=box.height-bottom-top<175;
   const gap=replay?8:short?2:11;
   stage.style.setProperty('--bottom',Math.round(bottom+gap)+'px');
   const end=box.height-bottom-gap-stage.querySelector('.j-caption').offsetHeight;
   const area=Math.max(54,end-top);
+  if(move && !move.rail) {
+    const k=360/box.width,h=r(box.height*k);
+    if(canvas.width!==360 || canvas.height!==h) {canvas.width=360;canvas.height=h;}
+    const p=paint(canvas,s.seed);
+    const y=r((top+end)*k/2-Math.max(114,Math.min(177,220-area*k/2)));
+    p.ctx.setTransform(1,0,0,1,0,y);
+    p.r(0,-y,360,h,ink);
+    postcard(p,move.first,move.weather,t*3.4,{arrival:true,travel:1-(1-t)**2});
+    return;
+  }
   const unit=Math.max(.94,Math.min(box.width/224,area/89));
   const w=r(box.width/unit),h=r(box.height/unit);
   if(canvas.width!==w || canvas.height!==h) {canvas.width=w;canvas.height=h;}
@@ -181,7 +213,7 @@ function renderFrame(stage,canvas,slot,film,s,id,t,replay) {
   const x=r(w/2)-128,y=r((top+end)/2/unit)-67;
   ctx.setTransform(1,0,0,1,x,y);
   const p=brushes(ctx,-x,-y,w,h);
-  film.draw(p,s,t,id);
+  film.draw(p,s,t,id,move?.weather);
 }
 
 function brushes(c,l,u,w,h) {
@@ -350,12 +382,18 @@ function person(p,name,x,y,t,{look=0,grin=false,shock=false,coat,hand=0}={}) {
   }
 }
 
-function arrival(p,s,t) {
+function arrival(p,s,t,id,weather) {
   const {r:b,stroke,oval,band,slope,light,glint,l,w}=p;
   const travel=1-(1-t)**2;
   sky(p,t,false,travel*65);
-  tower(p,230-travel*33,33);
-  for(let i=-1;i<6;i++)tree(p,i*72+55-travel*42,89);
+  if(weather) {
+    p.c.save();p.c.translate(l,-13);
+    vista(paint(p.c.canvas,s.seed),weather,t*3,w,105,travel*75,96);
+    p.c.restore();
+  } else {
+    tower(p,230-travel*33,33);
+    for(let i=-1;i<6;i++)tree(p,i*72+55-travel*42,89);
+  }
   band(89,460,'#36233d');
   band(96,4,'#c58164');band(102,3,plum);band(108,5,'#61415a');
   for(let i=-8;i<28;i++)b(i*17-6,106,11,4,'#241e36');
@@ -413,7 +451,11 @@ function arrival(p,s,t) {
     const px=l+((i*53+travel*175)%(w+10)),py=96+sin(t*8+i)*12+i%14;
     b(px,py,3,1,i%2?sun:'#fc7545');b(px+1,py-1,2,1,'#ffb05b');
   }
-  light(159,47,83,'#ff955230');
+  if(weather?.rain) {
+    p.c.save();p.c.translate(l,p.u);
+    falling(paint(p.c.canvas,s.seed),weather,t*3,w,p.h);
+    p.c.restore();
+  } else light(159,47,83,'#ff955230');
 }
 
 function coffee(p,x,y,t) {

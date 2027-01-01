@@ -1,3 +1,4 @@
+import { neighborhoodStore } from '../data/grocers.js';
 import { carMonthly,carPrice,rentalMonthly,rentalMonths } from '../data/transport.js';
 import { firstName } from '../engine/state.js';
 import { chapter,local,tr } from './reader-text.js';
@@ -45,9 +46,10 @@ export function blockView(s,scene) {
         dinner:[tr('Skip rehearsal but send dinner','今晚走不开，给对方点份饭'),price(s,14)],
         pass:tr('Say I can’t make it','直说今晚没空'),
       },name);
+    const shop=neighborhoodStore(s)?.name || tr('The store','超市');
     return chapter('market',title,tr(
-      `Rice is half the price per pound in the big bag. The bus stop is a mile from the store. ${name} is driving there after lunch.`,
-      `大袋米算下来每磅便宜一半。超市到车站还得走一英里。${name} 午饭后正好开车去。`),{
+      `Big bags of rice are half the price per pound at ${shop}. The bus stop is a mile away. ${name} is driving there after lunch.`,
+      `${shop} 的大袋米每磅便宜一半。出门得拎着走一英里才到车站。${name} 午饭后正好开车去。`),{
         ask:tr(`Ask ${name} for a ride`,`问问 ${name} 能不能捎我`),
         delivery:[tr('Order delivery','下单配送'),price(s,18)],
         carry:tr('Haul the groceries home on the bus','坐公交，剩下那段拎着走'),

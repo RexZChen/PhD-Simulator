@@ -57,3 +57,19 @@
 @media (max-width:680px), (max-height:580px) {
   .reader .j-caption { font-size:max(12px,.84rem); padding:.12em .65em; }
 }
+
+/* Narrow landscape phones inherit the portrait height from the action
+   dock. Give the left rail its full row, including the cutscene. */
+@media (orientation:landscape) and (max-height:580px) {
+  .reader.j-life.v-campus:not(.v-show):has(.j-hud) .j-picture {
+    height:100dvh; max-height:none;
+  }
+  .reader.j-life.v-campus .j-stage:has(.j-picture .j-film) :is(.j-flip,.j-phone-tour) { visibility:hidden; }
+  .reader.j-life.v-campus .j-picture .j-film .j-caption { padding:1px 5px; font-size:12px; }
+}
+
+@media (orientation:landscape) and (max-height:580px) and (max-width:860px) {
+  /* This floating date sits on the main character in the narrow rail.
+     The five-year strip and its calendar remain active above the film. */
+  .reader.v-campus:not(.v-show) .j-stage:has(.j-picture .j-film) .j-date.v-date { visibility:hidden; }
+}

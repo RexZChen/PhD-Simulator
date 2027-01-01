@@ -1,3 +1,4 @@
+import { groceryOrder,storeIds,serves,storeVisits } from '../data/grocers.js';
 import { counter,specials,stock,validPurchases,visit,itemPrice } from '../data/pocket.js';
 import { friendPage,homePage,householdPlan } from '../data/household.js';
 import { sealedPaper } from '../data/story.js';
@@ -81,7 +82,7 @@ function quote(s,item,scene) {
   const prior=orders(s),status=stock(item,prior,s.month);
   if(status==='gone' || !available(s,item)) return;
   if(!itemPrice(s,item,prior)) item={...item,price:0,occasion:['Album voucher · first one free','集邮奖励 · 首单免单']};
-  const order=visit(item,prior.filter(r=>r.id===item.id).length);
+  const order=visit(item,item.shop?storeVisits(s,item.shop.id):prior.filter(r=>r.id===item.id).length);
   let occasion=item.occasion;
   const p=s.player;
   const copy={...s,player:{...p,stats:{...p.stats},hidden:{...p.hidden},skills:{...p.skills}}};
@@ -136,7 +137,12 @@ function featured(s,scene) {
 export function canShop(s) {
   if(!atCounter(s) || orders(s).at(-1)?.month===s.month) return false;
   const scene=sceneFor(s);
-  return !!scene && (counter.some(item=>quote(s,item,scene)?.reason==='') || featured(s,scene)?.reason==='');
+  return !!scene && (counter.some(item=>quote(s,item,scene)?.reason==='') || featured(s,scene)?.reason==='' ||
+    groceryOffers(s,scene).some(row=>!row.reason));
+}
+
+export function groceryOffers(s,scene=sceneFor(s)) {
+  return scene?storeIds(s).map(key=>quote(s,groceryOrder(s,'basket-'+key),scene)).filter(Boolean):[];
 }
 
 export function shelf(s) {
@@ -149,8 +155,11 @@ export function shelf(s) {
 }
 
 export function purchase(state,{turn,id}={}) {
-  const scene=sceneFor(state),regular=counter.find(c=>c.id===id);
+  const scene=sceneFor(state);
   if(!scene || scene.token!==turn || !validPurchases(state)) return closed();
+  const basket=groceryOrder(state,id);
+  if(basket && !serves(state,basket.shop.id)) return closed();
+  const regular=basket || counter.find(c=>c.id===id);
   const offer=regular?quote(state,regular,scene):featured(state,scene);
   if(offer?.reason!=='' || offer.item.id!==id) return closed();
   const {item}=offer;

@@ -3,6 +3,7 @@ import { calendarOf, daysIn } from '../data/calendar.js';
 import { plans,monthFor,slots,canPlan,startsAt } from '../data/agenda.js';
 import { entryText } from '../engine/state.js';
 import { paint } from './pixel-campus.js';
+import { windowButton } from './town-view.js';
 import { actionCut } from './cut-ins.js';
 import { cutIn } from './cut-in-art.js';
 import { academicFrame } from './movie-academic.js';
@@ -46,7 +47,7 @@ export function movieClip(s,ui) {
 // and switching apps keep the same sentence. No text is stored in a save.
 export function movieLine(s,shot,seen=[]) {
   const key=[getLanguage(),s.seed,s.journey.pages.length,s.month,shot.day,shot.start,
-    shot.source,shot.kind,shot.id,shot.note].join('.');
+    shot.source,shot.kind,shot.id,shot.store,shot.note].join('.');
   return seen.find(x=>x.key===key) || {key,text:caption(s,shot,seen.map(x=>x.text))};
 }
 
@@ -111,6 +112,7 @@ export function movieStage(s,scene,ui,settings,{icons,hud,dock,alert,lastChoice,
         ${gains(shot)}
         ${paused?`<span class="v-frozen">${pauseIcon(true)}</span>`:''}
       </button>
+      ${shot?.weather?windowButton(s,shot.weather):''}
       ${signal||''}
       </div>
       <div class="v-track" aria-hidden="true" style="--step:${100/daysIn(s.month,s)}%"><i></i></div>
@@ -158,7 +160,7 @@ export function screenMovie(root,s,ui,settings,onEnd) {
   const cameo=!reduced && speed && actionCut(shot,s);
   const span=Math.min(.91,1490*speed/duration);
   let pos=!shot || insert || day!==shot.day?0:Math.min(1,Math.max(0,(minute-shot.start)/(shot.end-shot.start)));
-  const identity=shot && [s.seed,s.journey.pages.length,s.month,shot.day,shot.start,shot.source,shot.id,shot.note].join('.');
+  const identity=shot && [s.seed,s.journey.pages.length,s.month,shot.day,shot.start,shot.source,shot.id,shot.store,shot.note].join('.');
   if(identity && ui.playhead?.key===identity) pos=Math.max(pos,ui.playhead.pos);
   const indicator=root.querySelector('.v-now');
   let holding=false;

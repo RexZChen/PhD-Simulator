@@ -1,4 +1,4 @@
-import { schools } from './catalog.js';
+import { networkSchools } from './catalog.js';
 import { past,took,exposure,totalCites } from './degree.js';
 import { hasReferral,regionsFor } from './placements.js';
 import { LETTERS_REQUIRED } from './letters.js';
@@ -29,7 +29,7 @@ export function facultyTargets(s) {
   return levels.map((level,i)=>{
     const data=criteria[level];
     const isUS=region==='us';
-    const list=schools.filter(c=>c.id!==s.program.id && group(c.prestige)===level);
+    const list=networkSchools(s).filter(c=>c.id!==s.program.id && group(c.prestige)===level);
     const matches=isUS?(s.contacts||[]).filter(c=>close(c) && list.some(u=>u.name===c.org)):[];
     const ally=matches.sort((a,b)=>b.done-a.done || b.regard-a.regard)[0];
     const pool=mix(s,level,0x1633);

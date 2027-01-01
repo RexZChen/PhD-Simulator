@@ -6,6 +6,20 @@ new systems or content and a PATCH means fixes and balance.
 
 ## [Unreleased]
 
+## [3.2.0] — 2027-01-01
+
+### Added
+- A US application map with all 50 states and DC, 100 playable programs and 200 faculty. Zoom in on crowded metros, search in either language, swap a school or mark a dream.
+- Animated campus tours with four seasons, local daylight, simulated weather and student observations. Campus arrivals, windows, walks, takeoffs and transfers share local scenery.
+- Grocery baskets at 63 local and national stores. Trader Joe’s has 12 monthly baskets, a mini tote on the fourth visit and a cashier who actually remembers your dissertation. Book an outing or buy now. Cars, weather and warehouse orders affect the walk home.
+- Term repeats for one appointment or a whole day, week or month. Edit one occurrence or change future ones. The rules pause during breaks, skip conflicts and survive reloads and rewinds.
+
+### Changed
+- Passport, campus country, destination and existing documents affect short conference visits. Waivers go to booking. Eligible registrations can be reused. See [travel notes](docs/travel.md).
+- Short landscape phones devote the full left rail to the campus scene. Course blocks fit before the student's three daily slots.
+- Large multi-slot libraries can share repeated calendar fields in local storage and in a bounded portable backup. Look up older receipts by month.
+- Older application saves keep their original faculty and offers. The expanded directory is also available on the second application cycle.
+
 ## [3.1.0] — 2027-01-01
 
 ### Added

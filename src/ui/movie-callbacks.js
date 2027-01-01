@@ -44,7 +44,7 @@ const bits=[
     ['group','Eleven dongles today. No HDMI cable.','今天来了十一个转接头。没带线。'],
   ],[
     ['group','You’re in charge of snacks. You have no snacks.','组会零食轮到你带。你手里只有一块饼干。'],
-    ['group','You score a ride to Costco. Snacks for 200.','你找到个能蹭车去超市的同门。零食有救了。'],
+    ['group','You score a ride to the store. Snacks for 200.','你找到个能蹭车去超市的同门。零食有救了。'],
   ],[
     ['advisor','“Let’s keep this between us.” You lean in.','导师说，这事咱俩知道就行。你凑近了点。'],
     ['advisor','The secret was a working printer on four.','秘密是四楼有台能用的打印机。'],

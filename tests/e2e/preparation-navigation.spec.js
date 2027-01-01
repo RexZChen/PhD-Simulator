@@ -31,7 +31,7 @@ async function seedPreparation(page, language, { readyForGre = false, changedFac
     const meta = emptyMeta();
     Object.assign(meta.settings, { lang: language, tips: false, sound: false, quiet: true });
     saveRun(localStorage, s, meta);
-    return { energy: s.player.stats.energy, rng: s.rng,
+    return { energy: s.player.stats.energy, rng: s.rng, schoolCount: new Set(s.advisors.map(a=>a.schoolId)).size,
       hciSchools: [...new Set(s.advisors.filter(a => a.topic === 'hci').map(a => a.schoolId))].sort() };
   }, { language, readyForGre, changedFaculty });
   await page.reload();
@@ -89,7 +89,8 @@ for (const language of ['en', 'zh']) {
       await page.getByRole('button', { name: words.reset, exact: true }).click();
       await expect(field).toHaveValue('');
       await expect(query).toHaveValue('');
-      await expect(page.locator('.prep-school')).toHaveCount(32);
+      expect(initial.schoolCount).toBe(100);
+      await expect(page.locator('.prep-school')).toHaveCount(initial.schoolCount);
 
       // The budget remains readable even at the bottom of the full school list.
       await page.locator('.client').evaluate(el => { el.scrollTop = el.scrollHeight; });

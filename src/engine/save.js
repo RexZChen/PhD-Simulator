@@ -12,7 +12,8 @@ import { validPlacement } from '../data/placements.js';
 import { validFaculty } from '../data/faculty.js';
 import { validOtherLife } from '../data/elsewhere.js';
 import { backgrounds, topics, skillNames } from '../data/catalog.js';
-import { VERSION, WEEKS } from './state.js';
+import { permits } from '../data/entry.js';
+import { VERSION, WEEKS, extendFaculty } from './state.js';
 import { maintainTenure, TENURE_EVENT_IDS, openTenureEvent } from './tenure.js';
 import { reviewLegacySupervision } from './supervision.js';
 import { validVenture, ventureEventEligible } from './venture.js';
@@ -22,8 +23,9 @@ import { reviewTimelineCondition } from './timeline.js';
 import { normalizePayrollDelay, validPayrollDelay } from './payroll-delay.js';
 import { normalizeFamilyVisit, validFamilyVisit } from './family-visit.js';
 import { normalizePatent, validPatentProvenance } from './patent.js';
+import { packed,packFields,unpackFields,SAVE_MAX_BYTES } from './save-fields.js';
+export { SAVE_MAX_BYTES };
 export const SAVE_KEY = 'phdsim.academic-os.v2';
-export const SAVE_MAX_BYTES = 5 * 1024 * 1024;
 const KEY = SAVE_KEY;
 const LEGACY = ['phdsim.academic-os.v1'];
 export const emptyMeta = () => ({ achievements: [], archetypes: [], endings: [], seenEvents: [], eventCounts: {}, runs: 0, settings: { quiet: false, sound: true, largeText: false, tips: true } });
@@ -73,6 +75,9 @@ function repairRequestIds(s) {
 }
 function normalizeRun(s) {
   if (!s) return s;
+  // Already-enrolled runs keep their original cast. Only applicants
+  // browsing the expanded directory need the new faculty records.
+  if(s.phase==='prep' && s.advisors.length) extendFaculty(s);
   normalizeChatHistory(s);
   repairRequestIds(s);
   normalizePayrollDelay(s);
@@ -109,6 +114,8 @@ function normalizeRun(s) {
 }
 export function validRun(s) {
   return !!(record(s) && s.version === VERSION && RUN_STAGES.has(s.stage) && ['prep', 'application', 'interviews', 'admissions', 'playing', 'epilogue', 'ending'].includes(s.phase)
+    && (s.travelPermits===undefined || record(s.travelPermits) && Object.entries(s.travelPermits)
+      .every(([code,until])=>Object.hasOwn(permits,code) && Number.isInteger(until) && until>=0 && until<=s.month+permits[code][2]))
     && (s.degreeEdition===undefined || s.degreeEdition===21)
     && Number.isInteger(s.rng) && Number.isInteger(s.month) && s.month >= 0
     && (s.month < totalMonths(s) || (s.phase === 'ending' && s.month === totalMonths(s)))
@@ -129,40 +136,22 @@ export function validRun(s) {
     && ['supervisionHistory', 'advisorTenureHistory'].every(k => s[k] === undefined || (Array.isArray(s[k]) && s[k].every(record)))
     && (!['playing', 'epilogue'].includes(s.phase) || (record(s.program) && record(s.advisor))));
 }
-// Three late-game slots plus the live calendar can exceed WebKit's localStorage allowance.
-// Only retry on a real quota failure. Intern repeated JSON fragments across all four logs
-// without dropping a single entry or changing the format of portable backups.
-const PACKED = 'phdsim.fields.1';
-const separator = ',"';
-export function writeSaveText(storage, raw) {
-  try { storage.setItem(KEY, raw); }
-  catch (error) {
-    if (error?.name !== 'QuotaExceededError' || raw.length > SAVE_MAX_BYTES) throw error;
-    const fields = new Map();
-    const order = raw.split(separator).map(field => {
-      if (!fields.has(field)) fields.set(field, fields.size);
-      return fields.get(field);
-    });
-    const packed = JSON.stringify({ version: PACKED, length: raw.length, fields: [...fields.keys()], order });
-    if (packed.length >= raw.length) throw error;
-    storage.setItem(KEY, packed);
+// Never delete a slot to make room. On a real quota failure retry one
+// atomic write with shared fields. Legacy field tables stay readable.
+export function writeSaveText(storage,raw) {
+  try { storage.setItem(KEY,raw); }
+  catch(error) {
+    if(error?.name!=='QuotaExceededError') throw error;
+    const table=packFields(raw);
+    if(!table) throw error;
+    const short=JSON.stringify(table);
+    if(short.length>=raw.length) throw error;
+    storage.setItem(KEY,short);
   }
 }
-
 function decodeLocal(raw) {
-  const data = JSON.parse(raw);
-  if (data?.version !== PACKED) return data;
-  const { fields, order, length } = data;
-  if (!Array.isArray(fields) || !Array.isArray(order) || !Number.isInteger(length) ||
-      length < 1 || length > SAVE_MAX_BYTES) throw new Error('invalid packed save');
-  // Bound expansion before joining. Only the local envelope may be packed, never recursively.
-  let size = (order.length - 1) * separator.length;
-  for (const id of order) {
-    if (!Number.isInteger(id) || typeof fields[id] !== 'string' || (size += fields[id].length) > length)
-      throw new Error('invalid save field');
-  }
-  if (size !== length) throw new Error('incomplete packed save');
-  return JSON.parse(order.map(id => fields[id]).join(separator));
+  const data=JSON.parse(raw);
+  return packed(data)?unpackFields(data):data;
 }
 
 // A failed read must never be treated as an empty save by a later write: it may contain the

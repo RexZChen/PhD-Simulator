@@ -265,3 +265,22 @@
   .j-preset small { line-height:1.28; }
   .j-preset-estimate { gap:.1rem .42rem; }
 }
+
+.reader .j-receipt-month {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.35rem .7rem;
+  font-size:.92rem;
+}
+.reader .j-receipt-month select {
+  min-height:44px;
+  max-width:100%;
+  flex:auto;
+  color:#fff1cf;
+  background:#24334c;
+  border:1px solid #63758b;
+  padding:.42rem .5rem;
+  border-radius:8px;
+  font-size:1rem;
+}

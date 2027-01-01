@@ -301,7 +301,9 @@ test('without a sponsor a real teaching assignment buys one short extension',()=
 });
 
 test('a hearing can file one genuine revision, never guarantee acceptance or file it again',()=>{
-  const s=readUntil(start(45,'quick'),at('hearing','defense'));
+  // The earlier MX–Japan route now saves the student a visa fee, which
+  // changes the funding story. This applicant reaches the same hearing.
+  const s=readUntil(start(195,'quick'),at('hearing','defense'));
   const {draft,shortfall}=scene(s).info;
   assert.equal(shortfall,1);
   assert.equal(draft.status,'Advisor Review');

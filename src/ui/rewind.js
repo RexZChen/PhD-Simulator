@@ -53,7 +53,7 @@ function replayCampus(s,item) {
   const {week,day,slot}=item;
   const booked=planAt(s,week,day,slot);
   if(!s.journey.live || monthFor(week)!==s.month || !booked || booked.page!==item.page ||
-      booked.id!==item.id || booked.ref!==item.ref || booked.project!==item.project) return mismatch();
+      booked.id!==item.id || booked.store!==item.store || booked.ref!==item.ref || booked.project!==item.project) return mismatch();
   // One checkpoint can finish several blocks. A block can also award an
   // achievement before its receipt, so check the note after settlement.
   const next=booked.note===undefined?progressCampus(s,{day,minute:endsAt[slot]}):s;
@@ -73,6 +73,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     .sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
   let draft=enterJourney(prepareRun(recreateApplicant(s)));
+  delete draft.journey.entryFrom;
   if(s.journey.highlights) draft.journey.highlights=true;
   if(s.journey.patentEdition) draft.journey.patentEdition=1;
   if(s.journey.sceneSet!=null) draft.journey.sceneSet=s.journey.sceneSet;
@@ -87,6 +88,11 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   if(s.deskNote) draft.deskNote={...s.deskNote,kept:false};
   for(let i=0;i<=at;i++) {
     const p=pages[i];
+    if(i<(s.journey.entryFrom??pages.length)) draft.journey.historicTravel=true;
+    else {
+      delete draft.journey.historicTravel;
+      draft.journey.entryFrom=s.journey.entryFrom;
+    }
     if(s.journey.searchFrom===i) draft.journey.searchFrom=i;
     // Until the first post-upgrade choice, restore the original automation
     // including its exact stopping point and random stream.
@@ -96,8 +102,17 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     if(s.journey.vitalsFrom===i) draft.journey.vitalsFrom=i;
     const scene=journeyMoment(draft);
     if(scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase) return mismatch();
+    // Restore only the rules the player had made at this fork. Calendar
+    // rollover will regenerate automatic dates on the original turn.
+    if(s.journey.routines?.length) {
+      const known=s.journey.routines.filter(r=>r.page<=i).map(r=>{
+        const {until,ended,...active}=r;
+        return ended>i?active:{...r};
+      });
+      if(known.length) draft.journey.routines=known;
+    }
     for(const item of agenda) {
-      if(item.page===i) draft=setPlan(draft,{...item,turn:planToken(draft),replay:true});
+      if(item.page===i && !item.auto) draft=setPlan(draft,{...item,turn:planToken(draft),replay:true});
     }
     for(const action of extras) {
       if((action.liveAt??action.page)!==i) continue;
@@ -126,6 +141,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     yield i;
   }
   delete draft.journey.reconstructing;
+  delete draft.journey.historicTravel;
   draft.persistedSeen={...draft.seen};
   draft.journey.phone.edition=edition>>>0;
   draft.journey.phone.threads=structuredClone(phone.threads.filter(m=>m.page<=at));

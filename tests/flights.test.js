@@ -207,7 +207,7 @@ test('every campus, venue and known home gateway has real airport codes with loc
   for(const code of possible) {
     assert.match(code,/^[A-Z]{3}$/);
     assert.doesNotMatch(code,/^(NYC|LON|PAR|TYO|CHI)$/);
-    assert.match(airportNames[code][0],/Airport|Sunport/);
+    assert.match(airportNames[code][0],/Airport|Airfield|Sunport/);
     assert.match(airportNames[code][1],/机场/);
   }
 });

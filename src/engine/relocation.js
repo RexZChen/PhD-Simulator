@@ -1,5 +1,6 @@
 import { negotiating, openQuestion } from '../data/defense-talk.js';
-import { schools } from '../data/catalog.js';
+import { expandedIds } from '../data/expanded-schools.js';
+import { schools,originalSchools } from '../data/catalog.js';
 import { monthOf } from '../data/calendar.js';
 import { requirement } from '../data/degree.js';
 import { isReading } from '../data/journey.js';
@@ -38,7 +39,8 @@ const hash = text => {
 export function relocationQuote(s, { abroad = false, independent = false } = {}) {
   if (s.pendingRelocation) return structuredClone(s.pendingRelocation);
   if (s.phase !== 'playing' || !s.advisor || !s.program || s.month >= lastMonth(s)) return null;
-  const others = schools.filter(x => x.id !== s.program.id);
+  const poolOfSchools=expandedIds.has(s.program.id)?schools:originalSchools;
+  const others = poolOfSchools.filter(x => x.id !== s.program.id);
   const matching = others.filter(x => x.topics.includes(s.player.profile.topic));
   const pool = matching.length ? matching : others;
   if (!pool.length) return null;

@@ -38,6 +38,7 @@ import { readings, requirement, transcript, examConcerns, newCohort } from '../d
 import { labLoop, startManuscript } from './lab-loop.js';
 import { validPitch } from '../data/topic-cards.js';
 import { submissions, draftsSent } from '../data/manuscripts.js';
+import { rollRoutines } from './routines.js';
 import { interruptedTask, invitationTime } from '../data/agenda.js';
 import { fileCheck, prepareRoom, returnToRoom, firstSunday, playRite, riteKinds, hardQuestion } from './rites.js';
 import { promiseScene, signatureScene, playPromise, promiseKinds } from './promises.js';
@@ -55,6 +56,8 @@ import { termScene, requirementScene, playTerm, panelDue, resolvePanel } from '.
 import { callback, callbackKinds, answerAdvisor } from './callbacks.js';
 import { careerScene,applicationScene,careerKinds,placementDue,placementResult,playCareer,graduateScene } from './careers.js';
 import { alternatives, nextLife, chooseLife } from './elsewhere.js';
+import { bookingReady,tripCity } from './trip.js';
+import { canExpedite,visaNeed } from '../data/entry.js';
 import { travelScene, travelChoice, crossing } from './travel.js';
 import { fridays, sealedPaper, paperLetters } from '../data/story.js';
 import { crises, crisisMoves } from '../data/crisis.js';
@@ -82,7 +85,7 @@ const blocked = () => { throw new Error(t('That action is unavailable.')); };
 export function enterJourney(s,pace) {
   enterStory(s);
   const fromDesk=!s.journey?.active || !s.journey.phone;
-  s.journey ??= {active:true,pace:'story',pages:[],rhythm:'balanced',lastExtra:-7,conference:'learn',
+  s.journey ??= {active:true,entryFrom:0,pace:'story',pages:[],rhythm:'balanced',lastExtra:-7,conference:'learn',
     replayable:s.phase==='prep' && !s.flags.secondCycle && !s.prep?.sopSteps.length && !s.prep?.letters.some(l=>l.asked)};
   s.journey.active=true;
   if(s.summons?.from==='advisor' && !s.summons.answered) s.summons.block??=invitationTime(s);
@@ -388,8 +391,12 @@ function playing(s,allowBuddy) {
       return stop('after',b.choices.map(c=>option(c.id,act('EPILOGUE',c.id),c)),b,b.id);
     }
     case 'trip': {
-      if(s.trip.cleared) return stop('boarding',['fly','video'].map(id=>option(id,act('TRIP_VISA',id))),s.trip);
-      if (s.trip.phase==='visa') return stop('visa',['normal','skip','rush'].map(id=>option(id,act('TRIP_VISA',id))),s.trip);
+      if(bookingReady(s)) return stop('boarding',['fly','video'].map(id=>option(id,act('TRIP_VISA',id))),s.trip);
+      if(s.trip.phase==='visa') {
+        const need=visaNeed(s,tripCity(s));
+        const ids=s.journey?.historicTravel || canExpedite(need)?['normal','skip','rush']:['normal','skip'];
+        return stop('visa',ids.map(id=>option(id,act('TRIP_VISA',id))),{...s.trip,need});
+      }
       if (s.trip.caughtScene) {
         const found=caughtScenes.find(c=>c.id===s.trip.caughtScene.id);
         return stop('caught',found.choices.map(id=>option(id,act('TRIP_CAUGHT',id))),found);
@@ -729,6 +736,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   delete s.journey.prior;
   // Opt in on a real choice, never during an old replay or while reading a save.
   if(!replaying && s.journey.objectives && page.kind==='region') s.journey.searchFrom??=s.journey.pages.length;
+  if(!replaying) s.journey.entryFrom??=s.journey.pages.length;
   if(agency(s)) s.journey.interactiveFrom??=s.journey.pages.length;
   delete s.journey.dives;
   // Save the preference on the turn that advances time. Opening Settings
@@ -805,6 +813,8 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
       !seen.some(d=>d.project.id===project.id && d.attempt===attempt));
     if(opened.length) completed.decisions=opened.map(({project,attempt})=>({id:project.id,attempt}));
   }
+  // A report may already expose next month's calendar (week four).
+  rollRoutines(s);
   introducePhone(s);
   return s;
 }

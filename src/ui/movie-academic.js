@@ -1,5 +1,6 @@
 // Shots use seconds on the movie clock. Every pose can be redrawn after
 // pausing, seeking or resizing without advancing the student's story.
+import { vista,falling } from './town-art.js';
 import { appearance } from './avatars.js';
 import { facultySearch } from '../data/placements.js';
 
@@ -14,19 +15,14 @@ function ease(t,a,b) {
 const hold=(t,a,b,c,d)=>ease(t,a,b)-ease(t,c,d);
 const nod=(t,a,b)=>sin(Math.PI*clamp((t-a)/(b-a)));
 
-// The campus clock tower, seen from different floors. The windows are
-// clipped individually so branches and snow can pass behind the mullions.
-function windowView(p,o,x,y,w,h,tower=true) {
-  const {ctx,r,line,light,oval,slope,grad}=p;
+function clockTower(p,o,x,y,w,h,tower) {
+  const {r,line,light,oval,slope,grad}=p;
   const {t,night,variant,season}=o;
   const winter=season==='winter',fall=season==='fall',rain=!winter && variant%3===2;
   const sky=night?['#101938','#344983','#c1768c']:rain?['#40536c','#8ca5b5','#dce0cf']:
     fall?['#797db0','#f5a483','#ffe09c']:['#568fbd','#a4dae1','#fff0bf'];
   const far=night?'#343864':'#79849d',wall=night?'#23284b':'#826277';
   const base=y+round(h*.77),cx=x+round(w*(variant%2 ? .28 : .72));
-  r(x-6,y-6,w+12,h+15,ink);r(x-4,y-4,w+8,h+9,'#895355');
-  ctx.save();
-  ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   r(x,y,w,h,grad(y,h,sky));
   for(let i=0;i<38;i++) {
     const a=x+(31*i+variant)%w,b=y+(17*i)%round(h*.42);
@@ -62,6 +58,19 @@ function windowView(p,o,x,y,w,h,tower=true) {
     if(rain) line(u,v,u-2,v+5,'#c8dcf57a');
     else if(winter || fall || season==='spring') r(u,v,2,fall?3:2,winter?'#fffdf3':fall?gold:'#ffd0c7ca');
   }
+}
+
+// Clip the view before drawing mullions, instruments and the student.
+function windowView(p,o,x,y,w,h,tower=true) {
+  const {ctx,r}=p;
+  r(x-6,y-6,w+12,h+15,ink);r(x-4,y-4,w+8,h+9,'#895355');
+  ctx.save();
+  ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  if(o.weather) {
+    ctx.translate(x,y);
+    vista(p,o.weather,o.t,w,h);
+    falling(p,o.weather,o.t,w,h);
+  } else clockTower(p,o,x,y,w,h,tower);
   ctx.restore();
   r(x,y,w,4,'#13143065');r(x,y,3,h,'#17173463');
   const panes=w>170?3:w>78?2:1;
@@ -653,8 +662,8 @@ function study(p,s,o) {
   light(135,180,69,'#ffdf8127');
 }
 
-export function academicFrame(p,s,{kind,id,source,focus,t=0,progress=0,variant=0,night=false,season='fall',stress=false,tired=false}) {
-  const shot={id,source,focus,t,progress:clamp(progress),variant,night,season,stress,tired};
+export function academicFrame(p,s,{kind,id,source,focus,t=0,progress=0,variant=0,night=false,season='fall',stress=false,tired=false,weather}) {
+  const shot={id,source,focus,t,progress:clamp(progress),variant,night,season,stress,tired,weather};
   p.ctx.save();
   if(kind==='class') lecture(p,s,shot);
   else if(kind==='lab') experiment(p,s,shot);

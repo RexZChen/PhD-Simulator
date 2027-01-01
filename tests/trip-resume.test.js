@@ -18,13 +18,14 @@ function restore(s) {
   return run;
 }
 
-test('the opening event queue returns to the visa screen in the conference month',()=>{
-  const s=readUntil(24,'visa');
+test('the opening event queue goes straight to booking for a Japanese passport in Singapore',()=>{
+  const s=readUntil(24,'boarding');
   assert.equal(s.month,17);
   assert.equal(s.trip.cityId,'singapore');
   assert.equal(s.event,null);
-  const ready=pick(restore(s),'normal');
-  assert.equal(scene(ready).kind,'boarding');
+  const ready=restore(s);
+  assert.equal(ready.trip.need,undefined);
+  assert.deepEqual(scene(ready).options.map(o=>o.id),['fly','video']);
   const landed=pick(restore(ready),'fly');
   const home=pick(landed,'learn');
   assert.equal(home.trip,null);

@@ -1,3 +1,4 @@
+import { storeVisits,toteVisit } from '../data/grocers.js';
 import { cutIn } from './cut-in-art.js';
 import { connection } from '../data/degree.js';
 import { thresholds } from '../data/state-choices.js';
@@ -11,9 +12,11 @@ export function actionCut(shot,s) {
   if(shot.source==='class' && shot.tired && shot.variant%3===0) return 'doze';
   if(shot.source==='fixed' && shot.id==='advisor' && shot.variant%2===0 &&
      (shot.stress || s?.relationship && connection(s)<thresholds.advisor)) return 'nervous';
+  if(shot.source==='purchase' && (shot.id==='groceries' || shot.id?.startsWith('basket-'))) return 'groceries';
   if(shot.source==='purchase' && ['bowl','compute'].includes(shot.id)) return shot.id;
   if(shot.source!=='result' && shot.source!=='action') return;
   if(shot.source==='result' && !['done','short'].includes(shot.result)) return;
+  if(shot.tote && shot.store==='trader' && storeVisits(s,'trader',shot.note)===toteVisit-1) return 'groceries';
   if(shot.id==='shift' && shot.changes?.some(c=>c.key==='money' && c.n>0)) return 'pay';
   if(['nap','coffee'].includes(shot.id)) return shot.id;
 }

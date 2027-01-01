@@ -26,14 +26,14 @@ async function resume(page,s,lang='en',quiet=false) {
   await expect(page.locator('.j-film')).toHaveCount(0);
 }
 
-test('the first tram is skippable on a small phone without advancing a choice or opening a menu',async({page})=>{
+test('the campus arrival is skippable on a small phone without advancing a choice or opening a menu',async({page})=>{
   await page.setViewportSize({width:320,height:568});
   const s=student('offer');
   await resume(page,s);
   await decision(page,s).tap();
   const spot=page.locator('.j-picture');
   await expect(spot.locator('[data-film=arrival] canvas')).toBeVisible();
-  await expect(spot.locator('.j-caption')).toContainText('Next stop');
+  await expect(spot.locator('.j-caption')).toContainText('Next stop · South Bend, IN');
   await expect(button(page,'menu')).toBeInViewport({ratio:1});
   await page.keyboard.press('Escape');
   await expect(page.locator('.j-film,.modal')).toHaveCount(0);

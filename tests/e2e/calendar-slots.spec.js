@@ -229,3 +229,93 @@ for(const [lang,width,height] of [['zh',390,844],['en',360,740]]) {
     });
   });
 }
+
+test.describe('Regular terms, 320px',()=>{
+  test.use({viewport:{width:320,height:680},isMobile:true,hasTouch:true});
+  for(const lang of ['en','zh']) test('repeat a week, change one afternoon, then change the rest · '+lang,async({page})=>{
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await open(page,lang);
+    const before=await read(page);
+    await action(page,'agenda').tap();
+    await mode(page,'week').tap();
+    await book(page,1,'study');
+    await book(page,2,'paper');
+    await page.locator('.term-bar [data-id="week"]').tap();
+    await expect(page.locator('.term-list>div')).toHaveCount(2);
+    await page.locator('.term-misses summary').tap();
+    await expect(page.locator('.term-misses')).toContainText(lang==='zh'?'导师例会':'One-on-one');
+    const slots=(await read(page)).slots;
+    expect(slots.filter(a=>a[3]==='study').map(a=>a[1])).toEqual([1,8,15,29,6,13,20]);
+    expect(slots.find(a=>a[1]===22 && a[2]===1)).toBeUndefined();
+    await checkView(page,'week');
+    await resume(page);
+    await action(page,'agenda').tap();
+    await mode(page,'month').tap();
+    await day(page,8).tap();
+    await hour(page,1).tap();
+    await expect(action(page,'scope','one')).toHaveAttribute('aria-pressed','true');
+    await action(page,'schedule','clear').tap();
+    expect((await read(page)).slots).toEqual(slots.filter(a=>a[1]!==8 || a[2]!==1));
+    await day(page,15).tap();
+    await hour(page,1).tap();
+    await action(page,'scope','future').tap();
+    await action(page,'revise').tap();
+    await action(page,'schedule','break').tap();
+    const after=await read(page);
+    expect(after.rng).toEqual(before.rng);
+    expect(after.slots.filter(a=>a[2]===1)).toEqual([[0,1,1,'study'],[2,15,1,'break'],[3,29,1,'break'],
+      [4,6,1,'break'],[5,13,1,'break'],[6,20,1,'break']]);
+    await action(page,'routine-list').tap();
+    await action(page,'routine-stop','1').tap();
+    await checkView(page,'month');
+    expect((await read(page)).slots.filter(a=>a[2]===2)).toEqual([[0,1,2,'paper']]);
+    await day(page,2).tap();
+    await book(page,0,'friend');
+    await page.locator('.term-bar [data-id="month"]').tap();
+    await expect(page.locator('.term-bar')).toContainText(lang==='zh'?'每月 2 日':'Day 2 monthly');
+    await mode(page,'day').tap();
+    await checkView(page,'day');
+    await book(page,1,'jobs');
+    await page.locator('.term-bar [data-id="day"]').tap();
+    expect((await read(page)).slots.filter(a=>a[3]==='jobs').length).toBeGreaterThan(30);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('A local grocery run',()=>{
+  test.use({viewport:{width:320,height:680},isMobile:true,hasTouch:true});
+  for(const lang of ['zh','en']) test('checkout, book and keep a weekly store after reload · '+lang,async({page})=>{
+    await open(page,lang);
+    const before=await read(page);
+    await action(page,'wallet').first().tap();
+    const list=page.locator('.grocery-list');
+    await list.locator('summary').tap();
+    await expect(list).toContainText('Trader Joe’s');
+    await expect(list).toContainText(lang==='zh'?'陈皮鸡':'Orange chicken');
+    await action(page,'market','basket-trader').tap();
+    await expect(page.locator('.j-pocket-ticket')).toContainText('Trader Joe’s');
+    await expect(page.locator('.j-pocket-ticket')).toContainText('−$19');
+    await expect(action(page,'market')).toHaveCount(0);
+    await resume(page);
+    await action(page,'agenda').first().tap();
+    await mode(page,'week').tap();
+    await hour(page,1).tap();
+    await action(page,'category','life').tap();
+    await list.locator('summary').tap();
+    await list.locator('[data-store="costco"]').tap();
+    await expect(page.locator('.j-set')).toContainText('Costco');
+    await expect(page.locator('.j-set')).toContainText('$36');
+    await page.locator('.term-bar [data-id="week"]').tap();
+    await expect(page.locator('.term-list')).toContainText('Costco');
+    await resume(page);
+    const after=await read(page);
+    expect(after.rng).toEqual(before.rng);
+    expect(after.money).toEqual(before.money-19);
+    expect(after.slots.length).toBeGreaterThan(3);
+    await action(page,'agenda').first().tap();
+    await page.locator('.term-toggle').tap();
+    await expect(page.locator('.term-list')).toContainText('Costco');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+});

@@ -1,3 +1,4 @@
+import { snowyCampus } from './window-details.js';
 import { longRun } from '../data/horizon.js';
 import { personName, playerName } from '../i18n/people.js';
 import { activityControls } from './activity.js';
@@ -62,7 +63,7 @@ function strip(scene, s, e, reading) {
   const stress = s.player?.hidden?.stress ?? 30;
   const mood = stress > 74 ? 'm-frayed' : stress > 52 ? 'm-tired' : '';
   // Layers every location gets: a sky behind the window, dust in the light, and the clock.
-  const common = `<div class="s-sky"></div>${season === 'winter' ? '<div class="s-snow"></div>' : ''}${time === 'night' ? '<div class="s-dark"></div>' : ''}<div class="s-dust"></div>`;
+  const common = `<div class="s-sky"></div>${snowyCampus(s,time) ? '<div class="s-snow"></div>' : ''}${time === 'night' ? '<div class="s-dark"></div>' : ''}<div class="s-dust"></div>`;
   const desk = n => `<div class="s-desk"></div><div class="s-cups" data-n="${n}">${'<i></i>'.repeat(n)}</div>`;
   const inner = {
     office: `<div class="s-window"></div><div class="s-shelf"></div>${desk(0)}<div class="s-plant"></div><div class="s-papers"></div><div class="portrait-avatar">${s.advisor ? avatar(s.advisor.id, 110, { bg: 'transparent' }) : ''}</div><div class="call-bar"><i></i> ${t('LIVE')} · ${esc(t(s.cadence?.oneOnOne || 'meeting'))}</div>`,
@@ -73,7 +74,7 @@ function strip(scene, s, e, reading) {
     party: `<div class="s-lights"></div><div class="s-window"></div><div class="s-desk"></div><div class="s-cups" data-n="4"><i></i><i></i><i></i><i></i></div><div class="portrait" style="--shirt:#8f4f6b;right:25%"><i></i></div><div class="portrait p3"><i></i></div>`,
     portal: `<div class="s-form"><b>${t('FORM 27-B · REQUEST FOR PERMISSION TO REQUEST')}</b>${t('Name')}: ________ ID: ________<br>${t('Reason')}: ________________________<br>${t('Approved by')}: ____ ${t('Date')}: ____ ${t('Hold')}: [x]</div><div class="s-stamp">${t('PENDING')}</div>`,
     conference: `<div class="s-banner">${t('WELCOME ATTENDEES · REGISTRATION →')}</div><div class="s-poster"></div><div class="s-lanyard"></div><div class="portrait" style="--shirt:#637ab0;right:40%"><i></i></div><div class="portrait p2"><i></i></div>`,
-    winter: `<div class="s-snow"></div><div class="s-window"></div><div class="s-desk" style="background:#8a8f99;border-top-color:#b9bfc9"></div><div class="portrait" style="--shirt:#2f4f6f;right:50%"><i></i></div>`,
+    winter: `<div class="s-window"></div><div class="s-desk" style="background:#8a8f99;border-top-color:#b9bfc9"></div><div class="portrait" style="--shirt:#2f4f6f;right:50%"><i></i></div>`,
   }[scene] || `<div class="s-window"></div>${desk(cups)}<div class="portrait"><i></i></div>`;
   return `<div class="scene-strip ${scene} t-${time} sn-${season} ${mood}">${common}${inner}<span class="scene-caption">${caption}</span>${reading ? '' : memeCard(memeFor(e))}</div>`;
 }

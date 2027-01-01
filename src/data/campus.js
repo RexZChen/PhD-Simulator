@@ -8,7 +8,13 @@
 //
 // Everything here is invented. The archetypes are real; the schools are not.
 
+import { campusSeasons } from './campus-notes.js';
+import { expandedSchools } from './expanded-schools.js';
 export const campus = {
+  ...Object.fromEntries(expandedSchools.map(sc=>{
+    const [winter,spring,summer,fall]=campusSeasons(sc.id);
+    return [sc.id,{city:sc.detail,lore:spring[0],gripe:winter[0],tell:(sc.rent>1600?fall:summer)[0]}];
+  })),
   stanfurd: {
     mascot: 'An abstract shape that is officially not the mascot, performed by a student who is officially not employed.',
     yell: '“What do we want? EQUITY. When do we want it? AFTER THE CLIFF.”',

@@ -1,5 +1,7 @@
 import { companyProse } from '../i18n/companies.js';
-import { backgrounds, skillNames, advisorArchetypes, traitNames, stageWeights, schools, mutators, personalityTitles, topics } from '../data/catalog.js';
+import { backgrounds, skillNames, advisorArchetypes, traitNames, stageWeights, schools, originalSchools, mutators, personalityTitles, topics } from '../data/catalog.js';
+import { expandedSchools,expandedIds } from '../data/expanded-schools.js';
+import { campusFaculty } from '../data/campus-faculty.js';
 import { priorTitles, priorVenues } from '../data/priorwork.js';
 import { t, getLanguage, provenanceOf, rememberSource, readSlot } from '../i18n/index.js';
 import { firstNames, surnames, castSurname, castSurnames, labmateRoles, labmateTraits, companies } from '../data/names.js';
@@ -93,14 +95,13 @@ function advisorHints(s, a) {
   return chosen;
 }
 
-function makeAdvisors(s) {
-  const used = new Set();
-  return schools.flatMap(school => [0, 1].map(n => {
+function makeAdvisors(s,catalog,name) {
+  return catalog.flatMap(school => [0, 1].map(n => {
     const weights = advisorArchetypes.map(a => ({ star: 1, ghost: school.prestige > 85 ? 1.4 : .6, parent: school.prestige > 90 ? .6 : 1.2, empire: school.prestige > 80 ? 1.3 : .7, chaos: 1, warlord: school.prestige > 85 ? 1.2 : .8 }[a.id]));
     const archetype = pickWeighted(s, advisorArchetypes, (_, i) => weights[i]);
     const labSize = { star: [5, 12], ghost: [8, 18], parent: [3, 8], empire: [15, 30], chaos: [3, 9], warlord: [8, 16] }[archetype.id];
     const a = {
-      id: `${school.id}-${n}`, schoolId: school.id, name: personName(s, used), archetype: archetype.id, topic: school.topics[n] || school.topics[0],
+      id: `${school.id}-${n}`, schoolId: school.id, name: name(), archetype: archetype.id, topic: school.topics[n] || school.topics[0],
       comment: pick(s, archetype.comments), labSize: labSize[0] + Math.floor(random(s) * (labSize[1] - labSize[0] + 1)),
       ...Object.fromEntries(traitNames.map((t, j) => [t, jitter(s, archetype.traits[j])])),
       // Their own clock, so the pressure standing behind them is a property of every run.
@@ -110,6 +111,29 @@ function makeAdvisors(s) {
     a.hints = advisorHints(s, a);
     return a;
   }));
+}
+
+// The new directory has its own casting and openings draws. Looking up
+// Fairbanks mustn't move the old applicant's reference letters or offers.
+export function extendFaculty(s) {
+  if(s.advisors.some(a=>expandedIds.has(a.schoolId))) return;
+  const local={rng:(s.seed^0x46616375)>>>0};
+  const pool=shuffle(local,Object.keys(campusFaculty));
+  const first=shuffle(local,firstNames);
+  let index=0;
+  const more=makeAdvisors(local,expandedSchools,()=>first[index++%first.length]+' '+pool.pop());
+  s.advisors.push(...more);
+  if(s.prep) assignOpenings(s,true);
+}
+
+export function assignOpenings(s,extraOnly=false) {
+  const local={rng:(s.seed^0x6c616273)>>>0};
+  for(const a of s.advisors) {
+    const rng=expandedIds.has(a.schoolId)?local:s;
+    if(extraOnly && rng===s) continue;
+    a.openings=random(rng)<.2?0:random(rng)<.6?1:2;
+    a.fitBonus=0;
+  }
 }
 
 function nameApplicant(s) {
@@ -210,7 +234,9 @@ export function createRun(seed = Date.now() >>> 0, answers = {}) {
   if (profile.experience === 'extensive') s.player.skills.research = clamp(s.player.skills.research + 8);
   if (profile.experience === 'none') s.player.skills.research = clamp(s.player.skills.research - 5);
   if(!enteredName && profile.origin) nameApplicant(s);
-  s.advisors = makeAdvisors(s);
+  const used=new Set();
+  s.advisors = makeAdvisors(s,originalSchools,()=>personName(s,used));
+  extendFaculty(s);
   s.prep = null; s.threads = {};
   seedPriorWork(s);
   log(s, t('Created an applicant. An optimistic use of a form.'));

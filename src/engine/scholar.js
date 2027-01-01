@@ -6,7 +6,7 @@ import { calendarOf } from '../data/calendar.js';
 import { random, roll, clamp, pick, exactly } from './probability.js';
 import { award, message, log, lastName, firstName, newName } from './state.js';
 import { firstNames, surnames } from '../data/names.js';
-import { schools } from '../data/catalog.js';
+import { networkSchools } from '../data/catalog.js';
 import { paperQuality, diamonds } from './paper.js';
 
 const FOREIGN = () => [t('the Technical University of Somewhere'), t('a national laboratory'), t('an institute you have to look up'), t('a company research arm'), t('a group in a country you have never visited'), t('a lab that is famous in exactly one subfield')];
@@ -25,7 +25,7 @@ function citationSource(s) {
 // The email that makes an entire Tuesday better.
 export function citationMail(s, project, n) {
   const who = newName(s);
-  const where = roll(s, .5) ? pick(s, schools).name : pick(s, FOREIGN());
+  const where = roll(s, .5) ? pick(s, networkSchools(s)).name : pick(s, FOREIGN());
   const src = citationSource(s);
   s.flags.citedBy = who;
   message(s, t('Gaggle Scholar Alerts'), t('New citation to your article'), t('{who} at {where} cited “{title}”.\n\n{why}\n\nYou now have {n} citation(s) to this article. You will refresh this page again this week and there will be no change and you will refresh it anyway.', { who, where: t(where), title: project.title, why: src.why, n }), 'scholar', 'inbox', 'citation');

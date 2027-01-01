@@ -18,12 +18,16 @@ test('the card balance is reserved and an exact-cash meal never increases debt',
   s.player.stats.money=55;
   s.debt=42;
   assert.equal(spendable(s),13);
-  assert.equal(canShop(s),false);
+  // A $12 ALDI basket is still affordable in South Bend.
+  assert.equal(canShop(s),true);
+  assert.equal(spendable(buy(s,'basket-aldi')),1);
   assert.equal(quote(s,'bowl').reason,'funds');
   assert.match(pocket(s),/data-id="bowl"[^>]*disabled/);
   assert.throws(()=>buy(s,'bowl'));
   s.debt=99;
   assert.equal(spendable(s),0);
+  assert.equal(canShop(s),false);
+  assert.throws(()=>buy(s,'basket-aldi'));
   s.debt=41;
   assert.equal(canShop(s),true);
   const old=structuredClone(s);

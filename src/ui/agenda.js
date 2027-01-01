@@ -2,10 +2,13 @@ import {
   slots, activityGroups, extraActivities, blockValue, breakHealth, planningWeeks, weekFor, firstDay, lastDay, lockedAt, periodOf, plans, planAt,
   monthFor, today, planToken, lastMonth, canPlan, interruptedTask, frozenPlan, startsAt, endsAt,
 } from '../data/agenda.js';
+import { routineBar,routineControls } from './term-plans.js';
+import { routineFor } from '../data/term-plans.js';
 import { seasonalActivities } from '../data/agenda-activities.js';
 import { activityWho, blockReason, visibleActivities } from '../engine/agenda.js';
 import { presetState } from '../engine/agenda-presets.js';
 import { repeatPreview } from '../engine/plan-series.js';
+import { groceryList } from './grocery-list.js';
 import { tasks as kinds, taskName, activityIcon, prediction, blockExplanation, allWeeks, seriesCost } from './weekly.js';
 import { contactPicker,correspondents } from './circle.js';
 import {
@@ -109,7 +112,7 @@ function repeatButton(s,item,added) {
   const {week,day,slot,id}=item;
   const dates=copies.map(c=>c.day).join(tr(', ','、'));
   const month=calendarOf(monthFor(week),s).month;
-  const days=tr(SHORT[month-1]+' '+dates,month+' 月 '+dates+' 日')+seriesCost(id,copies.length);
+  const days=tr(SHORT[month-1]+' '+dates,month+' 月 '+dates+' 日')+seriesCost(id,copies.length,item.store);
   const label=added?tr('✓ Also on '+days,'✓ 已重复到 '+days):tr('↻ Repeat on '+days,'↻ 重复到 '+days);
   const undo=added?tr('Undo','撤销'):'';
   return nav('repeat',label+' '+undo,`<span>${label}</span><b>${undo||'+'}</b>`,
@@ -178,7 +181,7 @@ function timeReceipt(s,a,mark) {
     <div><b>${mark.symbol} ${esc(label)}</b><small>${when}</small>${meter}<p>${esc(note)}</p></div></section>`;
 }
 
-function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite,view,moving,revise,suggestion}={},lessons=[]) {
+function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite,view,moving,revise,suggestion,future}={},lessons=[]) {
   const w=weekFor(m,d),booked=planAt(s,w,d,slot);
   const historical=isPast(s,m,d);
   const mark=planMark(s,booked);
@@ -232,15 +235,17 @@ function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite,view,
     const when=calendarName(s,m,d)+' · '+range(slot);
     const text=lockOld?tr('Locked by the organizer','固定日程，不能改'):
       reserved[slot]?tr('Conflict · pick another time','有冲突，另选空档'):tr('Scheduled','已安排');
+    const recurring=routineFor(s,item)>=0;
     const edit=nav('revise',tr('Change activity','换一项'),revise?tr('Keep','不换了'):tr('Change','换一项'));
     const controls=lockOld?lock:`<div class="cal-edit">
-      ${nav('move',tr('Move to a free time','改到另一个空档'),tr('Move','改期'),buttonData(s,w,d,slot,item.id))}
+      ${future?'':nav('move',tr('Move to a free time','改到另一个空档'),tr('Move','改期'),buttonData(s,w,d,slot,item.id))}
       ${!reserved[slot]?edit:''}
-      ${nav('schedule',tr('Remove this block','取消这项安排'),tr('Remove','取消'),buttonData(s,w,d,slot,'clear'))}</div>`;
+      ${nav('schedule',tr('Remove this block','取消这项安排'),future?tr('Remove onward','取消这次及以后'):tr('Remove','取消'),buttonData(s,w,d,slot,'clear'))}</div>`;
     notice=`<div class="j-set${lockOld?' j-held':''}" role="status"><div><b>${text} · ${esc(taskName(s,item))}</b><small>${when}</small></div>
+      ${!lockOld && !reserved[slot] && (!revise || recurring)?routineControls(s,item,future):''}
       ${controls}${!revise?prediction(s,item):''}
-      ${!lockOld && !applied && !revise && !reserved[slot]?repeatButton(s,item,added):''}</div>`;
-    if(!lockOld && !added && !revise && !reserved[slot]) notice+=allWeeks(s,item,applied);
+      ${!recurring && !lockOld && !applied && !revise && !reserved[slot]?repeatButton(s,item,added):''}</div>`;
+    if(!recurring && !lockOld && !added && !revise && !reserved[slot]) notice+=allWeeks(s,item,applied);
   }
   if(!item && slot>=0 && !booked?.result) notice=allWeeks(s,null,applied);
   if(slot<0 || lockOld) return top+owner+notice+`<p class="j-plan-note">${lockOld && !s.summons?.answered && reserved[slot]==='summons'?
@@ -290,7 +295,9 @@ function taskPicker(s,{m,d,w,slot},item,category,invite,suggestion) {
   const categories=`<div class="j-categories" role="group" aria-label="${tr('Activity categories','日程分类')}">${buttons}</div>`;
   const who=invite ?? item?.ref;
   const people=group.key==='people';
-  const picker=people?contactPicker(s,who):'';
+  const picker=people?contactPicker(s,who):group.key==='life'?groceryList(s,{
+    block:{week:w,day:d,slot,id:'groceries'},current:item,attr:buttonData(s,w,d,slot,'groceries'),
+  }):'';
   const matches=id=>!!activityWho(s,{id,ref:who});
   const order=people && who?group.ids.filter(id=>!['exchange','coffee'].includes(id) || matches(id))
     .sort((a,b)=>Number(matches(b))-Number(matches(a))):group.ids;
@@ -298,7 +305,7 @@ function taskPicker(s,{m,d,w,slot},item,category,invite,suggestion) {
   const jobs=order.map(id=>{
     const block={week:w,day:d,slot,id};
     if(who && activityWho(s,{id,ref:who})) block.ref=who;
-    const active=item?.id===id && item.slot===slot && item.day===d &&
+    const active=item?.id===id && !item.store && item.slot===slot && item.day===d &&
       (!item.ref || activityWho(s,block)?.id===item.ref);
     const reason=blockReason(s,active?item:block);
     const why=reason?blockExplanation(block,reason):'';
@@ -351,6 +358,26 @@ function list(s,items,done,preview=false) {
   return `<h4>${done?tr('Past plans','过去的安排'):tr('Coming up','待办')} · ${items.length}</h4>${rows.join('')}`;
 }
 
+// A daily template can fill more than 4,000 slots. Keep every receipt
+// reachable without building thousands of hidden disclosure controls.
+function earlier(s,items) {
+  if(items.length<=60) return list(s,items,true);
+  const counts=new Map();
+  for(const a of items) {
+    const m=monthFor(a.week);
+    counts.set(m,(counts.get(m)||0)+1);
+  }
+  const first=monthFor(items[0].week);
+  const options=Array.from(counts,([m,n])=>`<option value="${m}">${esc(shortLabel(m,s))} · ${n}</option>`);
+  return `<label class="j-receipt-month">${tr('Look up a month','按月查找')}
+    <select data-archive-month>${options.join('')}</select></label>
+    <div data-archive-rows>${list(s,items.filter(a=>monthFor(a.week)===first),true)}</div>`;
+}
+export function archiveRows(s,month) {
+  const prior=plans(s).filter(a=>a.result).reverse().slice(6);
+  return list(s,prior.filter(a=>monthFor(a.week)===month),true);
+}
+
 function invitations(s) {
   const dates=[];
   const first=monthFor(periodOf(s));
@@ -391,7 +418,7 @@ export function agenda(s,ui,settings={}) {
       ${canPlan(s)?reminders(s):''}
       ${list(s,recent.slice(0,6),true)}
       ${canPlan(s)?invitations(s):''}
-      ${recent.length>6?`<details class="j-fold"><summary>${tr('Earlier','更早的安排')} · ${recent.length-6}</summary>${list(s,recent.slice(6),true)}</details>`:''}
+      ${recent.length>6?`<details class="j-fold"><summary>${tr('Earlier','更早的安排')} · ${recent.length-6}</summary>${earlier(s,recent.slice(6))}</details>`:''}
     </section>`;
   }
   const digest=latest?list(s,[latest],true,true):'';
@@ -399,6 +426,7 @@ export function agenda(s,ui,settings={}) {
     const state=presetState(s,ui.calendar?.preset);
     return `<section class="j-planner j-compact">
       ${viewSwitch(s,'quick',state.month)}${digest}${quickPlanner(s,state,cash)}
+      ${routineBar(s,{month:state.month,receipt:ui.calendar?.receipt,open:ui.calendar?.terms})}
       ${coursePreview(s,state.month)}${reminders(s,state.month)}
     </section>`;
   }
@@ -407,7 +435,7 @@ export function agenda(s,ui,settings={}) {
   const moving=ui.calendar?.moving;
   return `<section class="j-planner" data-view="${view}">
     ${viewSwitch(s,view,selected.month,!!moving)}
-    ${moving?movePrompt(s,moving):''}
+    ${moving?movePrompt(s,moving):routineBar(s,{...selected,view,receipt:ui.calendar?.receipt,open:ui.calendar?.terms})}
     ${display.html}
     ${view==='month'?display.deadlines:''}
     ${selectedDay(s,selected,ui.calendar||{},display.lessons)}

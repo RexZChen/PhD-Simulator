@@ -247,3 +247,45 @@ test('a damaged or over-expanding local field table cannot be silently replaced'
     assert.equal(storage.getItem(KEY),raw);
   }
 });
+
+test('years of daily calendars can share all three slots and round-trip through a bounded file',()=>{
+  const storage=memory(),backupStorage=memory();
+  let writes=0;
+  const write=storage.setItem.bind(storage);
+  storage.setItem=(key,value)=>{
+    writes++;
+    if(value.length>2621440) throw new DOMException('Full','QuotaExceededError');
+    write(key,value);
+  };
+  const run=createRun(211);
+  const text='Lunch for two · 一份面 🥡 "," “把今天的饭也吃了。” '.repeat(5);
+  for(let i=0;i<4000;i++) run.history.push({month:i%84,week:i%4,text,i18n:{pair:[text,'两份面']}});
+  assert.equal(saveRun(storage,run,emptyMeta()).error,null);
+  for(let i=1;i<=3;i++) {
+    run.history.at(-1).text='slot '+i;
+    assert.equal(writeSlot(storage,i,run),null);
+  }
+  assert.ok(writes>4);
+  const backup=exportBackup(storage);
+  assert.ifError(backup.error);
+  assert.ok(Buffer.byteLength(backup.text)<5242880);
+  assert.equal(JSON.parse(backup.text).backupVersion,2);
+  assert.ifError(importBackup(backupStorage,backup.text).error);
+  assert.equal(loadSave(backupStorage).run.history.at(-1).text,text);
+  for(let i=1;i<=3;i++) assert.equal(readSlot(backupStorage,i).history.at(-1).text,'slot '+i);
+  const before=storage.getItem(KEY);
+  for(const change of [{length:1},{length:999999999},{order:'AA=='},{order:'//8='},{fields:[false]}]) {
+    const bad=JSON.parse(backup.text);
+    Object.assign(bad.data,change);
+    assert.ok(importBackup(storage,JSON.stringify(bad)).error);
+    assert.equal(storage.getItem(KEY),before);
+  }
+});
+
+test('older local field tables still open, even with embedded quotes',()=>{
+  const storage=memory();
+  const raw=JSON.stringify({run:createRun(319),meta:emptyMeta(),slots:{}});
+  const fields=raw.split(',"');
+  storage.setItem(KEY,JSON.stringify({version:'phdsim.fields.1',length:raw.length,fields,order:fields.map((_,i)=>i)}));
+  assert.deepEqual(readSaveEnvelope(storage),JSON.parse(raw));
+});

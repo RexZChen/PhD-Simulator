@@ -82,7 +82,7 @@ test('an earlier one-button MS now offers a wait, a cosigner and a signature tha
 });
 
 test('a last rejection does not ask for pointless revisions and a signed exit has an earlier way back',async({page})=>{
-  const s=readUntil(start(45,'quick'),'hearing');
+  const s=readUntil(start(195,'quick'),'hearing');
   await open(page,pick(s,'file'),'zh');
   await choose(page,'open');
   await at(page,'hearing');

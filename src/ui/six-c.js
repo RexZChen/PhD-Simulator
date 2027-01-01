@@ -1,3 +1,5 @@
+import { neighborhoodStore,storefront } from '../data/grocers.js';
+
 // The same bus serves campus and the edge of the grocery store parking lot.
 // Its missed connection is scenery. No tap on the picture advances the day.
 const ink='#15152f',black='#0c1128',wood='#783e46',cream='#ffebb9',white='#fffbda';
@@ -36,17 +38,21 @@ function shelter(p,time) {
   // A single campus safety light and its very optimistic timetable.
   box(284,107,28,12,ink,1);type(288,111,time,gold);
 }
-function market(p) {
+function market(p,s) {
+  const shop=neighborhoodStore(s);
   const {r,type,box,oval,line,light,grad}=p;
   r(183,109,184,69,ink);r(186,110,174,64,'#ac5145');
   for(let i=0;i<56;i++)r(187+p.n(168),114+p.n(56),p.n(5)+4,2,'#802c404a');
   box(198,86,164,34,ink,3);box(201,88,161,28,'#893f48');
-  r(203,89,157,24,'#d95149');r(205,90,155,2,'#ffb25b');
-  type(213,96,'MART',wood,3);type(212,95,'MART',cream,3);
+  r(203,89,157,24,shop?.ink||'#d95149');r(205,90,155,2,'#ffb25b');
+  const sign=shop?storefront(shop):'MART',size=sign.length<=5?3:2;
+  type(210,96,sign,wood,size);type(209,95,sign,cream,size);
   // A plump, little tomato on an illuminated fascia.
-  oval(278,100,10,10,ink);oval(278,100,9,9,cream);
-  oval(278,101,6,5,red);line(275,95,281,98,teal);line(281,95,277,98,teal);
-  r(274,100,2,1,white);
+  if(sign.length<=7) {
+    oval(278,100,10,10,ink);oval(278,100,9,9,cream);
+    oval(278,101,6,5,red);line(275,95,281,98,teal);line(281,95,277,98,teal);
+    r(274,100,2,1,white);
+  }
   type(309,96,'OPEN',gold,2);
   for(const x of [195,235,275,315]) {
     r(x,118,39,55,ink);r(x+2,120,34,50,grad(120,50,['#ffeb91','#ff9460','#ae4661']));
@@ -97,7 +103,7 @@ export function paintStreet(p,s,scene,portrait) {
   }
   line(92,54,170,67,ink);line(170,67,365,31,ink);
   for(let i=0;i<15;i++)oval(n(53)-8,127+n(24),n(23)+6,n(13)+7,'#292449');
-  if(shop)market(p);else shelter(p,scene==='lastBus'?'11:40':'08:42');
+  if(shop)market(p,s);else shelter(p,scene==='lastBus'?'11:40':'08:42');
   const x=shop?249:265;
   // Same face, hair and clothes as the Friday table.
   oval(x,178,24,4,'#291e4fac');

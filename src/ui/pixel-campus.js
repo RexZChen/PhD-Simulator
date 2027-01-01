@@ -11,8 +11,12 @@ import { placeName } from './footprint.js';
 import { yearbookArt } from './yearbook-art.js';
 import { printArt } from './yearbook-print.js';
 import { recordOf } from '../data/yearbook.js';
+import { townWeather } from '../data/campus-weather.js';
+import { expandedIds } from '../data/expanded-schools.js';
+import { vista } from './town-art.js';
 import { monthOf } from '../data/calendar.js';
 import { buddy } from '../engine/buddy.js';
+import { miniTote } from './grocery-art.js';
 import { deskObjects } from '../data/desk-objects.js';
 import { drawCalendar } from './deadline-calendar.js';
 import { drawWindow, drawWeather, snowyCampus, clipCampusSky } from './window-details.js';
@@ -428,6 +432,7 @@ function room(p,scene,s,subject,time) {
   for(let i=0;i<4;i++)r(67,205+i*3,33-i*2,1,'#955349');
   line(63,219,92,203,'#442845',3);line(63,219,92,203,'#4e8d92',1);
   line(58,222,63,219,paper,2);
+  if(things.tote && subject!=='deadline') miniTote(p,111,179,.57);
   mug(p,89,181,'#ea6748');
   monitor(p,127,108,scene==='home' || scene==='chat' || ['letterHome','alumni','internOffer','clock'].includes(subject));
   if(things.frog) tinyDoctor(p,205,107);
@@ -485,6 +490,23 @@ function room(p,scene,s,subject,time) {
 
 // The same desk, photographed at the end of this run. No game state or
 // screen pixels are captured. Printing still works after a reload offline.
+// Retain the original miniature landmarks where they were drawn for a
+// particular window. New campuses share the street and movie panorama.
+function campusWindow(p,s,time) {
+  const id=s.program?.id;
+  skyline(p,time,snowyCampus(s,time),id);
+  const local=expandedIds.has(id) || ['udub','mitt','harvarsity','alohastate','nyuniverse','columbiad'].includes(id);
+  if(local) {
+    const w=townWeather(s,{minute:{night:1300,evening:1100,dawn:425}[time]??830,
+      light:time==='rain'?'day':time,wet:time==='rain'});
+    p.ctx.save();
+    p.ctx.translate(0,-29);
+    vista(p,w,0,360,182,0,96);
+    p.ctx.restore();
+  }
+  drawWindow(p,s,time,local);
+}
+
 export function deskPortrait(canvas,s) {
   canvas.width=360;
   canvas.height=240;
@@ -494,8 +516,7 @@ export function deskPortrait(canvas,s) {
     return canvas;
   }
   const time=s.milestones.graduated?'dawn':'evening';
-  skyline(p,time,snowyCampus(s,time),s?.program?.id);
-  drawWindow(p,s,time);
+  campusWindow(p,s,time);
   room(p,'lab',s,'end',time);
   atmosphere(p,'lab',time);
   return canvas;
@@ -976,7 +997,7 @@ export function paintReader(s,{quiet=false,headwear}={}) {
     canvas.height=layer.height=240+top;
     const p=paint(canvas,seed);
     p.ctx.translate(0,top);
-    if(dorm || table) (dorm?paintDorm:paintTable)(p,s,scene,{skyline,windowFrame,tabletop,lamp,mug,books,plant,portrait});
+    if(dorm || table) (dorm?paintDorm:paintTable)(p,s,scene,{skyline:(q,time)=>campusWindow(q,s,time),windowFrame,tabletop,lamp,mug,books,plant,portrait});
     else if(side) paintSideStory(p,s,scene,portrait,height);
     else if(personal) paintPersonal(p,s,scene,slot.dataset.person,portrait,{tabletop,mug,lamp,plant});
     else if(field) paintField(p,s,scene,slot.dataset.person,portrait);
@@ -987,8 +1008,8 @@ export function paintReader(s,{quiet=false,headwear}={}) {
     else if(scene==='office') lecture(p,s);
     else if(scene==='travel') terminal(p,s,subject);
     else {
-      skyline(p,time,campus && snowyCampus(s,time),s?.program?.id);
-      if(campus) drawWindow(p,s,time);
+      if(campus) campusWindow(p,s,time);
+      else skyline(p,time,false,s?.program?.id);
       if(street) paintStreet(p,s,scene,portrait);
       else if (['lunch','photo'].includes(scene)) lunch(p,s,scene==='photo');
       else if (paper) paperStack(p,s,scene);
