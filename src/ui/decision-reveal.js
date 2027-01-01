@@ -1,3 +1,5 @@
+import { finding } from '../data/loose-ends.js';
+import { labelOf, numberOf } from './future-work.js';
 import { lastDecisions } from '../data/album.js';
 import { tr, local } from './reader-text.js';
 import { esc } from './helpers.js';
@@ -121,6 +123,9 @@ export function decisionReceipt(s,fresh=0,record,best) {
       missed?tr(missed+' rejected',missed+' 篇被拒'):''].filter(Boolean).join(' · ');
   const page=s.journey.pages.at(-1);
   const index=wins.length?(page.papers??s.journey.pages.length):Math.max(0,s.journey.pages.filter(p=>p.rejected).length-1);
+  const first=results[0].project;
+  const figure=count===1 && first.pitch && results[0].attempt===1?
+    `<span class="dp-figure">${first.fromPaper?labelOf(s,first.fromPaper)+' → ':''}${numberOf(s,first)} · ${esc(local(finding(s,first)))}</span>`:'';
   const details=count===1?`<span>${source(results[0])}</span>
       <span class="dp-quip">${esc(reaction(results[0],index))}</span>`:
     results.map(d=>`<span>${source(d)} · ${esc(outcome(d.file))}</span>`).join('');
@@ -130,7 +135,7 @@ export function decisionReceipt(s,fresh=0,record,best) {
       <span class="dp-head"><strong>${esc(header)}</strong>
         <span class="dp-action">${album} <b aria-hidden="true">›</b></span>
       </span>
-      ${details}${wins.length?recordLine(record,best):''}
+      ${details}${figure}${wins.length?recordLine(record,best):''}
     </span>
   </button>`;
 }

@@ -1,5 +1,7 @@
+import { validSpecial } from './state-choices.js';
 import { validEdits } from './proofs.js';
 import { validPitchPage } from './pitch.js';
+import { validSlide } from './thesis-story.js';
 import { totalMonths } from './horizon.js';
 import { validLastYear } from './last-year.js';
 import { validInterviewReference } from './interview-story.js';
@@ -49,7 +51,7 @@ export const kinds = [
 const code = v => typeof v === 'string' && v.length <= 160;
 const natural = x => Number.isSafeInteger(x) && x >= 0;
 const index = (x,s) => natural(x) && x <= s.history.length;
-const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.choice)
+const validPage = (s,p,i) => p && kinds.includes(p.kind) && code(p.key) && code(p.choice)
   && natural(p.month) && p.month <= s.month && ['prep','application','interviews','admissions','playing','epilogue'].includes(p.phase)
   && (p.schoolPlan===undefined || s.journey.objectives && p.kind==='route' && validSchoolPlan(p.schoolPlan))
   && (p.dreamResult===undefined || p.kind==='letters' && ['admitted','waitlisted','rejected'].includes(p.dreamResult))
@@ -60,7 +62,9 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
   && (p.replyEdits===undefined || p.kind==='review' && [1,2].includes(p.replyEdits))
+  && validSpecial(s,p,i)
   && validPitchPage(s,p)
+  && (p.slide===undefined || validSlide(s,p.slide,p))
   && (p.paperWork===undefined || p.paperWork===true && s.journey.objectives && p.phase==='playing')
   && (p.handMail===undefined || p.handMail===true)
   && (p.handsOn===undefined || typeof p.handsOn==='boolean')
@@ -104,6 +108,7 @@ export function validJourney(s) {
     && (j.returning==null || (natural(j.returning.month) && j.returning.month<=s.month &&
       ['home','conference'].includes(j.returning.from) && natural(j.returning.weeks)))
     && (j.vote===undefined || ['prelim','proposal'].includes(j.vote) && s.stage==='milestone' && s.milestoneKind===j.vote)
+    && (j.vitalsFrom===undefined || j.objectives && natural(j.vitalsFrom) && Array.isArray(j.pages) && j.vitalsFrom<=j.pages.length)
     && (j.patentEdition===undefined || j.objectives && j.patentEdition===1)
     && (j.sceneSet===undefined || j.objectives && Number.isInteger(j.sceneSet) && j.sceneSet>=0 && j.sceneSet<sceneSetCount)
     && (j.searchFrom===undefined || j.objectives && natural(j.searchFrom) && j.searchFrom<=j.pages?.length)
@@ -119,7 +124,7 @@ export function validJourney(s) {
     && (j.interviewEdition===undefined || j.objectives && [0,1].includes(j.interviewEdition))
     && (s.flags.withheldBy===undefined || code(s.flags.withheldBy))
     && (s.flags.independentChair===undefined || code(s.flags.independentChair))
-    && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every(p=>validPage(s,p)) &&
-       validEdits(s) && validTalks(s) && validLastYear(s) && validScope(s) && validQuickActions(s) && validSideStories(s) && validPhone(s) && validTable(s) && validTemper(s) && validClasses(s)
+    && Array.isArray(j.pages) && j.pages.length<=512 && j.pages.every((p,i)=>validPage(s,p,i)) &&
+       validEdits(s) && validTalks(s) && validLastYear(s) && validScope(s) && (j.slide===undefined || validSlide(s,j.slide)) && validQuickActions(s) && validSideStories(s) && validPhone(s) && validTable(s) && validTemper(s) && validClasses(s)
     && (j.prior===undefined || (j.prior && natural(j.prior.at) && j.prior.at===j.pages.length && code(j.prior.choice))));
 }

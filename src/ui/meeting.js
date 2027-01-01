@@ -1,3 +1,6 @@
+import { connection } from '../data/degree.js';
+import { thresholds } from '../data/state-choices.js';
+import { tr } from './reader-text.js';
 import { esc } from './helpers.js';
 import { avatar } from './avatars.js';
 import { activeLabmates } from '../engine/state.js';
@@ -10,7 +13,8 @@ export function meetingContext(s, e) {
   const kindness = e.tone === 'supportive';
   const calm = kindness || e.tone === 'routine';
   const cameraOff = e.id === 'meet_silence' && (s.eventVariant || 0) % 2 === 0;
-  const tense = !calm && (['group_public_correction', 'group_laughed_at', 'group_round_thin', 'meet_criticism'].includes(e.id)
+  const nervous=!group && s.relationship && connection(s)<thresholds.advisor;
+  const tense = nervous || !calm && (['group_public_correction', 'group_laughed_at', 'group_round_thin', 'meet_criticism'].includes(e.id)
     || (s.crunch && s.crunch.type !== 'zoom') || s.advisorMode?.id === 'pressed' || s.advisor?.toxicity > 55 || s.relationship?.conflict > 45);
   const supportive = kindness || (e.tone !== 'routine' && !tense && s.advisor?.caring >= 65);
   const remote = !!s.flags?.remoteAdvisor || cameraOff;
@@ -42,7 +46,7 @@ export function meetingContext(s, e) {
       : supportive ? ['They turn away from the monitor and make room for your notes.', 'Two chairs. Your notes. Time to work out what is stuck.']
         : ['They close one tab. Your update is the next one.', 'You have an agenda. You will find out whether they have the same one.'];
   return { group, remote, cameraOff, roundtable, tone: tense ? 'tense' : supportive ? 'supportive' : 'routine',
-    line: lines[((s.month || 0) + (s.week || 0) + (s.seen?.[e.id] || 0)) % lines.length] };
+    line: nervous?tr('I just thanked my PI for saying hello. Twice.', '导师说了句“你好”。我连着回了两声“谢谢”。'):lines[((s.month || 0) + (s.week || 0) + (s.seen?.[e.id] || 0)) % lines.length] };
 }
 
 export function meetingRoom(s, e, context) {

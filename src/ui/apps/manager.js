@@ -38,6 +38,7 @@ import { deskTitle, t } from '../../i18n/index.js';
 import { newCohort, requirement } from '../../data/degree.js';
 import { defenseRecord } from '../defense.js';
 import { tr } from '../reader-text.js';
+import { startingPaper } from '../../data/future-work.js';
 import { pitchTurn } from '../../engine/pitch.js';
 import { proposedTitle } from '../../data/topic-cards.js';
 
@@ -596,7 +597,8 @@ function topicDesk(s) {
   const label=signed?tr('Edit title','改题'):tr('Pitch a paper','选题闪卡');
   const action=(mode,text)=>btn(text,'pitch',{cls:'small',attrs:`data-mode="${mode}" data-turn="${esc(turn)}"`});
   return `<div class="pitch-desktop">${signed?'<b>'+esc(deskTitle(proposedTitle(s,signed)))+'</b>':''}
-    ${action('open',label)}${signed?action('drop',tr('Clear title','撤掉题目')):''}</div>`;
+    ${action('open',label)}${s.topicDesk?action('drop',tr('Clear title','撤掉题目')):startingPaper(s)?
+      btn(tr('Follow up on a paper','接着旧稿做'),'research',{cls:'small',attrs:`data-op="follow" data-turn="${esc(turn)}"`}):''}</div>`;
 }
 
 export function projectList(s) {

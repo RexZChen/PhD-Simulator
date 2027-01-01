@@ -7,6 +7,8 @@ new systems or content and a PATCH means fixes and balance.
 ## [Unreleased]
 
 ### Added
+- Start a paper with one tap or pick a loose end from an earlier study. Connect three real papers at the qual and the defense. The committee can bring up a promise, a conflicting result or a study still under review. Four new stamps reward follow-ups, branches, contradictions and kept promises.
+- Stress, energy, health and your relationship with your PI affect work, meetings and available replies. A padlock opens suggestions. Ten situational options include asking a friend to read a bad review and bringing a sticky note to a meeting. Reduced motion keeps the screen steady.
 - Pitch a paper in lab meeting. Pick three illustrated cards, then lead with the method, ask a question or sneak in a joke. The optional clock gives you 20 seconds for the cards and as long as you like for edits. The project keeps your title, and the cards stay in your OpenRegret notebook.
 - Pursue faculty jobs, postdocs and industry openings in parallel. Pick labs, interview with PIs and company teams, negotiate start dates and compare the offers you earned. After a one- to three-year postdoc, one project choice and one job decision take you to the next chapter.
 - The original patent process now fits into the story. File a disclosure, meet the attorney and answer the examiner. Both Scholar profiles show filed applications, outcomes, inventors and the paper behind the invention.
@@ -27,6 +29,7 @@ new systems or content and a PATCH means fixes and balance.
 - A development-only scene gallery at `?demo=1`. Its sixteen starts use temporary storage and actual choices from the simulation.
 
 ### Changed
+- Keep the main actions on a short portrait screen. Tap Details for longer scenes and trade-offs, or use the shortcut on the picture to see the hints. The reader and OpenRegret keep the same rebuttal draft when you switch between them.
 - When a deadline pulls the planner back to a side project, the new manuscript still gets the work and any collaboration bonus from its own lab meeting. Older yearbook entries retain their original outcome.
 - On a short portrait screen, a shortcut on the illustration brings the choices into view without answering. The new message preview and stat tip leave room for it at large text sizes.
 - The invitation now shapes interview prep. Drafts and resubmissions rotate through ten editing decisions across lives. OpenRegret lets returning authors revise while reading earlier reports.

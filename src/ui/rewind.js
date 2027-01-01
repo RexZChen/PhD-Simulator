@@ -74,9 +74,9 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     if(i<(s.journey.interactiveFrom??pages.length)) draft.journey.reconstructing=true;
     else delete draft.journey.reconstructing;
     draft.journey.pace=p.mode&1?'quick':'story';
+    if(s.journey.vitalsFrom===i) draft.journey.vitalsFrom=i;
     const scene=journeyMoment(draft);
-    if(scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase ||
-        !pageChoice(scene,p.choice)) return mismatch();
+    if(scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase) return mismatch();
     for(const item of s.journey.agenda||[]) {
       if(item.page===i) draft=setPlan(draft,{...item,turn:planToken(draft),replay:true});
     }
@@ -88,13 +88,16 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
         action.service?respond(draft,{turn:scene.token,service:action.service,id:action.id}):
         purchase(draft,{turn:scene.token,id:action.id});
     }
+    // A quick action may have unlocked this exact answer.
+    const chosen=p.special??p.choice;
+    if(!pageChoice(journeyMoment(draft),chosen)) return mismatch();
     // Job applications make a real hiring draw before the page records its RNG.
     if(draft.rng!==p.rng || draft.history.length!==p.start) return mismatch();
     if(i===at) break;
-    draft=yield* playPage(draft,scene.token,p.choice,{
+    draft=yield* playPage(draft,scene.token,chosen,{
       replaying:true,pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,
       schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail,paperWork:p.paperWork,replyEdits:p.replyEdits,
-      pitch:p.pitch,pitchPapers:!!p.pitchPapers,originalRef:p.ref,
+      pitch:p.pitch,fromPaper:p.fromPaper,slide:p.slide,pitchPapers:!!p.pitchPapers,originalRef:p.ref,
     });
     if(p.delegated) draft.journey.pages.at(-1).delegated=true;
     yield i;
@@ -104,7 +107,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   draft.journey.phone.edition=edition>>>0;
   draft.journey.phone.threads=structuredClone(phone.threads.filter(m=>m.page<=at));
   draft.story.echo=previousDraft(s);
-  draft.journey.prior={at,choice:pages[at].choice};
+  draft.journey.prior={at,choice:pages[at].special??pages[at].choice};
   if(!validRun(draft)) return mismatch();
   return draft;
 }

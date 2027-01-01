@@ -1,3 +1,4 @@
+import { researchNote } from './future-work.js';
 import { workStep } from '../engine/quick-actions.js';
 import { objectiveRun } from '../data/objectives.js';
 import { currentObjective } from './defense.js';
@@ -275,6 +276,6 @@ export function researchRecord(s) {
     const key=p.id===s.activeProjectId?workStep(s):undefined;
     return `<section>${statLink(folder(s,p)+' · '+manuscriptStatus(s,p),key,'manuscript')}
       <p>${esc(paperTitle(p.title))}</p><small>${esc(shortLabel(p.startedMonth??0,s))} · ${esc((p.collaborators||[]).join(', '))}</small>
-      ${rounds.length?`<ul>${rounds.join('')}</ul>`:''}</section>`;
+      ${researchNote(s,p)}${rounds.length?`<ul>${rounds.join('')}</ul>`:''}</section>`;
   }).join('')}</details>`;
 }

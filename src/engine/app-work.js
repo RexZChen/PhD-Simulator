@@ -6,6 +6,7 @@ import { canPlan, firstDay, lastDay, lastMonth, lockedAt, periodOf, plans, planA
 import { activePeers, log } from './state.js';
 import { journeyMoment } from './journey.js';
 import { blockReason, setPlan } from './agenda.js';
+import { samePrompt } from './state-choices.js';
 import { suggestions, quickAction } from './quick-actions.js';
 import { applyJob, listingsFor, portalOpen } from './jobsearch.js';
 import { canRespond, relocating } from './phone.js';
@@ -116,8 +117,7 @@ export function sendApplication(s,{id,turn}) {
     log(draft,pair[getLanguage()==='zh'?1:0],false,{pair});
   }
   const next=journeyMoment(draft);
-  if(next.token!==turn || next.options.length!==scene.options.length ||
-     scene.options.some((o,i)=>o.id!==next.options[i].id))
+  if(!samePrompt(scene,next))
     throw new Error(t('That action is unavailable.'));
   (draft.journey.phone.applications??=[]).push({employer:app.employerId,page:draft.journey.pages.length,
     month:s.month,note});

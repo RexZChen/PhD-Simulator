@@ -2,6 +2,7 @@ import { counter,specials,stock,validPurchases,visit,itemPrice } from '../data/p
 import { friendPage,homePage,householdPlan } from '../data/household.js';
 import { sealedPaper } from '../data/story.js';
 import { folio,manuscriptNo } from '../data/manuscripts.js';
+import { samePrompt } from './state-choices.js';
 import { journeyMoment } from './journey.js';
 import { activePeers,activeProject,effects,firstName,log,say } from './state.js';
 import { syncProject } from './paper.js';
@@ -74,9 +75,6 @@ function stat(s,k,guest) {
   return Math.round(p.stats[k]??p.hidden[k]??p.skills[k]??s[k]??activeProject(s)?.[k]);
 }
 
-const sameQuestion=(a,b)=>a.token===b.token && a.options.length===b.options.length &&
-  a.options.every((o,i)=>o.id===b.options[i].id);
-
 // Quoting a price must use the exact same diminishing returns and caps as
 // the purchase. Only copy the fields touched by these effects for the preview.
 function quote(s,item,scene) {
@@ -111,7 +109,7 @@ function quote(s,item,scene) {
   const restock=status==='later'?prior.findLast(r=>r.id===item.id).month+item.every:null;
   const reason=prior.at(-1)?.month===s.month?'paid':status==='later'?'later':
     spendable(s)<item.price?'funds':s.player.stats.energy<-(order.effects.energy||0)?'energy':
-    !benefit && !item.keep?'full':!sameQuestion(scene,journeyMoment(copy))?'busy':'';
+    !benefit && !item.keep?'full':!samePrompt(scene,journeyMoment(copy))?'busy':'';
   return {item,reason,restock,hint,order,occasion};
 }
 
@@ -165,7 +163,7 @@ export function purchase(state,{turn,id}={}) {
   const note=s.history.length;
   log(s,say(s,'',{pair}),false,{pair});
   list.push({page:s.journey.pages.length,month:s.month,note,id,price:item.price});
-  if(!validPurchases(s) || !sameQuestion(scene,journeyMoment(s)) || s.history.length!==note+1 ||
+  if(!validPurchases(s) || !samePrompt(scene,journeyMoment(s)) || s.history.length!==note+1 ||
     s.player.stats.money!==state.player.stats.money-item.price ||
     ['month','week','day','dayIndex','rng','stage','phase','debt'].some(k=>state[k]!==s[k])) return closed();
   return s;

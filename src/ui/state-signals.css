@@ -1,0 +1,78 @@
+/* A warning stays readable in quiet mode. Only the scenery and a brief
+   afterimage on the scene heading carry motion. Never affect the answers,
+   stats, alerts, timed screens, film, or the user's own manuscript. */
+.reader .j-pulse {
+  --signal:#ffc580; position:absolute; top:calc(100% + 5px); left:0; z-index:1;
+  display:flex; align-items:center; min-height:44px; font-size:.88rem;
+  font-variant-numeric:tabular-nums; color:var(--signal); white-space:nowrap; line-height:1.28;
+}
+.reader .j-pulse[data-level=alert] { --signal:#ffa9a3; }
+.reader .j-pulse[data-stat=advisor] { --signal:#ffcd86; }
+.reader .j-pulse[data-level=notice] { --signal:#a9e3de; }
+.j-pulse>span {
+  display:flex; gap:.4em; align-items:center; background:#161930f2;
+  border:1px solid currentColor; padding:.32em .6em; border-radius:.6em; box-shadow:0 2px 6px #101327aa;
+}
+.j-pulse i { font-style:normal; color:#f6eeff; border-left:1px solid #ffffff44; padding-left:.5em; }
+.j-pulse em { font:700 1.24em/.8 var(--sans); }
+.reader[data-state~=ill] .j-stat[data-stat=health],
+.reader[data-state~=tense] .j-stat[data-stat=advisor] { background:#85384b66; box-shadow:inset 0 0 0 1px #ff958f80; }
+.reader[data-state~=ill] .j-stat[data-stat=health] b,
+.reader[data-state~=tense] .j-stat[data-stat=advisor] b { color:#ffa9a3; }
+.j-state-hint { display:block; font-size:.91em; margin:.2rem .12rem .45rem; color:#ffddac; }
+.j-state-restored { display:block; color:#a0f4dc; }
+.reader .j-lock {
+  color:#c0c6d9; background:#1b1f35; border:1px dashed #74778f;
+}
+.j-lock b,.j-unlocked {
+  display:inline-flex; align-items:center; margin-left:.36em; font-weight:650; font-size:.86em;
+  color:#ffcf97; gap:.24em; line-height:1.3; white-space:nowrap;
+}
+.j-unlocked { color:#9ef5d0; }
+.reader .j-choice.j-special { background:linear-gradient(112deg,#183d42,#22324c); border-color:#4c968c; }
+.reader .j-choice.j-special:hover,.reader .j-lock:hover { border-color:#dbe8ff; }
+.j-nerves { display:block; color:#ffb5ab; }
+@media (orientation:portrait) and (max-width:820px) {
+  .reader .j-pulse { left:max(11px,env(safe-area-inset-left)); top:auto; bottom:calc(100% + 9px); font-size:min(.88rem,4vw); }
+  .reader .j-stage:has(.j-jump-slot button:not([hidden])) .j-pulse { left:min(40vw,8.6rem); }
+  .reader .j-stage:has(.j-jump-slot button:not([hidden])) .j-pulse i { display:none; }
+  .reader .j-stage:has(.j-pulse) .j-stat-guide { display:none; }
+  .reader .j-stage:has(.j-phone-tour) .j-pulse {
+    position:static; grid-column:1/-1; justify-self:start; margin-inline:auto;
+  }
+  .reader .j-choice.j-special { line-height:1.22; }
+}
+@media (orientation:landscape) and (max-height:580px) {
+  .reader .j-pulse { bottom:100%; top:auto; left:6px; font-size:.8rem; }
+  .reader .j-pulse i { display:none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .reader:not(.j-still)[data-state] .j-picture:not(:has(.j-film))>canvas {
+    filter:grayscale(var(--bleach,0)) brightness(var(--glow,1)) blur(var(--fuzz,0));
+  }
+  .reader:not(.j-still)[data-state~=ill] { --bleach:.85; --glow:.67; }
+  .reader:not(.j-still)[data-state~=tired]:not([data-state~=ill]) { --glow:.85; }
+  .reader:not(.j-still)[data-state~=fog] { --fuzz:1.12px; }
+  .reader:not(.j-still)[data-state~=fog] .j-picture:not(:has(.j-film))>canvas {
+    animation:focus-slip 2.9s ease-in-out 2;
+  }
+  .reader:not(.j-still)[data-state~=fog] .j-copy h1 { animation:read-again 1.65s ease-out; }
+  .reader:not(.j-still)[data-state~=tense] .j-picture::before {
+    content:''; pointer-events:none; position:absolute; inset:0; z-index:1;
+    background:radial-gradient(ellipse at 50% 66%,transparent 26%,#841c3c4d 74%,#601434be);
+    animation:pi-heartbeat 1.65s ease-out 3;
+  }
+  .reader:not(.j-still) .j-stage:has(.j-film,.j-new-post,.j-delta,.j-flip) :is(.j-pulse,.pocket-slot) { visibility:hidden; }
+}
+@keyframes focus-slip {
+  0%,100% { transform:scale(1); }
+  46% { transform:scale(1.035) translateX(.38%); }
+  70% { transform:scale(1.015) translateX(-.36%); }
+}
+@keyframes read-again {
+  0%,40% { filter:blur(.84px); text-shadow:3px 1px 3px #ffdcaea8,-3px -1px 3px #96e5ff78; }
+  100% { filter:blur(0); }
+}
+@keyframes pi-heartbeat {
+  0%,40%,100% { opacity:.64; } 13%,27% { opacity:1; }
+}

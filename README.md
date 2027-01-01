@@ -48,6 +48,7 @@ Changed your mind? **Draw again** before the first decision. On your third redra
 | --- | --- |
 | New draws start in **Quick**. Once your materials are ready, you can have the cat handle applications and interviews. Tap **Quick** to switch to Full. | 新人生默认 **精简**。备齐四样材料才能 **让猫代投＋面试**。点右上角 **精简**，切到 **细玩**。 |
 | On a short screen, tap **3 choices ↓** on the picture to see all your options. It won’t pick one for you. | 手机竖屏放不下时，点插画上的 **3 个选项 ↓** 可以直接看完选项。点这里不会替你做决定。 |
+| **Details** keeps the full scene and trade-offs handy on a small screen. | 小屏幕优先留出按选项的空间。点 **细看** 可以读原文、长评和每条选项的代价。 |
 | **Plan** fills the free weeks with a mix of activities. Check the costs, shuffle, undo, or open the calendar for individual afternoons. | 点 **花时间**，选个目标，一次排满空周。可以换一批、撤销，也可以展开日历逐周安排。 |
 | **Spend** some of your stipend. One purchase a month. Check the estimate for next month before you order dinner. | 点 **花钱**，先看看下个月扣完房租还能剩多少。每月可以买一次。 |
 | **Inbox** shows a live preview. Tap it to reply, or pull down on the picture. The cat still responds to a tap. | **消息** 会预告谁来找你。点进去能回复，也能下拉插画看通知。单点插画还是可以摸猫。 |
@@ -69,17 +70,21 @@ The dot on the first slide has a longer career than some of your labmates. Each 
 
 开题组会上，导师圈了一个点。几年后，投影仪换了，那个点还在。**几篇能答辩？** 新人生里，导师要跟你谈上几轮才给准话。带上师姐的毕业论文、请系主任旁听，或者赌导师记得自己说过什么。点开窗下的目标，可以翻谈话记录。旧档和从经典桌面开局的存档沿用原来的要求。
 
+**The lab already has a suggestion.** Start work straight away to use it. The next paper can pick up a loose end from this one. Tap the green idea to see three alternatives. Your PI remembers your promise at the qual even if you don't. At the defense you get a first slide for free, with the option to swap papers and change the punchline.
+
+**只想一路点下去？** 组会上直接选怎么开工，下一篇会接着上一篇没讲清的地方做。想换题，点绿色的点子，三选一。开题时吹过的牛，答辩时还得认。系统会先帮你串好三篇，想改再换论文、调顺序或换个讲法。
+
 **You're up next. Your slide still says “Title.”** At lab meeting, tap **Pitch my first paper**. Pick a subject, a problem and a method in 20 seconds. Your PI fills any blanks. Take as long as you like to swap a card or rewrite the title. Give it a joke and you may have to defend it in peer review. See the [cards](docs/screens/journey-pitch-en.png) or open **… → Ask me about each new paper in Quick** to keep pitching.
 
 **还有 20 秒轮到你汇报。你的幻灯片上只写了「单击此处添加标题」。** 组会点 **第一篇写什么？**，挑对象、难题和方法。没挑完的词导师会补上。改题不限时，还可以单换一张卡。想让旧档也从下一篇开始选题，在 **…** 里勾上 **精简模式也让我给每篇新稿选题**。[看一篇论文怎么从机械臂变成《四点准摔》](docs/feedback-review.zh.md#从空白幻灯片到论文题目)
 
-**One more edit.** Cut an overclaim, add a comparison or spend the night checking the code. Tap a score to read the review. Try **Soften it** before sending a response. Quick pauses for key rounds, Full lets you work on each submission. Open **… → Story so far** to replay the late nights, decision letters and three exams.
+**One more edit.** Cut an overclaim, add a comparison or spend the night checking the code. Tap a score to read the review. Try **Soften the wording** before sending a response. Quick pauses for key rounds, Full lets you work on each submission. Open **… → Story so far** to replay the late nights, decision letters and three exams.
 
 **再改最后一遍。** 摘要里那句“一定”敢不敢留？要不要熬夜再补一组对照？出分后点分数读评语，回信前可以点 **再客气点**，看看能把自己写得多卑微。精简模式只问关键几次，想每篇都改就切到细玩。点 **… → 回顾故事**，可以重看改稿、出分、回信、开奖和三场考试。
 
-The first decision letter waits for you. You can ask to open every one in **…**. Tap a result for the **Paper album**. Collect 16 stamps across lives, try on headwear, earn first-order vouchers for future runs and chase your best acceptance streak. A rejection can earn a stamp, too.
+The first decision letter waits for you. You can ask to open every one in **…**. Tap a result for the **Paper album**. Collect 20 stamps across lives, try on headwear, earn first-order vouchers for future runs and chase your best acceptance streak. A rejection can earn a stamp, too.
 
-第一封论文回信一定等你亲手拆。想封封开奖，在 **…** 里勾选 **精简模式也亲手拆每封论文回信**。点结果打开 **论文集邮册**。16 枚邮票跨局保留，能换造型、解锁新人生的首单福利，还可以挑战自己的连中纪录。第一封拒信也有章。
+第一封论文回信一定等你亲手拆。想封封开奖，在 **…** 里勾选 **精简模式也亲手拆每封论文回信**。点结果打开 **论文集邮册**。20 枚邮票跨局保留，能换造型、解锁新人生的首单福利，还可以挑战自己的连中纪录。第一封拒信也有章。
 
 <div align="center">
 <img src="docs/screens/journey-bus.png" width="31%" alt="Waiting for the last 6C bus on campus.">
@@ -125,9 +130,9 @@ The room is booked for an hour. At the prelim, you have twelve seconds to explai
 
 [Watch one phone run through the three exams · 竖屏实玩，停在答辩门外](https://rexzchen.github.io/PhD-Simulator/room-214.mp4)
 
-Tap **Take the floor** when you’re ready. At the prelim you get three questions, twelve seconds each. At the qual you get two, eighteen seconds each. Keep an eye on what you promise. The defense has two questions, fifteen seconds each. One of them might be about the drinks.
+Tap **Take the floor** when you’re ready. At the prelim you get three questions, twelve seconds each. At the qual you get two, eighteen seconds each. Keep an eye on what you promise. The defense has two questions, fifteen seconds each. A prepared opening slide can buy you one to five extra seconds per question at the qual and defense.
 
-点 **开始答题** 才计时。预考三问，每问 12 秒。资格考两问，每问 18 秒。你当初在白板上写的停止条件，几年后可能还得当众验收。答辩两问，每问 15 秒。有人举手了。你带无糖的吗？
+点 **开始答题** 才计时。预考三问，每问 12 秒。资格考两问，每问 18 秒。你当初在白板上写的停止条件，几年后可能还得当众验收。答辩两问，每问 15 秒。串好的开场页能给资格考和答辩每问多争取 1 到 5 秒。
 
 | In the room | 在考场里 |
 | --- | --- |
@@ -207,6 +212,10 @@ When a run can be replayed, pick a turning point in the yearbook. Go back as far
 </details>
 
 ## A little more control
+
+**Read the same review four times?** High stress can blur the illustration and briefly double the heading. Low health drains the color. Poor standing with your PI can make one-on-ones stressful. Tap a warning or a padlock for actions, then see which replies open up. The motion setting turns off the visual effects. Choices and their consequences stay active.
+
+**一句评语看了四遍？** 压力高会短暂看花眼，健康低时实验室会褪色，跟导师关系差时单独谈话容易紧张。点提示或小锁选个补救办法，看看能不能当场解锁。打开「减少视觉效果」后画面会恢复平稳，选项依然跟着数值变。
 
 When two start dates are approaching, one letter can buy time with both employers. Open **Inbox → LockedIn → Jobs** to compare deadlines. You can also keep one date or turn down a specific offer.
 
@@ -322,6 +331,7 @@ Append `?demo=1` to the local development URL for 18 playable scenes, or `?demo=
 | `npm run test:journey -- 12 all --varied` | try other answers, including early exits |
 | `node scripts/review-feedback.mjs` | replay 86 paths and count repeated prompts, hints, stat actions, exams and job offers |
 | `node scripts/review-feedback.mjs --pitch` | follow 24 students as they choose topics and resubmit their papers |
+| `node scripts/review-feedback.mjs --threads` | follow 24 lives with automatic pitches, special replies and connected exam slides |
 | `npm run test:journey -- 6 story --bilingual --hands-on --agenda --oral` | stop at the free blocks and play the longer route in both languages |
 | `node scripts/compare-faculty.mjs 24` | try all three faculty searches from the same point in each applicant’s life |
 | `npm run test:stories -- 6 all` | play each of six applicants at all four reading speeds |

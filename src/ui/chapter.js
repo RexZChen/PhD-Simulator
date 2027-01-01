@@ -1,3 +1,4 @@
+import { specialMoves } from '../data/state-choices.js';
 import { proofView } from './proof-copy.js';
 import { lastYearView,lastYearTitle } from './last-year-scenes.js';
 import { temperTitle,temperReceipt,temperView } from './temperament.js';
@@ -251,7 +252,12 @@ function career(s,options) {
 }
 
 export function chapterView(s,scene) {
-  const view=sceneCopy(s,scene);
+  const view=sceneCopy(s,scene.base?{...scene,options:scene.base}:scene);
+  if(scene.bonus) {
+    const {id}=scene.bonus;
+    const move=specialMoves[id];
+    view.labels={...view.labels,[id]:[local(move.label),local(move.trade)]};
+  }
   if(getLanguage()!=='zh') return view;
   const display=castTranslator(s);
   const labels=Object.fromEntries(Object.entries(view.labels||{}).map(([id,line])=>

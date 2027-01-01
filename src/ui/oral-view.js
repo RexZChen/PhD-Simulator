@@ -2,6 +2,8 @@ import { playerName } from '../i18n/people.js';
 import { speaker } from './soundtrack.js';
 import { tr, examName } from './reader-text.js';
 import { esc } from './helpers.js';
+import { recordedSlide, slideInvite } from './thesis-slide.js';
+import { extraSeconds } from '../data/thesis-story.js';
 import { questionCount } from '../data/oral.js';
 import { objectiveRun, prelimRecord } from '../data/objectives.js';
 import { secondsPerQuestion, examiner, oralQuestion, silence, minutes } from './oral-script.js';
@@ -26,7 +28,7 @@ export const noClock=settings=>settings.oralUntimed??!!(settings.selfPaced || se
 export function oralMinutes(s,p,index=s.journey.pages.indexOf(p)) {
   if(!['exam','photoExit'].includes(p.kind)) return '';
   const label=p.kind==='exam'?examName(p.key):tr('After the vote','表决之后');
-  const replay=button('replay',film+tr('Replay · ','回放 · ')+label,'o-clip',`data-page="${index}"`);
+  const replay=recordedSlide(s,p)+button('replay',film+tr('Replay · ','回放 · ')+label,'o-clip',`data-page="${index}"`);
   const lines=minutes(s,p);
   if(!lines.length) return replay;
   const count=lines.length;
@@ -41,12 +43,12 @@ export function oralInvite(scene,auto=true) {
   const key=scene.kind==='photoExit'?'welcome':scene.key;
   const reel=button('replay',film+tr('Watch film','看过场'),'o-clip',
     `data-reel-key="${key}"`+(auto?` data-reel-turn="${esc(scene.token)}"`:''));
-  const invite=key==='welcome'?'':button('open',`${timer}${tr('Take the oral in Room 214','进 214 室口试')}${next}`,'o-invite',`data-turn="${esc(scene.token)}"`);
+  const invite=key==='welcome'?'':button('open',`${timer}${tr('Room 214 · Q&A','进 214 室口试')}${next}`,'o-invite',`data-turn="${esc(scene.token)}"`);
   return `<div class="o-options">${invite}${reel}</div>`;
 }
 
-export function oralPace(key,untimed) {
-  const count=questionCount[key],seconds=secondsPerQuestion[key];
+export function oralPace(key,untimed,s) {
+  const count=questionCount[key],seconds=secondsPerQuestion[key]+(s?extraSeconds(s,key):0);
   const hint=untimed?tr('No clock. Your last answer sets the tone.','不限时，最后一题决定答题策略。'):
     tr('Time out and they move on.','超时记作沉默。');
   const label=untimed?tr('Turn timer on','开启限时'):tr('No timer','取消限时');
@@ -67,7 +69,7 @@ function returnNotice(s,key) {
   return `<strong class="o-retry">${reason}${n>0?tr(` · ${n} month${n===1?'':'s'} later`,` · ${n} 个月后`):''}</strong>`;
 }
 
-const opening=(kind,s,copy,untimed)=>{
+const opening=(kind,s,copy,untimed,scene)=>{
   if(kind==='welcome') return `<div class="o-invitation o-return">
     <div class="o-kicker">${tr('Room 214 · 3:19 p.m.','214 室 · 15:19')}</div>
     <div class="o-reveal" aria-live="polite">
@@ -86,7 +88,8 @@ const opening=(kind,s,copy,untimed)=>{
     <div class="o-kicker">${roman(kind)}<span>${take}</span></div>
     <h1 id="j-title" tabindex="-1">${heading(kind)}</h1>
     <p>${returnNotice(s,kind)}${esc(copy.body.split('\n')[0])}</p>
-    <div class="o-rules">${oralPace(kind,untimed)}</div>
+    ${slideInvite(s,scene)}
+    <div class="o-rules">${oralPace(kind,untimed,s)}</div>
     ${primary('start',tr(n===1?'Take the floor':'Try again',n===1?'开始答题':'再答一次'))}
   </div>`;
 };
@@ -121,7 +124,7 @@ export function oralOpening(s,scene,view,settings,date,alert) {
           <div class="o-track"><i></i></div></div>
         <div class="o-credit"><span>${esc(playerName(s))}</span><i></i><span>${credit(s,kind)}</span></div>
       </div>
-      <div class="o-desk">${alert}${opening(kind,s,view,noClock(settings))}</div>
+      <div class="o-desk">${alert}${opening(kind,s,view,noClock(settings),scene)}</div>
     </section>
   </main>`;
 }
@@ -144,7 +147,7 @@ export function oralRound(s,key,answers,left,mode,untimed,sound=true) {
   const actions=expired?
     `<p class="o-waiting" role="status">${silence(key)}</p>${primary('next',at===of?tr('Let them vote','请委员表决'):tr('Next question','听下一问'))}`:
     paused?`${primary('resume',tr('Resume','接着答'))}
-      <div class="o-rules">${oralPace(key,untimed)}</div>
+      <div class="o-rules">${oralPace(key,untimed,s)}</div>
       ${button('brief',tr('Discard these answers and choose a strategy','放弃刚才的回答，直接选策略'),'o-back')}`:
     Object.entries(replies).map(([id,label],i)=>button('answer',
       `<span aria-hidden="true">${i+1}</span><b>${esc(label)}</b>`,'o-answer',`data-id="${id}" data-hotkey="${i+1}" data-index="${at}"`)).join('');

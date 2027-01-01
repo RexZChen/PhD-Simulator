@@ -78,7 +78,7 @@ export function choiceCue(s,scene) {
       break;
     case 'patentAction':
       if(did('patentClaims','push')) path('fight','You helped write those claims','这些条款你参与改过');
-      if(stats.stress>=75) now('lawyer','You’re under a lot of stress','现在压力很大');
+      if(s.player.hidden?.stress>=75) now('lawyer','You’re under a lot of stress','现在压力很大');
       break;
     case 'labLoop':
       if(stats.energy<26 || stats.health<38) now('rush','Already running on fumes','身体已经在抗议了');

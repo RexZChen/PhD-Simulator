@@ -1,3 +1,4 @@
+import { withState, finishState } from './state-choices.js';
 import { proofScene, editProof, followSubmission } from './proofs.js';
 import { lastYearScene,playLastYear } from './last-year.js';
 // The same applicant, simulation, inbox and transcript as the desktop. This
@@ -7,6 +8,8 @@ import { defenseTalkScene, playDefenseTalk } from './defense-talk.js';
 import { tableScene, playTable } from './roots.js';
 import { sideStoryScene, playSideStory } from './side-stories.js';
 import { objectiveRun, prelimRecord } from '../data/objectives.js';
+import { caseFor, validSlide } from '../data/thesis-story.js';
+import { effects } from './state.js';
 import { classScene,playClass } from './course-load.js';
 import { prelimScene,playPrelim } from './prelim.js';
 import { proposalScene,playProposal } from './proposal.js';
@@ -108,6 +111,7 @@ export function newJourney(s,settings={},starterStamps=0) {
 export function leaveJourney(s) {
   if (!s?.journey) return;
   s.journey.active=false;
+  delete s.journey.slide;
   s.journey.replayable=false;
   delete s.journey.prior;
   delete s.journey.dives;
@@ -488,7 +492,7 @@ export function journeyMoment(s) {
   if (!isReading(s)) return blocked();
   const result=next(s);
   const scene=result.action ? stop('resume',[option('go',null)]) : result;
-  return {...scene,token:[s.seed,s.journey.pages.length,scene.kind,scene.key].join('.')};
+  return withState(s,{...scene,token:[s.seed,s.journey.pages.length,scene.kind,scene.key].join('.')});
 }
 
 const invisible=(s,key)=>sealedPaper(s)?paperLetters(s)
@@ -561,7 +565,7 @@ function advance(s,action,page,scene) {
     if(page.kind==='proof') { editProof(s,page); return s; }
     if(page.kind==='labLoop') {
       const {info}=labLoop(s,true);
-      const draft=applyStoryDraft(s,{type:'START_PROJECT',pitch:page.pitch});
+      const draft=applyStoryDraft(s,{type:'START_PROJECT',pitch:page.pitch,fromPaper:page.fromPaper});
       startManuscript(draft,page,info,scene.originalRef);
       return draft;
     }
@@ -656,18 +660,37 @@ export function pageChoice(scene,id) {
   return scene.options.find(o=>o.id===id);
 }
 
-export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan,replaying=false,pitch,pitchPapers,originalRef}={}) {
+// Pinning a slide is preparation. It never advances time or awards points.
+export function pinSlide(state,turn,slide) {
+  const scene=journeyMoment(state);
+  if(!turn || scene.token!==turn || scene.kind!=='exam' ||
+    slide!==undefined && (slide?.key!==scene.key || !validSlide(state,slide))) return blocked();
+  const journey={...state.journey};
+  if(slide===undefined) delete journey.slide;
+  else journey.slide=structuredClone(slide);
+  return {...state,journey};
+}
+
+export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan,replaying=false,pitch,pitchPapers,originalRef,fromPaper,slide}={}) {
   const scene=journeyMoment(state);
   const choice=pageChoice(scene,id);
   if (token!==scene.token || !choice) return blocked();
-  const page=bookmark(state,scene,choice);
+  const page=bookmark(state,scene,choice.via?{...choice,id:choice.via}:choice);
+  if(choice.via) page.special=choice.id;
   if(scene.kind==='labLoop') {
-    if(pitch===undefined) pitch=state.topicDesk?.signed;
+    if(pitch===undefined) {
+      pitch=state.topicDesk?.signed;
+      fromPaper??=state.topicDesk?.signedSource;
+    }
     if(replaying && !pitch) scene.originalRef=originalRef;
   }
   if(pitch!==undefined) {
     if(scene.kind!=='labLoop' || !validPitch(pitch)) return blocked();
     page.pitch=pitch;
+  }
+  if(fromPaper!==undefined) {
+    if(!page.pitch) return blocked();
+    page.fromPaper=fromPaper;
   }
   if(replyEdits!==0) {
     if(scene.kind!=='review' || ![1,2].includes(replyEdits)) return blocked();
@@ -683,7 +706,16 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
     // The advisor who asks the question may later leave the program.
     if(scene.key!=='prelim') page.hard=hardQuestion(state,scene.key);
   }
+  if(scene.kind==='exam' && id!=='master' && slide===undefined) slide=state.journey.slide;
+  if(slide!==undefined) {
+    if(scene.kind!=='exam' || id==='master' || slide?.key!==scene.key || !validSlide(state,slide)) return blocked();
+    page.slide=structuredClone(slide);
+  }
   let s=structuredClone(state);
+  delete s.journey.slide;
+  // A full defense waits for the corridor. Count the preparation only on
+  // the exam page, never a second time when the door opens.
+  if(page.slide) effects(s,{readiness:caseFor(s,page.slide).readiness});
   s.story.fast=false;
   if (pace) {
     if (!['story','quick'].includes(pace)) return blocked();
@@ -697,7 +729,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   // Save the preference on the turn that advances time. Opening Settings
   // or replaying an older week must never replace a question on screen.
   if(paperWork && s.journey.objectives && s.phase==='playing') page.paperWork=true;
-  if((pitchPapers??(page.pitch || lastPage(state)?.pitchPapers)) && quickRead(s) && s.phase==='playing') page.pitchPapers=true;
+  if((pitchPapers??(page.pitch || page.slide?.key==='proposal' || lastPage(state)?.pitchPapers)) && quickRead(s) && s.phase==='playing') page.pitchPapers=true;
   if(handMail && quickRead(s)) page.handMail=true;
   if(agency(s) && handsOn && !quickRead(s)) page.handsOn=true;
   if(s.journey.replayable) {
@@ -712,6 +744,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
     if(agency(s)) page.result=s.trip.venueId;
   }
   if (choice.action) s=advance(s,choice.action,page,scene);
+  finishState(state,s,scene,page);
   recordNegotiation(state,s,page,scene);
   recordDeadlineMeeting(state,s,page);
   if(page.kind==='interval') {
@@ -737,6 +770,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   }
   if (page.kind==='letters') recordLetters(s,page,scene.info);
   s.journey.pages.push(page);
+  if(!replaying && s.journey.objectives && s.phase==='playing') s.journey.vitalsFrom??=s.journey.pages.length;
   let auto=0;
   while (true) {
     const {action}=next(s,buddyEnabled);

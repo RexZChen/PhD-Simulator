@@ -25,10 +25,18 @@ const cards={
   oral:card('Mic check','喂喂喂','Earn an oral presentation. Test the microphone three times.','论文入选口头报告。先试三遍麦。','mic','peach'),
   spotlight:card('In the light','追光者','Earn a Spotlight presentation.','论文入选亮点报告。这次全场都得看图二。','light','gold'),
   award:card('Shortlisted','领奖预演','Earn a best paper nomination.','拿到一次最佳论文提名，偷偷练习惊讶的表情。','cup','gold'),
+  future:card('Past due','未来已到','Get a decision on a follow-up to an earlier study. Yes, a rejection counts.','沿着旧稿的局限做一篇新研究，收到决定信。拒信也算。','arrow'),
+  branches:card('Salami, two ways','一瓜两吃','Get decisions on two different follow-ups to the same paper.','从同一篇旧稿分出两项不同的后续研究，两篇都拿到回信。','fork','blue'),
+  correction:card('I stand corrected','我反对我自己','Defend a real change in findings using comparable studies.','答辩时用可比较的研究讲清结果为什么变了，顺利过关。','contrast','peach'),
+  keptWord:card('As proposed','居然没画饼','Pass the defense with the study you proposed on your opening slide.','把开题时答应做的研究放上答辩首页，通过答辩。','ribbon','gold'),
   sweep:card('Untouched','零封评审','Get three papers in before the first rejection of a run.','一局中，第一次拒稿前连中 3 篇。','bolt','peach'),
 };
 const dye={mint:['#98eed1','#22665e'],peach:['#ffb099','#8a4051'],blue:['#c6b7ff','#594a91'],gold:['#ffda78','#94504b']};
 const paths={
+  arrow:'M1 3h7v3h3V3h2v3h2v4h-2v3h-2v-3H8v3H1zm2 2v6h3V5zm5 3h4V7H8z',
+  fork:'M1 1h5v5H4v2h8V6h-2V1h5v5h-1v4H9v2h2v3H5v-3h2v-2H2V6H1z',
+  contrast:'M1 2h7v6H6V5H4v6H2V5H1zm7 6h2v3h2V5h2v6h1v3H8z',
+  ribbon:'M2 1h12v10h-2v4l-2-2-2 2v-4H2zm2 2v6h8V3zm1 1h6v1H5zm0 2h4v1H5z',
   mail:'M1 4h14v10H1z M2 6v1h2v2h2v1h4V9h2V7h2V6h-3v2H9v1H7V8H5V6z',
   rain:'M6 2h5v2h2v1h2v4H1V5h2V4h3zm-3 9h2v3H3zm4-1h2v3H7zm4 1h2v4h-2z',
   dart:'M3 4h4V2h5v2h2v2h1v5h-2v2h-2v2H5v-2H3v-2H1V6h2zm2 2H4v5h2v1h5v-2h1V6h-2V5H6v1zm2 1h3v3H7z',
@@ -163,7 +171,7 @@ function nudge(s,meta,scene) {
   const {id,line,count}=next;
   return `<button type="button" class="j-stamp-near" data-stamp="${id}" data-action="journey-album" data-id="${id}"
       aria-haspopup="dialog" title="${albumTitle()}">
-    ${image(id)}<span><b>${esc(local(cards[id].name))}${count?' '+count:''}</b> · ${esc(line)}</span>
+    ${image(id)}<span><b>${esc(local(cards[id].name))}${count?' '+count:''}</b><span> · ${esc(line)}</span></span>
     <b aria-hidden="true">›</b></button>`;
 }
 

@@ -2,6 +2,7 @@ import { t } from '../i18n/index.js';
 import { isReading } from '../data/journey.js';
 import { pitchCode, pitchHand, pitchLimit, pitchNumber, pitchStage, readyPitch, validPitchDesk } from '../data/pitch.js';
 import { topicsForPitch } from '../data/topic-cards.js';
+import { validFollow } from '../data/future-work.js';
 import { journeyMoment } from './journey.js';
 import { canStartMain } from './paper.js';
 
@@ -28,18 +29,23 @@ function complete(s,d,reason) {
 
 // Only the final signed code reaches playPage. The working copy is saved too,
 // so opening the menu or reloading never commits a half-finished title.
-export function editPitch(state,{turn,mode,id,timed=true,left}) {
+export function editPitch(state,{turn,mode,id,timed=true,left,from,words}) {
   if(!turn || turn!==pitchTurn(state)) return blocked();
   const s={...state};
   if(mode==='drop') {
     delete s.topicDesk;
     return s;
   }
-  if(!s.topicDesk && !['open','suggest'].includes(mode)) return blocked();
+  if(!s.topicDesk && !['open','suggest','follow'].includes(mode)) return blocked();
   const d=s.topicDesk=s.topicDesk?{...s.topicDesk}:{
     number:pitchNumber(s),words:'---',style:0,deal:0,left:pitchLimit,timed,filled:'',
   };
   const step=pitchStage(d);
+  const sign=()=>{
+    d.signed=pitchCode(d);
+    if(validFollow(s,d.source,d.signed)) d.signedSource=d.source;
+    else delete d.signedSource;
+  };
   if(d.timed && step>=0 && left!==undefined) {
     if(!Number.isFinite(left) || left<0) return blocked();
     d.left=Math.min(d.left,Math.ceil(left));
@@ -50,9 +56,13 @@ export function editPitch(state,{turn,mode,id,timed=true,left}) {
   }
   switch(mode) {
     case 'open': case 'pause': break;
+    case 'follow':
+      if(state.topicDesk || typeof words!=='string' || !validFollow(s,from,words+'0')) return blocked();
+      Object.assign(d,{words,source:from,timed:false});
+      break;
     case 'suggest':
       if(step>=0) complete(s,d,'help');
-      d.signed=pitchCode(d);
+      sign();
       break;
     case 'clock':
       if(step<0) return blocked();
@@ -85,7 +95,7 @@ export function editPitch(state,{turn,mode,id,timed=true,left}) {
       break;
     case 'sign':
       if(!readyPitch(d)) return blocked();
-      d.signed=pitchCode(d);
+      sign();
       break;
     default: return blocked();
   }

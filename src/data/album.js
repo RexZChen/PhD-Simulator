@@ -1,5 +1,6 @@
 import { venueById } from './venues.js';
 import { manuscripts } from './manuscripts.js';
+import { caseFor } from './thesis-story.js';
 import { sealedPaper, verdicts } from './story.js';
 
 // The engine knows an outcome before the reader opens it. A stamp, a total
@@ -30,6 +31,7 @@ export function lastDecisions(s) {
 export const stampIds=[
   'accept','reject','clean','comeback','early','tenacious','trio','volume',
   'tour','elite','side','gem','oral','spotlight','award','sweep',
+  'future','branches','correction','keptWord',
 ];
 export const validStamps=ids=>ids===undefined || Array.isArray(ids) && ids.length<=stampIds.length &&
   new Set(ids).size===ids.length && ids.every(id=>stampIds.includes(id));
@@ -38,6 +40,10 @@ export function stampsFor(s,papers=revealedPapers(s)) {
   const wins=papers.filter(d=>!d.file.outcome.endsWith('Reject'));
   const venues=new Set(wins.map(d=>d.file.venueId));
   const outcomes=new Set(wins.map(d=>d.file.outcome));
+  const following=papers.map(d=>d.project).filter(p=>p.fromPaper);
+  const sitting=s.journey?.pages.findLast(p=>p.kind==='exam' && p.key==='defense');
+  const slide=s.milestones?.defense==='pass' && sitting?.slide;
+  const story=slide && caseFor(s,slide);
   const earned={
     accept:wins.length>0, reject:papers.length>wins.length,
     clean:wins.some(d=>d.attempt===1), comeback:wins.some(d=>d.attempt>1),
@@ -46,6 +52,10 @@ export function stampsFor(s,papers=revealedPapers(s)) {
     tour:venues.size>=2, elite:wins.some(d=>venueById[d.file.venueId]?.tier===1),
     side:wins.some(d=>d.project.kind==='side'), gem:wins.some(d=>d.file.diamonds>=5),
     oral:outcomes.has('Oral'), spotlight:outcomes.has('Spotlight'), award:outcomes.has('Award nomination'),
+    future:following.length>0,
+    branches:following.some(p=>following.some(q=>q.fromPaper===p.fromPaper && q.pitch.slice(0,3)!==p.pitch.slice(0,3))),
+    correction:slide && slide.lens===1 && story.fit,
+    keptWord:story?.answer && slide.ids.includes(story.answer.id),
     sweep:wins.length>=3 && papers.slice(0,3).every(d=>!d.file.outcome.endsWith('Reject')),
   };
   return stampIds.filter(k=>earned[k]);

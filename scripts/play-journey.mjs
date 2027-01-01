@@ -1,6 +1,6 @@
 // Play the reader with real decisions only. No injected progress or recovered
 // energy. Usage: npm run test:journey -- 12 [story|quick|all] [--bilingual]
-// [--varied] [--extras] [--phone] [--agenda] [--oral] [--paper-work] [--pitch] [--hands-on] [--legacy] [--start=300]
+// [--varied] [--extras] [--phone] [--agenda] [--oral] [--paper-work] [--pitch|--threads] [--hands-on] [--legacy] [--start=300]
 import assert from 'node:assert/strict';
 import { drawApplicant } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
@@ -26,11 +26,13 @@ import { totalMonths } from '../src/data/horizon.js';
 import { oralStyle, questionCount } from '../src/data/oral.js';
 import { editPitch } from '../src/engine/pitch.js';
 import { pitchHand, pitchCode } from '../src/data/pitch.js';
+import { suggestedPitch, preparedTalk } from '../src/ui/coffee-break.js';
 import { pitchRoom } from '../src/ui/pitch-room.js';
 
 const legacy=process.argv.includes('--legacy');
 const paperWork=!legacy && process.argv.includes('--paper-work');
-const pitching=!legacy && process.argv.includes('--pitch');
+const threads=!legacy && process.argv.includes('--threads');
+const pitching=threads || !legacy && process.argv.includes('--pitch');
 function start(seed,pace) {
   const s=prepareRun(drawApplicant(seed));
   return legacy?enterJourney(s,pace):newJourney(s,{readerPace:pace,sceneSet:paperWork?seed:0});
@@ -195,8 +197,8 @@ function verifyProgress(s) {
 function snapshot(s) {
   const {player,flags,counts,relationship,stage,jobs}=s;
   return structuredClone({player,flags,counts,relationship,stage,jobs,
-    pending:s.journey.pages.map(p=>[p.choice,p.key,p.ref,p.result,p.aside,p.mode,p.answers,p.hard]),
-    projects:s.projects.map(p=>[p.id,p.progress,p.status,p.draft,p.pitch,p.title]),phone:s.journey.phone.actions,
+    pending:s.journey.pages.map(p=>[p.choice,p.key,p.ref,p.result,p.aside,p.mode,p.answers,p.hard,p.special,p.nerves,p.fromPaper,p.slide]),
+    projects:s.projects.map(p=>[p.id,p.progress,p.status,p.draft,p.pitch,p.fromPaper,p.title]),phone:s.journey.phone.actions,
     ...(agenda?{agenda:s.journey.agenda||[],receipts:receipts(s).map(a=>[a,s.history[a.note].i18n.pair]),
       outcomes:plans(s).filter(a=>a.result).map(a=>s.history[a.note].i18n.pair)}:{})});
 }
@@ -219,8 +221,8 @@ function replay(s,draft,at,states) {
       }
       assert.deepEqual(snapshot(draft),states[i],`Replay diverged on page ${i} (${p.kind})`);
     }
-    draft=choosePage(draft,p.choice,{answers:p.answers,handsOn:p.handsOn,paperWork:p.paperWork,
-      pitch:p.pitch,pitchPapers:!!p.pitchPapers});
+    draft=choosePage(draft,p.special??p.choice,{answers:p.answers,handsOn:p.handsOn,paperWork:p.paperWork,
+      pitch:p.pitch,fromPaper:p.fromPaper,slide:p.slide,pitchPapers:!!p.pitchPapers});
     assert.ok(validRun(draft),'Invalid replay bookmark');
   }
   assert.deepEqual(snapshot(draft),snapshot(s));
@@ -303,13 +305,17 @@ function play(seed,pace,lang,trace) {
       if(agenda) s=schedule(s,scene,stats);
       if(extras || phone || agenda) s=visit(s,scene);
       if(agenda && !buyFirst) s=shop(s,scene);
+      // An optional stop may cross a threshold and change the answers.
+      if(extras || phone || agenda) scene=journeyMoment(s);
       if(extras || agenda || oral || pitching) states.push(snapshot(s));
-      if(pitching && scene.kind==='labLoop') s=pitch(s,scene);
+      if(pitching && !threads && scene.kind==='labLoop') s=pitch(s,scene);
       const id=decide(s,scene);
       const answers=oralAnswers(s,scene,id);
       pages.push([s.month,scene.key,id]);
-      const signed=s.topicDesk?.signed;
-      s=choosePage(s,id,{answers,handsOn,paperWork,pitchPapers:pitching});
+      const staged=threads && scene.kind==='labLoop'?suggestedPitch(s):{};
+      if(threads && scene.kind==='exam' && id!=='master') staged.slide=preparedTalk(s).journey.slide;
+      const signed=s.topicDesk?.signed??staged.pitch;
+      s=choosePage(s,id,{answers,handsOn,paperWork,pitchPapers:pitching,...staged});
       if(signed) {
         const page=s.journey.pages.at(-1);
         assert.equal(page.pitch,signed);
@@ -336,6 +342,8 @@ function play(seed,pace,lang,trace) {
       ...(oral?{orals:s.journey.pages.filter(p=>p.answers).length}:{}),
       ...(paperWork?{edits:s.journey.pages.filter(p=>p.kind==='proof').length}:{}),
       ...(pitching?{pitches:s.projects.filter(p=>p.pitch).length}:{}),
+      ...(threads?{followups:s.projects.filter(p=>p.fromPaper).length,
+        slides:s.journey.pages.filter(p=>p.slide).length,specials:s.journey.pages.filter(p=>p.special).length}:{}),
       ...(agenda?{...stats,bought:s.journey.purchases?.length||0,phone:s.journey.phone.actions.length,lead:s.counts.accepted}:{})};
   } catch(e) {
     console.error({seed,pace,lang,stage:s.stage,event:s.event,kind:scene?.kind,pages:pages.slice(-5),last:s.journey.pages.at(-1)});

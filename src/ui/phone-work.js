@@ -7,6 +7,8 @@ import { entryText } from '../engine/state.js';
 import { esc } from './helpers.js';
 import { tr, local, paperTitle } from './reader-text.js';
 import { taskName } from './weekly.js';
+import { statName } from './dossier.js';
+import { stateScene,specialLabel } from './state-signals.js';
 import { chapterView } from './chapter.js';
 import { tags } from './quick-actions.js';
 import { choiceCue, cueLabel } from './choice-cues.js';
@@ -45,6 +47,7 @@ function liveChoice(s,service,scene) {
   if(!handlesScene(s,service,scene)) return '';
   const sealed=scene.kind==='paper';
   const review=scene.kind==='review';
+  if(scene.bonus) scene=stateScene(s,scene);
   const view=sealed?null:chapterView(s,scene);
   const cue=choiceCue(s,scene);
   const choices=scene.options.map(({id})=>{
@@ -53,7 +56,7 @@ function liveChoice(s,service,scene) {
     const [label,hint]=Array.isArray(copy)?copy:[copy];
     if(!label) return '';
     return `<button type="button" data-action="journey-app-choose" data-service="${service}"
-      data-turn="${esc(scene.token)}" data-id="${esc(id)}"><span>${esc(label)}${cueLabel(cue,id)}
+      data-turn="${esc(scene.token)}" data-id="${esc(id)}"><span>${esc(label)}${specialLabel(scene,id,statName)}${cueLabel(cue,id)}
       ${hint?'<small>'+esc(hint)+'</small>':''}</span><b aria-hidden="true">→</b></button>`;
   }).join('');
   if(!choices) return '';

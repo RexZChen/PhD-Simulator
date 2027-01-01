@@ -6,6 +6,9 @@ import { editFor, responseFor } from '../data/proofs.js';
 import { lateEdits } from '../data/late-edits.js';
 import { pitchClaim } from '../data/pitch-scenes.js';
 import { pitchCards } from '../data/topic-cards.js';
+import { sourceOf, followAxis } from '../data/future-work.js';
+import { finding } from '../data/loose-ends.js';
+import { labelOf } from './future-work.js';
 
 const claims={
   ml:['Our model always beats the previous best.', '我们的模型一定能打败目前最好的模型。'],
@@ -41,7 +44,9 @@ export function proofView(s,{key,info:p,options}) {
   const n=p.submissionHistory.length+1;
   const file=folio(manuscriptNo(s,p));
   const lead=key==='abstract'?'“'+local(p.pitch?pitchClaim(p):claims[p.topic]||claims[s.player.profile.topic])+'”\n':'';
-  return chapter('report',local(title),lead+local(body),
+  const fig=p.pitch && n===1?((p.fromPaper?tr('Following ','接着做 ')+labelOf(s,p.fromPaper)+' · ':'')+
+    tr('Fig. 2 · ','图二 · ')+local(finding(s,p))+'\n'):'';
+  return chapter('report',local(title),lead+fig+local(body),
     Object.fromEntries(options.map(({id})=>{
       const row=extra?.options[id];
       return [id,row?[local(row.label),local(row.hint)]:[local(copy[id]),local(copy[id].slice(2))]];
@@ -90,7 +95,16 @@ const doubts={
   mild:[['I type “As stated in Section 3.” I check Section 3. I delete that sentence.', '打出“正如文中所述”。删了。万一我真没写清楚呢。'],
     ['I search the PDF for “contribution.” First hit, page four.', '在自己的论文里搜“贡献”。怎么到第四页才有？']],
 };
-export function innerVoice(r,i,n,p) {
+export function innerVoice(r,i,n,p,s) {
+  if(p?.fromPaper && s && n===1) {
+    const [object,issue,method]=pitchCards(p.topic,p.pitch);
+    const lines=[
+      [`Did I really use the same test for ${object.name[0].toLowerCase()}?`,`上次和这次测${object.name[1]}，条件真的一样吗？`],
+      [`Was ${issue.name[0].toLowerCase()} the only thing I changed?`,`这回真就只改了「${issue.name[1]}」这一个条件吗？`],
+      [`Did I choose ${method.name[0].toLowerCase()} before or after I saw the plot?`,`我是在看图之前决定用${method.name[1]}，还是之后？`],
+    ];
+    return local(lines[followAxis(s,sourceOf(s,p.fromPaper),p.pitch.slice(0,3))]);
+  }
   if(p?.pitch && n===1) return local(pitchCards(p.topic,p.pitch)[1].doubt);
   const {concern}=reviewView(r,i);
   if(r.textSource?.includes('needs to exist')) return tr('Yesterday I could explain why this mattered. Today I’m googling my own title.', '昨晚还觉得这事值得做。现在我连为什么做都快说不出来了。');
@@ -114,26 +128,45 @@ export function unsent(s,p,n) {
 }
 
 // Reports are already public at this stage. The verdict never appears here.
-export function reportPanel(s,p,reply=true) {
+export function reportPanel(s,p,reply=true,prefix='',editable=reply) {
   const rs=reportsOf(p);
   if(!rs.length) return '';
   const low=lowestIndex(rs), n=p.submissionHistory.length;
-  const tabs=rs.map((r,i)=>`<button type="button" data-action="journey-report" data-id="${i}" aria-pressed="${i===low}" aria-controls="report-${i}">
+  const tabs=rs.map((r,i)=>`<button type="button" data-action="journey-report" data-id="${i}" aria-pressed="${i===low}" aria-controls="${prefix}report-${i}">
     R${i+1} <b class="${r.score<5?'low':r.score>=7?'high':''}">${Number(r.score)}</b></button>`).join('');
   const texts=rs.map((r,i)=>{
     const view=reviewView(r,i);
-    return `<section id="report-${i}" ${i===low?'':'hidden'}>
+    const expand=prefix?'':`<button type="button" class="pf-full" data-action="journey-read-report"
+        aria-haspopup="dialog" aria-label="${tr('Read full review','读完整评语')} · R${i+1}">${tr('Read','全文')} ›</button>`;
+    return `<section id="${prefix}report-${i}" ${i===low?'':'hidden'}>
       <strong>${esc(view.name)} · ${Number(r.score)}/10</strong>
-      <blockquote>${esc(view.text)}</blockquote>
-      ${reply?'<p>'+esc(innerVoice(r,i,n,i===low?p:null))+'</p>':''}</section>`;
+      <blockquote>${esc(view.text)}</blockquote>${expand}
+      ${reply?'<p>'+esc(innerVoice(r,i,n,i===low?p:null,s))+'</p>':''}</section>`;
   }).join('');
-  return `<div class="pf-reviews"><div class="pf-scores" role="group" aria-label="${tr('Read a review','点分数读评语')}">${tabs}</div>${texts}${reply?openingEditor():''}</div>`;
+  return `<div class="pf-reviews"><div class="pf-scores" role="group" aria-label="${tr('Read a review','点分数读评语')}">${tabs}</div>${texts}${editable?openingEditor():''}</div>`;
 }
 export function selectReport(button) {
   const box=button.closest('.pf-reviews');
   if(!box) return;
-  for(const node of box.querySelectorAll('button')) node.setAttribute('aria-pressed',String(node===button));
+  for(const node of box.querySelectorAll('.pf-scores button')) node.setAttribute('aria-pressed',String(node===button));
   for(const node of box.querySelectorAll('section')) node.hidden=node.id!==button.getAttribute('aria-controls');
+}
+// Reader tools, the stat popover and the optional full text can all redraw
+// a page. Keep the chosen review and edits local to this exact round.
+export function readReply(root) {
+  const box=root.querySelector('.pocket-original .pf-reviews') || root.querySelector('.j-copy .pf-reviews');
+  if(!box) return;
+  return {turn:root.querySelector('.j-copy [data-action=journey-choose]')?.dataset.turn,
+    version:Number(root.querySelector('.j-copy .pf-opening')?.dataset.version)||0,
+    id:box.querySelector('.pf-scores [aria-pressed=true]')?.dataset.id};
+}
+export function restoreReply(root,reply) {
+  if(!reply || reply.turn!==root.querySelector('.j-copy [data-action=journey-choose]')?.dataset.turn) return;
+  if(reply.version) for(const edit of root.querySelectorAll('.pf-opening')) setOpening(edit,reply.version);
+  for(const scores of root.querySelectorAll('.j-copy .pf-scores,.pocket-original .pf-scores')) {
+    const current=scores.querySelector('[data-id="'+reply.id+'"]');
+    if(current) selectReport(current);
+  }
 }
 export function proofStrip(s,p) {
   const drafts=p.draftsSent??p.reviewCycle;
@@ -145,13 +178,19 @@ export function proofStrip(s,p) {
 const openings=[
   ['“We address this point below.”','“这个问题，我们在下文回答。”'],
   ['“Thank you for flagging this. We’ll clarify the text.”','“感谢您指出我们没写清楚的地方。”'],
-  ['“We sincerely apologize for the confusion and thank the reviewer for their patience.”','“给您添麻烦了。非常感谢您耐心读到这里。”'],
+  ['“Our apologies. Thank you for your patience.”','“给您添麻烦了。非常感谢您耐心读到这里。”'],
 ];
 export const openingLine=n=>local(openings[n]);
+const nextEdit=n=>local([['Be nicer','再客气点'],['Even nicer','更卑微点'],['Undo both','改回去']][n]);
 export function editOpening(target) {
   const box=target.closest('.pf-opening');
   if(!box) return;
   const n=(Number(box.dataset.version)+1)%openings.length;
+  // The reader and OpenRegret are two views of the same draft.
+  const copies=target.closest('.reader')?.querySelectorAll('.pf-opening') || [box];
+  for(const copy of copies) setOpening(copy,n);
+}
+function setOpening(box,n) {
   box.dataset.version=String(n);
   box.querySelector('p').textContent=openingLine(n);
   box.querySelector('small').textContent=local([
@@ -159,10 +198,10 @@ export function editOpening(target) {
     ['Does “thank you” sound hostile?','会不会还是有点冲？'],
     ['Am I apologizing for doing the study?','我到底在为什么道歉？'],
   ][n]);
-  target.textContent=n===2?tr('Undo both edits','改回去'):tr('Soften the wording','再客气点');
+  box.querySelector('button').textContent=nextEdit(n);
 }
 export function openingEditor() {
   return `<div class="pf-opening" data-version="0">
     <div aria-live="polite"><small>${tr('First line · Draft','开头 · 草稿')}</small><p>${esc(openingLine(0))}</p></div>
-    <button type="button" data-action="journey-soften">${tr('Soften the wording','再客气点')}</button></div>`;
+    <button type="button" data-action="journey-soften">${nextEdit(0)}</button></div>`;
 }

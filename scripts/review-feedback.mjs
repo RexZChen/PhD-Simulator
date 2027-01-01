@@ -1,4 +1,4 @@
-// Reproduce the two sets of runs in docs/feedback-review.zh.md.
+// Reproduce the selected runs in docs/feedback-review.zh.md.
 // These are deliberately selected paths. Their outcomes are not population estimates.
 import assert from 'node:assert/strict';
 import { drawApplicant } from '../src/engine/state.js';
@@ -6,10 +6,14 @@ import { prepareRun } from '../src/engine/game.js';
 import { newJourney, journeyMoment, choosePage } from '../src/engine/journey.js';
 import { validRun } from '../src/engine/save.js';
 import { prelimRecord, proposalRecord, defenseRecord } from '../src/data/objectives.js';
-import { pitchHand } from '../src/data/pitch.js';
+import { askForPitch, pitchHand } from '../src/data/pitch.js';
 import { editPitch } from '../src/engine/pitch.js';
 import { choiceCue } from '../src/ui/choice-cues.js';
 import { chapterView } from '../src/ui/chapter.js';
+import { paperBeat } from '../src/ui/paper-beats.js';
+import { preparedTalk,suggestedPitch } from '../src/ui/coffee-break.js';
+import { caseFor } from '../src/data/thesis-story.js';
+import { validFollow } from '../src/data/future-work.js';
 import { statMenu } from '../src/ui/quick-actions.js';
 import { quickValues } from '../src/engine/quick-actions.js';
 import { loadLanguage } from '../src/i18n/index.js';
@@ -138,6 +142,60 @@ function checkPitches(seed,readerPace) {
   add('accepted',papers.filter(p=>p.status==='Accepted').length);
 }
 
+// No editor, just the visible defaults. Alternate between ordinary
+// decisions and trying a one-off opportunity as soon as it appears.
+function checkThreads(seed,readerPace) {
+  const special=seed%2===0;
+  let s=newJourney(prepareRun(drawApplicant(seed)),{readerPace,sceneSet:seed});
+  for(let i=0;i<488;i++) {
+    const m=journeyMoment(s);
+    if(m.kind==='end') break;
+    const visible=preparedTalk(s);
+    const view=paperBeat(visible,m,chapterView(visible,m));
+    const actions=[...(m.base??m.options),...(m.bonus?[m.bonus]:[])];
+    const labels=actions.map(o=>view.labels[o.id]).map(v=>Array.isArray(v)?v[0]:v);
+    assert.ok(labels.every(Boolean),'Missing button at '+m.key);
+    assert.doesNotMatch([view.title,view.body,...labels].join(' '),/\bundefined\b|\bNaN\b|\[object Object\]|\{[a-zA-Z_]+\}/);
+    if(m.locked) {
+      assert.ok(m.options.length>=2 && m.options.every(o=>o.id!==m.locked.id));
+      add('locked_'+m.locked.stat);
+    }
+    const selected=special && m.bonus || choose(m,seed,special);
+    const options={pitchPapers:askForPitch(s,{}),paperWork:true,handMail:true};
+    if(m.kind==='labLoop') Object.assign(options,suggestedPitch(s));
+    if(m.kind==='exam') {
+      checkExam(s,m.key);
+      if(selected.id!=='master' && visible.journey.slide) {
+        const slide=options.slide=visible.journey.slide;
+        add('slides_'+slide.key);
+        const {answer}=caseFor(s,slide);
+        if(answer && slide.ids.includes(answer.id)) {
+          add('promisesPresented');
+          if(slide.pending.includes(answer.id)) add('promisesInReview');
+        }
+      }
+    }
+    const next=choosePage(s,selected.id,options);
+    const page=next.journey.pages.at(-1);
+    if(page.fromPaper) {
+      assert.ok(validFollow(s,page.fromPaper,page.pitch));
+      add('followups');
+    }
+    if(page.pitch) add('pitches');
+    if(page.special) add('move_'+page.special);
+    if(page.nerves) add('nervousMeetings');
+    assert.ok(validRun(next),m.key);
+    add('choices');
+    s=next;
+  }
+  assert.equal(journeyMoment(s).kind,'end');
+  add('runs');
+  if(s.ending.id.startsWith('phd_')) {
+    add('graduates');
+    add('offers_'+s.jobs.market.length);
+  }
+}
+
 const batch=(from,to,mode,play)=>{
   for(let seed=from;seed<=to;seed++) {
     try { play(seed,mode); }
@@ -145,7 +203,12 @@ const batch=(from,to,mode,play)=>{
   }
   console.error('Checked',mode,from,'through',to);
 };
-if(process.argv.includes('--pitch')) {
+if(process.argv.includes('--threads')) {
+  for(const pace of ['quick','story']) {
+    setAppLanguage(pace==='quick'?'zh':'en');
+    batch(1,12,pace,checkThreads);
+  }
+} else if(process.argv.includes('--pitch')) {
   for(const pace of ['quick','story']) batch(1,12,pace,checkPitches);
 } else {
   batch(1,36,'first',checkRun);

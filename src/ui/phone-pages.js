@@ -3,6 +3,7 @@
 import { phoneStories } from '../data/phone-stories.js';
 import { shortLabel } from '../data/calendar.js';
 import { editFor, responseFor } from '../data/proofs.js';
+import { researchNote } from './future-work.js';
 import { pitchCards, pitchStyles } from '../data/topic-cards.js';
 import { sealedPaper } from '../data/story.js';
 import { activePeers, chatBody, entryText, mailBody, mailSender, mailSubject } from '../engine/state.js';
@@ -190,13 +191,13 @@ function privateNote(s,p,n) {
     <p>${tr('Final edit · ','投稿前 · ')}${esc(entryText(s,s.history[edit.note]))}</p>
     ${doubt?`<p>${tr('After rebuttal · ','回复评审后 · ')}${esc(doubt)}</p>`:''}</div>`;
 }
-function pitchNote(p) {
+function pitchNote(s,p) {
   if(!p.pitch) return '';
   const cards=pitchCards(p.topic,p.pitch);
   return `<div class="pa-private pitch-notebook">
     <b>${tr('My pitch cards','我的选题卡')} · ${local(pitchStyles[p.pitch[3]].label)}</b>
     <p>${cards.map(c=>'<span>'+esc(local(c.name))+'</span>').join('')}</p>
-    ${esc(local(cards[2].hint))}
+    ${esc(local(cards[2].hint))}${researchNote(s,p)}
   </div>`;
 }
 
@@ -294,7 +295,7 @@ function review(s,{v,action},{reply,work:w,tab,record}) {
     ${invite||empty(tr('No pending invitations.','暂无待处理的审稿邀请。'))}${invite?reply:''}${sent(s,'openreview')}</div>`;
   if(tab==='private') return sections+(files.map(({project:p})=>{
     const notes=p.submissionHistory.map((f,i)=>privateNote(s,p,i+1)).filter(Boolean);
-    if(p.pitch) notes.unshift(pitchNote(p));
+    if(p.pitch) notes.unshift(pitchNote(s,p));
     return notes.length?group(esc(paperTitle(p.title)),notes.join('')):'';
   }).join('')||empty(tr('Your private editing notes will appear here.','这里记录你投稿前改过的地方。')))+w.history;
   const lead=files.find(a=>a.project.id===record)||files.find(a=>a.project.status==='Rebuttal')||files[0];

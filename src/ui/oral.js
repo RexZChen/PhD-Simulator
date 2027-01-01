@@ -1,4 +1,5 @@
 import { oralStyle, questionCount } from '../data/oral.js';
+import { extraSeconds } from '../data/thesis-story.js';
 import { secondsPerQuestion } from './oral-script.js';
 import { noClock, oralPace, oralRound } from './oral-view.js';
 import { paintExaminer } from './pixel-campus.js';
@@ -15,7 +16,7 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=(
   const stage=room.querySelector('.o-stage');
   const media=matchMedia('(prefers-reduced-motion: reduce)');
   const still=()=>settings.quiet || media.matches;
-  const span=secondsPerQuestion[key]*1000;
+  const span=(secondsPerQuestion[key]+extraSeconds(s,key))*1000;
   let mode='intro',answers='',untimed=noClock(settings),closed=false;
   let tick=0,unlock=0,voice=0,remaining=span,deadline=0;
   let reel,atEnd=false;
@@ -153,7 +154,7 @@ export function mountOral(root,s,settings,{onExit,onSubmit,onPace,soundEnabled=(
       untimed=!untimed;
       onPace(untimed);
       if(mode==='pause') round('pause');
-      else stage.querySelector('.o-rules').innerHTML=oralPace(key,untimed);
+      else stage.querySelector('.o-rules').innerHTML=oralPace(key,untimed,s);
       stage.querySelector('.o-pace').focus({preventScroll:true});
     } else if(action==='oral-start' && mode==='intro' && key!=='welcome') round('ask');
     else if(action==='oral-resume' && mode==='pause') {

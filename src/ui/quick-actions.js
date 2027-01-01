@@ -1,3 +1,5 @@
+import { stateScene,stateHint } from './state-signals.js';
+import { journeyMoment } from '../engine/journey.js';
 import { suggestions, quickValues } from '../engine/quick-actions.js';
 import { entryText } from '../engine/state.js';
 import { esc } from './helpers.js';
@@ -48,6 +50,7 @@ function applied(s,stat,receipt) {
   return `<span class="j-applied" role="status">
       <strong>${improves(stat,actual)?'✓ ':''}${esc(local(receipt.idea.name))}</strong>
       <span class="j-payoff">${flat}${tags(receipt.changes)}</span>
+      ${receipt.signal?'<b class="j-state-restored">'+esc(receipt.signal)+'</b>':''}
       ${esc(entryText(s,s.history[receipt.note]))}
       <small>${tr('Done this month · No time passed','本月已用 · 没花游戏时间')}</small>
     </span>`;
@@ -113,6 +116,7 @@ function statCard(s,stat,receipt,menu,start) {
             <path d="M14 7a6 6 0 1 0-1 4M14 2v5H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>${tr('More','换一批')}</button>`:''}
       </span>
+      ${receipt?'':stateHint(stateScene(s,journeyMoment(s)),stat)}
       ${body}
       <button class="j-stat-dismiss" type="button" aria-label="${tr('Close','收起')}">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m2 2 12 12M14 2 2 14" stroke="currentColor" stroke-width="1.8"/></svg>
@@ -124,8 +128,9 @@ function statCard(s,stat,receipt,menu,start) {
 const openCards=new WeakMap();
 const hands=new WeakMap();
 
-// The card lives immediately after its trigger in the tab order. Opening,
-// dismissing and switching cards leave the underlying page in place.
+// Stat chips and their cards are neighbors in the tab order. The lock
+// shortcut lives in an animated grid under the HUD. Mount that popover
+// at reader level, otherwise the grid offsets it and covers the actions.
 export function showStat(root,s,button,receipt) {
   const last=openCards.get(root);
   last?.close();
@@ -138,10 +143,12 @@ export function showStat(root,s,button,receipt) {
   let start=offsets.get(stat)||0;
   let menu=statMenu(s,stat,start?Infinity:4);
   if(menu.ideas.length>3) offsets.set(stat,start+3);
-  button.insertAdjacentHTML('afterend',statCard(s,stat,receipt,menu,start));
-  const card=button.nextElementSibling;
-  const body=card.firstElementChild;
   const reader=button.closest('.j-sheet-body,.reader');
+  const lock=button.hasAttribute('data-unlock');
+  const anchor=lock?reader:button;
+  anchor.insertAdjacentHTML(lock?'beforeend':'afterend',statCard(s,stat,receipt,menu,start));
+  const card=lock?reader.lastElementChild:button.nextElementSibling;
+  const body=card.firstElementChild;
   const controller=new AbortController();
   const {signal}=controller;
   const viewport=window.visualViewport;
@@ -185,12 +192,15 @@ export function showStat(root,s,button,receipt) {
   }
   function key(e) {
     if(!card.isConnected || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
-    if(e.key==='Escape') {
+    if(lock && e.key==='Tab' && !e.shiftKey && e.target===button) {
+      e.preventDefault();
+      card.querySelector('button').focus({preventScroll:true});
+    } else if(e.key==='Escape') {
       e.preventDefault();
       e.stopPropagation();
       close(true);
     } else if(e.key==='ArrowLeft'||e.key==='ArrowRight') {
-      const row=[...button.closest('.j-hud,.j-file').querySelectorAll('[data-action=journey-stat]')].filter(el=>el.getClientRects().length);
+      const row=[...button.closest('.j-hud,.j-file,.reader').querySelectorAll('[data-action=journey-stat]')].filter(el=>el.getClientRects().length);
       const index=(row.indexOf(button)+row.length+(e.key==='ArrowLeft'?-1:1))%row.length;
       e.preventDefault();
       const next=row[index];

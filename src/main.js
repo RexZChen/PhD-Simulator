@@ -1,6 +1,6 @@
 import './ui/proof.css';
 import { showPaper, replayPaper } from './ui/proof-film.js';
-import { selectReport,editOpening } from './ui/proof-copy.js';
+import { selectReport,editOpening,readReply,restoreReply } from './ui/proof-copy.js';
 import { editSchoolPlan } from './engine/school-list.js';
 import './styles.css';
 import './ui/journey.css';
@@ -33,6 +33,9 @@ import './ui/venue-calendar.css';
 import './ui/student-store.css';
 import './ui/monthly-statement.css';
 import './ui/oral.css';
+import './ui/research-desk.css';
+import { suggestedPitch, preparedTalk } from './ui/coffee-break.js';
+import { editResearch, researchDesk } from './ui/research-desk.js';
 import { mountOral } from './ui/oral.js';
 import { replayExam } from './ui/oral-film.js';
 import { syncInterviewClock } from './ui/interview-clock.js';
@@ -50,6 +53,10 @@ import { showStat } from './ui/quick-actions.js';
 import './ui/quick-actions.css';
 import { showPassage } from './ui/passage.js';
 import './ui/yearbook.css';
+import './ui/pocket-reader.css';
+import './ui/state-signals.css';
+import { stateScene,stateChange } from './ui/state-signals.js';
+import { fitReader,watchReader } from './ui/pocket-reader.js';
 import { journeyScreen, needsSignature } from './ui/journey.js';
 import { syncChoiceJump } from './ui/choice-jump.js';
 import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
@@ -339,6 +346,8 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   topicClock=null;
   oral?.close();
   oral=null;
+  // Opening a tool resets its disclosures. It is still the same paper.
+  const reply=ui.reader && (!fresh || ['agenda','wallet','feed'].includes(ui.readerPanel))?readReply(root):null;
   const readerScroll=preserveScroll?document.querySelector('.reader')?.scrollTop:0;
   const sheetScroll=preserveScroll?document.querySelector('.j-sheet-body')?.scrollTop:0;
   if (!ui.reader && run?.journey?.active && ui.screen==='game') {
@@ -357,14 +366,17 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   const modalScroll = preserveScroll ? (document.querySelector('.dialog .body')?.scrollTop || 0) : 0;
   // Rendering calls t() thousands of times; none of it is text the run stores, so keep it
   // out of the provenance buffer.
+  const presented=ui.reader && run?preparedTalk(run):run;
   pauseProvenance();
   try {
     const turn=ui.readerPanel==='pitch' && run?.topicDesk && pitchTurn(run);
     if(!turn && ui.readerPanel==='pitch') ui.readerPanel=null;
-    root.innerHTML = (ui.reader ? journeyScreen(run,ui,meta,notices)
+    root.innerHTML = (ui.reader ? journeyScreen(presented,ui,meta,notices)
       + (ui.saves ? savesDialog(ui.saves.slots,run,ui) : '')
       + (ui.confirm ? confirmDialog(ui) : '') : desktop.shell(run,ui,meta,loaded.run,notices))
-      + (turn?pitchRoom(run,turn,meta.settings):'');
+      + (turn?pitchRoom(run,turn,meta.settings):'')
+      + (ui.readerPanel==='research'?researchDesk(run,ui.research,meta.settings):'');
+    restoreReply(root,reply);
     localizePeople(root,run);
   } finally { resumeProvenance(); }
   for (const panel of document.querySelectorAll('details[data-disclosure]')) {
@@ -380,6 +392,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   }
   const body = document.querySelector('.dialog .body'); if (body) body.scrollTop = modalScroll;
   mixAudio();
+  watchReader(root);
   paintReader(ui.screen==='game'?run:null,meta.settings);
   if(ui.readerPanel==='album') paintFittings(root,run);
   const reader=document.querySelector('.reader');
@@ -408,13 +421,41 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     persist();
     if(!left) render();
   });
-  if(ui.reader) oral=mountOral(root,run,meta.settings,{
+  if(ui.reader) oral=mountOral(root,presented,meta.settings,{
     onSubmit:(stage,id,answers)=>void advanceReader(stage,{id,answers}),
     onExit:(turn,arrived)=>switchOral(turn,false,arrived),
     onPace:untimed=>{meta.settings.oralUntimed=untimed;saveMeta();},
     soundEnabled:()=>meta.settings.sound,
   });
   if (restoreTyping) document.querySelector('#typing-zone')?.focus();
+}
+function changeResearch(target) {
+  const board=target.closest('.thread-board');
+  if(!target.isConnected || ui.saves || ui.confirm ||
+      (board?ui.readerPanel!=='research' || board.dataset.turn!==ui.research?.turn:ui.readerPanel)) return;
+  const {op}=target.dataset;
+  const scroll=board?.scrollTop,slot=ui.research?.slot;
+  const change=editResearch(run,board?ui.research:null,target.dataset);
+  if(!change) return;
+  ui.research=change.desk;
+  ui.readerPanel=change.desk?'research':null;
+  if(change.run) { run=change.run; persist(); }
+  if(!meta.settings.quiet) play(({follow:'draw',outline:'draw',deal:'draw',take:'stamp',angle:'stamp'})[op]||'click');
+  render();
+  const next=root.querySelector('.thread-board');
+  if(!next) {
+    if(change.run) root.querySelector('.slide-invite,.pitch-pin,.pitch-desktop')?.scrollIntoView({block:'nearest'});
+    return;
+  }
+  if(scroll!=null && op==='deal') next.scrollTop=scroll;
+  const focus=selector=>{
+    const item=next.querySelector(selector);
+    item?.focus({preventScroll:true});
+    item?.scrollIntoView({block:'nearest'});
+  };
+  if(op==='slot' && ui.research.slot!=null) focus('.slide-options button');
+  if(op==='paper') focus('.slide-card[data-id="'+slot+'"]');
+  if(['arrange','back','sources','page'].includes(op)) focus('#thread-title');
 }
 function changePitch(target) {
   const board=target.closest('.pitch-board');
@@ -717,6 +758,9 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
   stage.setAttribute('aria-busy','true');
   try {
     const settings={pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,handsOn:meta.settings.handsOn===true,handMail:meta.settings.handMail===true,paperWork:meta.settings.paperWork!==false,pitchPapers:askForPitch(before,meta.settings),answers};
+    const kind=stage.querySelector('.j-copy')?.dataset.scene??stage.dataset.scene;
+    if(kind==='labLoop') Object.assign(settings,suggestedPitch(before));
+    if(kind==='exam' && id!=='master') settings.slide=preparedTalk(before).journey.slide;
     const opening=target.closest('.pa-live')?.querySelector('.pf-opening')||stage.querySelector('.pf-opening');
     if(opening) settings.replyEdits=Number(opening.dataset.version);
     const turn=delegate?delegateApplications(before,target.dataset.turn,settings):
@@ -878,6 +922,15 @@ document.addEventListener('keydown', e => {
   if (ui.readerBusy || (ui.reader && e.repeat && /^[1-9 ]$|^Enter$/.test(e.key))) return;
   containDialogTab(e);
   if (e.defaultPrevented) return;
+  if(ui.readerPanel==='research') {
+    const selector=e.key==='Escape'?'[data-op="close"]':/^[123]$/.test(e.key) && !ui.research.editing && ui.research.page==null?
+      '[data-slot="'+(Number(e.key)-1)+'"]':null;
+    if(selector) {
+      e.preventDefault();
+      if(!e.repeat) root.querySelector('.thread-board '+selector)?.click();
+    }
+    return;
+  }
   if(ui.readerPanel==='pitch') {
     const selector=e.key==='Escape'?'[data-mode="close"]':/^[123]$/.test(e.key)?'[data-slot="'+(Number(e.key)-1)+'"]':null;
     if(selector) {
@@ -1012,6 +1065,7 @@ root.addEventListener('click', event => {
   }
   if (target.disabled) return;
   const action = target.dataset.action, id = target.dataset.id;
+  if(action==='research') { changeResearch(target); return; }
   if(action==='pitch') { changePitch(target); return; }
   if(action==='journey-mute') {
     // Don't repaint a timed answer, reset the film or close a disclosure.
@@ -1091,6 +1145,7 @@ root.addEventListener('click', event => {
       task?.scrollIntoView({block:'center'});
       return;
     }
+    case 'journey-relief':
     case 'journey-stat':
       if(!target.isConnected || ui.readerPanel && !(ui.readerPanel==='file' && target.closest('.j-file')) ||
         !Object.hasOwn(shortcutsByStat,id)) return;
@@ -1109,7 +1164,8 @@ root.addEventListener('click', event => {
         const before=run,idea=shortcutsByStat[stat].find(q=>q.id===id);
         if(!idea) return;
         run=quickAction(run,{turn:target.dataset.turn,id,stat});
-        receipt={idea,changes:boostChanges(before,run),note:run.journey.boosts.at(-1).note};
+        receipt={idea,changes:boostChanges(before,run),note:run.journey.boosts.at(-1).note,
+          signal:stateChange(stateScene(before,journeyMoment(before)),stateScene(run,journeyMoment(run)))};
         ui.readerError=null;
         persist();
       } catch(error) { ui.readerError=error.message||t('That action is unavailable.'); }
@@ -1333,8 +1389,10 @@ root.addEventListener('click', event => {
     }
     case 'journey-menu': ui.readerPanel='menu'; render(); return;
     case 'journey-paper-film': replayPaper(root,run,target,meta.settings); return;
-    case 'journey-soften': editOpening(target); return;
-    case 'journey-report': selectReport(target); return;
+    case 'journey-soften': editOpening(target); if(!ui.readerPanel) fitReader(root); return;
+    case 'journey-read-report':
+      ui.readerPanel='margin'; render({preserveScroll:false}); return;
+    case 'journey-report': selectReport(target); if(!ui.readerPanel) fitReader(root); return;
     case 'journey-film': replayTransition(root,run,id,meta.settings); return;
     case 'journey-turn': turnYearbook(Number(id)); return;
     case 'journey-bookmark':
@@ -1349,6 +1407,7 @@ root.addEventListener('click', event => {
     case 'journey-new':
     case 'journey-replay':
     case 'journey-file':
+    case 'journey-margin':
     case 'journey-journal':
       ui.readerPanel=action.slice('journey-'.length); render({preserveScroll:false}); return;
     case 'journey-confirm': {

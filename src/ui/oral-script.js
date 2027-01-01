@@ -1,6 +1,7 @@
 // The same little anomaly has been on slide twelve since the first Wednesday.
 // Lines are reconstructed from the file at the time of the oral, never from
 // translated save data or the committee that happens to be in office today.
+import { slideQuestion } from './thesis-questions.js';
 import { examConcerns } from '../data/degree.js';
 import { objectiveRun, prelimRecord } from '../data/objectives.js';
 import { hardQuestion } from '../engine/rites.js';
@@ -376,9 +377,11 @@ export function oralQuestion(s,key,answers='',page) {
     const {status,mood}=page?{status:concerns.at(-2),mood:concerns.at(-1)}:prelimRecord(s);
     return pressure({...ctx,status,mood},answers);
   }
+  const slide=page?page.slide:s.journey.slide;
+  if(slide?.key===key && !answers) return slideQuestion(s,slide,again,ask);
   const hard=page?.hard??(!!s.advisor && hardQuestion(s,key));
   if(key==='proposal') return (objectiveRun(s)?newStudies:proposal)({pages,again,hard},answers);
-  return defense({pages,again,hard,scope:objectiveRun(s) && s.milestones.scope},answers);
+  return defense({pages,again,hard:hard || !!slide,scope:objectiveRun(s) && s.milestones.scope},answers);
 }
 
 export const silence=key=>({

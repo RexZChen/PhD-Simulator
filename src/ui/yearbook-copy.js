@@ -1,6 +1,9 @@
 import { castTranslator, playerName } from '../i18n/people.js';
 import { tableMemory } from './roots.js';
 import { tr,local } from './reader-text.js';
+import { caseFor } from '../data/thesis-story.js';
+import { numberOf, labelOf } from './future-work.js';
+import { stripOf } from './thesis-copy.js';
 import { pitchCards } from '../data/topic-cards.js';
 import { money } from './helpers.js';
 import { recordOf } from '../data/yearbook.js';
@@ -34,6 +37,26 @@ function mail(s,k) {
         ['mail',k.mail,tr('Letters read','拆开的信')],
     ]};
 }
+function slideMemory(s) {
+  const slide=s.journey.pages.findLast(p=>p.kind==='exam' && p.key==='defense')?.slide;
+  if(!slide) return '';
+  const {prior,answer,contrast}=caseFor(s,slide);
+  if(answer && slide.ids.includes(answer.id)) {
+    const start=labelOf(s,prior.ids[2]),end=numberOf(s,answer);
+    return tr(`The footnote in ${start} grew up to be ${end}. At the defense you put the two figures side by side.`,
+      `${start} 里没讲完的那句话，后来写成了 ${end}。答辩那天，两张图终于放在了一起。`);
+  }
+  if(contrast && slide.lens===1) {
+    const [a,b]=contrast.map(p=>numberOf(s,p));
+    return tr(`${a} and ${b} disagreed. You gave them equal time. The author of both studies was in the room.`,
+      `${a} 和 ${b} 的结论打了一架。两边的一作都到了场。占了一个座位。`);
+  }
+  const numbers=stripOf(s,slide);
+  return prior?tr(`${numbers}. You kept the first slide from your qual. It made a great “What changed?” slide.`,
+    `${numbers}。你留着开题报告第一页。答辩时换了个标题，「后来为什么改题」。`):
+    tr(`${numbers}. It took years to fit those three papers on one slide.`,
+      `${numbers}。把这三篇塞进一页幻灯片，用了好几年。`);
+}
 function work(s,k) {
   const revisions=k.again;
   const studies=s.journey.pages.filter(p=>p.kind==='labLoop');
@@ -65,7 +88,7 @@ function work(s,k) {
     tr('The form asked how many papers got in. It left no space for how much work you did.',
       '你做过的那些事，这一栏没问。');
   return {kind:'work',label:'OpenRegret',big:k.accepted,title:tr(k.accepted===1?'paper accepted':'papers accepted','篇录用'),
-    body:note,stats:[
+    body:slideMemory(s)||note,stats:[
       ['cross',k.rejected,tr('Rejections','拒稿')],
       ['together',k.collaborations,tr('Joint papers','合写论文')],
       ['cite',k.cites,tr('Citations','总引用')],

@@ -2,9 +2,10 @@ import { tr } from './reader-text.js';
 
 // Keep the picture and the last reply in frame. A small screen can scroll
 // directly to the decisions without committing to one or changing the save.
-let observer;
+let observer,resize;
 export function syncChoiceJump(root,enabled) {
   observer?.disconnect();
+  resize?.disconnect();
   observer=null;
   if(!enabled || !window.IntersectionObserver) return;
   const reader=root.querySelector('.reader.j-life');
@@ -25,16 +26,25 @@ export function syncChoiceJump(root,enabled) {
   jump.append(text);
   slot.append(jump);
   picture.after(slot);
+  let full=false;
+  const update=()=>{
+    // On the smallest screens this also reveals the full choice hints.
+    const short=reader.dataset.fit && matchMedia('(max-height:620px) and (orientation:portrait)').matches;
+    jump.hidden=full && !short;
+  };
+  resize=new ResizeObserver(()=>{ reader.classList.remove('j-inspect'); update(); });
+  resize.observe(reader);
   observer=new IntersectionObserver(([entry])=>{
-    jump.hidden=entry.intersectionRatio>=.99;
+    full=entry.intersectionRatio>=.99;
+    update();
   },{root:reader,threshold:.99});
   observer.observe(choices);
   jump.addEventListener('click',()=>{
     if(!choices.isConnected || reader.querySelector('[aria-busy=true]')) return;
     const more=choices.querySelector('details.j-more');
     if(more) more.open=true;
-    const pitch=reader.querySelector('.pitch-invite');
-    const first=pitch||choices;
+    if(['tiny','compact'].includes(reader.dataset.fit)) reader.classList.add('j-inspect');
+    const first=reader.querySelector('.pitch-invite,.slide-invite')||choices;
     const fits=choices.getBoundingClientRect().bottom-first.getBoundingClientRect().top+24<=reader.clientHeight;
     (fits?choices:first).scrollIntoView({block:fits?'end':'start'});
     first.querySelector('button')?.focus({preventScroll:true});

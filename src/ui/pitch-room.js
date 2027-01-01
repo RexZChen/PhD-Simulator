@@ -1,6 +1,8 @@
 import { tr, local, paperTitle, prof } from './reader-text.js';
 import { esc } from './helpers.js';
 import { avatar } from './avatars.js';
+import { inviteFollow, motivation } from './future-work.js';
+import { followGain } from '../data/future-work.js';
 import { drawing, handIcon } from './pitch-art.js';
 import { noClock } from './oral-view.js';
 import { folio, manuscripts } from '../data/manuscripts.js';
@@ -13,8 +15,12 @@ const gainNames={
   technicalDepth:['Depth','技术深度'],reproducibility:['Reproducibility','复现性'],
   novelty:['Novelty','新意'],hype:['Hype','夸大风险'],
 };
-const bonuses=(topic,code)=>Object.entries(pitchGain(topic,code))
+const bonuses=(s,code,from)=>{
+  const gains=pitchGain(s.player.profile.topic,code);
+  for(const [k,n] of Object.entries(followGain(s,from,code.slice(0,3)))) gains[k]=(gains[k]||0)+n;
+  return Object.entries(gains)
   .map(([k,n])=>`<span${k==='hype'?' class="pitch-risk"':''}>${local(gainNames[k])}&nbsp;+${n}</span>`).join(' · ');
+};
 const nextLabel=()=>tr('Ask me about each new paper in Quick','精简模式也让我给每篇新稿选题');
 const nextCheck=(s,settings)=>`<label class="pitch-ask"><input type="checkbox" data-comfort="pitchPapers" ${askForPitch(s,settings)?'checked':''}>${nextLabel()}</label>`;
 export const stopForTopics=(s,settings)=>[nextLabel(),askForPitch(s,settings)];
@@ -27,27 +33,31 @@ export function pitchInvite(s,scene,settings,quick) {
   if(scene.kind!=='labLoop' || !Object.hasOwn(topicsForPitch,s.player.profile.topic)) return '';
   const d=s.topicDesk;
   const first=!scene.info.previous;
+  const follow=inviteFollow(s,scene.token);
   const signed=d?.signed;
-  const ask=quick && (signed || !first)?nextCheck(s,settings):'';
+  const ask=quick?nextCheck(s,settings):'';
   const dirty=d && pitchCode(d)!==signed;
   const header=signed?tr('Working title','暂定题目'):d?tr('Finish my title','接着拟题'):
-    first?tr('Pitch my first paper','第一篇写什么？'):tr('Pitch my next paper','下一篇写什么？');
+    first?tr('Pitch my first paper','第一篇写什么？'):tr('New topic','另起一篇');
   const sub=d?readyPitch(d)?tr('Try another phrasing','换个说法，或直接定题'):
       tr('Keep going · '+d.words.replaceAll('-','').length+'/3','已选 '+d.words.replaceAll('-','').length+'/3 个词'):
     pitchTimed(settings)?tr('Pick 3 cards · 20s','挑 3 张卡拼题 · 20 秒'):tr('Pick 3 cards · No timer','挑 3 张卡拼题 · 不限时');
   const edit=dirty?tr('Resume','接着改'):tr('Edit','改题');
   const turn='data-turn="'+esc(scene.token)+'"';
-  return `<div class="pitch-invite" data-turn="${esc(scene.token)}">
+  return `<div class="pitch-invite${follow?' has-follow':''}" data-turn="${esc(scene.token)}">
+    ${follow}
     ${signed?`<div class="pitch-pin">
       <div class="pitch-mini"><strong>${icon('✓',header)}</strong>
         ${button('open',edit,turn)}${button('drop',tr('Clear','撤掉'),turn)}
       </div>
       <b>${esc(paperTitle(proposedTitle(s,signed)))}</b>
-      <small>${bonuses(s.player.profile.topic,signed)}</small>
+      ${d.signedSource?'<small>'+esc(motivation(s,d.signedSource,signed.slice(0,3)))+'</small>':''}
+      <small>${bonuses(s,signed,d.signedSource)}</small>
     </div>`:`<div class="pitch-call">
       ${button('open',handIcon+'<span><b>'+header+'</b><small>'+sub+'</small></span>',turn)}
-      ${button('suggest',d?tr('Use a draft','一键定题'):tr('PI picks','导师代拟'),turn)}
+      ${follow?'':button('suggest',d?tr('Use a draft','一键定题'):tr('PI picks','导师代拟'),turn)}
     </div>`}
+    ${d && !signed?button('drop',tr('Discard draft & start over','放弃草稿，重新选题'),turn+' class="thread-drop"'):''}
     ${ask}
   </div>`;
 }
@@ -134,11 +144,12 @@ function titleDraft(s,d) {
   const remark=local(comments[d.style][(d.number-1)%3]);
   const note=d.filled==='time'?tr('Time’s up. Your PI filled in the blanks.','时间到，没选的词导师帮你补上了。'):
     d.filled==='help'?tr('Your PI filled in the blanks.','导师补齐了剩下的词。'):'';
-  return `<p class="pitch-hint">${note}${tr('Tap a word to swap it. Take your time.','点上面的词就能换。改题不限时。')}</p>
+  const source=d.source?`<p class="thread-origin">${esc(motivation(s,d.source,d.words))}</p>`:'';
+  return `${source}<p class="pitch-hint">${note}${tr('Tap a word to swap it. Take your time.','点上面的词就能换。改题不限时。')}</p>
     <div class="pitch-paper" data-style="${d.style}">
       <small>main.tex &nbsp; / &nbsp; \\title</small>
       <h3 aria-live="polite">${esc(title)}</h3>
-      <p>${bonuses(s.player.profile.topic,code)}</p>
+      <p>${bonuses(s,code,d.source)}</p>
     </div>
     <div class="pitch-styles" role="group" aria-label="${tr('Rephrase the title','改写标题')}">
       ${pitchStyles.map((v,i)=>button('style',local(v.label),`data-id="${i}" aria-pressed="${d.style===i}"`)).join('')}

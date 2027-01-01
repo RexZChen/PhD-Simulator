@@ -2,6 +2,7 @@ import { venues, venueById, chapterJournal, nextDeadline, acceptsThisMonth, time
 import { t } from '../i18n/index.js';
 import { newCohort, requirement } from '../data/degree.js';
 import { pitchGain, proposedTitle, validPitch, topicsForPitch } from '../data/topic-cards.js';
+import { validFollow, followGain } from '../data/future-work.js';
 import { BENCH_ENERGY, benchGrades } from '../data/bench.js';
 import { acceptMail, acceptChat, restMonths, restNote } from '../data/sisyphus.js';
 import { CLUSTER_ENERGY, clusterGrades } from '../data/cluster.js';
@@ -43,11 +44,12 @@ export function projectTitle(s, topic, kind) {
   return pool.find(name=>!used.has(name)) || `${first} · Study ${s.projects.length+1}`;
 }
 
-export function createProject(s, { kind = 'main', collaborator = null, topic = null, pitch } = {}) {
+export function createProject(s, { kind = 'main', collaborator = null, topic = null, pitch, fromPaper } = {}) {
   const projectTopic = topic || s.player.profile.topic;
   if(pitch!==undefined && (kind!=='main' || !validPitch(pitch) ||
       projectTopic!==s.player.profile.topic || !Object.hasOwn(topicsForPitch,projectTopic)))
     throw new Error(t('That action is unavailable.'));
+  if(fromPaper!==undefined && !validFollow(s,fromPaper,pitch)) throw new Error(t('That action is unavailable.'));
   // Having decided is not free. A project started afterwards that does not fit the thesis is one
   // you will not chase as hard, because part of you has already stopped — which is exactly what
   // finishing on time costs, and the reason the people who decide early miss things.
@@ -69,10 +71,13 @@ export function createProject(s, { kind = 'main', collaborator = null, topic = n
     p.pitch=pitch;
     p.title=proposedTitle(s,pitch);
   }
+  const bonus=fromPaper && followGain(s,fromPaper,pitch.slice(0,3));
+  if(fromPaper) p.fromPaper=fromPaper;
   if(kind==='main') delete s.topicDesk;
   s.projects.push(p);
   s.activeProjectId = p.id;
   if(pitch) effects(s,pitchGain(projectTopic,pitch));
+  if(bonus) effects(s,bonus);
   log(s, kind === 'side' ? t('Started a side project: “{title}.” Nobody approved this, which is the point.', { title: p.title }) : t('Started a project: “{title}.” It fits on one slide, for now.', { title: p.title }));
   return p;
 }

@@ -1,3 +1,4 @@
+import { samePrompt } from './state-choices.js';
 import { readings } from '../data/degree.js';
 import { shortcutsByStat } from '../data/quick-actions.js';
 import { flattery } from '../data/gambles.js';
@@ -63,9 +64,7 @@ function preview(s,stat,idea,scene) {
     const after=quickValues(draft)[stat];
     if(!quote && (after==null || (stat==='stress'?after>=before:after<=before))) return {reason:'cap'};
     const next=journeyMoment(draft);
-    if(scene.token!==next.token || next.options.length!==scene.options.length ||
-      next.options.some((o,i)=>o.id!==scene.options[i].id) ||
-      (scene.kind==='defenseTalk' && scene.info.bid!==next.info.bid)) return {reason:'busy'};
+    if(!samePrompt(scene,next)) return {reason:'busy'};
     if(!quote) {
       quote={idea,stat,before,turn:scene.token};
       if(idea.risk) {

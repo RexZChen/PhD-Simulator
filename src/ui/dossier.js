@@ -1,3 +1,4 @@
+import { stateButton } from './state-signals.js';
 import { companyName } from '../i18n/companies.js';
 import { lastYearNotes } from './last-year-scenes.js';
 import { temperBadge } from './temperament.js';
@@ -113,6 +114,7 @@ export function instruments(s,scene) {
   return `<div class="j-hud">
     <span class="j-stats">${strip(s,false,scene?.kind==='course' && !s.journey.boosts?.length)}</span>
     ${goalTrack(s,scene)}
+    ${stateButton(s,scene,statName)}
   </div>`;
 }
 
