@@ -7,6 +7,7 @@ import { marks } from './passage.js';
 import { tr,local } from './reader-text.js';
 import { statIcon,statName,statValue } from './dossier.js';
 import { gpaEstimate } from './course-load.js';
+import { readingSurface } from './pocket-reader.js';
 
 const meaning={
   hope:['How much you still want that degree.','你还有多想拿到这个学位。'],
@@ -153,7 +154,7 @@ export function showStat(root,s,button,receipt) {
   let start=offsets.get(stat)||0;
   let menu=statMenu(s,stat,start?Infinity:4);
   if(menu.ideas.length>3) offsets.set(stat,start+3);
-  const reader=button.closest('.j-sheet-body,.reader');
+  const reader=readingSurface(button.closest('.j-sheet-body,.reader'));
   const lock=button.hasAttribute('data-unlock');
   const anchor=lock?reader:button;
   anchor.insertAdjacentHTML(lock?'beforeend':'afterend',statCard(s,stat,receipt,menu,start));

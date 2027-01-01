@@ -184,7 +184,9 @@ function renderFrame(stage,canvas,slot,film,s,id,t,replay,move) {
   const box=slot.getBoundingClientRect();
   if(!box.width || !box.height) return;
   let top=0,bottom=0;
-  if(!replay) for(const node of slot.parentNode.querySelectorAll('.j-hud,.j-tools,.j-bar')) {
+  // In landscape the dock can overlap the artwork from outside its scroll pane.
+  const layout=slot.closest('.j-stage') || slot.parentNode;
+  if(!replay) for(const node of layout.querySelectorAll('.j-hud,.j-tools,.j-bar')) {
     const b=node.getBoundingClientRect(),y=b.top-box.top;
     if(b.right<=box.left || b.left>=box.right) continue;
     if((y<box.height*.38 || node.classList.contains('j-tools') && y<box.height*.5) && b.bottom>box.top) top=Math.max(top,b.bottom-box.top);

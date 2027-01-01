@@ -99,6 +99,7 @@ export function movieStage(s,scene,ui,settings,{icons,hud,dock,alert,lastChoice,
   const report=result?entryText(s,s.history[result.note]):lastChoice;
   const summary=result?taskName(s,result):tr('Last time','刚刚');
   return `<div class="j-stage v-stage" data-turn="${esc(scene.token)}" data-scene="campus">
+    <div class="v-scroll">
     <header class="j-bar">
       <button class="v-student" data-action="journey-file" type="button">
         <b>${esc(s.player.name)}</b><small>${calendar}</small>
@@ -133,6 +134,7 @@ export function movieStage(s,scene,ui,settings,{icons,hud,dock,alert,lastChoice,
         ${report?`<button type="button" class="v-headline" data-action="journey-journal"><b>${esc(summary)}</b>${esc(report)}</button>`:''}
         ${nextBooking(s)}
       </section>
+    </div>
     </div>
     ${dock}
   </div>`;

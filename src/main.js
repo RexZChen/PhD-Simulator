@@ -94,7 +94,7 @@ import { cutaway } from './ui/movie-script.js';
 import { clockSpeed,campusDate } from './ui/campus-time.js';
 import { progressCampus } from './engine/campus.js';
 import { stateScene,stateChange } from './ui/state-signals.js';
-import { fitReader,watchReader } from './ui/pocket-reader.js';
+import { fitReader,readingSurface,watchReader } from './ui/pocket-reader.js';
 import { journeyScreen, needsSignature } from './ui/journey.js';
 import { syncChoiceJump } from './ui/choice-jump.js';
 import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
@@ -398,7 +398,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   // Opening a tool resets its disclosures. It is still the same paper.
   const reply=ui.reader && (!fresh || ['agenda','wallet','feed'].includes(ui.readerPanel))?readReply(root):null;
   const choiceScroll=preserveScroll?document.querySelector('.v-campus .j-content')?.scrollTop:0;
-  const readerScroll=preserveScroll?document.querySelector('.reader')?.scrollTop:0;
+  const readerScroll=preserveScroll?readingSurface(document.querySelector('.reader'))?.scrollTop:0;
   const sheetScroll=preserveScroll?document.querySelector('.j-sheet-body')?.scrollTop:0;
   if (!ui.reader && run?.journey?.active && ui.screen==='game') {
     if(pendingTransition(run)) return setPresentation(true,true);
@@ -461,7 +461,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   if(ui.readerPanel==='extra' && ui.extra==='dash') paintDash(root,run,ui,meta.settings);
   if(ui.readerPanel==='atlas' || ui.readerPanel==='extra' && ui.extra==='trip') paintTickets(root,run);
   const reader=document.querySelector('.reader');
-  if(reader && readerScroll) reader.scrollTop=readerScroll;
+  if(reader && readerScroll) readingSurface(reader).scrollTop=readerScroll;
   const content=reader?.querySelector('.j-content');
   if(choiceScroll && content) content.scrollTop=choiceScroll;
   const sheet=document.querySelector('.j-sheet-body');
@@ -1230,7 +1230,7 @@ root.addEventListener('touchstart',event=>{
   }
   const close=ui.readerPanel==='feed' && event.target.closest('.j-shade header,.j-grip');
   if(!close && (ui.readerPanel || !event.target.closest('.j-picture,.v-camera,.j-phone-tour,.j-bell,.v-date') ||
-    !root.querySelector('.j-bell,[data-action=journey-inbox]') || root.querySelector('.reader').scrollTop>1)) return;
+    !root.querySelector('.j-bell,[data-action=journey-inbox]') || readingSurface(root.querySelector('.reader')).scrollTop>1)) return;
   const {clientX:x,clientY:y}=event.touches[0];
   const surface=close?close.closest('.j-sheet'):root.querySelector('.j-bell,[data-action=journey-inbox]');
   pull={x,y,close:!!close,node:event.target,surface,threshold:close?24:48,

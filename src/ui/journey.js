@@ -483,6 +483,7 @@ export function journeyScreen(s,ui,meta,notices) {
       `aria-label="${quick?tr('Quick mode · switch to Full','当前精简模式，切到细玩'):tr('Full mode · switch to Quick','当前细玩模式，切到精简')}" aria-pressed="${quick}" title="${quick?tr('Quick · Tap for every scene','精简模式 · 点此细玩日常'):tr('Full · Tap to skip routine work','细玩模式 · 点此略过重复日常')}"`));
   return `<main class="reader ${home?'j-home':'j-life'} ${meta.settings.quiet?'j-still':''}${campus?' v-campus':''}${folded?' v-folded':''}"${light && !folded?' data-light="paper"':''}${conditionClass(scene)} aria-labelledby="${folded?'v-day':'j-title'}">
     <div class="j-stage">
+    ${campus?'<div class="v-scroll">':''}
     <header class="j-bar">${head}${soundButton(meta.settings.sound)}${control('journey-menu',label,dots)}</header>
     ${home?'':phoneTour(s,scene,ui)}
     ${stage==='filing'?schoolMapButton(s):`<div class="j-picture" data-paint="${art}" data-subject="${stage||'home'}" data-person="${esc(scene?.info?.who?.name||scene?.info?.name||'')}" tabindex="0" role="button"
@@ -498,7 +499,7 @@ export function journeyScreen(s,ui,meta,notices) {
       ${folded?daybook(s,scene,card,meta.settings,recentDays(s)):''}
       ${home?cover(s,ui,notices,meta):reading(s,ui,scene,card,meta)}
     </div>
-    ${campus?shortcuts(s,scene,ui,meta.settings):''}
+    ${campus?'</div>'+shortcuts(s,scene,ui,meta.settings):''}
     </div>
     ${sheet(s,ui,meta)}
   </main>`;

@@ -124,7 +124,7 @@
   }
   .reader.v-campus:not(.v-show) .j-bar .v-degree { padding-inline:5px; }
   .reader.v-campus:not(.v-show) .j-stage .j-tools { top:56px; }
-  .reader.j-life.v-campus:not(.v-show) .j-stage>.pocket-slot { top:112px; left:6px; }
+  .reader.j-life.v-campus:not(.v-show) .j-stage .pocket-slot { top:112px; left:6px; }
   .reader.v-campus:not(.v-show) .j-stage .j-phone-tour {
     left:85px; top:112px; min-height:44px; height:44px; min-width:44px; max-width:calc(var(--side,37%) - 90px);
     padding:3px 6px; justify-content:center;

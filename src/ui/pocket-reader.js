@@ -2,6 +2,11 @@
 // Never scale the document, lock scrolling or clip the answer list. Older
 // phones and large-text users can still reach every control at full size.
 const phone='(max-width:820px) and (orientation:portrait)';
+// On wider screens the same wrapper uses display:contents for the desktop grid.
+export function readingSurface(page) {
+  return (matchMedia(phone).matches && page?.querySelector('.v-scroll')) || page;
+}
+
 export function fitReader(root) {
   const page=root.querySelector('.reader.j-life');
   if(!page) return;
@@ -19,9 +24,10 @@ export function fitReader(root) {
     slot.classList.add('in-copy');
     copy.querySelector('h1').before(slot);
   }
+  const surface=readingSurface(page);
   const levels=['trim','short','one','tiny','compact'];
   for(const level of levels) {
-    if(page.scrollHeight<=page.clientHeight) break;
+    if(surface.scrollHeight<=surface.clientHeight) break;
     page.dataset.fit=level;
   }
   const receipt=copy.querySelector('.j-receipt');
@@ -34,14 +40,16 @@ export function watchReader(root) {
   const page=root.querySelector('.reader.j-life');
   if(!page) return;
   fitReader(root);
-  // Only watch the outer viewport. Expanding a disclosure should leave the
-  // text and hit targets where the player just put them.
-  let {clientWidth:w,clientHeight:h}=page;
+  // Watch available space, not the contents of a newly expanded disclosure.
+  let {clientWidth:w,clientHeight:h}=readingSurface(page);
   watcher=new ResizeObserver(()=>{
-    if(w===page.clientWidth && h===page.clientHeight) return;
-    w=page.clientWidth;
-    h=page.clientHeight;
+    const surface=readingSurface(page);
+    if(w===surface.clientWidth && h===surface.clientHeight) return;
+    w=surface.clientWidth;
+    h=surface.clientHeight;
     fitReader(root);
   });
   watcher.observe(page);
+  const pane=page.querySelector('.v-scroll');
+  if(pane) watcher.observe(pane);
 }

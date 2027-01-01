@@ -172,7 +172,7 @@
   }
   .reader.j-life[data-fit=compact] {
     & .j-copy:has(.pocket-slot) .j-prose,
-    & .j-stage>.pocket-slot~.j-content .j-copy .j-prose {
+    & .j-stage .pocket-slot~.j-content .j-copy .j-prose {
       display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
     }
     & .j-copy :is(.j-prose p,.j-prose p+p) { display:inline; margin:0; }

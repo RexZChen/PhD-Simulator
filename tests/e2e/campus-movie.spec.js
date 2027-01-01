@@ -32,8 +32,8 @@ test.beforeEach(({page})=>{
 });
 test.afterEach(()=>expect(errors).toEqual([]));
 
-async function open(page,{lang='zh',speed,live=false}={}) {
-  const opening=newJourney(prepareRun(drawApplicant(1)));
+async function open(page,{lang='zh',speed,live=false,seed=1}={}) {
+  const opening=newJourney(prepareRun(drawApplicant(seed)));
   const lab=readUntil(opening,m=>journeyMoment(m).key==='lab1');
   const s=live?choosePage(lab,'check',{paperWork:true,cinema:true}):lab;
   await page.goto('/');
@@ -58,6 +58,47 @@ async function fits(page) {
         Math.min(r.bottom,o.bottom)>Math.max(r.top,o.top)+2)).map(([k,r])=>[k,r.toJSON()]);
   })).toEqual([]);
 }
+
+// Mobile Safari can clip a fixed child to its scrolling parent while resizing
+// the toolbar. Exercise a viewport shorter than the layout, even on desktop CI.
+for(const live of [false,true]) test('the phone dock stays inside the visible '+(live?'film':'decision'),async({page})=>{
+  await page.setViewportSize({width:393,height:710});
+  await open(page,{seed:2,speed:1,live});
+  if(live) await hold(page).tap();
+  else await expect(action(page,'choose')).toHaveCount(4);
+  const before=await view(page);
+  const dock=page.locator('.j-tools');
+  const check=async(bottom,inset=0)=>{
+    await expect.poll(()=>dock.evaluate((nav,inset)=>{
+      const edge=el=>Math.round(el.getBoundingClientRect().bottom);
+      const targets=Array.from(nav.querySelectorAll('.j-shortcut'),link=>{
+        const r=link.getBoundingClientRect();
+        return r.height>=44 && r.bottom<=edge(nav)-inset+1 &&
+          link.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      });
+      return {page:edge(nav.closest('.reader')),dock:edge(nav),targets};
+    },inset)).toEqual({page:bottom,dock:bottom,targets:[true,true,true]});
+  };
+  await check(710);
+  await page.setViewportSize({width:393,height:775});
+  await check(775);
+  const toolbar=await page.addStyleTag({content:
+    '.reader.j-life.v-campus { max-height:calc(100dvh - 65px); clip-path:inset(0); --v-safe:34px; }'});
+  await check(710,34);
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('.v-scroll').evaluate(el=>{el.scrollTop=el.scrollHeight;});
+  await check(503,34);
+  if(!live) await expect(action(page,'choose').last()).toBeInViewport({ratio:.99});
+  await toolbar.evaluate(node=>node.remove());
+  await page.setViewportSize({width:852,height:338});
+  await expect(dock).toBeInViewport({ratio:.99});
+  await page.setViewportSize({width:393,height:710});
+  await check(710);
+  await dock.locator('[data-action=journey-inbox]').tap();
+  await page.locator('.f-fold').tap();
+  await check(710);
+  expect(await view(page)).toEqual(before);
+});
 
 test('the first screening waits while planning, paying, messaging and examining a stat',async({page})=>{
   await open(page,{speed:1});

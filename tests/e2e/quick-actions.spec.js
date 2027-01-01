@@ -91,7 +91,7 @@ test('the 320px stat strip switches five anchored cards without remounting or sc
   // Friday now fits even at the largest size. Use a longer lab
   // meeting to exercise the popover at a nonzero scroll position.
   const before=await resume(page,{textSize:4,stop:'lab1'});
-  const reader=page.locator('.reader');
+  const reader=page.locator('.v-scroll');
   const scroll=await reader.evaluate(node=>{
     node.scrollTop=42;
     node.dataset.samePage='1';
