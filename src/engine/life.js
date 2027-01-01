@@ -479,8 +479,10 @@ export function doLifeAction(s, id) {
   if (a.personality) s.player.personality[a.personality]++;
   for (const [k, v] of Object.entries(a.flags || {})) s.flags[k] = v;
   s.lifeCooldowns = { ...(s.lifeCooldowns || {}), [id]: absWeek(s) + a.cooldown };
-  log(s, t(a.line));
-  return t(a.line);
+  const line = s.player.profile.international && a.internationalLine || a.line;
+  const text = t(line);
+  log(s, text, false, id === 'homeweekend' ? { s: line, life: id } : null);
+  return text;
 }
 
 // Monthly bookkeeping for the life side.

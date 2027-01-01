@@ -95,6 +95,7 @@ export const recharges = [
     line: 'You do not go to the seminar. You get the afternoon back and it is a good afternoon. Your advisor mentions, four days later and entirely pleasantly, that the speaker asked after their students.' },
   { id: 'homeweekend', name: 'Go home for the weekend', icon: 'plane', cooldown: 6, recharge: true, cost: { money: 190 }, effects: { energy: 18, hope: 11, loneliness: -18, progress: -4, stress: -8 },
     conditions: { minMonth: 6 },
+    internationalLine: 'You spend the last of your miles on a flight home. Mom asks when you’ll graduate. You reach for the slide clicker.',
     line: 'Four hours each way. Your mother has made too much food and asks when you finish, and you say the thing you always say, and for two days nobody uses the word “contribution” at you.' },
   // The one everybody in the building knows about and nobody writes down.
   { id: 'borrowed', name: 'Take the one your labmate gave you', icon: 'bolt', cooldown: 5, recharge: true, cost: {}, effects: { energy: 26, stress: -6, health: -7 },

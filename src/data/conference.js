@@ -314,12 +314,14 @@ export const venueCities = {
 
 // Flights, hotels, and the difference funding makes.
 export const flights = {
+  shuttle: { name: 'Campus shuttle', blurb: 'The driver has heard your talk twice this week.', energy: -2, cost: 0 },
   redeye: { name: 'The red-eye', blurb: 'Departs 11:40 p.m., arrives 6:15 a.m., you have a session at nine.', energy: -22, cost: .8, health: -4 },
   layover: { name: 'Two connections', blurb: 'Cheapest fare on the portal. Four hours in an airport you will not remember.', energy: -16, cost: .72, health: -2 },
   normal: { name: 'One connection, daytime', blurb: 'Reasonable. Middle seat. A man beside you watches an action film with no headphones.', energy: -9, cost: 1 },
   direct: { name: 'Direct, booked early', blurb: 'The lab has funding and someone did the paperwork in March.', energy: -4, cost: 1.35, hope: 4 },
 };
 export const hotels = {
+  home: { name: 'Your own bed', blurb: 'No room charge. Also no tiny shampoo.', cost: 0 },
   far: { name: 'A place forty minutes out', blurb: 'Two trains each way. You will do this eight times.', cost: .55, energy: -4, stress: 3 },
   share: { name: 'Share a room with a labmate', blurb: 'They snore. You will learn something about them that changes nothing and everything.', cost: .45, energy: -2, bond: 10 },
   conference: { name: 'The conference hotel', blurb: 'Expensive, adjacent, and full of people who will corner you by the lifts.', cost: 1.6, energy: 4 },

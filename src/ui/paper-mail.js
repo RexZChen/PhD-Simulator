@@ -1,5 +1,6 @@
 import { deskTitle, getLanguage, t } from '../i18n/index.js';
 import { paperLetters } from '../data/story.js';
+import { scratchStrip,openNow } from './scratch.js';
 import { reviewView } from '../engine/paper.js';
 import { dateLabel } from '../engine/state.js';
 import { esc, btn } from './helpers.js';
@@ -14,7 +15,7 @@ const attemptLabel = n => tr(`Submission #${n}`,`第 ${n} 次投稿`);
 export function sealedDesk(s,quiet) {
   const papers=paperLetters(s);
   const title=tr('Decision available','有一封论文决定信');
-  const label=papers.length===1 ? tr('Open the letter','拆开信封') : tr('Read all decisions','一起拆开');
+  const label=openNow(papers.length);
   const entries = papers.map(({project,attempt,file})=>
     `<div class="paper-slip"><small>${esc(file.venue)} · ${attemptLabel(attempt)}</small>
       <h2>${esc(deskTitle(project.title))}</h2></div>`).join('');
@@ -25,7 +26,7 @@ export function sealedDesk(s,quiet) {
         <div class="night-sky">${campusSky(s)}<div><small>${esc(s.player.name)}</small><h2 id="packet-title">${title}</h2></div></div>
         <div class="packet-desk">${entries}
           <p>${tr('The preview ends at “We are”.','锁屏上的预览只显示到“我们很”。')}</p>
-          ${btn(`${icon('mail',20)} ${label}`,'story',{id:'read-paper',cls:'primary',attrs:'data-default="1"'})}
+          ${scratchStrip(papers,btn(`${icon('mail',20)} ${label}`,'story',{id:'read-paper',cls:'primary',attrs:'data-default="1"'}))}
         </div>
       </div>
     </section>

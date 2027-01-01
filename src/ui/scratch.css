@@ -1,0 +1,73 @@
+/* A peelable strip in the real envelope. The perforation keeps the
+   ordinary Open button visually and mechanically separate from rubbing. */
+.sc-slip { --peel:0; position:relative; isolation:isolate; color:#192344; }
+.sc-slip .sc-foil {
+  display:flex; align-items:stretch; position:relative; gap:0;
+  border-radius:14px; padding:7px; background:linear-gradient(130deg,#ffe9a7,#ffc561 50%,#ffb660);
+  box-shadow:0 4px 0 #794835,0 8px 13px #070d2452;
+}
+.sc-batch {
+  display:inline-block; max-width:100%;margin-left:.5em; padding:.25em .9em .2em;
+  font:750 .87em/1.26 system-ui,sans-serif; background:#ffe5a0; border-radius:8px 8px 0 0;
+  overflow-wrap:anywhere; vertical-align:bottom;
+}
+.sc-slip .sc-foil button.sc-face {
+  position:relative; display:block; min-width:0; min-height:0; flex:1 1 0; height:clamp(74px,10.6dvh,102px);
+  border:0; border-radius:9px; background:#9dbed7; box-shadow:0 0 0 1px #704f4a61;
+  margin:0; padding:0; overflow:hidden; touch-action:none; cursor:crosshair;
+  -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+}
+.sc-face canvas { display:block; position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.sc-face i { display:block; position:absolute; bottom:0; left:0; width:100%; height:4px;
+  background:#155279;transform:scaleX(var(--peel));transform-origin:left;pointer-events:none; }
+.sc-slip.sc-done .sc-face i { display:none; }
+.sc-slip .sc-announce { clip-path:inset(50%); position:absolute; overflow:hidden; width:1px; height:1px; }
+.sc-slip .sc-foil button[data-action] {
+  flex:0 0 auto; align-self:stretch; display:flex; flex-direction:column;justify-content:center;align-items:center;
+  text-align:center; width:clamp(74px,22%,113px); margin:0 0 0 9px;
+  font:bold clamp(14px,.95rem,19px)/1.28 system-ui,sans-serif; gap:6px; min-height:44px;
+  border:none; border-radius:0 9px 9px 0; padding:4px 0 4px 7px; border-left:2px dashed #7f553baf;
+  color:#342034; background:none; box-shadow:none; white-space:normal;
+}
+.sc-slip .sc-foil button[data-action] svg {display:block; width:20px; height:16px;flex-shrink:0;}
+.sc-slip .sc-foil button:focus-visible {outline:3px solid #073785;outline-offset:-3px;}
+.reader .j-copy[data-scene=paper] .j-choices:has(.sc-slip) {margin-top:.9em;}
+.sc-slip .sc-foil button[data-action]:hover {background:#fff7d244; transform:none;}
+.paper-packet .sc-slip { margin-top:1em; width:100%; }
+.sc-slip .sc-face::after {
+  content:""; position:absolute; inset:-5% 0; width:30%; opacity:0;
+  background:linear-gradient(90deg,transparent,#ffffffbe 76%,transparent);
+  pointer-events:none; transform:translateX(-150%) skewX(-23deg);
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.reader:not(.j-still),.reading-mail:not(.quiet)) .sc-slip:not(.sc-touched) .sc-face::after {
+    animation:sc-glide 4.7s .32s ease-in-out infinite;
+  }
+  :is(.reader:not(.j-still),.reading-mail:not(.quiet)) .sc-done[data-hit=yes] .sc-foil {animation:sc-gold .6s cubic-bezier(.16,.62,.44,1);}
+  :is(.reader:not(.j-still),.reading-mail:not(.quiet)) .sc-done[data-hit=no] .sc-foil {animation:sc-sigh .66s cubic-bezier(.3,.56,.47,1.31);}
+}
+@keyframes sc-glide {
+  0% {transform:translateX(-150%) skewX(-23deg); opacity:0;}
+  4%,21% { opacity:.64;}
+  26%,100% {transform:translateX(415%) skewX(-23deg);opacity:0;}
+}
+@keyframes sc-gold {
+  0%,100% {transform:none;}
+  26% {transform:translateY(-6px) scale(1.03) rotate(-1.5deg);box-shadow:0 5px 0 #80503e,0 0 21px #ffe39490;}
+  56% {transform:translateY(1px) scale(.99) rotate(1deg);}
+}
+@keyframes sc-sigh {
+  0%,100% {transform:none;}
+  20% {transform:translateX(-4px) rotate(-.8deg);}
+  35% {transform:translateX(3px) rotate(.6deg);}
+  57% {transform:translateY(5px) rotate(-1deg);}
+}
+@media (max-width:380px),(max-height:700px) {
+  .sc-slip .sc-foil {padding:6px;}
+  .sc-slip .sc-foil button.sc-face {height:69px;}
+  .sc-slip .sc-foil button[data-action] {max-width:70px;font-size:14px;}
+  .reader .j-copy[data-scene=paper] .j-choices:has(.sc-slip) {margin-top:.58em;}
+}
+@media (orientation:landscape) and (max-height:425px) {
+  .sc-slip .sc-foil button.sc-face {height:62px;}
+}

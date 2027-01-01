@@ -139,6 +139,7 @@ function knock(hz,length=.11,gain=.085) {
 const patterns = {
   draw:()=>{tone(466,0,.065,'triangle',.053);tone(740,.055,.12,'square',.018);},
   parcel:()=>{knock(203,.105,.093);tone(640,.067,.11,'triangle',.071);tone(1120,.13,.142,'square',.017);},
+  scratch:()=>{knock(965,.03,.024);knock(1504,.047,.021);},
   pencil:()=>{knock(810,.038,.06);tone(440,.034,.062,'triangle',.045);},
   fill:()=>{[430,520,610,700].forEach((f,i)=>tone(f,.038*i,.06,'triangle',.052));},
   flip:()=>{knock(385,.065,.037);tone(247,.035,.053,'triangle',.05);},

@@ -6,6 +6,21 @@ new systems or content and a PATCH means fixes and balance.
 
 ## [Unreleased]
 
+## [3.1.0] — 2027-01-01
+
+### Added
+- An application photo develops one detail at a time. Pause, advance, skip or open My file at dinner to see it again.
+- Scratch off the foil on a sealed paper decision. Each envelope in a batch has its own ticket. Swiping, tapping, using the keyboard and opening the packet directly all reveal the verdict the simulation already made.
+- A boarding pass follows the student from their current campus to each in-person conference. The flight map lights up the destination and the scene cuts to a postcard.
+- Real IATA codes on tickets, postcards and replays. Tap a code for the airport name. Cities with multiple airports can use different ones on different trips. A local conference gets a city shuttle and a registration bill without airfare or hotel charges.
+- International students can unlock Gate PhD by going home. Home visits get their own routes and downloadable postcards, including the 3 a.m. lab meeting on a short visit.
+- The yearbook connects the actual flight paths. Replay the itinerary or pick one leg. Conference cities, countries or regions, and continents have separate totals.
+- Short illustrated reactions to sending work, opening decisions, earning shift pay, late-night noodles and more. The lab cat has acquired signing authority.
+
+### Changed
+- Quiet and reduced-motion play keep the facts, outcomes and keepsakes available without automatic cutscenes. Resuming a save skips the introduction and completed flights.
+- Old travel records are matched to receipts and journal entries, including trips before a transfer. Watching a replay never charges for travel or advances the clock.
+
 ## [3.0.0] — 2027-01-01
 
 ### Added

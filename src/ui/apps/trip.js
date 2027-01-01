@@ -136,7 +136,7 @@ function daysScreen(s) {
       </div>
       <div>
         ${group(t('The trip'), `<table class="grid">
-          <tr><td>${t('Flight')}</td><td>${esc(t(flights[trip.flight].name))}</td></tr>
+          <tr><td>${trip.flight==='shuttle'?t('Getting there'):t('Flight')}</td><td>${esc(t(flights[trip.flight].name))}</td></tr>
           <tr><td>${t('Staying')}</td><td>${esc(t(hotels[trip.hotel].name))}</td></tr>
           <tr><td>${t('Cost to you')}</td><td class="num">${money(trip.yours)}</td></tr>
           <tr><td>${t('Covered by the lab')}</td><td class="num">${money(trip.covered)}</td></tr>

@@ -17,6 +17,10 @@ import './ui/phone.css';
 import './ui/phone-pages.css';
 import './ui/phone-preview.css';
 import './ui/passage.css';
+import { boardingPass,replayRoute } from './ui/boarding.js';
+import './ui/reel.css';
+import { showApplicant } from './ui/applicant-photo.js';
+import { playCut,pageCut,actionCut } from './ui/cut-ins.js';
 import './ui/agenda.css';
 import './ui/daily.css';
 import './ui/app-fan.css';
@@ -30,6 +34,8 @@ import './ui/album.css';
 import './ui/objectives.css';
 import './ui/temperament.css';
 import './ui/decision-reveal.css';
+import './ui/scratch.css';
+import { bindScratch } from './ui/scratch.js';
 import './ui/application-pass.css';
 import { delegateApplications } from './engine/application-pass.js';
 import { showDecision, newBest } from './ui/decision-reveal.js';
@@ -207,7 +213,7 @@ function syncSceneTimer() {
   const total = Number(el.dataset.sceneTimer) * 1000;
   let left = total; scenePercent = 100;
   sceneTimer = setInterval(() => {
-    if (document.hidden || ui.dialog || ui.confirm || ui.saves || desktop?.meetingArriving()) return;
+    if (document.hidden || ui.dialog || ui.confirm || ui.saves || desktop?.meetingArriving() || root.querySelector('dialog.reel[open]')) return;
     left -= 100;
     const bar = document.querySelector('[data-scene-bar]');
     if (!bar) { stopSceneTimer(); return; }
@@ -363,7 +369,9 @@ root.addEventListener('input',e=>{
   if(e.target.matches('[data-app-search]')) filterAppRows(e.target);
 });
 
+let stopScratch;
 function render({ restoreTyping = false, preserveScroll = true, fresh = false } = {}) {
+  stopScratch?.();
   const oldDegree=root.querySelector('.v-degree');
   movie?.stop();
   movie=null;
@@ -419,8 +427,19 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   const body = document.querySelector('.dialog .body'); if (body) body.scrollTop = modalScroll;
   mixAudio();
   watchReader(root);
+  if(!ui.readerPanel && !ui.saves && !ui.confirm && !ui.dialog)
+    stopScratch=bindScratch(root,run,meta.settings,button=>{
+      if(!button?.isConnected || ui.readerBusy || !sealedPaper(run)) return;
+      if(ui.reader && journeyMoment(run).token===button.dataset.turn) void advanceReader(button,{scratched:true});
+      else if(!ui.reader && ui.app==='story') perform({type:'STORY',id:'read-paper'},{scratched:true});
+    });
   paintReader(ui.screen==='game'?run:null,meta.settings);
   movie=screenMovie(root,run,ui,meta.settings,finishClip);
+  if(ui.receiptCut && !ui.readerPanel) {
+    const {state,kind}=ui.receiptCut;
+    ui.receiptCut=null;
+    if(state===run && ui.reader && !movie) playCut(root,run,kind,meta.settings);
+  }
   growDegree(root,oldDegree,meta.settings.quiet);
   if(ui.readerPanel==='album') paintFittings(root,run);
   if(ui.readerPanel==='atlas' || ui.readerPanel==='extra' && ui.extra==='trip') paintTickets(root,run);
@@ -563,7 +582,12 @@ function savedRunsState() {
 function balloon(title, text, icon = 'bell', sound = 'notify') {
   ui.balloons = [{ id: ++balloonId, title, text: String(text).slice(0, 140), icon }];
   const id = balloonId;
-  setTimeout(() => { ui.balloons = ui.balloons.filter(b => b.id !== id); render(); }, 6000);
+  setTimeout(() => {
+    // A six-second notification mustn't rebuild the game under a paused
+    // boarding pass, a scratch in progress, or the next desktop prompt.
+    ui.balloons=ui.balloons.filter(b=>b.id!==id);
+    root.querySelector(`[data-action="dismiss-balloon"][data-id="${id}"]`)?.closest('.balloon')?.remove();
+  },6000);
   play(sound);
 }
 function notify(text) {
@@ -642,7 +666,7 @@ function perform(action, options = {}) {
       ui.gaTab = null;
       options = { ...options, preserveScroll: false };
     }
-    if (before.phase === 'playing' || run.phase === 'playing') afterDispatch(before, run);
+    if (!options.scratched && (before.phase === 'playing' || run.phase === 'playing')) afterDispatch(before, run);
     if (action.type === 'SUBMIT') {
       const paper = run.projects.find(p => p.id === before.activeProjectId);
       ui.submissionReceipt = { seed: run.seed, projectId: paper.id, attempt: paper.submissionHistory.length };
@@ -658,6 +682,7 @@ function perform(action, options = {}) {
     persist();
     render(options);
     if (action.type === 'SUBMIT') document.querySelector('[data-submission-receipt]')?.focus();
+    if(!ui.reader) boardingPass(root,before,run,meta.settings);
   } catch (error) { notify(error.message || t('That action is unavailable.')); render(); }
 }
 function resetScreening() {
@@ -688,6 +713,7 @@ function startRun(seed, answers, story = false, echo = null) {
     disclosures: {}, balloons: [], prepSection: null, prepTopic: null, prepSearch: '', gaSchool: null, gaTab: null };
   if (ui.reader) { ui.app='journey'; ui.readerPanel=null; ui.pace=null; ui.readerError=null; ui.yearPage=0; ui.oralMode=null; }
   persist(); play('submit'); render({preserveScroll:false,fresh:true});
+  if(!answers && !echo) showApplicant(root,run,meta.settings);
 }
 function submitProfile() {
   const form = document.querySelector('#profile-form'); if (!form) return;
@@ -900,7 +926,7 @@ async function changeOneChoice() {
 
 // Commit a whole span of time or none of it. A tap remains bound to its
 // original page even if it arrives after the next decision has been painted.
-async function advanceReader(target,{id=target.dataset.id,answers,delegate=false,skip=false}={}) {
+async function advanceReader(target,{id=target.dataset.id,answers,delegate=false,skip=false,scratched=false}={}) {
   if (!ui.reader || ui.readerBusy || !target.isConnected) return;
   const before=run,stage=root.querySelector('.j-stage');
   const previousReceipt=stage.querySelector('.v-degree [data-receipt]')?.dataset.receipt;
@@ -963,11 +989,15 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
       if(ui.newStamps?.length) celebrateStamps(root,ui.newStamps);
       else showDistinction(root,before,run);
     };
-    if(!showPaper(root,run,journeyMoment(run),meta.settings,afterFilm,before.journey.pages.length)) {
-      if(!meta.settings.quiet && sealedPaper(before) && !sealedPaper(run))
+    const arrive=()=>boardingPass(root,before,run,meta.settings,afterFilm);
+    if(scratched || !showPaper(root,run,journeyMoment(run),meta.settings,()=>{ if(!arrive()) afterFilm(); },before.journey.pages.length)) {
+      if(!scratched && !meta.settings.quiet && sealedPaper(before) && !sealedPaper(run))
         play(paperLetters(before).some(({file})=>!file.outcome.endsWith('Reject'))?'accept':'reject');
-      afterFilm();
-      showTransition(root,before,run,meta.settings);
+      if(!arrive()) {
+        afterFilm();
+        showTransition(root,before,run,meta.settings);
+        if(!scratched) playCut(root,run,pageCut(before,run),meta.settings);
+      }
     }
   }
   root.querySelector('#j-title')?.focus({preventScroll:true});
@@ -1004,6 +1034,7 @@ function replaceApplicant(turn,input) {
     ui.readerError=error.message||t('That action is unavailable.');
   }
   render({preserveScroll:false,fresh:true});
+  if(!ui.readerError) showApplicant(root,run,meta.settings);
 }
 root.addEventListener('submit', e => {
   if(e.target.id==='j-create') {
@@ -1236,7 +1267,7 @@ root.addEventListener('toggle',event=>{
 },true);
 root.addEventListener('click', event => {
   if (ui.readerBusy) return;
-  if(movie && !ui.readerPanel && !ui.saves && !ui.confirm && event.target.closest('button')) checkpointMovie();
+  if(movie && !ui.readerPanel && !ui.saves && !ui.confirm && event.target.closest('button') && !event.target.closest('dialog.reel')) checkpointMovie();
   if(event.target.matches('canvas[data-plate]')) {
     tapPlate(event.target,event.clientX);
     return;
@@ -1322,6 +1353,10 @@ root.addEventListener('click', event => {
       return;
     case 'journey-last': setPresentation(true,true); return;
     case 'journey-home': setPresentation(true,false); return;
+    case 'journey-bio':
+      if(!ui.readerPanel && target.isConnected && target.closest('[data-scene=motivation]'))
+        showApplicant(root,run,meta.settings,target);
+      return;
     case 'journey-dive':
     case 'journey-custom':
       if(ui.readerPanel || !target.isConnected || !canDive(run) || journeyMoment(run).token!==target.dataset.turn) return;
@@ -1514,7 +1549,12 @@ root.addEventListener('click', event => {
       if(ui.readerPanel!==(buy?'wallet':'agenda') || !target.isConnected) return;
       const {week,day,slot,turn}=target.dataset;
       try {
-        if(buy) run=purchase(run,{turn,id});
+        if(buy) {
+          run=purchase(run,{turn,id});
+          // Live purchases already have a slot in the campus film.
+          // At a decision, leave a single receipt to play on closing the shop.
+          if(!run.journey.live) ui.receiptCut={state:run,kind:actionCut({source:'purchase',id})};
+        }
         else {
           const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot),ref:target.dataset.ref};
           if(action==='journey-move-here') {
@@ -1579,6 +1619,11 @@ root.addEventListener('click', event => {
       ui.readerPanel='atlas';
       render({preserveScroll:false});
       root.querySelector('.j-extra-app')?.classList.add('j-phone-enter');
+      return;
+    case 'journey-flight':
+      if(target.isConnected && !sealedPaper(run) &&
+        (ui.readerPanel==='atlas' || ui.readerPanel==='extra' && ui.extra==='trip' || !ui.reader && run.phase==='ending'))
+        replayRoute(root,run,target,meta.settings);
       return;
     case 'journey-ticket':
       if((ui.readerPanel==='atlas' || ui.readerPanel==='extra' && ui.extra==='trip') &&

@@ -1,6 +1,7 @@
 // A conference is four days long and contains exactly one thing you flew there for.
 import { t } from '../i18n/index.js';
 import { cities, venueCities, flights, hotels, talkSlots, questioners, tripActivities, caughtScenes } from '../data/conference.js';
+import { localConference } from '../data/airports.js';
 import { venueById } from '../data/venues.js';
 import { dateLabel } from '../data/calendar.js';
 import { meetContact } from './network.js';
@@ -34,7 +35,7 @@ function pickHotel(s, funded) {
 // Domestic students mostly need nothing; F-1 students need the destination's visa AND, for
 // re-entry, a valid US stamp. It usually works. "Usually" is doing a lot of work in that sentence.
 export function visaNeed(s, city) {
-  if (city.country === 'USA') return null;
+  if (city.country === 'USA' || (city.country === 'Canada' && s.program?.country === 'CA')) return null;
   const intl = s.player.profile.international;
   const visaFree = ['Canada', 'United Kingdom', 'Ireland', 'France', 'Austria', 'Germany', 'Spain', 'Portugal', 'Netherlands', 'Denmark', 'Sweden', 'Switzerland', 'Czechia', 'Hungary', 'Japan', 'South Korea', 'Singapore', 'Taiwan', 'Hong Kong', 'Mexico', 'Thailand', 'Australia', 'South Africa', 'Brazil'];
   if (!intl) return visaFree.includes(city.country) ? null : { kind: 'evisa', risk: .04, weeks: 2 };
@@ -63,13 +64,14 @@ export const stampRisk = s => !s.program?.country && s.player.profile.internatio
 // Whether this trip takes you out of the country at all. Domestic conferences carry none of this.
 // The country field in src/data/conference.js is 'USA', not 'United States' — getting that wrong
 // silently made every domestic conference a border crossing.
-export const leavesCountry = cityId => !!cities[cityId] && cities[cityId].country !== 'USA';
+export const leavesCountry = (cityId,program) =>
+  !!cities[cityId] && cities[cityId].country !== (program?.country==='CA'?'Canada':'USA');
 
 // Called on the way home. A hit is not a punishment for a wrong choice — nothing you did caused it
 // and nothing you could have done would have prevented it, which is the part that has to be true.
 export function reentry(s) {
   const trip = s.trip;
-  if (!trip || !leavesCountry(trip.cityId)) return null;
+  if (!trip || !leavesCountry(trip.cityId,s.program)) return null;
   // exactly(), not roll(): roll has a 3% floor, and without it a domestic student gets held at a
   // consulate they never went to.
   if (!exactly(s, stampRisk(s))) return null;
@@ -144,7 +146,7 @@ export function resolveVisa(s, choice) {
     return 'video';
   }
   const outcome = applyForVisa(s, trip.cityId, choice);
-  if(outcome==='granted' && isReading(s) && s.player.profile.international && leavesCountry(trip.cityId)) {
+  if(outcome==='granted' && isReading(s) && s.player.profile.international && leavesCountry(trip.cityId,s.program)) {
     trip.cleared=true;
     return outcome;
   }
@@ -162,8 +164,9 @@ export function startTrip(s, project, forcedCity = null) {
   const cityId = forcedCity || pickCity(s, venue);
   const city = cities[cityId];
   const funded = !!s.flags.travelFunded || (s.advisor.funding > 45 && roll(s, clamp(.35 + s.advisor.funding / 140, 0, .92)));
-  const flightId = pickFlight(s, funded);
-  const hotelId = pickHotel(s, funded);
+  const local = localConference(s.program?.id,cityId);
+  const flightId = local ? 'shuttle' : pickFlight(s, funded);
+  const hotelId = local ? 'home' : pickHotel(s, funded);
   const base = { short: 380, medium: 620, long: 1180, 'very long': 1650 }[city.flight] || 800;
   const airfare = Math.round(base * flights[flightId].cost);
   const nightly = Math.round((city.flight === 'very long' ? 210 : 175) * hotels[hotelId].cost);
@@ -190,7 +193,8 @@ export function startTrip(s, project, forcedCity = null) {
   s.citiesVisited = [...(s.citiesVisited || []), cityId];
   s.stage = 'trip';
   travelTime(s);
-  log(s, t('Flew to {city} for {venue}. {flight} {hotel} You paid ${yours} of ${total}.', { city: t(city.name), venue: venue.name, flight: t(flights[flightId].blurb), hotel: t(hotels[hotelId].blurb), yours, total }));
+  if (local) log(s, t('Took the shuttle to {city} for {venue}. You paid ${yours} of the ${total} registration fee.', { city: t(city.name), venue: venue.name, yours, total }));
+  else log(s, t('Flew to {city} for {venue}. {flight} {hotel} You paid ${yours} of ${total}.', { city: t(city.name), venue: venue.name, flight: t(flights[flightId].blurb), hotel: t(hotels[hotelId].blurb), yours, total }));
   if (!funded && yours > 900) log(s, t('The lab covered ${covered} of it. The rest is yours, because the grant ended in March and nobody said so out loud.', { covered }));
   message(s, venue.name, t('Your presentation slot'), t('You are scheduled to present “{title}” on day {n}, in a room whose name is a number. Please arrive fifteen minutes early and bring your slides on a device that has an HDMI port, which yours does not.', { title: project.title, n: s.trip.talkDay + 1 }), 'trip', 'inbox', null);
   return s.trip;
@@ -347,7 +351,8 @@ export function resolveCaught(s, choice) {
   const lines = {
     back: [t('You go back. The idea is good and the conversation is the best twenty minutes of the conference. You do not mention where you were.'), { academicCapital: 4, satisfaction: 6, novelty: 4, hope: -3, energy: -4 }],
     later: [t('“Tomorrow, first thing?” They say fine. They mean fine. You spend an hour deciding whether they meant fine.'), { stress: 5, satisfaction: -3 }],
-    honest: [t('“I am at {place}. I flew nine thousand kilometres and I would like to see one thing.” A pause. Then: “Fair. Send me a photo.”', { place: scene.place }), { trust: 6, hope: 8, satisfaction: -2 }],
+    honest: [s.trip.flight==='shuttle' ? t('“I live here. This is the first time I’ve had a free afternoon here.”') :
+      t('“I am at {place}. I flew nine thousand kilometres and I would like to see one thing.” A pause. Then: “Fair. Send me a photo.”', { place: scene.place }), { trust: 6, hope: 8, satisfaction: -2 }],
     join: [t('They join you. For three hours they are a person with opinions about architecture, and on Monday neither of you mentions it, and something has changed anyway.'), { trust: 10, hope: 10, satisfaction: 4, dependency: 3 }],
     awkward: [t('You both pretend to be leaving. You end up walking the same direction for four hundred metres in near silence and then split at a junction with visible relief.'), { stress: 6, hope: 2 }],
   };
@@ -369,6 +374,7 @@ function advanceTripDay(s) {
 export const upgradeOptions = s => {
   const trip = s.trip;
   if (!trip) return [];
+  const local = trip.flight==='shuttle';
   const nightly = trip.nightly || 180;
   const left = Math.max(1, (trip.days || TRIP_DAYS) - trip.day);
   return [
@@ -376,9 +382,10 @@ export const upgradeOptions = s => {
       cost: Math.round(nightly * 1.5 * left), can: trip.hotel !== 'conference', why: t('You are already in it.') },
     { id: 'extend', name: t('Stay an extra day'), blurb: t('Change the flight, keep the room, and have one day in this city that is not about the conference.'),
       cost: Math.round(nightly + 260), can: (trip.days || TRIP_DAYS) < 6, why: t('Any longer and someone will notice.') },
-    { id: 'tour', name: t('Book the proper version of the thing'), blurb: t('The guided one, the early slot, the ticket that skips the queue. You flew here; see it properly.'),
+    { id: 'tour', name: t('Book the proper version of the thing'), blurb: local ? t('Finally take the tour you keep recommending to visitors.') :
+        t('The guided one, the early slot, the ticket that skips the queue. You flew here; see it properly.'),
       cost: 140, can: true, why: '' },
-  ].map(u => ({ ...u, afford: s.player.stats.money >= u.cost }));
+  ].filter(u=>!local || u.id==='tour').map(u => ({ ...u, afford: s.player.stats.money >= u.cost }));
 };
 
 export function upgradeTrip(s, id) {
@@ -423,7 +430,7 @@ export function endTrip(s) {
       conn:trip.connections,cites:trip.cites,paid:trip.yours,grade:trip.talk?.grade||'none',
     });
     s.journey.trips.push(visit);
-    if (leavesCountry(trip.cityId) && s.player.profile.international)
+    if (leavesCountry(trip.cityId,s.program) && s.player.profile.international)
       s.journey.returning={month:s.month,from:'conference',weeks:held?.weeks||0};
   }
   // Connections made turn into future citations and a warmer field.

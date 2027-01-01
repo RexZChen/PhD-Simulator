@@ -2,7 +2,7 @@ import { revealedPapers } from '../data/album.js';
 import { shortLabel } from '../data/calendar.js';
 import { cities } from '../data/conference.js';
 import { conferenceVisits,footprint } from '../data/footprint.js';
-import { travelSummary } from './footprint.js';
+import { travelSummary,homeLine,placeName,routeCodes } from './footprint.js';
 import { PATENT } from '../data/patent.js';
 import { unlockedPhones } from '../data/phone.js';
 import { reviewView } from '../engine/paper.js';
@@ -17,7 +17,8 @@ const stages={
   filed:['Filed','已提交申请'], action:['Office action','收到审查意见'], responded:['Response filed','已提交答复'],
   granted:['Granted','已授权'], abandoned:['Closed','已终止'],
 };
-export const hasTrips=s=>conferenceVisits(s).length>0;
+export const hasTrips=s=>conferenceVisits(s).length>0 ||
+  !!s.player?.profile?.international && footprint(s).routes.some(r=>r.kind==='home');
 export const hasRejections=s=>revealedPapers(s).some(refused);
 export const hasPatent=s=>!!s.patent && Object.hasOwn(stages,s.patent.stage);
 
@@ -38,29 +39,49 @@ const talk={
   none:['Kept the badge. Lost the receipt.','胸牌还在。发票呢？'],
 };
 
+function download(id,where,route) {
+  const description=tr('Save postcard','保存明信片');
+  return `<footer><div class="xa-ports"><i aria-hidden="true"></i>${esc(routeCodes(route))}</div><button type="button" data-action="journey-ticket" data-id="${id}"
+    aria-label="${description} · ${esc(where)}">${description}<span aria-hidden="true">↓</span></button></footer>`;
+}
+
+function familyTicket(s,route) {
+  const {to,visit}=route;
+  const name=placeName(to);
+  return `<article class="xa-home xa-postcard">
+    <header><b>${tr('Home visit','回家探亲')}</b><time>${shortLabel(to.month,s)}</time></header>
+    <canvas width="360" height="240" data-home="${visit}" role="img" aria-label="${esc(name)}"></canvas>
+    <h3>${esc(name)}</h3><p>${esc(homeLine(to))}</p>
+    ${download('home-'+visit,name,route)}
+  </article>`;
+}
+
 export function tripView(s,wrap=false) {
   const f=footprint(s);
-  const visited=f.trips.map((v,i)=>({v,i}));
-  const list=visited.reverse().map(({v,i})=>{
+  // Keep the conference indices: old postcards and their download names
+  // stay stable when a homecoming is interleaved with conference trips.
+  const homes=new Map(f.routes.filter(r=>r.kind==='home').map(r=>[r.to,r]));
+  const visited=f.places.filter(p=>p.kind==='trip' || homes.has(p));
+  const list=visited.reverse().map(place=>{
+    if(homes.has(place)) return familyTicket(s,homes.get(place));
+    const i=place.tripIndex,v=f.trips[i];
     const city=t(cities[v.cityId].name);
     const figures=[
       [tr('Out of pocket','自付'),Number.isFinite(v.paid)?money(v.paid):null],
       [tr('Conversations','交谈次数'),v.conn],
       [tr('Citations','带回引用'),v.cites],
     ].filter(([,n])=>n!=null);
-    const description=tr('Save postcard','保存明信片');
-    return `<article class="xa-ticket">
+    return `<article class="xa-ticket xa-postcard">
       <header><b>${esc(v.venue||tr('Conference visit','线下参会'))}</b><time>${v.month==null?'':shortLabel(v.month,s)}</time></header>
       <canvas width="360" height="240" data-visit="${i}" role="img" aria-label="${esc(city)}"></canvas>
       <h3>${esc(city)}</h3>
       ${figures.length?`<dl>${figures.map(([title,n])=>`<div><dt>${title}</dt><dd>${esc(n)}</dd></div>`).join('')}</dl>`:''}
       ${v.grade && Object.hasOwn(talk,v.grade)?`<p>${local(talk[v.grade])}</p>`:''}
-      <footer><i aria-hidden="true"></i><button type="button" data-action="journey-ticket" data-id="${i}"
-        aria-label="${description} · ${esc(city)}">${description}<span aria-hidden="true">↓</span></button></footer>
+      ${download(i,city,f.routes.find(r=>r.tripIndex===i))}
     </article>`;
   }).join('');
-  return `<div class="xa-trips">${travelSummary(f,{expanded:wrap})}
-    ${list?`<div class="xa-caption"><b>${tr('Past trips','已结束的行程')} · ${visited.length}</b></div>${list}`:''}</div>`;
+  return `<div class="xa-trips">${travelSummary(f,{expanded:wrap || !f.trips.length,run:s})}
+    ${list?`<div class="xa-caption"><b>${tr('Postcards','明信片')} · ${visited.length}</b></div>${list}`:''}</div>`;
 }
 
 // Rejections belong to attempts, while a comeback belongs to a manuscript.

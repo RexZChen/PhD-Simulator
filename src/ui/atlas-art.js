@@ -1,7 +1,7 @@
+import { project,routeView,flightLine,burst } from './route-path.js';
 // A 360 × 180 illustrated world map shared by the ticket wallet, the
 // moving yearbook and the full-size print. It never uses the game RNG.
 const paper='#112344', sea='#16335a', light='#83f0d7', gold='#ffd278', pin='#ff886f';
-const project=([lon,lat])=>[Math.round(180+lon*.927),Math.round(104-lat*1.08)];
 const land=[
   // West to east. Shapes describe coastlines only.
   [-168,66,-161,71,-144,70,-131,72,-120,70,-106,73,-94,72,-90,66,-96,63,-89,57,-79,55,-84,63,-76,62,-64,58,-57,51,-66,46,-71,43,-75,40,-78,33,-81,30,-80,24,-84,27,-85,30,-94,29,-98,20,-90,19,-87,22,-89,16,-83,15,-79,9,-77,8,-78,6,-85,10,-92,15,-101,17,-108,23,-115,31,-111,23,-120,32,-125,45,-123,49,-131,54,-140,60,-149,60,-162,54,-166,56,-158,62],
@@ -40,37 +40,13 @@ function coastline() {
   return [...cells].map(n=>[n%360,Math.floor(n/360)]);
 }
 
-function track(p,a,b,frame,moving) {
-  const [x,y]=a,dx=b[0]-x,dy=b[1]-y;
-  const length=Math.hypot(dx,dy);
-  if(length<5) return;
-  const arch=Math.min(48,Math.sqrt(length)*3.1,Math.min(y,b[1])-9);
-  const pos=t=>[x+t*dx,y+t*dy-4*arch*t*(1-t)];
-  for(let n=0;n<length;n+=3) {
-    const t=n/length;
-    p.r(...pos(t),2,1,moving?'#fff5cd':'#9bc8e3');
-  }
-  if(!moving) return;
-  const t=(frame/80+.52)%1;
-  const [cx,cy]=pos(t);
-  const angle=Math.atan2(dy-4*arch*(1-2*t),dx);
-  const stripe=(u,v)=>[cx+u*Math.cos(angle)-v*Math.sin(angle),cy+u*Math.sin(angle)+v*Math.cos(angle)];
-  p.light(cx,cy,13,'#fff6bb70');
-  for(const [color,w] of [[paper,4],['#fff2ca',2]]) {
-    for(const [u,v] of [[-6,0],[-3,5],[-3,-5],[-6,2],[-6,-2]]) {
-      const from=stripe(u,v);
-      const to=stripe(v===0?6:u===-6?-4:1,0);
-      p.line(...from,...to,color,w);
-    }
-  }
-}
-
 // At map scale Vancouver and Seattle are a pixel apart. Keep the
 // endpoint on the correct coast, and move only the head of the pin.
 // Returning to a place lights the same pin rather than adding a second.
 export function atlasPins(places) {
   const unique=new Map();
-  places.forEach(({lon,lat,kind},i)=>{
+  places.forEach(({lon,lat,kind,unplaced},i)=>{
+    if(unplaced) return;
     const key=lon+','+lat;
     const mark=unique.get(key);
     if(mark) mark.last=i;
@@ -104,18 +80,37 @@ export function atlasPins(places) {
   return marks;
 }
 
-export function atlasArt(p,f,frame=0) {
-  const {r,light:glow,box}=p;
+function globe(p,view) {
+  const {r,box}=p;
   r(0,0,360,180,paper);box(4,4,352,172,'#254e73',12);box(6,6,348,168,sea,10);
   for(let x=14;x<348;x+=28) for(let y=11;y<168;y+=4) r(x,y,1,2,'#20416c');
   for(let y=23;y<166;y+=27) for(let x=10;x<345;x+=4) r(x,y,2,1,'#21436b');
   dots??=coastline();
-  for(const [x,y] of dots) r(x,y,2,2,(x+y)%5===0?'#64b4bc':y>90?'#60a6b0':'#5696ac');
-  const points=f.places.map(place=>project([place.lon,place.lat]));
-  let last=0;
-  for(let i=1;i<points.length;i++) if(Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1])>=5) last=i;
-  // Geographic stops, not a reconstruction of actual flight paths.
-  for(let i=1;i<points.length;i++) track(p,points[i-1],points[i],frame,i===last);
+  for(const [x,y] of dots) {
+    const [u,v]=view?view.at(x,y):[x,y];
+    const d=view?Math.max(2,Math.round(view.zoom*2)):2;
+    if(u<9 || v<10 || u>351-d || v>169-d) continue;
+    r(u,v,d,d,(x+y)%5===0?'#64b4bc':y>90?'#60a6b0':'#5696ac');
+  }
+}
+
+export function atlasArt(p,f,frame=0) {
+  const {r,light:glow,box}=p;
+  globe(p);
+  const routes=(f.routes||[]).filter(route=>!route.to.unplaced);
+  const flying=Math.floor(Math.max(0,frame-1)/26)%routes.length;
+  const marker=routes[flying]?.to;
+  for(const [i,route] of routes.entries()) {
+    if(i===flying) continue;
+    flightLine(p,routeView(route),1,{plane:false,home:route.kind==='home'});
+  }
+  if(marker) {
+    const view=routeView(routes[flying]);
+    const progress=frame===0?.52:(frame-1)%26/25;
+    flightLine(p,view,1,{plane:false,home:marker.kind==='home'});
+    flightLine(p,view,progress,{home:marker.kind==='home',shuttle:routes[flying].shuttle});
+  }
+  const active=f.places.indexOf(marker);
   const marks=atlasPins(f.places);
   for(const {x,y,u,v} of marks) if(x!==u || y!==v) {
     p.line(x,y,u,v,paper,2);
@@ -128,7 +123,7 @@ export function atlasArt(p,f,frame=0) {
     box(x-4,y-4,9,9,paper,2);
     box(x-3,y-3,7,7,color,2);
     r(x-1,y-1,3,3,i===0?paper:'#fffde5');
-    if(last===points.length-1) {
+    if(marker && (i===active || last===active || marker.lon===f.places[i].lon && marker.lat===f.places[i].lat)) {
       const pulse=4+Math.floor(frame%40/5);
       for(const sign of [-1,1]) {
         r(x-1,y+sign*pulse,3,1,gold);
@@ -144,4 +139,54 @@ export function atlasArt(p,f,frame=0) {
     r(30+d,141-half,1,1+half*2,light);
   }
   r(29,140,3,3,paper);
+  return routes[flying];
+}
+
+export function flightChart(p,route) {
+  const view=routeView(route,true);
+  globe(p,view);
+  flightLine(p,view,0,{plane:false,wide:true});
+  return view;
+}
+
+function waypoint(p,x,y,type,lit,t) {
+  const {r,box,light}=p;
+  const c=type==='home'?'#83f0d7':type==='trip'?pin:gold;
+  const color=lit?c:'#8aadc5';
+  light(x,y,lit?20:9,color+'aa');
+  if(lit) {
+    const pulse=11+Math.round(t*10)%10;
+    for(const dir of [-1,1]) {
+      r(x-1,y+dir*pulse,3,1,color);
+      r(x+dir*pulse,y-1,1,3,color);
+    }
+  }
+  box(x-6,y-6,13,13,paper,3);
+  box(x-5,y-5,11,11,color,2);
+  if(type==='home') {
+    for(let i=0;i<4;i++)r(x-i,y-4+i,1+2*i,1,paper);
+    r(x-2,y,5,4,paper); r(x,y+2,1,2,color);
+  } else if(type==='trip') {
+    r(x-2,y-2,5,5,lit?'#fff5d5':paper);
+    r(x,y,1,1,color);
+  } else {
+    r(x-3,y-2,7,1,paper);r(x-2,y-3,5,1,paper);r(x,y-4,1,1,paper);
+    for(let u=-2;u<=2;u+=2) r(x+u,y-1,1,4,paper);
+    r(x-3,y+3,7,1,paper);
+  }
+}
+
+// The chart is a regional close-up. The same geometry drives both the
+// plane and its trail. In particular a Pacific flight never crosses Europe.
+export function flightProgress(p,view,route,t,land=0) {
+  const {kind}=route;
+  const [x,y]=view.pos(0),[u,v]=view.pos(1);
+  const same=Math.hypot(u-x,v-y)<11;
+  if(!same || !land) waypoint(p,Math.round(x),Math.round(y),'school',true,t);
+  if(!same && !land && !route.to.unplaced) waypoint(p,Math.round(u),Math.round(v),kind,false,t);
+  flightLine(p,view,t,{wide:true,home:kind==='home',plane:!land,shuttle:route.shuttle});
+  if(land) {
+    waypoint(p,Math.round(u),Math.round(v),kind,true,t+land);
+    burst(p,u,v,land,kind==='home'?light:gold);
+  }
 }

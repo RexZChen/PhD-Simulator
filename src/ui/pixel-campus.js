@@ -7,6 +7,7 @@ import { appearance } from './avatars.js';
 import { paintStudent } from './student-mood.js';
 import { paintLabSlide, animateLabSlide } from './lab-slide.js';
 import { atlasArt } from './atlas-art.js';
+import { placeName } from './footprint.js';
 import { yearbookArt } from './yearbook-art.js';
 import { printArt } from './yearbook-print.js';
 import { recordOf } from '../data/yearbook.js';
@@ -501,7 +502,7 @@ export function deskPortrait(canvas,s) {
 }
 
 // Portrait and table scenes share the same casting as the desktop.
-function portrait(p,name,x,y,k=1,flip=false,gown=false) {
+export function portrait(p,name,x,y,k=1,flip=false,gown=false) {
   const {ctx,r,box,oval,line,slope}=p;
   const {skin,hair,shirt,h}=appearance(name);
   const clothes=gown?deep:shirt;
@@ -886,12 +887,29 @@ function showPlate(canvas,s,quiet) {
   const stats=recordOf(s);
   const still=quiet || document.querySelector('.modal');
   let visible=true,timer,frame=0;
-  const draw=()=>paintPlate(canvas,s,canvas.dataset.plate,frame,stats);
+  const tag=canvas.parentElement.querySelector('.b-flight');
+  let prior;
+  const draw=()=>{
+    const route=paintPlate(canvas,s,canvas.dataset.plate,frame,stats);
+    if(!tag || !route || prior===route) return;
+    prior=route;
+    const i=stats.travel.routes.indexOf(route);
+    tag.hidden=false;
+    tag.dataset.leg=route.kind;
+    tag.firstElementChild.textContent=String(i+1).padStart(2,'0')+' / '+String(stats.travel.routes.length).padStart(2,'0');
+    tag.lastElementChild.textContent=(route.shuttle?'▸  ':'✈  ')+placeName(route.to);
+  };
   function refresh() {
     clearInterval(timer);
     if(still || media.matches || document.hidden || !visible) { frame=0; draw(); return; }
     draw();
-    timer=setInterval(()=>{frame=(frame+1)%80;draw();},125);
+    const map=canvas.dataset.plate==='atlas';
+    const period=map?26*Math.max(1,stats.travel.routes.filter(r=>!r.to.unplaced).length):80;
+    timer=setInterval(()=>{
+      if(document.querySelector('dialog.reel[open]')) return;
+      frame=map?frame%period+1:(frame+1)%period;
+      draw();
+    },125);
   }
   const seen=new IntersectionObserver(([entry])=>{
     if(visible===entry.isIntersecting) return;
@@ -1006,6 +1024,7 @@ export function paintReader(s,{quiet=false,headwear}={}) {
     const steam=scene==='elsewhere'?[86,162]:desk?[98,178]:
       scene==='lunch'?[144,161]:scene==='office'?[237,166]:null;
     function tick() {
+      if(document.querySelector('dialog.reel[open]')) return;
       clear();
       if(face) paintStudent(face,s,face.dataset.mood,frame,headwear);
       if (['night','evening'].includes(time) && !special && !rite && !['office','travel','vroom','labSlide'].includes(scene)) {

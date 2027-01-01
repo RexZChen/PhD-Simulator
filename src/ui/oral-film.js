@@ -59,6 +59,7 @@ export function projectExam(canvas,s,key,settings,{turn,status,update}) {
   function stop() { pause();controller.abort(); }
   function paint() {
     const now=performance.now();
+    if(elapsed<duration && document.querySelector('dialog.reel[open]')) { previous=now;return; }
     elapsed=Math.min(duration,elapsed+now-previous);
     previous=now;
     const t=elapsed/duration;

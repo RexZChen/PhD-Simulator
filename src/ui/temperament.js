@@ -164,7 +164,7 @@ function meal(s) {
 const labels=rows=>Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,local(v)]));
 export function dinnerView(s,bio) {
   const b=meal(s);
-  return chapter('supper',s.player.name,bio+'\n'+local(b.open),labels(b.why),local(b.place));
+  return {...chapter('supper',s.player.name,bio+'\n'+local(b.open),labels(b.why),local(b.place)),dinner:local(b.open)};
 }
 export function temperView(s,{key}) {
   const b=meal(s);

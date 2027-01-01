@@ -53,7 +53,8 @@ function timeline(card) {
 function contents(card,meta) {
   const {kind,big,label,title,body,caption,choices,echo}=card;
   const pic=kind==='timeline'?timeline(card):
-    `<div class="b-art"><canvas aria-hidden="true" width="360" height="180" data-plate="${kind}"></canvas></div>`;
+    `<div class="b-art"><canvas aria-hidden="true" width="360" height="180" data-plate="${kind}"></canvas>
+      ${kind==='atlas'?'<span hidden aria-hidden="true" class="b-flight"><b></b><span></span></span>':''}</div>`;
   const counts=big==null?'':`<strong class="b-number">${big}</strong> `;
   const summary=caption?`<p class="b-caption"><b>${esc(caption)}</b> <span>✦</span> ${tr(choices+' decisions',choices+' 次选择')}</p>`:'';
   return `${pic}<div class="b-type">

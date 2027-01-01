@@ -3,6 +3,8 @@ import { calendarOf, daysIn } from '../data/calendar.js';
 import { plans,monthFor,slots,canPlan,startsAt } from '../data/agenda.js';
 import { entryText } from '../engine/state.js';
 import { paint } from './pixel-campus.js';
+import { actionCut } from './cut-ins.js';
+import { cutIn } from './cut-in-art.js';
 import { academicFrame } from './movie-academic.js';
 import { lifeFrame } from './movie-life.js';
 import { caption } from './movie-captions.js';
@@ -153,6 +155,8 @@ export function screenMovie(root,s,ui,settings,onEnd) {
   const draw=playerNames.includes(shot?.kind)?academicFrame:lifeFrame;
   const result=shot?.source==='result';
   const duration=firstMorning(s,shot)?11700:result?3300:shot?.source==='plan'?5600:shot?.source==='purchase'?5000:4500;
+  const cameo=!reduced && speed && actionCut(shot,s);
+  const span=Math.min(.91,1490*speed/duration);
   let pos=!shot || insert || day!==shot.day?0:Math.min(1,Math.max(0,(minute-shot.start)/(shot.end-shot.start)));
   const identity=shot && [s.seed,s.journey.pages.length,s.month,shot.day,shot.start,shot.source,shot.id,shot.note].join('.');
   if(identity && ui.playhead?.key===identity) pos=Math.max(pos,ui.playhead.pos);
@@ -163,8 +167,11 @@ export function screenMovie(root,s,ui,settings,onEnd) {
     Math.min(shot.end-1,Math.floor(shot.start+pos*(shot.end-shot.start))))};
   const paintFrame=elapsed=>{
     if(!shot) return;
-    if(lastPaint<0 || !reduced) draw(paint(screen,shot.variant),s,{...shot,
-      t:result?5.6+elapsed*.001:elapsed*.001,progress:result?1:pos});
+    if(lastPaint<0 || !reduced) {
+      const p=paint(screen,shot.variant);
+      draw(p,s,{...shot,t:result?5.6+elapsed*.001:elapsed*.001,progress:result?1:pos});
+      if(cameo) cutIn(p,s,cameo,(pos-.08)/span);
+    }
     const stamp=current();
     if(shownMinute!==stamp.minute) {
       date.textContent=timestamp(s,stamp);
@@ -176,7 +183,7 @@ export function screenMovie(root,s,ui,settings,onEnd) {
   const tick=now=>{
     if(stopped || !screen.isConnected) return;
     // A number popover, an app or a hidden tab must never cost game time.
-    const held=document.hidden || root.querySelector('.j-stat-pop,.modal,.j-film,.pf-film,.j-new-post');
+    const held=document.hidden || root.querySelector('.j-stat-pop,.modal,.j-film,.pf-film,.j-new-post,dialog.reel[open]');
     if(holding!==!!held) {
       holding=!!held;
       indicator.textContent=holding?tr('Paused','已暂停'):tr('Playing','进行中');

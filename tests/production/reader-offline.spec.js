@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { personName } from '../../src/i18n/people.js';
 import { test, expect } from './offline-fixture.js';
 import { openFeed } from '../e2e/feed-helper.js';
+import { readUntil } from '../reader-helpers.js';
 import { sixApps } from '../app-shelf-helpers.js';
 import { trialStorage } from '../../src/dev/chapters.js';
 import { exportBackup } from '../../src/engine/backup.js';
@@ -68,6 +69,7 @@ async function relaunch(page,path) {
 
 async function fileApplications(page) {
   await tap(page,'journey-start');
+  await page.locator('dialog.reel-photo [data-reel=close]').tap();
   await scene(page,'motivation');
   await choose(page,'question');
   await scene(page,'temper');
@@ -290,23 +292,80 @@ test('half a pitch survives an offline cold start and signs the same study witho
     expect(errors).toEqual([]);
   });
 
+async function restoreOffline(page,disconnect,run) {
+  const meta=emptyMeta();
+  Object.assign(meta.settings,{lang:'en',sound:false});
+  const {text,error}=exportBackup(trialStorage(),run,meta);
+  expect(error).toBeNull();
+  await disconnect();
+  await saves(page);
+  await page.locator('#backup-file').setInputFiles({
+    name:'student.json',mimeType:'application/json',buffer:Buffer.from(text),
+  });
+  await expect(page.locator('.backup-preview')).toContainText(run.player.name);
+  const restored=page.waitForEvent('response',r=>r.request().isNavigationRequest());
+  await tap(page,'backup-restore');
+  expect((await restored).fromServiceWorker()).toBe(true);
+  await tap(page,'journey-start');
+}
+
+test('the first trip home unlocks a ticket and survives closing the installed app midflight',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    const run=readUntil(10,'holiday');
+    expect(run.journey.trips||[]).toHaveLength(0);
+    await restoreOffline(page,disconnect,run);
+    await tap(page,'journey-inbox');
+    await expect(page.locator('.f-stage')).toBeVisible();
+    await expect(page.locator('.f-launch[data-service=trip]')).toHaveCount(0);
+    await page.locator('.f-fold').tap();
+    await expect(page.locator('.f-stage')).toHaveCount(0);
+    await choose(page,'short');
+    const flight=page.locator('dialog.reel-flight');
+    await expect(flight).toHaveAttribute('data-route','home');
+    await flight.locator('[data-reel=hold]').tap();
+    const arrived=await bookmark(page);
+    const next=await relaunch(page,'./');
+    await tap(next,'journey-start');
+    await expect(next.locator('dialog.reel')).toHaveCount(0);
+    await tap(next,'journey-inbox');
+    await next.locator('.f-launch[data-service=trip]').tap();
+    await expect(next.locator('.xa-home')).toContainText('India');
+    await expect(next.locator('.xa-home')).toContainText('3 a.m.');
+    await expect(next.locator('.xa-atlas')).toContainText('Home visit');
+    await next.locator('.xa-fly').tap();
+    await expect(next.locator('dialog.reel-flight .air-cities')).toContainText('India');
+    await next.locator('[data-reel=close]').tap();
+    expect(await bookmark(next)).toEqual(arrived);
+    expect(errors).toEqual([]);
+  });
+
+test('an offline letter can be scratched after a cold launch, with a single receipt after the next one',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    await restoreOffline(page,disconnect,readUntil(10,'paper'));
+    await scene(page,'paper');
+    await page.locator('.sc-face').tap();
+    await expect(page.locator('.sc-touched')).toBeVisible();
+    const unopened=await bookmark(page);
+    const next=await relaunch(page,'./');
+    await tap(next,'journey-start');
+    expect(await bookmark(next)).toEqual(unopened);
+    await expect(next.locator('.sc-announce')).toBeEmpty();
+    await next.locator('.sc-face').press('Enter');
+    await expect(next.locator('.j-decision')).toBeVisible();
+    const opened=await bookmark(next);
+    expect(opened.pages.slice(unopened.pages.length).filter(p=>p.kind==='paper')).toHaveLength(1);
+    const last=await relaunch(next,'./');
+    await tap(last,'journey-start');
+    expect(await bookmark(last)).toEqual(opened);
+    expect(errors).toEqual([]);
+  });
+
 test('an offline restore derives the six personal apps from one life and reopens its tickets and reviews',
   async({page,baseURL,disconnect})=>{
     const errors=await install(page,baseURL);
-    const run=sixApps(),meta=emptyMeta();
-    Object.assign(meta.settings,{lang:'en',sound:false});
-    const {text,error}=exportBackup(trialStorage(),run,meta);
-    expect(error).toBeNull();
-    await disconnect();
-    await saves(page);
-    await page.locator('#backup-file').setInputFiles({
-      name:'fourth-year.json',mimeType:'application/json',buffer:Buffer.from(text),
-    });
-    await expect(page.locator('.backup-preview')).toContainText(run.player.name);
-    const restored=page.waitForEvent('response',r=>r.request().isNavigationRequest());
-    await tap(page,'backup-restore');
-    expect((await restored).fromServiceWorker()).toBe(true);
-    await tap(page,'journey-start');
+    await restoreOffline(page,disconnect,sixApps());
     const before=await bookmark(page);
     await tap(page,'journey-inbox');
     await expect(page.locator('.f-extras button')).toHaveCount(6);

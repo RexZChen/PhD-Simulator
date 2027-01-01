@@ -45,6 +45,7 @@ import { unlockedPhones } from '../data/phone.js';
 import { dateButton, notifications, feedTitle, phoneTour, phonePage } from './phone.js';
 import { dealReceipt } from './defense-talk.js';
 import { decisionReceipt } from './decision-reveal.js';
+import { scratchStrip,openNow } from './scratch.js';
 import { album, albumTitle, albumLabel, stampTarget } from './album.js';
 import { shortcuts,toolTabs } from './daily.js';
 import { appFan } from './app-fan.js';
@@ -161,7 +162,7 @@ function choices(s,scene,view) {
   const cue=choiceCue(s,scene);
   const visible=scene.locked?[...scene.base,...(scene.bonus?[scene.bonus]:[])]:options;
   const list=visible.map(({id},i)=>{
-    const a=view.labels[id];
+    const a=scene.kind==='paper'?openNow(scene.info.length):view.labels[id];
     const [label,hint]=Array.isArray(a)?a:[a];
     if(id===scene.locked?.id) return lockButton(scene,label,statName);
     const special=id===scene.bonus?.id;
@@ -171,6 +172,7 @@ function choices(s,scene,view) {
       (scene.options.length===1?arrow:chevron),cls,
       `data-id="${esc(id)}" data-turn="${esc(scene.token)}" data-hotkey="${i+1}"`+(scene.options.length===1?' data-default="1"':''));
   });
+  if(scene.kind==='paper') return `<div class="j-choices">${scratchStrip(scene.info,list[0])}</div>`;
   const primary=list.length>3 && !scene.bonus && !['searchPlan','labList','companyList','companyCall','startDate','job','review','revise','submit','interval','hearing','mixer','audit','payday','temper','labLoop','holiday'].includes(scene.kind)?2:list.length;
   const more=list.length-primary;
   const show=tr(`${more} other options`,`另外 ${more} 个选择`);
@@ -236,9 +238,11 @@ function reading(s,ui,scene,view,meta) {
     ${scene.kind==='cv' && lastPage(s)?.kind==='temper'?temperBadge(s):
       photo || scene.kind==='temper'?'':mail+(dealReceipt(s)||(!mail || keepNote?receipt(s,!!mail):''))}
     ${speaker(s,scene,view.kicker)}
-    <h1 id="j-title" tabindex="-1">${esc(view.title)}</h1>
+    ${scene.kind==='motivation'?`<div class="id-title"><h1 id="j-title" tabindex="-1">${esc(view.title)}</h1>
+      ${action('journey-bio',tr('My file ›','看档案 ›'),'id-stub','aria-haspopup="dialog"')}</div>`:
+      `<h1 id="j-title" tabindex="-1">${esc(view.title)}</h1>`}
     ${scene.kind==='proof'?proofStrip(s,scene.info):''}
-    <div class="j-prose">${scene.kind==='filing'?schoolPicker(s,scene):prose(view.body,s)}</div>
+    <div class="j-prose">${scene.kind==='filing'?schoolPicker(s,scene):prose(scene.kind==='motivation' && view.dinner?view.dinner:view.body,s)}</div>
     ${registrarSlip(s,scene)}
     ${advance?`<small class="j-note">${advance}</small>`:''}
     ${echo?`<small class="j-note">${tr('Last time','上一次')} · ${esc(echo)}</small>`:''}
@@ -253,7 +257,7 @@ function reading(s,ui,scene,view,meta) {
     ${pitchInvite(s,scene,meta.settings,(ui.pace||s.journey.pace)==='quick')}
     ${scene.kind==='motivation'?`<small class="j-dinner-note" role="note"><span aria-hidden="true">✦</span>${tr('Your answers can shape the story.','你怎么答，可能会改变后面的故事。')}</small>`:''}
     ${choices(s,scene,view)}
-    ${firstLetter?`<label class="j-open-mail"><input type="checkbox" data-comfort="handMail" ${meta.settings.handMail?'checked':''}>${tr('Let me open every decision','以后每封论文回信都自己拆')}</label>`:''}
+    ${firstLetter?`<label class="j-open-mail"><input type="checkbox" data-comfort="handMail" ${meta.settings.handMail?'checked':''}>${tr('Pause for every paper decision','每次出结果，都停下来让我刮')}</label>`:''}
     ${diveLink(s,scene)}
   </article>`;
 }

@@ -231,6 +231,7 @@ export const rechargeZh = {
   "Skip the thing you said you would go to": "翘掉答应要去的讲座",
   "You do not go to the seminar. You get the afternoon back and it is a good afternoon. Your advisor mentions, four days later and entirely pleasantly, that the speaker asked after their students.": "你没去那个讲座。你把整个下午拿了回来，而且是个不错的下午。四天之后，你导师非常客气地提了一句：那位讲者问起过他的学生们。",
   "Go home for the weekend": "回家过个周末",
+  "You spend the last of your miles on a flight home. Mom asks when you’ll graduate. You reach for the slide clicker.": "攒的里程刚够换一张回家的票，税费另算。箱子还没放下，妈就问：“啥时候毕业？”你下意识去摸翻页笔。",
   "Four hours each way. Your mother has made too much food and asks when you finish, and you say the thing you always say, and for two days nobody uses the word “contribution” at you.": "单程四小时。你妈做了太多菜，然后问你什么时候能毕业，你说了你每次都说的那句话——而接下来两天里，没有人对你使用“贡献”这个词。",
   "Take the one your labmate gave you": "吃下同门给的处方药",
   "It is prescribed to somebody else and it is in an unlabelled section of a pill organiser and the person who gave it to you was being kind. You get eleven hours that feel like a superpower and you do not sleep that night, and the day after the day after is the price, and you will pay it then rather than now, which is the entire appeal.": "药盒上没标签，处方也没开给你。你撑着干了十一个小时，整夜没睡着。后天还有一笔健康代价要付。",

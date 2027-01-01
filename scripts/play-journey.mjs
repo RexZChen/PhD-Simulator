@@ -28,6 +28,7 @@ import { editPitch } from '../src/engine/pitch.js';
 import { pitchHand, pitchCode } from '../src/data/pitch.js';
 import { suggestedPitch, preparedTalk } from '../src/ui/coffee-break.js';
 import { pitchRoom } from '../src/ui/pitch-room.js';
+import { footprint,newFlights } from '../src/data/footprint.js';
 
 const legacy=process.argv.includes('--legacy');
 const cinema=!legacy && process.argv.includes('--cinema');
@@ -276,10 +277,15 @@ function visit(s,scene) {
   return draft;
 }
 
+// Playback is optional, but every boarding pass should match exactly one
+// leg of the final itinerary, even when two trips fall in the same month.
+const leg=({kind,month,from,to,visit,departure,arrival,shuttle})=>
+  [kind,month,from.schoolId,to.cityId||to.schoolId||to.region,visit,departure,arrival,shuttle];
+
 function play(seed,pace,lang,trace) {
   setAppLanguage(lang);
   let s=start(seed,pace);
-  const pages=[],states=[];
+  const pages=[],states=[],flights=[];
   const ticks=new Map();
   const stats={booked:0,added:0,canceled:0};
   let scene;
@@ -327,7 +333,10 @@ function play(seed,pace,lang,trace) {
       const staged=threads && scene.kind==='labLoop'?suggestedPitch(s):{};
       if(threads && scene.kind==='exam' && id!=='master') staged.slide=preparedTalk(s).journey.slide;
       const signed=s.topicDesk?.signed??staged.pitch;
+      const before=s;
       s=choosePage(s,id,{answers,handsOn,paperWork,pitchPapers:pitching,cinema:cinema && s.phase==='playing',...staged});
+      const arrived=newFlights(before,s);
+      if(arrived) flights.push(...arrived.flights.map(leg));
       if(signed) {
         const page=s.journey.pages.at(-1);
         assert.equal(page.pitch,signed);
@@ -343,13 +352,14 @@ function play(seed,pace,lang,trace) {
         else assert.deepEqual(snap,trace[pages.length-1],'Language changed play');
       }
     }
+    assert.deepEqual(flights,footprint(s).routes.map(leg),'Boarding passes differ from the final itinerary');
     assert.doesNotMatch(statementText(s),/undefined|NaN/);
     const journal=journeyScreen(s,{screen:'game',readerPanel:'journal'},emptyMeta(),[]);
     const unresolved=journal.match(/.{0,60}(?:undefined|NaN|\{\w+\}).{0,60}/);
     assert.ok(!unresolved,unresolved?.[0]);
     if(extras || agenda || oral || pitching) audit(s,states);
     if (process.argv.includes('--trace')) console.log(seed,pace,pages.map(p=>p[1]).join(' '));
-    return {seed,pace,stops:pages.length-screened,...(cinema?{screened}:{}),decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id,
+    return {seed,pace,stops:pages.length-screened,...(cinema?{screened,flights:flights.length}:{}),decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id,
       ...(!legacy?{talks:talks(s).length,deal:agreement(s)?.month,need:agreement(s)?.value}:{}),
       ...(oral?{orals:s.journey.pages.filter(p=>p.answers).length}:{}),
       ...(paperWork?{edits:s.journey.pages.filter(p=>p.kind==='proof').length}:{}),

@@ -22,44 +22,51 @@
   --xa-bg:#14305b; --xa-head:#0f2445; --xa-ink:#fff8e4; --xa-title:#fff; --pa-size:32rem;
 }
 .xa-trips,.xa-bin { display:grid; gap:1.25rem; }
-.xa-caption,.xa-ticket :is(header,footer),.xa-tally,.xa-letter header,.xa-ip :is(header,li) {
+.xa-caption,.xa-postcard :is(header,footer),.xa-tally,.xa-letter header,.xa-ip :is(header,li) {
   display:flex; align-items:center; justify-content:space-between; gap:.6rem;
 }
 .xa-caption { color:#b9dafc; font-size:.94rem; }
 .xa-caption b { color:#ffda8b; }
-.xa-ticket {
+.xa-postcard {
   --pad:clamp(.85rem,4vw,1.3rem); color:#1e3457; background:#fff8e8; overflow:hidden;
   border-radius:1rem; box-shadow:0 10px 24px #08163355;
 }
-.xa-ticket header { padding:.76rem var(--pad); background:#ffcb60; font-variant-numeric:tabular-nums; }
-.xa-ticket header b { font-size:1.08rem; }
-.xa-ticket header time { font-weight:560; text-align:right; white-space:nowrap; }
-.xa-ticket canvas { display:block; image-rendering:pixelated; width:100%; height:auto; aspect-ratio:3/2; }
-.xa-ticket h3 { font:750 1.65rem/1.26 var(--sans); margin:1rem var(--pad) .75rem; }
-.xa-ticket dl { display:flex; margin:.5rem var(--pad); padding:0; }
-.xa-ticket dl div { flex:1; text-align:center; }
-.xa-ticket dl div:first-child { text-align:left; }
-.xa-ticket dl div:last-child { text-align:right; }
-.xa-ticket dt { font-size:clamp(11px,.83rem,15px); color:#52617c; }
-.xa-ticket dd { margin:0; font-size:1.24rem; font-weight:740; font-variant-numeric:tabular-nums; }
-.xa-ticket p { margin:.6rem var(--pad) 1rem; font-size:.95rem; }
-.xa-ticket footer { position:relative; margin-top:.85rem; padding:.7rem var(--pad); border-top:2px dashed #b6b5b4; }
-.xa-ticket footer::before,.xa-ticket footer::after {
+.xa-postcard header { padding:.76rem var(--pad); background:#ffcb60; font-variant-numeric:tabular-nums; }
+.xa-home header { background:#85ebcd; }
+.xa-postcard header b { font-size:1.08rem; }
+.xa-postcard header time { font-weight:560; text-align:right; white-space:nowrap; }
+.xa-postcard canvas { display:block; image-rendering:pixelated; width:100%; height:auto; aspect-ratio:3/2; }
+.xa-postcard h3 { font:750 1.65rem/1.26 var(--sans); margin:1rem var(--pad) .75rem; }
+.xa-postcard dl { display:flex; margin:.5rem var(--pad); padding:0; }
+.xa-postcard dl div { flex:1; text-align:center; }
+.xa-postcard dl div:first-child { text-align:left; }
+.xa-postcard dl div:last-child { text-align:right; }
+.xa-postcard dt { font-size:clamp(11px,.83rem,15px); color:#52617c; }
+.xa-postcard dd { margin:0; font-size:1.24rem; font-weight:740; font-variant-numeric:tabular-nums; }
+.xa-postcard p { margin:.6rem var(--pad) 1rem; font-size:.95rem; }
+.xa-postcard footer { position:relative; margin-top:.85rem; padding:.7rem var(--pad); border-top:2px dashed #b6b5b4; }
+.xa-postcard footer::before,.xa-postcard footer::after {
   content:""; position:absolute; width:22px; height:22px; border-radius:50%; left:-11px; top:-12px; background:var(--xa-bg);
 }
-.xa-ticket footer::after { left:auto; right:-11px; }
-.xa-ticket i {
-  height:35px; flex:1; max-width:9rem;
+.xa-postcard footer::after { left:auto; right:-11px; }
+.xa-postcard .xa-ports {
+  display:flex;flex-direction:column;gap:4px;
+  min-width:0;max-width:9rem;flex:1;
+  font:750 clamp(12px,.94rem,18px)/1.2 ui-monospace,monospace;
+  letter-spacing:.035em;text-align:center;
+}
+.xa-postcard i {
+  height:21px; width:100%;
   background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px,currentColor 6px 7px,transparent 7px 10px,
     currentColor 10px 14px,transparent 14px 15px,currentColor 15px 17px,transparent 17px 19px);
 }
-.reader .xa-ticket button,.reader .xa-jump {
+.reader .xa-postcard button,.reader .xa-jump {
   display:flex; align-items:center; justify-content:center; gap:9px; padding:.55rem .85rem;
   min-height:44px; font-size:.96rem; border-radius:.72rem; color:#fff; background:#1b5487; font-weight:660;
 }
-.xa-ticket button span { font-size:1.25rem; line-height:1; }
-.reader .j-extra-app :is(.xa-ticket button,.xa-jump):focus-visible { outline:2px solid #fff; outline-offset:-4px; }
-.reader .j-extra-app :is(.xa-ticket button,.xa-jump):active { filter:brightness(.85); }
+.xa-postcard button span { font-size:1.25rem; line-height:1; }
+.reader .j-extra-app :is(.xa-postcard button,.xa-jump):focus-visible { outline:2px solid #fff; outline-offset:-4px; }
+.reader .j-extra-app :is(.xa-postcard button,.xa-jump):active { filter:brightness(.85); }
 
 .reader .j-extra-app[data-service=bin] {
   --xa-bg:#eee9fc; --xa-head:#412c75; --xa-ink:#312452; --xa-title:#fff; --pa-size:38rem;

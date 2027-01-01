@@ -18,6 +18,24 @@ Appending “Ph.D.” to your name in five years<sup>*</sup>.
 
 [中文玩法与反馈核对表](docs/feedback-review.zh.md) · 从材料和面试，到论文开奖、答辩和三路求职，含后期剧透。
 
+## A window seat for your poster · 海报筒靠窗，你坐中间
+
+[Watch one student’s application, paper decision, conference flight and trip home · 中文实机，竖屏无声，约 55 秒](https://rexzchen.github.io/PhD-Simulator/campus-air.mp4)
+
+The photo booth prints your name first. Pause, skip ahead, or tap **My file** at dinner to reread the details. The cat stamps your CV. You still have to write it.
+
+先拍张申请照。姓名、来自哪里、之前做什么、想研究什么、兜里有多少钱，一项项揭晓。可以暂停或跳过，饭桌上点 **看档案** 随时重看。猫负责给简历盖章，简历还得自己写。
+
+Tap the airport code on a boarding pass for its full name. A New York lab can leave from JFK, LGA or EWR. The ticket stays the same when you replay the trip or print your postcard.
+
+点登机牌上的机场码，能看机场全名。纽约的学生可能从 JFK、LGA 或 EWR 出发。抢到靠窗座位的还是海报筒。
+
+<div align="center">
+<img src="docs/screens/booth.png" width="31%" alt="A student's application photo at dinner, with the lab cat peeking into the frame.">
+<img src="docs/screens/foil.png" width="31%" alt="The silver coating comes off under the player's finger.">
+<img src="docs/screens/air-home.png" width="31%" alt="A 3 a.m. lab meeting on the laptop, a hot meal on the table and a boarding pass home.">
+</div>
+
 ## Watch a day in the lab · 看着自己读博
 
 [Watch a day on campus · 中文实机，竖屏无声，约 48 秒](https://rexzchen.github.io/PhD-Simulator/campus-days.mp4)
@@ -71,7 +89,7 @@ Your cat has finished reviewing the paper. Your car is due for service. You have
 | Car.app | Buy a car. See actual spending, estimated commute mileage and the estimated split of your monthly bill. Schedule service. | 买车。查累计支出、估算里程和月费明细，点进去约保养。 |
 | Pet.app | Adopt a cat or dog. Play, show them a paper or put a date on the calendar. | 领养猫或狗。摸摸它、递论文、约时间陪它玩。 |
 | life.exe | Get sick or receive care. Check your history and insurance, then jump to a quick action, a rest break or a meal. | 有过病情或就医记录。看病史和医保，点数值找小行动，也能安排休息、去买吃的。 |
-| Gate PhD | Come back from an in-person conference. Keep the ticket, save a postcard and see where you’ve been. | 从线下会议回来。查自付费用、看足迹、保存城市明信片。 |
+| Gate PhD | Return from an in-person conference or go home as an international student. Replay a flight, check the conference bill or save a postcard. | 从线下会议回来，或以国际生身份回家探亲。能回放航线、查参会自付费用、保存明信片。 |
 | Reject Bin | Read a rejection. Reopen that exact report and see which papers eventually made it. | 拆过拒信。跳回当次评审，看后来有几篇翻了盘。 |
 | Patent Desk | File an invention disclosure. Follow the actual case. Look up the filing in Scholar when it goes public. | 提交发明说明。查进度，正式递交后可跳到 Scholar。 |
 
@@ -147,9 +165,9 @@ The dot on the first slide has a longer career than some of your labmates. Each 
 
 **再改最后一遍。** 摘要里那句“一定”敢不敢留？要不要熬夜再补一组对照？出分后点分数读评语，回信前可以点 **再客气点**，看看能把自己写得多卑微。精简模式只问关键几次，想每篇都改就切到细玩。点 **… → 回顾故事**，可以重看改稿、出分、回信、开奖和三场考试。
 
-The first decision letter waits for you. You can ask to open every one in **…**. Tap a result for the **Paper album**. Collect 20 stamps across lives, try on headwear, earn first-order vouchers for future runs and chase your best acceptance streak. A rejection can earn a stamp, too.
+Scratch the first decision letter with a finger or mouse. Taps and Enter work too. Each letter gets its own ticket, even if two arrive on the same day. **Open now** takes you straight to the result. In Quick mode, turn on **Open every paper decision** in **…** to stop for every letter. Tap a result for the **Paper album**. Collect 20 stamps across lives, try on headwear, earn first-order vouchers for future runs and chase your best acceptance streak. A rejection can earn a stamp, too.
 
-第一封论文回信一定等你亲手拆。想封封开奖，在 **…** 里勾选 **精简模式也亲手拆每封论文回信**。点结果打开 **论文集邮册**。20 枚邮票跨局保留，能换造型、解锁新人生的首单福利，还可以挑战自己的连中纪录。第一封拒信也有章。
+第一封论文回信会等你。用手指或鼠标刮开银色涂层，点几下或按回车也行。两封一起来，就能刮两张。等不及可以点 **直接看**。想封封开奖，在 **…** 里勾选 **精简模式也亲手拆每封论文回信**。点结果打开 **论文集邮册**。20 枚邮票跨局保留，能换造型、解锁新人生的首单福利，还可以挑战自己的连中纪录。第一封拒信也有章。
 
 <div align="center">
 <img src="docs/screens/journey-bus.png" width="31%" alt="Waiting for the last 6C bus on campus.">
@@ -268,9 +286,9 @@ Letters are sealed while you play. Afterward you can read what a recommender act
 <img src="docs/screens/journey-life.png" width="31%" alt="A bag of rice and the former sixth slide of a friend's talk.">
 </p>
 
-**Places you went** counts countries or regions, continents and conference cities. See your campuses, trips home and in-person conferences in the [travel log](docs/screens/campus-passport.png). Each place counts once. Remote talks and pending invitations stay off the map.
+**Places you went** counts countries or regions, continents and conference cities. See your campuses, trips home and in-person conferences in the [travel log](docs/screens/campus-passport.png). The plane leaves from the campus you attended at the time. Repeated flights appear in the itinerary and each place counts once. Remote talks and pending invitations stay off the map. Open **Replay flights** to fly the route again.
 
-年鉴里有一张 [读博足迹](docs/screens/campus-atlas.png)。就读、转校、访学、回家和线下参会都算，国家或地区、大洲、参会城市分别去重。点 **看足迹** 能展开地点和票根。
+年鉴里有一张 [读博足迹](docs/screens/campus-atlas.png)。就读、转校、访学、回家和线下参会都算，国家或地区、大洲、参会城市分别去重。点 **看足迹 → 回放航线** 能从头飞一遍，也能挑一程看。转校后，后面的航班从新学校出发。家只标到国家或地区。选了「其他」也能留一张回家明信片。
 
 Swipe across the cards or use the arrow keys. **Save print** downloads the current page as a PNG. **My story** includes the statement you wrote along the way.
 
