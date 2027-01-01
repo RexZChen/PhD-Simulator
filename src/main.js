@@ -47,6 +47,7 @@ import './ui/quick-actions.css';
 import { showPassage } from './ui/passage.js';
 import './ui/yearbook.css';
 import { journeyScreen, needsSignature } from './ui/journey.js';
+import { syncChoiceJump } from './ui/choice-jump.js';
 import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
 import { rewind,forks } from './ui/rewind.js';
 import { respond } from './ui/phone.js';
@@ -378,6 +379,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   followThreads();
   desktop?.syncMeetingArrival(run, ui.app === 'story' ? {...meta.settings, quiet:true} : meta.settings, () => !!(ui.dialog || ui.confirm || ui.saves));
   syncSceneTimer();
+  syncChoiceJump(root,ui.reader && !ui.readerPanel && !ui.saves && !ui.confirm);
   syncInterviewClock(root,clock=>{
     if(!ui.reader || ui.readerBusy || ui.readerPanel || ui.saves || ui.confirm ||
        !clock.isConnected || journeyMoment(run).token!==clock.dataset.turn) return;
@@ -540,7 +542,7 @@ function startRun(seed, answers, story = false, echo = null) {
   run = prepareRun(echo ? recreateApplicant(run) : answers ? createRun(seed, answers) : drawApplicant(seed));
   if (answers) run.originalForm = { ...answers };
   if (ui.reader) {
-    newJourney(run,meta.settings,stamps);
+    newJourney(run,{...meta.settings,sceneSet:meta.runs||0},stamps);
     run.journey.phone.edition=(meta.runs||0)>>>0;
     ui.phoneRead=null;
   }
@@ -1040,7 +1042,8 @@ root.addEventListener('click', event => {
       showStat(root,run,target); return;
     case 'journey-quick-action': {
       const card=target.closest('.j-stat-pop');
-      const stat=card?.dataset.stat;
+      const sourceStat=card?.dataset.stat;
+      const stat=target.dataset.forStat||sourceStat;
       const origin=card?.previousElementSibling?.dataset.statOrigin;
       const source=target.closest('.j-file')?'.j-file':'.j-hud';
       if(!target.isConnected || ui.readerPanel && !(ui.readerPanel==='file' && source==='.j-file') ||
@@ -1056,7 +1059,7 @@ root.addEventListener('click', event => {
       } catch(error) { ui.readerError=error.message||t('That action is unavailable.'); }
       render();
       if(receipt) {
-        const match=source+' [data-action="journey-stat"][data-stat="'+stat+'"]';
+        const match=source+' [data-action="journey-stat"][data-stat="'+sourceStat+'"]';
         const ref=origin && root.querySelector(match+'[data-stat-origin="'+origin+'"]');
         const anchor=ref || root.querySelector(match+':not([data-stat-origin])');
         // A final experiment can replace the experiment link with a draft link.

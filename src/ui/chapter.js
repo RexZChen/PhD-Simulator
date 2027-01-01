@@ -152,8 +152,8 @@ function event(s,e) {
       '新生一口气问了三个问题。哪台打印机能用？集群怎么登？{advisor}人好吗？你会答两道。')),
     industry:fill(s,tr('{company} sends an offer. You divide the salary by your stipend. Then you check which one was monthly.',
       '{company} 发来录用通知。你盯着薪水那一栏，掏出计算器，开始折算成多少个月的津贴。')),
-    conflict:tr('You and your advisor can’t agree on what you agreed to. The “Change Advisor” form gives you 200 words to explain why.',
-      '你和导师又没谈拢。争议点是上次到底谈拢了什么。换导师的申请表只留了两百字解释。'),
+    conflict:tr('You agreed to send a draft. Your PI remembers a camera-ready paper. The grad director has ten minutes before the next meeting.',
+      '你记得答应交初稿，导师记得你答应交终稿。研究生主任说，下一场会前能给你们十分钟。'),
     thesis_title:fill(s,tr('{advisor} suggests adding “Towards.” Now the title no longer promises you got there.',
       '{advisor}建议题目开头用“迈向”。你试了一下。妙啊，迈向了就不用保证到达。')),
     job_market:tr('Your advisor has forwarded five job boards and a reminder that you still owe a draft. Where should your applications go?',
@@ -203,6 +203,29 @@ function event(s,e) {
     const next=nextMeetingTarget(s);
     if(next) choices.next=[choices.next[0],tr('If agreed · ','谈妥后 · ')+next.v.name+' · '+shortLabel(next.at,s)];
     choices.workshop=[choices.workshop[0],tr('Send the next version to the workshop','下次改投研讨会')];
+  }
+  if(e.id==='conflict') {
+    choices.mediate=[tr('Ask the grad director to mediate','请研究生主任调解'),
+      tr('Energy −8 · They may take your PI’s side','精力 −8 · 不一定谈得拢')];
+    if(s.seen.conflict) {
+      const renewal=s.flags.pactAdvisor===s.advisor?.id;
+      const body=renewal?tr(
+        'The work plan expired. “ASAP” is back on your calendar, twice this Friday. The director sends you the last signed copy.',
+        '书面计划刚到期，导师又把截止日期写成了“尽快”。周五有两个“尽快”。主任发来上次签过字的那份。'):
+        tr('Another dispute over a deadline. The director forwards the old thread. “Can we put the deliverables and dates on one page this time?”',
+          '交稿日期又对不上了。主任转来上回的邮件：“这次能不能把交什么、哪天交，写在同一张纸上？”');
+      choices.pact=[renewal?tr('Renew the plan for a year','续签一年的工作计划'):tr('Put a year of deadlines in writing','把一年的交付日期写下来，请系里签字'),
+        tr('Energy −8 · Fewer disputes, less trust','精力 −8 · 缓和矛盾，导师信任下降')];
+      return chapter(art,renewal?tr('The plan expires','约定到期了'):tr('Re: Re: Re: Deadline','主任翻出了旧邮件'),body,choices,
+        tr('Graduate director','研究生主任'));
+    }
+  }
+  if(e.id==='burnout' && s.seen.burnout) {
+    choices.leave=tr('Take a recovery month','暂停一个月，休息缓一缓');
+    choices.continue=tr('Keep working and ask my PI for help','继续做，请导师帮我减负');
+    return chapter(art,tr('One more tab','电脑上还开着什么？'),
+      tr('You open a tab to look up a word. It’s already open. So are four copies of the counseling center’s hours.',
+        '你想查个词，点开浏览器才发现刚查过。旁边还有四个一模一样的网页，全是学校心理中心的营业时间。'),choices);
   }
   if(s.journey?.objectives && e.id.startsWith('job_market')) compact[e.id]=tr(
     'Which application goes out first? Pick a region next, then add other searches. You can interview for faculty jobs, postdocs and industry jobs at the same time.',
@@ -364,11 +387,29 @@ function sceneCopy(s,scene) {
         short:tr('Go home but attend meetings online','回家，照常线上开会')+(b.intl?' · $1,080':' · $220'),
         stay:tr('Stay on campus and work','留下和大家一起赶稿'),
       },tr('Winter break','冬假'));
-    case 'boarding': return chapter('travel',tr('Visa approved','签证批了'),
-      tr('You can get to the conference in '+t(tripCity(s).name)+'. A labmate asks, “Can you get back?” The booking site doesn’t have a box for that.',
-        '可以去'+t(tripCity(s).name)+'开会了。同门问，“那回来呢？”订票网站没这一栏。'),{
-        fly:tr('Book the flight and present in person','订票，出发参会'),video:tr('Skip the trip and present online','改成远程报告，省下机票'),
+    case 'boarding': {
+      const city=t(tripCity(s).name);
+      const last=s.journey.pages.findLast(p=>p.kind==='boarding');
+      if(!last) return chapter('travel',tr('Visa approved','签证批了'),
+        tr('You can get to the conference in '+city+'. A labmate asks, “Can you get back?” The booking site doesn’t have a box for that.',
+          '可以去'+city+'开会了。同门问，“那回来呢？”订票网站没这一栏。'),{
+          fly:tr('Book the flight and present in person','订票，出发参会'),video:tr('Skip the trip and present online','改成远程报告，省下机票'),
+        },b.venueName);
+      const border=s.journey.pages.findLast(p=>p.kind==='returning' && p.month>=last.month);
+      const reminder=last.choice==='video'?tr(
+        'Last time you presented at 3 a.m. Two people asked questions. Your roommate had a third.',
+        '上次你凌晨三点线上报告，听众问了两个问题。室友还有一个，能不能小点声？'):
+        border?.key==='stamp'?tr('You remember waiting for the consulate to mail your passport back.',
+          '还记得上回领馆扣着护照，你每天刷几次快递。'):
+        border?tr('You remember being denied entry with a valid visa.','上回签证明明还有效，返程时还是被拒绝入境了。'):
+        tr('You flew last time. Your advisor asks if you can bring back a few contacts. And a tote bag.',
+          '上次你飞去开会。这回导师让你多带几张同行的名片回来。还有帆布袋。');
+      return chapter('travel',tr('Fly to '+city+'?','这回去'+city+'吗？'),reminder+tr(
+        ' Your visa came through. Reentry is still a risk.','这回签证批了，返程入境仍有风险。'),{
+        fly:tr('Book a flight to '+city,'订机票，去'+city+'参会'),
+        video:tr('Present online and save the airfare','留在学校线上报告，省下机票'),
       },b.venueName);
+    }
     case 'returning': return chapter('travel',key==='stamp'?tr('The consulate keeps your passport','护照留在了领馆'):tr('Denied entry','又回到登机口'),
       key==='stamp'?tr(`The passport takes ${b.weeks} weeks to come back. Your advisor wants to know if you can still make group meetings.`,
         `护照要等 ${b.weeks} 周才寄回来。导师问，组会还能正常参加吧？`):

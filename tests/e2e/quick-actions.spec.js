@@ -9,10 +9,11 @@ const popup=page=>page.locator('.j-stat-pop');
 const action=(page,id)=>popup(page).locator('[data-action="journey-quick-action"][data-id="'+id+'"]');
 const saved=page=>page.evaluate(async()=>(await import('/src/engine/save.js')).loadSave(localStorage).run);
 
-async function resume(page,{lang='en',textSize=1,stop='friday',seed=1}={}) {
+async function resume(page,{lang='en',textSize=1,stop='friday',seed=1,stats}={}) {
   const state=start(seed,'quick');
   Object.assign(state.journey,{objectives:true,highlights:true});
   const s=readUntil(state,stop);
+  if(stats) Object.assign(s.player.stats,stats);
   await page.goto('/');
   await page.evaluate(async({s,lang,textSize})=>{
     const {saveRun,emptyMeta}=await import('/src/engine/save.js');
@@ -25,6 +26,42 @@ async function resume(page,{lang='en',textSize=1,stop='friday',seed=1}={}) {
   await page.locator('[data-action="journey-start"]').tap();
   return saved(page);
 }
+
+test('reopening a number changes the three suggestions without using a turn or rerolling anything',async({page})=>{
+  const before=await resume(page,{stats:{academicCapital:100}});
+  const btn=stat(page,'visibility');
+  const choices=()=>popup(page).locator('.j-stat-do').evaluateAll(nodes=>nodes.map(el=>el.dataset.id));
+  await btn.tap();
+  const initial=await choices();
+  expect(initial).toHaveLength(3);
+  await btn.tap();
+  await btn.tap();
+  const next=await choices();
+  expect(new Set([...initial,...next]).size).toBe(6);
+  expect(await saved(page)).toEqual(before);
+  await action(page,next[0]).tap();
+  const after=await saved(page);
+  expect(readings(after).visibility).toBeGreaterThan(readings(before).visibility);
+  expect(after.journey.pages).toEqual(before.journey.pages);
+  expect(after.rng).toBe(before.rng);
+});
+
+test('a capped stat stays anchored while a related action shows its actual receipt',async({page})=>{
+  await page.setViewportSize({width:320,height:650});
+  const before=await resume(page,{lang:'zh',stats:{health:100,energy:52}});
+  await stat(page,'health').tap();
+  await anchored(page,'health');
+  const first=popup(page).locator('.j-stat-do').first();
+  await expect(first).toHaveAttribute('data-for-stat','energy');
+  await expect(first).toContainText('精力 +');
+  await first.tap();
+  await expect(popup(page)).toHaveAttribute('data-stat','health');
+  await expect(popup(page).getByRole('status')).toContainText('精力 +');
+  const after=await saved(page);
+  expect(after.journey.boosts.at(-1).stat).toBe('energy');
+  expect(after.player.stats.energy).toBeGreaterThan(52);
+  expect(after.journey.pages).toEqual(before.journey.pages);
+});
 
 async function anchored(page,id) {
   const panel=popup(page);

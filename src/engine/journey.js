@@ -2,7 +2,7 @@ import { proofScene, editProof, followSubmission } from './proofs.js';
 import { lastYearScene,playLastYear } from './last-year.js';
 // The same applicant, simulation, inbox and transcript as the desktop. This
 // controller advances between decisions. Nothing runs on a timer or on render.
-import { isReading, quickRead, hasPlayed, lastPage } from '../data/journey.js';
+import { isReading, quickRead, hasPlayed, lastPage, sceneSetCount } from '../data/journey.js';
 import { defenseTalkScene, playDefenseTalk } from './defense-talk.js';
 import { tableScene, playTable } from './roots.js';
 import { sideStoryScene, playSideStory } from './side-stories.js';
@@ -96,6 +96,7 @@ export function newJourney(s,settings={},starterStamps=0) {
   s.journey.extraYear=true;
   s.journey.interviewEdition=1;
   s.journey.patentEdition=1;
+  s.journey.sceneSet=(settings.sceneSet??0)%sceneSetCount;
   // A board or same-lab offer can arrive without a region selection.
   s.journey.searchFrom=0;
   s.milestones.proposalMonth=null;
@@ -459,6 +460,8 @@ function next(s,allowBuddy=true) {
     if (auto) return onward(auto);
     const e=templateById[s.event];
     const options=e.choices.filter(c=>!choiceUnavailable(s,c)).map(c=>option(c.id,act('CHOICE',c.id),c));
+    if(e.id==='conflict' && s.journey.objectives && s.seen.conflict)
+      options.sort((a,b)=>Number(b.id==='pact')-Number(a.id==='pact'));
     if(s.event.startsWith('job_market')) {
       const preferred=careerPath(s)==='industry'?['industry','engineering']:['faculty','teaching','postdoc'];
       options.sort((a,b)=>Number(preferred.includes(b.id))-Number(preferred.includes(a.id)));

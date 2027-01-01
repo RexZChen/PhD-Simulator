@@ -5,7 +5,9 @@ import { services } from '../src/data/phone.js';
 import { phoneStories, storyAt } from '../src/data/phone-stories.js';
 import { plans, planAt, lockedAt } from '../src/data/agenda.js';
 import { efforts } from '../src/data/portals.js';
-import { appIdeas, appSlots, appListings, applyAppTask, sendApplication, handlesScene } from '../src/engine/app-work.js';
+import { appIdeas, appSlots, appListings, applyAppTask, sendApplication, handlesScene, activitySource } from '../src/engine/app-work.js';
+import { outreach } from '../src/data/outreach.js';
+import { exposure } from '../src/data/degree.js';
 import { suggestions, quickAction } from '../src/engine/quick-actions.js';
 import { applyJob, listingsFor } from '../src/engine/jobsearch.js';
 import { setPlan } from '../src/engine/agenda.js';
@@ -66,6 +68,25 @@ test('app reservations use agenda slots, preserve contacts and never overwrite a
   reopen(next);
   const later=readUntil(next,state=>!!planAt(state,seminar.week)?.result);
   assert.equal(planAt(later,seminar.week).result,'done');
+});
+
+test('outreach in the app uses the same visibility receipt and monthly allowance',()=>{
+  const s=student();
+  s.player.stats.academicCapital=100;
+  s.player.stats.energy=100;
+  s.citations={};
+  const seen=new Set();
+  for(const a of outreach) assert.equal(activitySource(a.id),a.service);
+  for(const service of services) for(const {turn,idea} of appIdeas(s,service)) {
+    if(!idea.reach) continue;
+    seen.add(idea.id);
+    const app=applyAppTask(s,{turn,service,id:idea.id,kind:'now'});
+    assert.equal(exposure(app),exposure(s)+idea.reach);
+    assert.equal(suggestions(app,'visibility').reason,'used');
+    assert.deepEqual(app,quickAction(s,{turn,stat:'visibility',id:idea.id}));
+    reopen(app);
+  }
+  assert.ok(seen.size>0);
 });
 
 test('the mobile job board reads without writing, applies with desktop costs and rejects replays',()=>{

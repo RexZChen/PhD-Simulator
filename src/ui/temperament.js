@@ -2,6 +2,7 @@ import { temperament } from '../data/temperament.js';
 import { esc } from './helpers.js';
 import { chapter, local, tr } from './reader-text.js';
 import { dinnerSpot } from './dinner.js';
+import { returnMeals } from './dinner-returns.js';
 
 // Each table has one running joke. Keep the saved choice IDs so a
 // half-finished conversation can be opened in either language.
@@ -154,24 +155,30 @@ const meals={
   },
 };
 
+function meal(s) {
+  const spot=dinnerSpot(s);
+  const original=meals[spot];
+  return s.journey?.sceneSet%2?{place:original.place,...returnMeals[spot]}:original;
+}
+
 const labels=rows=>Object.fromEntries(Object.entries(rows).map(([k,v])=>[k,local(v)]));
 export function dinnerView(s,bio) {
-  const b=meals[dinnerSpot(s)];
+  const b=meal(s);
   return chapter('supper',s.player.name,bio+'\n'+local(b.open),labels(b.why),local(b.place));
 }
 export function temperView(s,{key}) {
-  const b=meals[dinnerSpot(s)];
+  const b=meal(s);
   const choice=s.journey.pages.at(-1).choice;
   if(key==='midnight') return chapter('supper',local(b.second),local(b.retort[choice])+tr(' ','')+local(b.incident),{
     ...labels(b.options),skip:tr('Pay the check and start my CV','先结账，回去写简历'),
   },local(b.place));
   return chapter('supper',local(b.last),local(b.turn[choice])+tr(' ','')+local(b.end),labels(b.replies),local(b.place));
 }
-export const dinnerAnswer=(s,id)=>local(meals[dinnerSpot(s)].why[id]);
-export const dinnerReply=s=>local(meals[dinnerSpot(s)].admit);
-export const temperTitle=(s,p)=>local(meals[dinnerSpot(s)][p.key==='midnight'?'second':'last']);
+export const dinnerAnswer=(s,id)=>local(meal(s).why[id]);
+export const dinnerReply=s=>local(meal(s).admit);
+export const temperTitle=(s,p)=>local(meal(s)[p.key==='midnight'?'second':'last']);
 export function temperReceipt(s,p) {
-  if(p.key==='midnight' && p.choice!=='skip') return local(meals[dinnerSpot(s)].turn[p.choice]);
+  if(p.key==='midnight' && p.choice!=='skip') return local(meal(s).turn[p.choice]);
   const type=temperament(s);
   return type?local(type.name)+' · '+local(type.line):'';
 }
@@ -179,7 +186,7 @@ export function temperBadge(s,detail=false) {
   const type=temperament(s);
   if(!type) return '';
   const label=detail?local(type.line):tr('First project unlock','首个课题解锁');
-  const message=detail?local(type.name):tr('Your friend texts, ','朋友发来消息，')+local(meals[dinnerSpot(s)].cv);
+  const message=detail?local(type.name):tr('Your friend texts, ','朋友发来消息，')+local(meal(s).cv);
   return `<div class="j-trait-card"><span>✦ ${esc(message)}</span>
     <small>${esc(label)}${detail?'':' · '+esc(local(type.task))}</small></div>`;
 }

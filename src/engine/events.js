@@ -46,6 +46,8 @@ const transferConflict = (s, e) => !!e && (
 
 // ctx: { tempo, crunch (null|{type}), cancelled, actor }
 export function eligible(s, e, ctx = {}) {
+  if(e.id==='conflict' && s.flags.pactAdvisor && s.flags.pactAdvisor===s.advisor?.id &&
+    s.month<s.cooldowns.conflict+12) return false;
   // The new cohort actually plays through the seventh-year renewal.
   if(e.id==='perpetual' && longRun(s)) return false;
   // In the reader, filter the old adoption scene after drawing the ordinary
@@ -467,6 +469,7 @@ export const hooks = {};
 
 // One reason shared by the visible choice and the engine, before any costs or RNG.
 export function choiceUnavailable(s, c) {
+  if(s.event==='conflict' && c.id==='pact' && !s.seen.conflict) return t('That action is unavailable.');
   if(s.event==='meet_deadline' && c.id==='next' && agency(s) && !nextMeetingTarget(s)) return t('That action is unavailable.');
   if(c.id==='roommate' && (s.flags.roommate || s.lifeCooldowns?.roommate)) return t('You already have a roommate.');
   const ventureReason = ventureChoiceUnavailable(s, s.event, c);
@@ -667,6 +670,10 @@ export function resolveChoice(s, id) {
   if (c.retirement && hooks.retirement) hooks.retirement(s, c.retirement, success);
   if (c.patent && hooks.openPatent) hooks.openPatent(s, e.id.startsWith('spin_') ? s.venture?.project.id : undefined);
   if (c.travel) { if (s.flags.travelFunded) { s.flags.travelFunded = false; log(s, t('Travel covered by the lab. You still bring granola bars.')); } else effects(s, { money: -900 }); if (s.player.stats.money < 700) award(s, 'cuisine'); }
+  if(e.id==='conflict') {
+    if(c.id==='pact') s.flags.pactAdvisor=s.advisor.id;
+    else delete s.flags.pactAdvisor;
+  }
   s.cooldowns[e.id] = s.month;
   s.seen[e.id] = (s.seen[e.id] || 0) + 1;
   if (c.minigame) { s.minigame = c.minigame; s.stage = 'minigame'; s.event = null; return; }

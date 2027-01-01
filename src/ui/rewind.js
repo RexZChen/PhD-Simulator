@@ -56,6 +56,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   let draft=enterJourney(prepareRun(recreateApplicant(s)));
   if(s.journey.highlights) draft.journey.highlights=true;
   if(s.journey.patentEdition) draft.journey.patentEdition=1;
+  if(s.journey.sceneSet!=null) draft.journey.sceneSet=s.journey.sceneSet;
   if(s.journey.extraYear) draft.journey.extraYear=true;
   if(s.journey.objectives) { draft.journey.objectives=true; draft.milestones.proposalMonth=null; }
   if(s.journey.objectives) draft.journey.interviewEdition=s.journey.interviewEdition??

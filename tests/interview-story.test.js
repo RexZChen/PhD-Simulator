@@ -11,7 +11,7 @@ import { validRun,emptyMeta,saveRun,loadSave } from '../src/engine/save.js';
 import { setAppLanguage } from '../src/i18n/apply.js';
 import { rewind } from '../src/ui/rewind.js';
 import { schools,skillNames } from '../src/data/catalog.js';
-import { cards,cases,callbacks,closers,validInterviewStory } from '../src/data/interview-story.js';
+import { cards,cases,callbacks,closers,invites,validInterviewStory } from '../src/data/interview-story.js';
 
 const fresh=seed=>newJourney(prepareRun(drawApplicant(seed)));
 const invited=seed=>pick(readUntil(fresh(seed),'filing'),'send');
@@ -30,6 +30,35 @@ const reload=s=>{
   assert.equal(loaded.error,null);
   return loaded.run;
 };
+
+test('preparation follows the invitation and survives a bilingual transcript and reload',()=>{
+  const first=invited(4);
+  const second=readUntil(invited(6),'returnCall');
+  for(const [run,key,variants] of [[first,'voice',invites],[second,'caller',callbacks]]) {
+    const seen=new Set();
+    for(const role of Object.keys(variants)) {
+      const copy=structuredClone(run);
+      const currentApp=scene(copy).info.app;
+      const {interview}=currentApp;
+      interview.story[key]=role;
+      if(key==='caller') interview.qs.splice(-2,2,...variants[role]);
+      for(const lang of ['en','zh']) {
+        setAppLanguage(lang);
+        try {
+          const options=current(copy).options;
+          seen.add(options.map(o=>o.label).join('|'));
+          for(const o of options) {
+            const next=reload(pick(copy,o.id));
+            const row=app(next,currentApp.schoolId).interview.questions.at(-1);
+            assert.equal(say(next,row.you,row.i18nYou),o.label);
+            assert.ok(current(next).options.some(q=>q.prepared));
+          }
+        }finally{setAppLanguage('en');}
+      }
+    }
+    assert.equal(seen.size,2*Object.keys(variants).length);
+  }
+});
 
 test('preparation and the first answer change the follow-up, and the same evidence can change a real check',()=>{
   const s=invited(4);

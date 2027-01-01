@@ -98,6 +98,23 @@ export function choiceCue(s,scene) {
       if(recent(kind)?.choice==='do') path('push','You took the last one','上次已经接了活');
       if(stats.energy<35) now('no','Low energy','精力告急');
       break;
+    case 'proof': {
+      const code={notebook:'fresh',figure:'script',revision:'recipe',outlier:'trace'};
+      const prose={abstract:'trim',cuts:'intro',overlap:'scope',coauthor:'quantify',coldRead:'headline'};
+      if(scene.key==='assumption' && skills.math>=62) skill('expand','Strong math background','数学是强项');
+      if(skills.coding>=62) skill(code[scene.key],'Comfortable with code','擅长写代码');
+      if(skills.writing>=62) skill(prose[scene.key],'Strong writing','写作拿手');
+      if(stats.energy<20) {
+        const low={abstract:'trim',figure:'axes',cuts:'intro',revision:'own',assumption:'restrict',
+          notebook:'document',outlier:'median',coauthor:'quantify',overlap:'scope',coldRead:'headline'};
+        now(low[scene.key],'Saves energy','能省点精力');
+      }
+      break;
+    }
+    case 'boarding':
+      if(recent('boarding')?.choice==='video') path('video','You presented online last time','上次远程参会');
+      if(did('returning','remote') || did('returning','leave')) path('video','You had trouble getting back','上次返校不顺利');
+      break;
     case 'review':
       if(s.journey.boosts?.some(a=>a.id==='baseline' && a.month===s.month)) path('experiments','You ran a baseline','这月跑过对照实验');
       if(skills.writing>=70) skill('careful','Strong writing','写作拿手');
@@ -163,6 +180,8 @@ export function choiceCue(s,scene) {
       if(did('trip','meet') && skills.networking>55) skill('network','Conference regular','开会攒下的社交经验');
       break;
     case 'event': {
+      if(scene.key==='conflict' && did('event','mediate'))
+        path('pact','You’ve tried mediation','上回请主任调解过');
       // Only flag an actual resource cost. Never infer what will succeed.
       const cost=o=>o.detail?.effects||o.effects||{};
       for(const o of options) {

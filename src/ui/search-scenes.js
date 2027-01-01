@@ -30,13 +30,25 @@ export function searchView(s,scene) {
   }
   if(kind==='startDate') {
     const deadline=shortLabel(b.startBy,s);
-    return chapter('letter',title,tr(
-      'HR needs your degree by '+deadline+'. The grad school will certify a graduation date once you graduate.',
-      '对方要求你在 '+deadline+' 前拿到学位。研究生院回复，毕业后就能开具预计毕业时间证明。'),{
-        extend:[tr('Ask to start after graduation','商量毕业后再入职'),tr('Stress +3','压力 +3')],
-        keep:tr('Keep the date and risk losing the offer','保留原日期，赶不上就失去这份录用'),
-        withdraw:tr('Decline this offer','谢绝这份录用'),
-      },companyName(b.orgName)+' · '+local(roles[b.kind]));
+    const employer=companyName(b.orgName);
+    const n=1+b.others.length;
+    const notice=tr(employer+' needs your degree by '+deadline+'. ',employer+' 要你在 '+deadline+' 前拿到学位。');
+    const names=b.others.map(a=>companyName(a.orgName)+' · '+shortLabel(a.startBy,s)).join(tr(', ','，'));
+    const context=n>1?tr('You can use the same letter to ask for a later start at '+names+'.',
+      '同一份证明也能用于申请推迟入职。其他期限还有 '+names+'。'):
+      tr('The grad school will certify a graduation date once you graduate.',
+        '研究生院回复，毕业后就能开具预计毕业时间证明。');
+    const labels={
+      extend:[n>1?tr('Ask only '+employer+' to wait','只向 '+employer+' 申请延期'):
+        tr('Ask to start after graduation','商量毕业后再入职'),tr('Stress +3','压力 +3')],
+      keep:n>1?[tr('Keep '+employer+'’s date','保留 '+employer+' 的入职日期'),
+        tr('Miss it and lose this offer','赶不上就失去这份录用')]:
+        tr('Keep the date and risk losing this offer','保留原日期，赶不上就失去这份录用'),
+      withdraw:n>1?tr('Decline only '+employer+'’s offer','只谢绝 '+employer):tr('Decline this offer','谢绝这份录用'),
+    };
+    if(n>1) labels.extendAll=[tr('Ask all '+n+' to wait for my degree','一起申请延期，'+n+' 家都等毕业再入职'),
+      tr('Stress +','压力 +')+(3*n)];
+    return chapter('letter',title,notice+context,labels,local(roles[b.kind])+' · '+deadline);
   }
   if(kind==='labList'||kind==='companyList') {
     const lab=kind==='labList';
@@ -50,7 +62,9 @@ export function searchView(s,scene) {
       '简历上有 '+papers+' 篇已录用论文。先给哪位教授发邮件？'+credit):
       tr('Pick a team for a technical interview. You can still take other calls. All listings show annual base pay.',
         '选一个团队投简历，接下来有技术面试。下方列的是年薪，不含奖金。其他申请照常进行。');
-    const labels=Object.fromEntries(b.leads.map(l=>[l.id,[local(l.label),local(l.detail)]]));
+    const labels=Object.fromEntries(b.leads.map(l=>[l.id,lab?
+      [tr('Apply to ','申请 ')+l.org,local(l.pi)+' · '+local(l.detail)]:
+      [local(l.label),local(l.detail)]]));
     labels.skip=lab?tr('Skip postdocs this season','这轮不投博后'):tr('Skip company interviews this season','这轮不投企业岗');
     return chapter('lab',title,status+body,labels,lab?tr('Postdoctoral openings','博后招聘'):tr('Hiring managers','企业招聘'));
   }

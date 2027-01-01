@@ -1,6 +1,6 @@
 // Play the reader with real decisions only. No injected progress or recovered
 // energy. Usage: npm run test:journey -- 12 [story|quick|all] [--bilingual]
-// [--varied] [--extras] [--phone] [--agenda] [--oral] [--hands-on] [--legacy] [--start=300]
+// [--varied] [--extras] [--phone] [--agenda] [--oral] [--paper-work] [--hands-on] [--legacy] [--start=300]
 import assert from 'node:assert/strict';
 import { drawApplicant } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
@@ -26,9 +26,10 @@ import { totalMonths } from '../src/data/horizon.js';
 import { oralStyle, questionCount } from '../src/data/oral.js';
 
 const legacy=process.argv.includes('--legacy');
+const paperWork=!legacy && process.argv.includes('--paper-work');
 function start(seed,pace) {
   const s=prepareRun(drawApplicant(seed));
-  return legacy?enterJourney(s,pace):newJourney(s,{readerPace:pace});
+  return legacy?enterJourney(s,pace):newJourney(s,{readerPace:pace,sceneSet:paperWork?seed:0});
 }
 const agenda=process.argv.includes('--agenda');
 const oral=process.argv.includes('--oral');
@@ -196,7 +197,7 @@ function replay(s,draft,at,states) {
       }
       assert.deepEqual(snapshot(draft),states[i],`Replay diverged on page ${i} (${p.kind})`);
     }
-    draft=choosePage(draft,p.choice,{answers:p.answers,handsOn:p.handsOn});
+    draft=choosePage(draft,p.choice,{answers:p.answers,handsOn:p.handsOn,paperWork:p.paperWork});
     assert.ok(validRun(draft),'Invalid replay bookmark');
   }
   assert.deepEqual(snapshot(draft),snapshot(s));
@@ -283,7 +284,7 @@ function play(seed,pace,lang,trace) {
       const id=decide(s,scene);
       const answers=oralAnswers(s,scene,id);
       pages.push([s.month,scene.key,id]);
-      s=choosePage(s,id,{answers,handsOn});
+      s=choosePage(s,id,{answers,handsOn,paperWork});
       if(oral) assert.equal(s.journey.pages.at(-1).answers,answers);
       verifyProgress(s);
       if (trace) {
@@ -302,6 +303,7 @@ function play(seed,pace,lang,trace) {
     return {seed,pace,stops:pages.length,decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id,
       ...(!legacy?{talks:talks(s).length,deal:agreement(s)?.month,need:agreement(s)?.value}:{}),
       ...(oral?{orals:s.journey.pages.filter(p=>p.answers).length}:{}),
+      ...(paperWork?{edits:s.journey.pages.filter(p=>p.kind==='proof').length}:{}),
       ...(agenda?{...stats,bought:s.journey.purchases?.length||0,phone:s.journey.phone.actions.length,lead:s.counts.accepted}:{})};
   } catch(e) {
     console.error({seed,pace,lang,stage:s.stage,event:s.event,kind:scene?.kind,pages:pages.slice(-5),last:s.journey.pages.at(-1)});

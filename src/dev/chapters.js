@@ -34,6 +34,7 @@ export function previewRun(stop) {
   let run=newJourney(prepareRun(drawApplicant(seed)));
   // Replay these two archived examples with the original 7th-year path.
   if(extended) {
+    delete run.journey.sceneSet;
     delete run.journey.patentEdition;
     delete run.journey.searchFrom;
   }

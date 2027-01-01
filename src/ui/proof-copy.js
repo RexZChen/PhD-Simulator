@@ -3,6 +3,7 @@ import { manuscriptNo, folio } from '../data/manuscripts.js';
 import { reviewView } from '../engine/paper.js';
 import { esc } from './helpers.js';
 import { editFor, responseFor } from '../data/proofs.js';
+import { lateEdits } from '../data/late-edits.js';
 
 const claims={
   ml:['Our model always beats the previous best.', '我们的模型一定能打败目前最好的模型。'],
@@ -33,12 +34,16 @@ const copy={
   proof:['Cut the example. Keep the math.','删例子，留地方写推导','More depth · −4 energy','论证更严密 · 精力 −4'],
 };
 export function proofView(s,{key,info:p,options}) {
-  const [title,body]=brief[key];
+  const extra=lateEdits[key];
+  const [title,body]=extra?[extra.title,extra.body]:brief[key];
   const n=p.submissionHistory.length+1;
   const file=folio(manuscriptNo(s,p));
   const lead=key==='abstract'?'“'+local(claims[p.topic]||claims[s.player.profile.topic])+'”\n':'';
   return chapter('report',local(title),lead+local(body),
-    Object.fromEntries(options.map(({id})=>[id,[local(copy[id]),local(copy[id].slice(2))]])),
+    Object.fromEntries(options.map(({id})=>{
+      const row=extra?.options[id];
+      return [id,row?[local(row.label),local(row.hint)]:[local(copy[id]),local(copy[id].slice(2))]];
+    })),
     tr('Paper '+file+' · Draft for submission '+n,'稿件 '+file+' · 第 '+n+' 投前改稿'));
 }
 export function proofName(s,p) {
@@ -55,7 +60,7 @@ const memos={
   lead:['Should you have led with the safer result?', '摘要第一句要是再谦虚点，会不会好些？'],
   axes:['You zoom in on the labels. Still legible.','你又把图例放大了一遍。明明看得清。'],
   spread:['You count the outliers again. All present and accounted for.','你又把图上的点挨个数了一遍。'],
-  script:['You ran the script three times. Four would’ve been better.', '早知道把脚本再跑第三遍了。'],
+  script:['You ran the script three times. Four would’ve been better.', '已经跑通三次了。早知道再跑第四次。'],
   own:['Did the limitations on page one just talk them out of it?', '把局限写在第一页，是不是把自己劝退了？'],
   rerun:['That table cost a week of sleep. Did they even get to it?', '加那张表，一周没睡好。他们翻到那页了吗？'],
   recipe:['You check step one again. This time it’s there.', '步骤一写了“装好环境”。光这一步，我当初装了三天。'],
@@ -66,7 +71,7 @@ const memos={
 export function memory(s,p,n) {
   const edit=editFor(s,p.id,n);
   const started=s.journey.pages.find(x=>x.kind==='labLoop' && x.ref===p.id);
-  if(edit) return local(memos[edit.choice]);
+  if(edit) return local(lateEdits[edit.key]?.options[edit.choice].doubt||memos[edit.choice]);
   if(started?.choice==='pair') return tr('Your coauthor’s cursor hasn’t moved in ten minutes. Neither has yours.', '合作者的光标还停在文档里。你俩都在等。');
   if(started?.choice==='rush') return tr('You reread the paragraph you cut at 2 a.m. It’s getting better with age.', '你又翻出凌晨两点删掉的那段话。');
   return n>1?tr('You remember exactly how the last rejection started.', '上一封拒信的开头，你记得一字不差。'):'';

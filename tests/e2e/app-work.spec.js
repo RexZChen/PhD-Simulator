@@ -6,6 +6,7 @@ import { readUntil, pick, scene } from '../reader-helpers.js';
 import { storyAt } from '../../src/data/phone-stories.js';
 import { efforts } from '../../src/data/portals.js';
 import { appListings } from '../../src/engine/app-work.js';
+import { firstPaper } from '../proof-path.js';
 
 test.use({isMobile:true,hasTouch:true,viewport:{width:320,height:568},reducedMotion:'reduce'});
 const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
@@ -153,6 +154,7 @@ test.describe('parallel job searches on the smallest phone',()=>{
     const app=await jobs(page);
     await expect(app.locator('.pa-job')).toHaveCount(3);
     await expect(app.locator('.pa-tracker')).toContainText('Interview now');
+    await expect(app.locator('.pa-live')).toContainText(scene(call).info.lead.label[0]);
     await app.locator('.pa-live [data-id=aim]').tap();
     await expect.poll(async()=>(await saved(page)).jobs.searches[0].stage).toBe('offer');
     await open(page,'en',market);
@@ -160,6 +162,28 @@ test.describe('parallel job searches on the smallest phone',()=>{
     await expect(atGraduation).not.toContainText('Recruiting opens');
     await expect(atGraduation.locator('.pa-listing')).toHaveCount(0);
     await expect(atGraduation.locator('.pa-job[data-job-state=offer]')).toHaveCount(market.jobs.market.length);
+    await fits(page);
+  });
+
+  test('one letter extends two offers from the jobs tab, without losing either employer',async({page})=>{
+    const dated=readUntil(newJourney(prepareRun(drawApplicant(1))),'startDate');
+    const {info}=scene(dated);
+    await open(page,'en',dated);
+    const live=(await jobs(page)).locator('.pa-live');
+    await expect(live).toContainText(info.others[0].orgName);
+    for(const id of ['extend','keep','withdraw']) {
+      await expect(live.locator('[data-id="'+id+'"]')).toContainText(info.orgName);
+    }
+    await fits(page);
+    await live.locator('[data-id=extendAll]').tap();
+    await expect(dialog(page)).toHaveCount(0);
+    const after=await saved(page);
+    expect(after.journey.pages.at(-1)).toMatchObject({kind:'startDate',choice:'extendAll'});
+    for(const original of [info,...info.others]) {
+      const current=[after.jobs.regional,...after.jobs.searches].find(a=>a?.employerId===original.employerId);
+      expect(current.extended).toBe(true);
+      expect(current.startBy).toBeGreaterThan(original.startBy);
+    }
     await fits(page);
   });
 
@@ -176,4 +200,27 @@ test.describe('parallel job searches on the smallest phone',()=>{
     expect(after.jobs.postdoc.first.employerId).toBe('pd-research');
     expect(after.journey.pages.filter(p=>p.kind.startsWith('pd')).map(p=>p.kind)).toEqual(['pdProject','pdSign']);
   });
+});
+
+test('revise the right submission from OpenRegret and return to the same draft',async({page})=>{
+  let state=firstPaper(3).paper.next;
+  for(let n=0;n<12 && scene(state).kind!=='proof';n++) {
+    const pickable=scene(state).options.find(o=>!o.detail?.ending && !o.detail?.endingOnFail);
+    state=pick(state,pickable.id,{paperWork:true});
+  }
+  const {kind,key,info,options}=scene(state);
+  expect(kind).toBe('proof');
+  expect(info.submissionHistory).toHaveLength(1);
+  await open(page,'en',state);
+  await launch(page,'openreview');
+  const live=dialog(page).locator('.pa-live');
+  await expect(live).toContainText('Draft for submission 2');
+  await expect(live).toContainText(info.title);
+  await expect(live.locator('[data-action=journey-app-choose]')).toHaveCount(3);
+  const choice=options[1].id;
+  await live.locator('[data-id="'+choice+'"]').tap();
+  await expect(dialog(page)).toHaveCount(0);
+  const changed=await saved(page);
+  expect(changed.journey.pages.at(-1)).toMatchObject({kind,key,choice,ref:info.id,value:2});
+  expect(changed.projects).toEqual(pick(state,choice,{paperWork:true}).projects);
 });

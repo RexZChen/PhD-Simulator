@@ -9,11 +9,54 @@ import { drawApplicant,entryText } from '../src/engine/state.js';
 import { emptyMeta,saveRun,loadSave,validRun } from '../src/engine/save.js';
 import { setAppLanguage } from '../src/i18n/apply.js';
 import { forks,rewind } from '../src/ui/rewind.js';
+import { statMenu } from '../src/ui/quick-actions.js';
 
 const life=(key='friday',seed=1)=>readUntil(newJourney(prepareRun(drawApplicant(seed))),key);
 const act=(s,{stat,idea,turn})=>quickAction(s,{turn,stat,id:idea.id});
 const drain=it=>{let step;do step=it.next();while(!step.done);return step.value;};
 const ids=quotes=>quotes.map(q=>q.idea.id);
+
+test('outreach still raises visibility when academic capital is full, without inventing CV entries',()=>{
+  const s=life('course');
+  s.player.stats.academicCapital=100;
+  const base=quickValues(s).visibility;
+  assert.ok(base<90);
+  const all=suggestions(s,'visibility',{limit:Infinity}).ideas;
+  assert.equal(all.length,6);
+  for(const q of all) {
+    const next=act(s,q);
+    assert.equal(q.after,base+q.idea.reach);
+    assert.equal(quickValues(next).visibility,q.after);
+    assert.deepEqual(boostChanges(s,next),q.changes);
+    assert.deepEqual(next.citations,s.citations);
+    assert.deepEqual(next.counts,s.counts);
+    assert.equal(next.conferenceConnections,s.conferenceConnections);
+    assert.equal(next.rng,s.rng);
+    assert.ok(validRun(next));
+    assert.equal(quickValues(JSON.parse(JSON.stringify(next))).visibility,q.after);
+  }
+  s.player.stats.energy=0;
+  assert.equal(suggestions(s,'visibility').ideas.length,3);
+});
+
+test('a full meter offers related actions with their actual targets and one shared allowance',()=>{
+  const s=life('course');
+  Object.assign(s.player.stats,{health:100,hope:100,energy:100});
+  s.player.hidden.stress=0;
+  s.readiness=s.career=100;
+  for(const key of ['prep','energy','health','hope','career','stress']) {
+    const menu=statMenu(s,key);
+    assert.ok(menu.related,key);
+    assert.ok(menu.ideas.length>=3,key);
+    assert.equal(new Set(ids(menu.ideas.slice(0,3))).size,3);
+    const q=menu.ideas[0];
+    assert.notEqual(q.stat,key);
+    const next=act(s,q);
+    assert.deepEqual(boostChanges(s,next),q.changes);
+    assert.equal(statMenu(next,key).reason,'used');
+    assert.equal(next.journey.boosts.at(-1).stat,q.stat);
+  }
+});
 
 test('all twelve meters have a rotating pool with exact bounded previews and bilingual receipts',()=>{
   const s=life('course');

@@ -169,6 +169,10 @@
   .j-tour-copy { font-size:.82rem; }
   .j-tour-copy>span:first-child { font-size:.75rem; }
 }
+@media (max-width:480px) and (orientation:portrait) {
+  .reader .j-tour-copy { font-size:min(.89rem,4.4vw); }
+  .reader .j-tour-copy>span:first-child { font-size:min(.78rem,3.9vw); }
+}
 @media (max-height:580px) and (orientation:landscape) {
   .reader .j-phone-tour { top:58px; left:9px; max-width:min(18rem,37% - 18px); }
 }

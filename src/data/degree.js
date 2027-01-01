@@ -5,6 +5,7 @@ import { courseworkTarget, defenseRecord, objectiveRun, prelimGpa, prelimRecord,
 import { agency } from './intervention.js';
 import { isReading } from './journey.js';
 import { lastMonth } from './horizon.js';
+import { publicReach } from './outreach.js';
 
 // An existing save keeps the contract it started with, including on rewind.
 export const newCohort = s => s?.degreeEdition===21;
@@ -16,7 +17,7 @@ export const semesters = [4,14,24,36,48,59];
 export const extras = ['reading','workshop','speaker','mentor','rehearsal','edit'];
 export const totalCites = s => Object.values(s.citations||{}).reduce((a,b)=>a+b,0);
 export const connection = s => Math.round(.55*s.relationship.trust + .45*s.relationship.satisfaction);
-export const exposure = s => Math.round(Math.min(100,s.player.stats.academicCapital*.3+
+export const exposure = s => Math.round(Math.min(100,s.player.stats.academicCapital*.3+publicReach(s)+
   (s.counts.accepted||0)*4 + (s.counts.collabPapers||0)*6 + Math.sqrt(totalCites(s))*2 + (s.conferenceConnections||0)*.6));
 export const readings = s => ({
   hope:Math.round(s.player.stats.hope),health:Math.round(s.player.stats.health),

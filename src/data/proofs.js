@@ -1,6 +1,10 @@
+import { lateEdits } from './late-edits.js';
+
 // One saved edit per submission, including a resubmission to the same venue.
 // Each column is a reasonable use of the last hour, with a different cost.
 export const edits = {
+  ...Object.fromEntries(Object.entries(lateEdits).map(([key,{options}])=>[key,
+    Object.fromEntries(Object.entries(options).map(([id,f])=>[id,[f.effects,...f.note]]))])),
   abstract: {
     trim: [{ writingQuality: 6, hype: -6 }, 'You delete “always.” The abstract gets shorter. The PDF stays a page too long.', '你删掉了“一定”。PDF 还是超了一页。'],
     range: [{ energy: -6, evidence: 7 }, 'You put the worst result next to the best. At 3 a.m. they finally fit on one line.', '最好和最差的结果并排放。凌晨三点，两组数终于挤进了同一行。'],

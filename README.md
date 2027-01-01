@@ -16,6 +16,8 @@ Appending “Ph.D.” to your name in six years<sup>*</sup>.
 
 </div>
 
+[中文玩法与反馈核对表](docs/feedback-review.zh.md) · 从材料和面试，到论文开奖、答辩和三路求职，含后期剧透。
+
 ## Friday, 12:04
 
 You’ve spent a year trying to get into this lab. Now you’re trying to get out of it for lunch.
@@ -45,6 +47,7 @@ Changed your mind? **Draw again** before the first decision. On your third redra
 | While you read | 随时可以做的事 |
 | --- | --- |
 | New draws start in **Quick**. Once your materials are ready, you can have the cat handle applications and interviews. Tap **Quick** to switch to Full. | 新人生默认 **精简**。备齐四样材料才能 **让猫代投＋面试**。点右上角 **精简**，切到 **细玩**。 |
+| On a short screen, tap **3 choices ↓** on the picture to see all your options. It won’t pick one for you. | 手机竖屏放不下时，点插画上的 **3 个选项 ↓** 可以直接看完选项。点这里不会替你做决定。 |
 | **Plan** fills the free weeks with a mix of activities. Check the costs, shuffle, undo, or open the calendar for individual afternoons. | 点 **花时间**，选个目标，一次排满空周。可以换一批、撤销，也可以展开日历逐周安排。 |
 | **Spend** some of your stipend. One purchase a month. Check the estimate for next month before you order dinner. | 点 **花钱**，先看看下个月扣完房租还能剩多少。每月可以买一次。 |
 | **Inbox** shows a live preview. Tap it to reply, or pull down on the picture. The cat still responds to a tap. | **消息** 会预告谁来找你。点进去能回复，也能下拉插画看通知。单点插画还是可以摸猫。 |
@@ -200,6 +203,10 @@ When a run can be replayed, pick a turning point in the yearbook. Go back as far
 </details>
 
 ## A little more control
+
+When two start dates are approaching, one letter can buy time with both employers. Open **Inbox → LockedIn → Jobs** to compare deadlines. You can also keep one date or turn down a specific offer.
+
+两份录用都在催入职？点 **消息 → LockedIn → 职位**，一封证明能替几家一起申请延期。也可以保留某家的原日期，或只谢绝一家。
 
 **… → Full desktop · Advanced** opens Academic OS. The optional weekly calendar, research tools, live presentations and original mail apps share the same run. Return through **File → Story view**. Finish a pending decision first if the switch is hidden.
 

@@ -24,6 +24,7 @@ function fresh(seed,settings) {
   delete s.journey.objectives;
   delete s.journey.interviewEdition;
   delete s.journey.patentEdition;
+  delete s.journey.sceneSet;
   delete s.journey.searchFrom;
   s.milestones.proposalMonth=44;
   return s;

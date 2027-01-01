@@ -1,6 +1,7 @@
 // Apps share the story's monthly allowance, schedule, replay log and choices.
 import { unlockedPhones, introducePhone } from '../data/phone.js';
 import { sealedPaper } from '../data/story.js';
+import { canReachOut, outreach } from '../data/outreach.js';
 import { canPlan, firstDay, lastDay, lastMonth, lockedAt, periodOf, plans, planAt, planToken } from '../data/agenda.js';
 import { activePeers, log } from './state.js';
 import { journeyMoment } from './journey.js';
@@ -27,7 +28,7 @@ const agenda={
 const decisions={
   outlook:['patentDisclosure','patentExplain','patentUse','patentClaims','patentAction','patentDecision','writer','request','meeting','minutes','payday','fund','sickDay','internOffer','signature','evaluation','letterHome'],
   slack:['buddy','circle','confide','reachOut','joint','course','group','negotiate'],
-  openreview:['paper','review','revise','submit'],
+  openreview:['paper','proof','review','revise','submit'],
   scholar:['nextPaper','committee'],
   linkedin:['searchPlan','labList','labCall','companyList','companyCall','startDate','direction','region','referral','portfolio','package','target','shortlist','job','alumni','zoom','visit'],
 };
@@ -41,7 +42,8 @@ const available=(s,service,scene)=>unlockedPhones(s).includes(service) &&
 
 export function appIdeas(s,service,scene=journeyMoment(s)) {
   if(s.phase!=='playing' || !available(s,service,scene) || s.journey.boosts?.at(-1)?.month===s.month) return [];
-  const ideas=quick[service];
+  const extra=canReachOut(s)?outreach.filter(a=>a.service===service).map(a=>['visibility',a.id]):[];
+  const ideas=quick[service].concat(extra);
   const rank=([,id])=>s.journey.boosts?.findLastIndex(a=>a.id===id)??-1;
   const start=(s.seed+s.month)%ideas.length;
   const byUse=[...ideas.slice(start),...ideas.slice(0,start)].sort((a,b)=>rank(a)-rank(b));
@@ -54,7 +56,7 @@ export function appIdeas(s,service,scene=journeyMoment(s)) {
   return result;
 }
 export function activitySource(id) {
-  return Object.keys(quick).find(k=>quick[k].some(([,key])=>key===id));
+  return outreach.find(a=>a.id===id)?.service || Object.keys(quick).find(k=>quick[k].some(([,key])=>key===id));
 }
 // Quote a particular free slot. A stale tap cannot bump anything off the calendar.
 export function appSlots(s,service,scene=journeyMoment(s)) {

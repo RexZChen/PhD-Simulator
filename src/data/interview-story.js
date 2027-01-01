@@ -15,13 +15,57 @@ export const invites={
     '日历邀请没写主题。第二封邮件补了四个字。“你的研究。”'],
   chaos:['“See you Tuesday.” Both Tuesdays in the thread have passed. A Zoom link finally arrives.',
     '“周二见。”已经过了两个周二，教授终于把会议链接发来了。'],
-  star:['“I board in 15 minutes. Show me one result you didn’t expect.”',
-    '“登机前有十五分钟。讲一个让你意外的结果。”'],
+  star:['“I have 15 minutes before my flight tomorrow. Show me one result you didn’t expect.”',
+    '“明天登机前有十五分钟。讲一个让你意外的结果。”'],
   empire:['“Just bring one project.” The invite has more names on it than the paper.',
     '“挑个项目来讲。”会议邀请里的人比项目组还多。'],
   warlord:['“Pick your strongest claim. I’ll try to take it apart.”',
     '“挑一句你最有把握的结论。我来试试能不能推翻。”'],
 };
+// The same three preparations serve different invitations. Retain the
+// underlying tools so a callback can recognize what the applicant did.
+const preparations={
+  ghost:{
+    slides:['Add a slide of my own results, warts and all','单做一页，列出我自己跑的全部结果'],
+    chalk:['Draw my part of the project on a whiteboard','练习用白板讲清我负责的部分'],
+    read:['Read the lab’s paper and mark where our methods differ','读组里的论文，圈出和我做法不同的地方'],
+  },
+  chaos:{
+    slides:['Make a backup slide I can email if the call falls through','把补充图做成一页，教授没上线也能发邮件'],
+    chalk:['Practice a two-minute version on the whiteboard','练两分钟白板版，防着面试缩水'],
+    read:['Use the extra time to check a footnote in their paper','趁还有时间，查清教授论文里一条脚注'],
+  },
+  star:{
+    slides:['Put the surprise result on the first slide','把最意外的结果放在第一页'],
+    chalk:['Draw the result in under a minute','练习一分钟画出关键结果'],
+    read:['Look for the same surprise in the PI’s last paper','查查教授的论文有没有同样的异常'],
+  },
+  empire:{
+    slides:['Add one backup plot for the panel','给面试组多备一张实验图'],
+    chalk:['Practice explaining the project to a different field','练习给外行画图讲项目'],
+    read:['Read the panel’s joint paper and prep a question','读几位老师合写的论文，准备一个问题'],
+  },
+  warlord:{
+    slides:['Add a slide with my strongest counterexample','把最难解释的反例做成备用页'],
+    chalk:['Practice defending one assumption at the board','练习用板书解释一个关键假设'],
+    read:['Check whether their paper makes the same assumption','读教授的论文，查他用了哪些假设'],
+  },
+  student:{
+    annotate:['Bookmark the raw data so I can share it without slides','标好原始数据的位置，不用翻幻灯片也能找'],
+    rehearse:['Ask a friend to interrupt my no-slides run-through','请朋友随时打断我，练习脱稿回答'],
+    ask:['Ask a recent grad how students split the work','问毕业的师兄师姐，组里平时怎么分工'],
+  },
+  faculty:{
+    annotate:['Match each budget item to an experiment in my notes','给预算逐项标上对应的实验记录'],
+    rehearse:['Have a friend question every expense','请朋友照着预算一笔笔追问'],
+    ask:['Call an alum about gaps in lab funding','问毕业生，组里经费断过没有'],
+  },
+};
+export const answerLabel=(story,id,o)=>{
+  const context=id==='pack'?story?.voice:id==='returnCall'?story?.caller:null;
+  return preparations[context]?.[o.id]??o.label;
+};
+
 // The drawing and the transcript must hash the same untranslated string.
 // A callback from a lab member does not invent a name for the student.
 export function interviewHost(s,app,round=app?.interview?.qs?.includes('returnCall')?2:1) {

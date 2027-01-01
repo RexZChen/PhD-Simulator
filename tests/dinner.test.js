@@ -16,8 +16,9 @@ import { pick,scene,readUntil } from './reader-helpers.js';
 
 test('dinner stays at one table, follows both replies and never announces a quiz',()=>{
   const seen=new Set();
-  for(const seed of [1,4,7,8]) {
-    const s=newJourney(prepareRun(drawApplicant(seed)));
+  const openings=new Set();
+  for(const seed of [1,4,7,8]) for(const sceneSet of [0,1]) {
+    const s=newJourney(prepareRun(drawApplicant(seed)),{sceneSet});
     seen.add(dinnerSpot(s));
     assert.equal(applicantTrack(s,scene(s)),'');
     for(const lang of ['en','zh']) {
@@ -25,6 +26,7 @@ test('dinner stays at one table, follows both replies and never announces a quiz
       try {
         const view=t=>chapterView(t,scene(t));
         const first=view(s);
+        openings.add(first.body.split('\n').at(-1));
         assert.equal(first.title,playerName(s));
         assert.match(first.body,lang==='zh'?/朋友.*博|博.*朋友/:/friend/i);
         const middle=new Set(),last=new Set();
@@ -52,6 +54,7 @@ test('dinner stays at one table, follows both replies and never announces a quiz
     }
   }
   assert.equal(seen.size,4);
+  assert.equal(openings.size,16);
 });
 
 test('each background has multiple complete names, and Chinese aliases keep the local order',()=>{

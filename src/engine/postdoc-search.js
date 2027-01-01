@@ -89,7 +89,7 @@ export function postdocLeads(s,booking) {
     const {pi,term,detail,question,answers}=labs[level];
     const salary=booked?booking.salary:pay+({frontier:13000,research:4000,regional:0})[level];
     const base=({frontier:.14,research:.37,regional:.44})[level]+strength+(ally?.04:0);
-    return {id:'pd-'+level,org,ally,prestige,term,salary,label:[org+' · '+pi[0],org+' · '+pi[1]],
+    return {id:'pd-'+level,org,ally,prestige,term,salary,pi,label:[org+' · '+pi[0],org+' · '+pi[1]],
       detail:detail.map(t=>t+' · $'+salary/1000+'k'),question,
       answers:answers({...record,teaching:!!s.counts.taSemesters}).map(a=>({...a,odds:clamp(base+a.bonus,.18,level==='frontier'?.91:1)}))};
   });

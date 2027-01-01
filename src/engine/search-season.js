@@ -20,6 +20,9 @@ const matching=(a,lane)=>lane==='industry'?industryTracks.includes(a.track):a.tr
 const ads=(s,lane)=>lane==='postdoc'?postdocLeads(s):industryLeads(s);
 const selected=(s,a)=>a.track==='postdoc'?postdocLeads(s,a).find(l=>l.id===a.employerId):industryLead(s,a.employerId);
 const held=s=>[s.jobs.regional,...rows(s)].filter(Boolean);
+// A date the player explicitly kept is off limits. Only named, live
+// offers with a real deadline can share the department's paperwork.
+const flexibleDates=s=>held(s).filter(a=>live(a) && !a.extended && a.startBy>=s.month && a.startBy<lastMonth(s));
 const retryable=a=>['rejected','expired','withdrawn'].includes(a.stage);
 
 // The first direction determines which packet gets written first. No
@@ -33,8 +36,14 @@ export function searchScene(s,final=false) {
     return decision('searchPlan',['all',...add,'focus'],{goal,add},s.jobs.track);
   }
   const open=searchLanes(s);
-  const due=held(s).find(a=>live(a) && !a.extended && a.startBy-s.month<=3 && a.startBy<lastMonth(s));
-  if(!final && due) return decision('startDate',['extend','keep','withdraw'],due,due.employerId);
+  const flexible=flexibleDates(s);
+  const due=flexible.find(a=>a.startBy-s.month<=3);
+  if(!final && due) {
+    const others=flexible.filter(a=>a!==due);
+    const ids=['extend','keep','withdraw'];
+    if(others.length) ids.unshift('extendAll');
+    return decision('startDate',ids,{...due,others},due.employerId);
+  }
   const rush=final || !!s.thesis || s.milestones.defenseMonth!=null || s.month>=lastMonth(s)-4;
   const call=rows(s).find(a=>unfinished(a) && (rush || a.due<=s.month));
   if(call) {
@@ -122,6 +131,17 @@ export function playSearch(s,p,scene) {
       '你关了两个网页。剩下的那个又弹出一个登录页。');
   }
   if(p.kind==='startDate') {
+    if(p.choice==='extendAll') {
+      const offers=flexibleDates(s);
+      for(const row of offers) {
+        row.extended=true;
+        row.startBy=row.deadlineMonth=lastMonth(s);
+      }
+      effects(s,{stress:3*offers.length});
+      return narrate(s,p,
+        'All '+offers.length+' employers agree to wait. One letter from the department, '+offers.length+' different upload portals.',
+        offers.length+' 家都同意等你毕业。同一份证明，在 '+offers.length+' 个系统里各传一次。');
+    }
     const a=held(s).find(a=>a.employerId===p.key);
     a.extended=true;
     if(p.choice==='withdraw') {

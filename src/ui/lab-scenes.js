@@ -233,15 +233,19 @@ export function envelopeView(s,letters) {
 export function submissionView(s,{info:p,options}) {
   const attempt=p.submissionHistory.length+1;
   const venues=options.map(o=>o.detail);
-  const title=attempt>1?tr(`Try ${attempt}. Where next?`,`第 ${attempt} 投，发给谁？`):
+  const prior=p.submissionHistory.at(-1);
+  const title=prior?.venue?tr(`After ${prior.venue}, where next?`,`上次投了 ${prior.venue}，这次呢？`):
+    attempt>1?tr(`Try ${attempt}. Where next?`,`第 ${attempt} 投，发给谁？`):
     p.kind==='side'?tr('Where should the side project go?','副项目也写完了，投哪儿？'):
+    visits(s,'submit')?tr('Pick a venue for '+fileName(s,p),fileName(s,p)+' 写完了，投哪儿？'):
     tr('Where to submit?','这篇投哪儿？');
   const first=objectiveRun(s) && s.journey.pace==='quick' && !s.journey.pages.some(x=>x.venues);
   const body=submissionBody(s,quotes(p),venues)+(first?'\n'+tr(
     'Quick reuses your submission choices. Switch to Full to pick every venue.',
     '精简模式会记住投哪儿。想每篇都亲自选，点上方切到细玩。'):'');
   const labels=Object.fromEntries(venues.map(v=>[v.id,[v.name,venueHint(s,v)]]));
-  return chapter('report',title,body,labels,fileName(s,p));
+  const kicker=fileName(s,p)+(attempt>1?tr(' · Attempt '+attempt,' · 第 '+attempt+' 投'):'');
+  return chapter('report',title,body,labels,kicker);
 }
 
 const cutoffLabels={

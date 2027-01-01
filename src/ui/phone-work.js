@@ -5,7 +5,7 @@ import { appIdeas, appSlots, activitySource, handlesScene } from '../engine/app-
 import { blockLimits } from '../engine/agenda.js';
 import { entryText } from '../engine/state.js';
 import { esc } from './helpers.js';
-import { tr, local } from './reader-text.js';
+import { tr, local, paperTitle } from './reader-text.js';
 import { taskName } from './weekly.js';
 import { chapterView } from './chapter.js';
 import { tags } from './quick-actions.js';
@@ -57,8 +57,10 @@ function liveChoice(s,service,scene) {
       ${hint?'<small>'+esc(hint)+'</small>':''}</span><b aria-hidden="true">→</b></button>`;
   }).join('');
   if(!choices) return '';
-  return `<section class="pa-live"><strong>${tr('Story decision · continues your run','当前剧情 · 选完继续游戏')}</strong>
-    ${sealed?'':'<h3>'+esc(view.title)+'</h3><p>'+esc(view.body)+'</p>'}
+  const context=view?.kicker && view.kicker!==view.title?view.kicker:tr('Story decision','当前剧情');
+  const draft=scene.kind==='proof'?'<p>“'+esc(paperTitle(scene.info.title))+'”</p>':'';
+  return `<section class="pa-live"><strong>${esc(context)} · ${tr('Continues your run','选完继续游戏')}</strong>
+    ${draft}${sealed?'':'<h3>'+esc(view.title)+'</h3><p>'+esc(view.body)+'</p>'}
     ${review?openingEditor():''}${choices}</section>`;
 }
 

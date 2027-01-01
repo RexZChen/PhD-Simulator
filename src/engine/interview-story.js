@@ -1,5 +1,5 @@
 import { cards,cases,closers,callbacks,invites,interviewIds,secondInterview,answerDelta,
-  interviewHost,validInterviewReference } from '../data/interview-story.js';
+  answerLabel,interviewHost,validInterviewReference } from '../data/interview-story.js';
 import { getLanguage,t } from '../i18n/index.js';
 import { personName } from '../i18n/people.js';
 import { interviewQuestions } from '../data/threads.js';
@@ -75,7 +75,7 @@ export function storyStep(app) {
   const options=card.options.map(o=>{
     const prepared=!!prep && o.tool===prep.choice;
     const hint=prepared?ready[o.tool]:o.hint;
-    return {id:o.id,label:local(o.label),check:{skill:o.skill},prepared,...(hint?{hint:local(hint)}:{})};
+    return {id:o.id,label:local(answerLabel(v.story,id,o)),check:{skill:o.skill},prepared,...(hint?{hint:local(hint)}:{})};
   });
   return {id,prep:!!card.prep,round,number,total,speaker:round===1?'advisor':v.story.caller,
     them:local(them),options};
@@ -99,7 +99,7 @@ export function storyAnswer(s,app,choice) {
   const bonus=aligned ? (prep.ok ? .18 : .08) : 0;
   const passed=roll(s,clamp(base+(skill-50)/130+bonus,.15,.88));
   const ok=!timeout && passed;
-  const them=prompt(v.story,q.id,q.number,cueFor(v,q.id,q.number)),you=timeout?silence:o.label;
+  const them=prompt(v.story,q.id,q.number,cueFor(v,q.id,q.number)),you=timeout?silence:answerLabel(v.story,q.id,o);
   const reply=timeout?missed:ok?o.good:o.bad;
   v.questions.push({id:q.id,choice,ok,them:local(them),you:local(you),reply:local(reply),
     i18nThem:{pair:[...them]},i18nYou:{pair:[...you]},i18nReply:{pair:[...reply]}});
@@ -205,6 +205,6 @@ export function interviewEntry(s,p) {
   const fallback=card.them || (p.round===1?['First interview prep','初面准备']:['Callback prep','二面准备']);
   return {...host,...at,prep:!!card.prep,heading:ref?heading(at):local(['Interview','面试']),
     them:local(ref?prompt(ref,p.key,p.question,ref.cue):fallback),
-    you:local(timeout?silence:opt.label),
+    you:local(timeout?silence:answerLabel(ref,p.key,opt)),
     reply:timeout?local(missed):ref?local(ref.ok?opt.good:opt.bad):''};
 }

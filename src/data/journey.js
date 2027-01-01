@@ -18,6 +18,8 @@ import { validPhone } from './phone.js';
 import { petKinds } from './pets.js';
 import { validAnswers } from './oral.js';
 import { validImpact } from './intervention.js';
+// Rotate two dinners per table, seven first submissions and three resubmissions.
+export const sceneSetCount=2*7*3;
 export const isReading = s => !!s?.journey?.active;
 export const quickRead = s => s.journey?.pace === 'quick';
 export const hasPlayed = (s,kind) => !!s.journey?.pages.some(p => p.kind === kind);
@@ -101,6 +103,7 @@ export function validJourney(s) {
       ['home','conference'].includes(j.returning.from) && natural(j.returning.weeks)))
     && (j.vote===undefined || ['prelim','proposal'].includes(j.vote) && s.stage==='milestone' && s.milestoneKind===j.vote)
     && (j.patentEdition===undefined || j.objectives && j.patentEdition===1)
+    && (j.sceneSet===undefined || j.objectives && Number.isInteger(j.sceneSet) && j.sceneSet>=0 && j.sceneSet<sceneSetCount)
     && (j.searchFrom===undefined || j.objectives && natural(j.searchFrom) && j.searchFrom<=j.pages?.length)
     && (j.interactiveFrom===undefined || (natural(j.interactiveFrom) && j.interactiveFrom<=j.pages?.length))
     && j.reconstructing===undefined

@@ -112,8 +112,8 @@ function successor(s,info,title) {
     intro,chair:tr('Ask the chair to keep my graduation date','请系主任出面，保住原定毕业时间'),
     funded:tr('Bring my fellowship to another lab here','带着独立奖学金在校内转组'),
     rotation:[tr('Start a rotation in a new lab','先去新组轮转'),tr('Lose time on the draft','自己的研究暂时放慢')],
-    campus:quote&&tr(`Take the fellowship to ${quote.schoolName} · ${money(quote.cost)}`,
-      `带奖学金转到 ${quote.schoolName} · ${money(quote.cost)}`),
+    campus:quote&&[tr('Transfer with my fellowship','带奖学金转校'),
+      quote.schoolName+' · '+tr('Moving deposit ','搬家押金 ')+money(quote.cost)],
     teach:tr('TA a course for a funded spot','接下助教岗，换一个有资助的名额'),
   },s.program.name);
 }

@@ -54,6 +54,10 @@
   .j-life:has(.j-tools) .j-choice { padding:.44rem .6rem; }
   .j-life:has(.j-tools) .j-choices { margin-top:.55rem; gap:.36rem; }
 }
+@media (max-width:480px) and (orientation:portrait) {
+  .reader .j-shortcut>span { font-size:min(1em,4.45vw); white-space:nowrap; gap:.18em; }
+  .reader .j-shortcut b { font-size:min(.77rem,4vw); }
+}
 @media (orientation:landscape) and (max-height:580px) {
   .j-tools { position:absolute; width:var(--side,37%); left:0; top:62px; bottom:auto; padding:0 5px; gap:4px; margin:0; }
   .j-stage:has(.j-phone-tour) .j-tools { top:110px; }

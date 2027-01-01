@@ -153,7 +153,7 @@ function choices(s,scene,view) {
       (scene.options.length===1?arrow:chevron),cls,
       `data-id="${esc(id)}" data-turn="${esc(scene.token)}" data-hotkey="${i+1}"`+(scene.options.length===1?' data-default="1"':''));
   });
-  const primary=list.length>3 && !['searchPlan','labList','companyList','companyCall','job','review','revise','submit','interval','hearing','mixer','audit','payday','temper','labLoop','holiday'].includes(scene.kind)?2:list.length;
+  const primary=list.length>3 && !['searchPlan','labList','companyList','companyCall','startDate','job','review','revise','submit','interval','hearing','mixer','audit','payday','temper','labLoop','holiday'].includes(scene.kind)?2:list.length;
   const more=list.length-primary;
   const show=tr(`${more} other options`,`另外 ${more} 个选择`);
   return `<div class="j-choices">${list.slice(0,primary).join('')}

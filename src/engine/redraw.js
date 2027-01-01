@@ -40,6 +40,7 @@ export function redraw(s,turn,input=null,seed=Date.now()>>>0) {
   let draft=enterJourney(prepareRun(form?createRun(seed,form):drawApplicant(seed)),s.journey.pace);
   if(s.journey.highlights) draft.journey.highlights=true;
   if(s.journey.patentEdition) draft.journey.patentEdition=1;
+  if(s.journey.sceneSet!=null) draft.journey.sceneSet=s.journey.sceneSet;
   if(s.journey.searchFrom===0) draft.journey.searchFrom=0;
   if(s.journey.extraYear) draft.journey.extraYear=true;
   if(s.journey.objectives) { draft.journey.objectives=true; draft.journey.interviewEdition=1; draft.milestones.proposalMonth=null; }

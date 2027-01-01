@@ -3,6 +3,9 @@ import { lastPage, quickRead } from '../data/journey.js';
 import { activeProject, effects } from './state.js';
 import { decision, narrate } from './terms.js';
 
+const firstDrafts=['abstract','figure','assumption','notebook','cuts','outlier','coauthor'];
+const resubmissions=['revision','overlap','coldRead'];
+
 // Quick keeps the first paper, the first rewrite and the first new paper
 // after the qual. Full keeps each round. Changing a preference cannot swap
 // out an already visible question or interrupt a venue commitment.
@@ -17,8 +20,15 @@ export function proofScene(s,p) {
     const since=s.milestones.scope?.month??0;
     if(retry?prior.some(x=>x.value>1):fresh.some(x=>x.month>=since)) return;
   }
-  const key=retry && !prior.some(x=>x.ref===p.id && x.key==='revision')?'revision':
-    ['abstract','figure','cuts'][prior.filter(x=>x.key!=='revision').length%3];
+  // The number of stops stays the same. A new life moves two drafts and
+  // one resubmission along, with no simulation roll or change on reload.
+  const set=s.journey.sceneSet;
+  let key;
+  if(set==null) {
+    key=retry && !prior.some(x=>x.ref===p.id && x.key==='revision')?'revision':
+      ['abstract','figure','cuts'][prior.filter(x=>x.key!=='revision').length%3];
+  } else key=retry?resubmissions[(set+prior.length-fresh.length)%resubmissions.length]:
+    firstDrafts[(set*2+fresh.length)%firstDrafts.length];
   return decision('proof',Object.keys(edits[key]),p,key);
 }
 export function editProof(s,page) {

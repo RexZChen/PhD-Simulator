@@ -32,10 +32,10 @@ const improves=(key,n)=>key==='stress'?n<0:n>0;
 export const tags=changes=>changes.map(([key,n])=>
   `<b class="${improves(key,n)?'bonus':'price'}">${statName(key)} ${n>0?'+':'−'}${statValue(key,Math.abs(n))}</b>`).join('');
 
-function choiceButton({turn,idea,risk,changes}) {
-  const hint=risk?`<b class="even">${esc(local(risk))}</b>`:'';
+function choiceButton({turn,idea,risk,changes,stat},related) {
+  const hint=risk?`<b class="even">${related?statName(stat)+' · ':''}${esc(local(risk))}</b>`:'';
   return `<button type="button" class="j-stat-do${risk?' j-stat-risk':''}" data-action="journey-quick-action"
-    data-turn="${esc(turn)}" data-id="${idea.id}" aria-describedby="j-quick-info">
+    data-turn="${esc(turn)}" data-id="${idea.id}" data-for-stat="${stat}" aria-describedby="j-quick-info">
     <span><strong>${esc(local(idea.name))}</strong>
     <span class="j-payoff">${hint}${tags(changes)}</span></span>
     <span class="j-stat-arrow" aria-hidden="true">→</span>
@@ -60,19 +60,43 @@ function reasonText(reason,stat) {
   return local(blocked[reason]||blocked.busy);
 }
 
-function hand(ideas,start=0) {
-  return Array.from({length:Math.min(3,ideas.length)},(_,i)=>choiceButton(ideas[(start+i)%ideas.length])).join('');
+// At a ceiling, suggest a useful next step. The action still belongs to
+// its own stat, costs the same, and uses the same monthly allowance.
+const relatedStats={
+  hope:['stress','health','career'],health:['energy','stress','hope'],advisor:['prep','career','visibility'],
+  visibility:['career','advisor','research'],energy:['research','experiment','gpa'],stress:['hope','health','energy'],
+  gpa:['prep','experiment','research'],prep:['experiment','research','advisor'],experiment:['research','advisor','visibility'],
+  career:['visibility','advisor','money'],research:['experiment','visibility','prep'],
+};
+export function statMenu(s,stat,limit=4) {
+  const menu=suggestions(s,stat,{limit});
+  if(menu.reason!=='cap') return menu;
+  const groups=[];
+  for(const key of new Set([...(relatedStats[stat]||[]),'energy','money','stress','advisor'])) {
+    if(key===stat) continue;
+    const {ideas}=suggestions(s,key,{limit:3});
+    if(ideas.length) groups.push(ideas);
+    if(groups.length===3) break;
+  }
+  const ideas=[0,1,2].flatMap(n=>groups.map(group=>group[n]).filter(Boolean));
+  return ideas.length?{ideas,related:true}:menu;
 }
 
-function statCard(s,stat,receipt,{reason,ideas}) {
+function hand({ideas,related},start) {
+  return Array.from({length:Math.min(3,ideas.length)},(_,i)=>choiceButton(ideas[(start+i)%ideas.length],related)).join('');
+}
+
+function statCard(s,stat,receipt,menu,start) {
+  const {reason,ideas,related}=menu;
   const value=reason==='letter'?marks(s)?.[stat]:quickValues(s)[stat];
   const last=s.journey.boosts?.at(-1);
   let body;
-  if(receipt && last?.stat===stat && last.note===receipt.note) {
-    body=applied(s,stat,receipt);
+  if(receipt && last && last.note===receipt.note) {
+    body=applied(s,last.stat,receipt);
   } else if(ideas.length) {
     // Each button advertises only its own costs and guaranteed gains.
-    body=`<span class="j-stat-list" aria-live="polite" aria-atomic="true">${hand(ideas)}</span>`;
+    const tip=related?`<span class="j-stat-intro">${tr('You’re set here. Pick another boost.','这项暂时不用补，顺手做点别的吧。')}</span>`:'';
+    body=tip+`<span class="j-stat-list" aria-live="polite" aria-atomic="true">${hand(menu,start)}</span>`;
   } else {
     body=`<span class="j-stat-intro">${esc(local(meaning[stat]))}</span>
       <span class="j-stat-block">${esc(reasonText(reason,stat))}</span>`;
@@ -98,6 +122,7 @@ function statCard(s,stat,receipt,{reason,ideas}) {
 }
 
 const openCards=new WeakMap();
+const hands=new WeakMap();
 
 // The card lives immediately after its trigger in the tab order. Opening,
 // dismissing and switching cards leave the underlying page in place.
@@ -107,8 +132,13 @@ export function showStat(root,s,button,receipt) {
   if(!button || last?.button===button) return;
   root.querySelector('.j-stat-guide')?.remove();
   const stat=button.dataset.stat;
-  const menu=suggestions(s,stat,{limit:4});
-  button.insertAdjacentHTML('afterend',statCard(s,stat,receipt,menu));
+  // Browsing never changes the run, its rolls or a booked story option.
+  if(!hands.has(s)) hands.set(s,new Map());
+  const offsets=hands.get(s);
+  let start=offsets.get(stat)||0;
+  let menu=statMenu(s,stat,start?Infinity:4);
+  if(menu.ideas.length>3) offsets.set(stat,start+3);
+  button.insertAdjacentHTML('afterend',statCard(s,stat,receipt,menu,start));
   const card=button.nextElementSibling;
   const body=card.firstElementChild;
   const reader=button.closest('.j-sheet-body,.reader');
@@ -188,11 +218,11 @@ export function showStat(root,s,button,receipt) {
   document.addEventListener('keydown',key,{capture:true,signal});
   // Browsing is local to this popover. It never writes a turn, advances
   // the story or gives the same gamble a different roll.
-  let ideas,start=0;
   card.querySelector('.j-stat-swap')?.addEventListener('click',()=>{
-    ideas??=suggestions(s,stat,{limit:Infinity}).ideas;
-    start=(start+3)%ideas.length;
-    card.querySelector('.j-stat-list').innerHTML=hand(ideas,start);
+    if(!start) menu=statMenu(s,stat,Infinity);
+    start=(start+3)%menu.ideas.length;
+    offsets.set(stat,start+3);
+    card.querySelector('.j-stat-list').innerHTML=hand(menu,start);
     body.scrollTop=0;
     position();
   },{signal});

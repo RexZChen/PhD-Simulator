@@ -160,6 +160,17 @@
 }
 .j-phone-tour ~ .j-hud .j-stat-guide,
 .j-picture:has(.j-film) ~ .j-hud .j-stat-guide { display:none; }
+@media (orientation:portrait) and (max-width:480px) and (min-height:506px) {
+  /* The first course has two independent hints. Give the choice link
+     its own space while keeping the pointer above the advisor score. */
+  .reader .j-stage:has(.j-stat-guide) .j-picture { min-height:calc(max(120px,7rem) + env(safe-area-inset-top)); }
+  .reader .j-stats .j-stat-guide {
+    --shift:min(3.2rem,20vw);
+    margin-left:var(--shift); width:max-content; max-width:calc(100vw - 2*var(--shift) - 26px);
+    white-space:normal; word-break:keep-all; text-align:center; text-wrap:balance; font-size:min(.8rem,4.2vw);
+  }
+  .reader .j-stat-guide::after { margin-left:calc(-1*var(--shift)); }
+}
 @media (orientation:landscape) and (max-height:600px), (max-height:505px) {
   .reader .j-stats .j-stat-guide { display:none; }
 }

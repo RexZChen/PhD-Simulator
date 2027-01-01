@@ -1,6 +1,7 @@
 import { readings } from '../data/degree.js';
 import { shortcutsByStat } from '../data/quick-actions.js';
 import { flattery } from '../data/gambles.js';
+import { canReachOut } from '../data/outreach.js';
 import { sealedPaper } from '../data/story.js';
 import { objectiveRun,prelimGpa } from '../data/objectives.js';
 import { syncProject } from './paper.js';
@@ -43,6 +44,10 @@ function apply(draft,stat,cost,delta) {
   if(delta) effects(draft,delta);
   if(stat==='research' || stat==='experiment') syncProject(draft);
 }
+function record(draft,stat,id) {
+  const entry={id,stat,month:draft.month,page:draft.journey.pages.length,note:draft.history.length};
+  (draft.journey.boosts??=[]).push(entry);
+}
 
 // A small shift in trust must never change a number already on the table.
 // Check *all* outcomes. Otherwise the button itself could predict the roll.
@@ -54,6 +59,7 @@ function preview(s,stat,idea,scene) {
   for(const [delta] of idea.outcomes||[[{}]]) {
     const draft=structuredClone(s);
     apply(draft,stat,idea.effects,delta);
+    if(idea.reach) record(draft,stat,idea.id);
     const after=quickValues(draft)[stat];
     if(!quote && (after==null || (stat==='stress'?after>=before:after<=before))) return {reason:'cap'};
     const next=journeyMoment(draft);
@@ -94,10 +100,14 @@ export function suggestions(s,stat,{limit=3,id}={}) {
   if(s.phase!=='playing' || !s.program || !s.advisor || s.milestones.graduated ||
      !['plan','event'].includes(s.stage) || s.pushback || s.trip || s.pendingRelocation || s.leaveWeeks ||
      s.journey.pages.at(-1)?.ref==='waiting') return blocked('busy');
-  if(quickValues(s)[stat]==null) return blocked(['experiment','research'].includes(stat)?'draft':stat==='gpa'?'filed':'busy');
+  const value=quickValues(s)[stat];
+  if(value==null) return blocked(['experiment','research'].includes(stat)?'draft':stat==='gpa'?'filed':'busy');
   const scene=journeyMoment(s);
   if(['resume','photoExit','returning','successor','departure','mediation'].includes(scene.kind)) return blocked('busy');
-  const list=shortcutsByStat[stat];
+  if(stat!=='money' && (stat==='stress'?value===0:stat==='gpa'?value===4:value>=100)) return blocked('cap');
+  // Keep the original options until academic capital is nearly exhausted.
+  const list=stat==='visibility'?shortcutsByStat[stat].filter(x=>
+    x.reach?canReachOut(s):s.player.stats.academicCapital<100):shortcutsByStat[stat];
   const normal=order(s,stat,list.filter(x=>!x.outcomes),2);
   const away=stat==='advisor' && (s.flags.remoteAdvisor || s.flags.sabbaticalUntil>s.month);
   const bets=away?[]:order(s,stat,list.filter(x=>x.outcomes),1);
@@ -154,8 +164,7 @@ export function quickAction(s,{turn,stat,id}) {
   const draft=structuredClone(s);
   const [delta,en,zh]=respond(s,stat,idea);
   apply(draft,stat,idea.effects,delta);
-  const entry={id,stat,month:s.month,page:s.journey.pages.length,note:s.history.length};
-  (draft.journey.boosts??=[]).push(entry);
+  record(draft,stat,id);
   const ref={pair:[en,zh]};
   log(draft,say(draft,'',ref),false,ref);
   return draft;

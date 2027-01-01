@@ -3,6 +3,7 @@ import { totalMonths } from './horizon.js';
 import { studyIdeas } from './quick-study.js';
 import { extras } from './quick-extras.js';
 import { chances,flattery } from './gambles.js';
+import { outreach } from './outreach.js';
 // One unscheduled favour per month. A quick action never spends a week,
 // buys an item, submits a manuscript, or chooses the current story answer.
 const idea=(id,effects,name,note)=>({id,effects,name,note});
@@ -54,7 +55,7 @@ export const shortcutsByStat={
   ...studyIdeas,
   ...workIdeas,
   ...Object.fromEntries(Object.entries(everyday).map(([k,ideas])=>[k,
-    [...ideas,...extras[k],...(k==='advisor'?flattery:[])]])),
+    [...ideas,...extras[k],...(k==='advisor'?flattery:k==='visibility'?outreach:[])]])),
 };
 
 export function validQuickActions(s) {

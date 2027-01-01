@@ -72,3 +72,24 @@ for(const [width,height,lang,manual] of [[320,568,'zh',false],[568,320,'en',true
     });
   });
 }
+test('a fresh life changes dinner even at the same table, a reload keeps both replies',async({page})=>{
+  await page.clock.setFixedTime(new Date(2**32*413+7));
+  await page.goto('/');
+  await action(page,'start').click();
+  const prose=page.locator('.j-prose');
+  const first=await prose.innerText();
+  const applicant=await page.locator('#j-title').innerText();
+  await action(page,'menu').click();
+  await action(page,'new').click();
+  await action(page,'confirm').click();
+  await expect(page.locator('#j-title')).toHaveText(applicant);
+  await expect(prose).not.toHaveText(first);
+  await action(page,'choose','build').click();
+  await action(page,'choose','demo').click();
+  const last=await prose.innerText();
+  await page.reload();
+  await action(page,'start').click();
+  await expect(prose).toHaveText(last);
+  expect((await read(page)).pages.map(p=>p.choice)).toEqual(['build','demo']);
+  await fits(page);
+});

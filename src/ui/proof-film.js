@@ -48,6 +48,19 @@ function resultCut(s,letters) {
     second:reaction,decision};
 }
 
+const editingNight={
+  abstract:['“A quick polish.” You last saw daylight three saves ago.','“简单润色一下。”上次按保存时，外面天还亮着。'],
+  figure:['The printer wakes up. So does the person asleep next to it.','打印机响了。趴在旁边睡觉的人也醒了。'],
+  cuts:['Page 9 is blank except for the word “respectively.”','第九页只有三个字。“分别为”。'],
+  revision:['You tile the rejection and the new draft side by side.','左半屏是拒信。右半屏是你写了三周的新稿。'],
+  assumption:['The whiteboard runs out of space before the argument runs out of steps.','白板写满了。推导还差一半。'],
+  notebook:['The install bar has said “a few seconds” since dinner.','晚饭前，进度条就说“还剩几秒”。'],
+  outlier:['You sort by run number. There’s 17 again.','换了三种排序，第 17 次还是那么扎眼。'],
+  coauthor:['Three cursors hover over the same verb.','三个光标围住了同一个动词。'],
+  overlap:['You switch tabs twice to make sure that paper isn’t yours.','在两个标签页之间来回切了两次。那篇确实不是你写的。'],
+  coldRead:['Your friend starts page four. You watch their eyebrows.','朋友翻到第四页。你盯着对方的眉毛。'],
+};
+
 export function clipFor(s,kind,page,live) {
   if(kind==='result') {
     if(page?.kind!=='paper') return;
@@ -60,7 +73,7 @@ export function clipFor(s,kind,page,live) {
   const n=live?.project?p.submissionHistory.length:page.value;
   const cut={p,n,kind,month:live?.project?s.month:page.month};
   if(kind==='proof' && page.kind==='proof') return {...cut,
-    first:tr('“A quick polish.” You last saw daylight three saves ago.','“简单润色一下。”上次按保存时，外面天还亮着。'),
+    first:local(editingNight[page.key]||editingNight.abstract),
     second:entryText(s,s.history[page.note])};
   if(!live?.project && page.kind!=='review') return;
   const file=p.submissionHistory[n-1];
@@ -69,7 +82,8 @@ export function clipFor(s,kind,page,live) {
     if(!reports?.length) return;
     const i=lowestIndex(reports);
     return {...cut,title:file?.venue,scores:reports.map(r=>Number(r.score)),
-      first:tr('I promise I’ll read the good ones first.', '我跟自己说好，这次先看夸我的。'),
+      first:n>1?tr('Please don’t let it be the same reviewer.','千万别又是上次那个人。'):
+        tr('I promise I’ll read the good ones first.', '我跟自己说好，这次先看夸我的。'),
       second:'R'+(i+1)+' · '+innerVoice(reports[i],i,n)};
   }
   if(kind==='reply') {

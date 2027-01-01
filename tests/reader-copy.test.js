@@ -224,25 +224,35 @@ for(const lang of ['en','zh']) {
   });
 }
 
-test('Chinese event buttons stay distinct and map to the same actions after a language switch',()=>{
+test('all event variants name distinct actions and keep the same choices in both languages',()=>{
   const s=readUntil(1,'labLoop');
   const actions=()=>Object.values(templateById).map(e=>[e.id,e.choices.map(c=>c.id)]);
   const original=actions();
   try {
-    setAppLanguage('zh');
-    assert.deepEqual(actions(),original);
-    for(const e of Object.values(templateById)) {
-      s.event=e.id;
-      s.eventVariant=0;
-      const {labels}=chapterView(s,{kind:'event',key:e.id,info:e,options:e.choices});
-      const seen=new Set();
-      for(const choice of e.choices) {
-        const [label]=labels[choice.id];
-        const ref=e.id+'/'+choice.id;
-        assert.match(label,han,ref);
-        assert.doesNotMatch(label,/undefined|NaN|\[object Object\]|\{\w+\}/,ref);
-        assert.ok(!seen.has(label.trim()),ref+' repeats '+label);
-        seen.add(label.trim());
+    for(const lang of ['en','zh']) {
+      setAppLanguage(lang);
+      assert.deepEqual(actions(),original);
+      for(const e of Object.values(templateById)) {
+        s.event=e.id;
+        const cast=e.actor?.type==='peer'?s.peers:s.labmates;
+        s.eventActor=e.actor?{type:e.actor.type,id:cast.at(-1)?.id}:null;
+        const variants=Array.isArray(e.text)?e.text.length:1;
+        for(let i=0;i<variants;i++) {
+          s.eventVariant=i;
+          const {title,body,labels}=chapterView(s,{kind:'event',key:e.id,info:e,options:e.choices});
+          const ref=lang+'/'+e.id+'/'+i;
+          assert.doesNotMatch(JSON.stringify([title,body,labels]),/undefined|NaN|\[object Object\]|\{\w+\}/,ref);
+          const seen=new Set();
+          for(const choice of e.choices) {
+            const value=labels[choice.id];
+            // Some buttons have a second line of detail. Read the entire
+            // action in either form, including plain string labels.
+            const label=Array.isArray(value)?value[0]:value;
+            assert.match(label,lang==='zh'?han:/\S/,ref+'/'+choice.id);
+            assert.ok(!seen.has(label.trim()),ref+' repeats '+label);
+            seen.add(label.trim());
+          }
+        }
       }
     }
   } finally {setAppLanguage('en');}

@@ -11,7 +11,7 @@ new systems or content and a PATCH means fixes and balance.
 - The original patent process now fits into the story. File a disclosure, meet the attorney and answer the examiner. Both Scholar profiles show filed applications, outcomes, inventors and the paper behind the invention.
 - Six conversations in the phone apps return after several months. Earlier replies, coursework, teaching, grant writing and other experiences can now surface as short reminders beside relevant choices.
 - The five phone apps share real calendars, contacts, paper records, edits, interviews and applications with the rest of the game. A reply or an application made inside an app survives a reload and a rewind.
-- Four dinner conversations with a friend lead into the application. Suggested names account for home region and family traditions. A custom name stays as entered.
+- Eight dinner conversations across four locations lead into the application. Suggested names account for home region and family traditions. A custom name stays as entered.
 - Edits that affect the submitted paper, individual reviewer comments, rewritable rebuttal openings and replayable films for writing, reviews, responses and decisions.
 - Five full-screen apps behind the Inbox icons. Browse past submissions and private notes in OpenRegret, or sort papers on Gaggle Scholar.
 - Replayable entrances to all three exams in Quick, with a separate shot after the defense. The question clock waits for the player.
@@ -26,6 +26,10 @@ new systems or content and a PATCH means fixes and balance.
 - A development-only scene gallery at `?demo=1`. Its sixteen starts use temporary storage and actual choices from the simulation.
 
 ### Changed
+- On a short portrait screen, a shortcut on the illustration brings the choices into view without answering. The new message preview and stat tip leave room for it at large text sizes.
+- The invitation now shapes interview prep. Drafts and resubmissions rotate through ten editing decisions across lives. OpenRegret lets returning authors revise while reading earlier reports.
+- Stat popovers rotate on reopening. They can suggest a related action when a value is full. Six ways to reach new audiences keep visibility useful after local academic capital peaks.
+- Recurring disputes can lead to a written one-year plan. Later conference invitations remember earlier trips. One letter can extend multiple job offers, while individual decisions name their employer.
 - Revised English dialogue, choices and outcomes across graduate admissions, research, teaching, exams, lab life and job searches. Chinese screens use localized company names, including in older messages.
 - A scheduled defense no longer cuts off a late job search. All earned offers stay on the signing screen, and a declined interview or expired offer can lead to another opening.
 - Simplified Chinese choices now name the action first. Revised dialogue, hints, and follow-ups cover applications, coursework, lab meetings, peer review, exams, and the job search.

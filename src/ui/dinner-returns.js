@@ -1,0 +1,147 @@
+// A second conversation at each illustrated table. Each reply leads to
+// the same three temperaments as the original, with no new stops.
+export const returnMeals={
+  noodles:{
+    cv:['“Send me the CV. I promise I’ll open it before that job finishes.”','“简历发来。保证在你那程序跑完前看完。”'],
+    admit:['Your friend texts, “Noodles tonight? Leave the laptop plugged in at home.”','朋友发来消息，“今晚吃面？电脑留家里，记得插电。”'],
+    open:['Your friend points at the noodle timer. “Three minutes. Your experiment said that yesterday. What makes you want five more years of this?”',
+      '朋友看了眼面馆的计时器。“还剩三分钟。你那个实验昨天也是这么说的。你居然还想读博？”'],
+    why:{
+      question:['“I need to know why it only fails at the very end.”','“我就想知道，为什么每次都卡在最后一步。”'],
+      build:['“I want to fix it before the next student inherits it.”','“想把这套程序修好，别再传给下一届了。”'],
+      teach:['“I liked walking the new kid through it. I could teach.”','“上次带新人还挺开心的，以后想当老师。”'],
+    },
+    second:['Your noodles beat the lab computer','面先跑完了'],
+    retort:{
+      question:['“Did it fail again?”','“这次又卡了？”'],
+      build:['“Did you fix it?”','“这回修好了？”'],
+      teach:['“Your first student’s texting you.”','“你那位学生找你。”'],
+    },
+    incident:['The lab chat lights up. “It says 100%. Can I turn this thing off?”','组里新人发消息。“进度到 100% 了，能关机吗？”'],
+    options:{
+      rerun:['“Wait. Send me the last three lines of the log.”','“等一下，把最后三行日志发我。”'],
+      demo:['“Hang on. I’ll send you a script that checks the output.”','“先别关，我发你个小程序查结果。”'],
+      explain:['“Call me. I’ll show you where to find the output.”','“打给我，我教你看结果存哪儿了。”'],
+    },
+    turn:{
+      rerun:['The last line reads “Saving.”','最后一行写着“正在保存”。'],
+      demo:['The script finds exactly one empty folder.','小程序找到了一个空文件夹。'],
+      explain:['You show them the difference between “finished” and “saved.”','你讲完了“算完了”和“存好了”的区别。'],
+    },
+    last:['The eggs are cold','溏心蛋都凉了'],
+    end:['“Thanks. How will I know next time?”','“还好没关。下回我怎么知道它存好了？”'],
+    replies:{
+      user:['“I’ll add a message when it’s safe to shut down.”','“我给程序加个‘可以关机了’的提示。”'],
+      student:['“I’ll walk everyone through it at lab meeting.”','“下次组会我给大家演示一遍。”'],
+      correction:['“I’ll file a bug about that 100%.”','“我去报个错，这进度条不准。”'],
+    },
+  },
+  pizza:{
+    cv:['“Send your CV. Include the catering experience.”','“简历发我。别忘了写上办会经验。”'],
+    admit:['Your friend texts, “You got in! Does that mean we have to go to the talks now?”','朋友发来消息，“录了！以后蹭披萨是不是得听完全场了？”'],
+    open:['You split a pizza left over from a campus talk. Your friend asks, “So you’re applying for a PhD. Which part made you stay after they ran out of plates?”',
+      '你和朋友分吃讲座剩下的披萨。朋友问，“听说你要读博？上回披萨发完，你怎么还在听？”'],
+    why:{
+      question:['“Nobody answered the best question.”','“台下那人问得太好了，教授还没答上来。”'],
+      build:['“I wanted to try the demo before they packed up.”','“想趁他们收摊前，自己试试那个原型。”'],
+      teach:['“I want to give a talk that good someday.”','“我也想有一天能讲得那么好。”'],
+    },
+    second:['Free lunch, next Friday','下周五，午餐免费'],
+    retort:{
+      question:['“Go ask it again next week.”','“下周再去追问一次呗。”'],
+      build:['“They’re bringing it back next week.”','“下周还有演示。”'],
+      teach:['“You could start with a five-minute talk.”','“下周有五分钟的学生报告，你可以报名。”'],
+    },
+    incident:['The organizer texts. “Last week 40 people RSVP’d. Twelve came. How many pizzas this time?”',
+      '主办的学姐发来消息。“上次四十人报名，来了十二个。这次订几张披萨？”'],
+    options:{
+      rerun:['Check attendance at the last three talks','翻前三次的签到表'],
+      demo:['Make a one-tap lunch confirmation form','做个一键确认午餐的表单'],
+      explain:['Show her how to estimate slices per person','帮学姐按人头算每人几块'],
+    },
+    turn:{
+      rerun:['You find three people who signed in as “Plus One.”','三次签到表上都有一位叫“家属”的人。'],
+      demo:['Your friend confirms twice, once from each email.','朋友两个邮箱各点了一次确认。'],
+      explain:['Your friend revises the estimate upward while chewing.','朋友边嚼边把人均份数调高了。'],
+    },
+    last:['One slice left','还剩最后一块'],
+    end:['“The department wants our method in writing. Can you send something?”','学姐又说，“系里报销要写估算依据，能发我一份吗？”'],
+    replies:{
+      user:['“I’ll make a calculator you can reuse.”','“我做张表，以后填人数就能算。”'],
+      student:['“I’ll write up an example for next year’s organizer.”','“我写个例子，教下届同学怎么算。”'],
+      correction:['“Let me check the head count against the receipts first.”','“我先拿小票核一下实际人数。”'],
+    },
+  },
+  rice:{
+    cv:['“I’ll check the CV. You check the summer funding.”','“我帮你看简历，你把暑假工资问清楚。”'],
+    admit:['Your friend texts, “Congrats. I’m buying dinner for the next three summers.”','朋友发来消息，“恭喜！接下来三个暑假，晚饭我请。”'],
+    open:['Your friend sees the stipend on your phone. “You’d take that over a full-time job? What would you get to do in a PhD?”',
+      '朋友瞄见手机上的博士津贴，默默给你多添了一勺饭。“不去上班，读博图啥呀？”'],
+    why:{
+      question:['“I get to chase a question nobody’s hiring me to answer.”','“我想查的那个问题，没公司肯花钱查。”'],
+      build:['“I could finish the prototype I started last year.”','“去年做了个原型，我想把它做完。”'],
+      teach:['“I’d get my own section. I liked tutoring.”','“我喜欢给人补课，以后能自己带讨论班。”'],
+    },
+    second:['Read the fine print','小字写了什么'],
+    retort:{
+      question:['“I have a question they might pay for.”','“我倒有个跟钱有关的问题。”'],
+      build:['“How many paychecks before it’s done?”','“做完之前，工资能发几个月？”'],
+      teach:['“Do you teach in the summer?”','“暑假也给你排课吗？”'],
+    },
+    incident:['The stipend covers nine months. Your landlord’s on the semester system for exactly zero months.',
+      '津贴只发九个月。房东坚持认为一年有十二个月。'],
+    options:{
+      rerun:['Check what current students got last summer','问学长学姐，去年暑假拿了多少'],
+      demo:['Build a twelve-month budget on my phone','用手机做张全年收支表'],
+      explain:['Show my friend how the TA pay periods work','给朋友讲清楚助教工资怎么发'],
+    },
+    turn:{
+      rerun:['One got summer funding. One got a lifeguard certification.','一个拿了暑研经费，一个考了救生员证。'],
+      demo:['You add rent. The last three cells turn red.','填完房租，最后三格红了。'],
+      explain:['Your friend draws a large circle around July.','朋友在七月上画了个大圈。'],
+    },
+    last:['July is still there','七月还在'],
+    end:['A classmate texts, “Same program. Can you send me what you found?”','同学发来消息，“我也想申这家。能发我看看吗？”'],
+    replies:{
+      user:['“I’ll send a budget you can plug your rent into.”','“给你份预算表，填自己的房租就行。”'],
+      student:['“Let’s go over a sample offer together.”','“我带你看一遍他们的录取信样本。”'],
+      correction:['“I’ll ask the department which months are guaranteed.”','“我先跟系里核实，到底保几个月工资。”'],
+    },
+  },
+  soup:{
+    cv:['“I’ll review your CV. I accept bribes in the form of soup.”','“简历我来审。贿赂的话，一碗汤就行。”'],
+    admit:['Your friend texts, “Five stars. Would proofread again.”','朋友发来消息，“五星好评，下次还给你改简历。”'],
+    open:['Your friend opens the reviews while you order soup. “You want a PhD? You know people get to leave reviews on your work, too. For years.”',
+      '点汤时，朋友翻着差评问你，“真要读博啊？以后你写篇论文，也得等陌生人给你打分。”'],
+    why:{
+      question:['“What if someone spots a mistake I missed?”','“要是有人能挑出我没发现的错呢？”'],
+      build:['“I want people to actually use something I made.”','“我想做点真有人用的东西。”'],
+      teach:['“I want to get good enough to teach this.”','“我想把这门课吃透，以后自己教。”'],
+    },
+    second:['One star','一星差评'],
+    retort:{
+      question:['“Found one.”','“这儿就有个挑错的。”'],
+      build:['“Here’s some user feedback.”','“来，看看用户反馈。”'],
+      teach:['“Great. Explain this to me.”','“太好了，给我讲讲这个。”'],
+    },
+    incident:['“Soup was cold.” The order was gazpacho.','“汤是凉的。”他点的是冷汤。'],
+    options:{
+      rerun:['Check what the menu said when they ordered','查当时的菜单有没有写明是冷汤'],
+      demo:['Mock up a hot or cold toggle on the order screen','给点单页画个冷热筛选按钮'],
+      explain:['Explain why this soup is served cold','给朋友讲讲这道汤为什么要冷着喝'],
+    },
+    turn:{
+      rerun:['The old menu just says “Soup.”','旧菜单上只写了一个字，“汤”。'],
+      demo:['You move the snowflake icon next to the price.','你把小雪花画到了价格旁边。'],
+      explain:['Your friend quietly switches to chicken noodle.','朋友默默把订单改成鸡汤。'],
+    },
+    last:['The owner brings the soup','老板端来了汤'],
+    end:['“I’ve replied to that review six times. People still order it and ask me to microwave it.”',
+      '“那条差评我都回了六次了。还有人点完让我帮忙热一下。”'],
+    replies:{
+      user:['“I’ll add a cold-soup confirmation to the app.”','“我来加个下单提醒，确认想喝冷汤再点。”'],
+      student:['“I’ll write a one-line description for the menu.”','“我帮你写句菜单介绍，客人一看就懂。”'],
+      correction:['“Let’s flag the old review and attach the new menu.”','“拿新菜单去申诉，说明当时怎么回事。”'],
+    },
+  },
+};
