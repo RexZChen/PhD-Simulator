@@ -9,6 +9,7 @@ import { getLanguage, t } from '../i18n/index.js';
 // A damaged or unsupported model must never stop the game from loading.
 let model;
 try { model = unpack(weights); } catch { model = null; }
+export { model as buddyModel };
 export const localLine = pair => pair[getLanguage() === 'zh' ? 1 : 0];
 export const lastBuddy = s => s.chatMessages.findLast(m=>m.buddy);
 export const buddy = tableGuest;

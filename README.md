@@ -18,7 +18,25 @@ Appending “Ph.D.” to your name in five years<sup>*</sup>.
 
 [中文玩法与反馈核对表](docs/feedback-review.zh.md) · 从材料和面试，到论文开奖、答辩和三路求职，含后期剧透。
 
-## Saturday at Trader Joe’s · 周五见导师，周六去买菜
+## My lunch is at the other lab · 我的外卖在隔壁组
+
+[Watch one real run · 实机 67 秒，一篇稿、三张小票、一枚毕业章](https://rexzchen.github.io/PhD-Simulator/campus-errands.mp4)
+
+In **Spend**, open **DashBox**. Compare two quotes for the same lunch, order a local grocery basket, or call a ride if you don’t have a car. One delivery and one ride fit in a game week, even when your calendar is full. Return to the app to check what you paid and when you can order again. The student clinic is $15 plus the ride. The driver's dissertation questions are free.
+
+花钱 → **没空出门？** 可以点饭、让人送菜。没车时还能打车去实验室、校医院或超市。先看自取要多久，再决定把午饭交给谁。到手后点开小票，看小费、加价和这趟折腾对你的影响。下过一单，**消息** 里就会多出 DashBox。点进去能翻旧账，也能看到下次几号可以再点。
+
+<p align="center">
+<img src="docs/screens/dash-order.png" width="31%" alt="Two courier quotes and the pickup time for a local lunch.">
+<img src="docs/screens/dash-ride.png" width="31%" alt="An unexpectedly long ride, its tip and a labmate's take on the fare.">
+<img src="docs/screens/dash-stamp.png" width="31%" alt="Collectible stamps earned across playthroughs. Locked surprises offer clues.">
+</p>
+
+There are **70 stamps** in six collections. Tap **???** for a clue. Pick a stamp you own to put it on your yearbook. At the end, **PDF** downloads the whole book, including your accepted papers, travel tickets and stamps from this run. The file is generated on your device, even offline. Where supported, tap **Share** to open the system share sheet.
+
+**集邮册** 按论文、校园、跑腿、差旅、同门、毕业分六栏。点 **???** 看线索，点已集到的章可以盖到年鉴上。结局点 **PDF** 下载整本，想发其中一张图就点 **存海报**。支持文件分享的手机会多出 **分享** 按钮。下载不会上传存档。
+
+## Saturday at Trader Jokes · 周五见导师，周六去买菜
 
 [Watch the 58-second campus tour · 手机实机，从阿拉斯加看极光到波士顿囤陈皮鸡](https://rexzchen.github.io/PhD-Simulator/campus-local.mp4)
 
@@ -32,14 +50,14 @@ Pick from **100 fictional graduate programs** across all 50 states and DC. Tap a
 <img src="docs/screens/island-tour.png" width="31%" alt="A rainy December morning in Honolulu on the same student's school tour.">
 </div>
 
-**Plan** a trip to a local store and pay when you go. **Spend** buys the groceries now. Pick Trader Joe’s in Boston, H-E-B in Austin, Foodland in Honolulu or Fred Meyer in Fairbanks. Rain, heat, cold and access to a car affect the effort of getting the bags home. At Trader Joe’s, the menu changes every month. Make it to your fourth checkout for a mini tote.
+**Plan** a trip to a local store and pay when you go. **Spend** buys the groceries now. Pick Trader Jokes in Boston, H-E-Broke in Austin, Food Lab in Honolulu or Fred Major in Fairbanks. The 63 stores keep their fictional English names in both languages. Rain, heat, cold and access to a car affect the effort of getting the bags home. At Trader Jokes, the menu changes every month. Make it to your fourth checkout for a mini tote.
 
-在 **花钱** 里可以当场结账。想固定每周六去，点 **花时间**，选周六的空档，找到 **逛超市**，排好后点 **每周**。开学自动继续，放假和期末暂停。想临时偷懒，取消 **仅这次** 就好。Trader Joe’s 每月换菜单，第四次结账还有个迷你帆布袋。
+在 **花钱** 里可以当场结账。想固定每周六去，点 **花时间**，选周六的空档，找到 **逛超市**，排好后点 **每周**。开学自动继续，放假和期末暂停。想临时偷懒，取消 **仅这次** 就好。Trader Jokes 每月换菜单，第四次结账还有个迷你帆布袋。
 
 <div align="center">
 <img src="docs/screens/boston-schools.png" width="31%" alt="Six distinct pins in the Boston close-up.">
 <img src="docs/screens/groceries.png" width="31%" alt="Boston student grocery baskets with price, food, number of meals and effort.">
-<img src="docs/screens/term-repeat.png" width="31%" alt="Friday's meeting survives a new recurring Saturday trip to Trader Joe's.">
+<img src="docs/screens/term-repeat.png" width="31%" alt="Friday's meeting survives a new recurring Saturday trip to Trader Jokes.">
 </div>
 
 ## A window seat for your poster · 海报筒靠窗，你坐中间
@@ -97,15 +115,15 @@ The first two years have course meetings during teaching terms. The film samples
 
 ## Your phone, four years later · 博四时，你的手机
 
-Your cat has finished reviewing the paper. Your car is due for service. You have time for one of them. The row above the five campus apps depends on what you’ve done in this life.
+Your cat has finished reviewing the paper. Your car is due for service. You have time for one of them. The shortcuts above the five campus apps depend on what you’ve done in this life.
 
-五个常用应用的位置固定。上面还会长出一排，取决于这一局你干过什么。比如养了猫，就可以在投稿前先把稿子递给猫审。
+五个常用应用的位置固定。这一局你做过什么，决定了上面还会冒出哪些图标。比如养了猫，就可以在投稿前先把稿子递给猫审。
 
 <details>
-<summary><b>Six hidden apps in one life · 六个隐藏应用和解锁条件，含剧透</b></summary>
+<summary><b>Seven hidden apps · 七个隐藏应用和解锁条件，含剧透</b></summary>
 
 <p align="center">
-<img src="docs/screens/campus-apps.png" width="31%" alt="One student's five campus apps and six earned shortcuts.">
+<img src="docs/screens/campus-apps.png" width="31%" alt="One student's five campus apps and seven earned shortcuts.">
 <img src="docs/screens/campus-car.png" width="31%" alt="The used car, estimated mileage, monthly costs and a link to book maintenance.">
 <img src="docs/screens/campus-pet.png" width="31%" alt="Chair the cat reviews a draft.">
 </p>
@@ -117,12 +135,18 @@ Your cat has finished reviewing the paper. Your car is due for service. You have
 | life.exe | Get sick or receive care. Check your history and insurance, then jump to a quick action, a rest break or a meal. | 有过病情或就医记录。看病史和医保，点数值找小行动，也能安排休息、去买吃的。 |
 | Gate PhD | Return from an in-person conference or go home as an international student. Replay a flight, check the conference bill or save a postcard. | 从线下会议回来，或以国际生身份回家探亲。能回放航线、查参会自付费用、保存明信片。 |
 | Reject Bin | Read a rejection. Reopen that exact report and see which papers eventually made it. | 拆过拒信。跳回当次评审，看后来有几篇翻了盘。 |
+| DashBox | Order a meal or groceries, or take a ride. Check the bill and how long pickup would have taken. | 点外卖、叫人送菜或打车。核对费用，看看自己去要多久。 |
 | Patent Desk | File an invention disclosure. Follow the actual case. Look up the filing in Scholar when it goes public. | 提交发明说明。查进度，正式递交后可跳到 Scholar。 |
 
 <p align="center">
 <img src="docs/screens/campus-life.png" width="31%" alt="A green-screen student health portal.">
 <img src="docs/screens/campus-trip.png" width="31%" alt="Your conference boarding stubs double as downloadable postcards.">
 <img src="docs/screens/campus-bin.png" width="31%" alt="Three rejections, two papers that made it on a later attempt.">
+</p>
+<p align="center">
+<img src="docs/screens/campus-patent.png" width="31%" alt="A patent filing after three meetings with the university.">
+<img src="docs/screens/campus-dash.png" width="31%" alt="This week's order, the cost of going yourself and the next delivery date.">
+<img src="docs/screens/dash-swap.png" width="31%" alt="Order ramen, receive a bagel and pay $18 more than at the counter.">
 </p>
 
 </details>
@@ -316,7 +340,7 @@ Letters are sealed while you play. Afterward you can read what a recommender act
 
 年鉴里有一张 [读博足迹](docs/screens/campus-atlas.png)。就读、转校、访学、回家和线下参会都算，国家或地区、大洲、参会城市分别去重。点 **看足迹 → 回放航线** 能从头飞一遍，也能挑一程看。转校后，后面的航班从新学校出发。家只标到国家或地区。选了「其他」也能留一张回家明信片。
 
-Swipe across the cards or use the arrow keys. **Save print** downloads the current page as a PNG. **My story** includes the statement you wrote along the way.
+Swipe across the cards or use the arrow keys. **Save print** downloads the current page as a PNG. **PDF** saves the entire run’s yearbook, with a searchable text layer and bookmarks. **My story** includes the statement you wrote along the way.
 
 When a run can be replayed, pick a turning point in the yearbook. Go back as far as the first warning, the start of a year or another decision you remember. Save a copy first to keep both endings.
 
@@ -419,7 +443,7 @@ Open the game once online. Wait for **Offline ready** in **…**. Where the brow
 
 The first tap starts the score if sound is on. The browser plays nine original chip tunes locally, from *Under Ordinary Circumstances* to *Monday, Unscheduled*. Open the envelope when you’re ready. The music won’t tell you what’s inside.
 
-The optional Buddy model runs locally. A 13,120-byte file holds 9,792 quantized parameters trained on 84 original bilingual exchanges. It samples short phrases for in-game prompts and can repeat itself. Reply generation uses no API key or remote service. Messages stay on the device. Turn it off under **… → Reading & sound → On-device LabChat replies**. Existing messages and the authored story remain available.
+The optional Buddy model runs locally. Its 9,792 quantized parameters were trained on 84 bilingual exchanges. The new LabChat replies reuse the original recurrent layer and speaker cues. Another 7,560 quantized parameters help combine lines from 75 bilingual examples across 15 situations. A labmate might offer to read a draft, notice the surprise tip, or write one last message before you leave. The phrase bank is finite. Replies can repeat. The model never reads your real messages or contacts a server. Turn it off under **… → Reading & sound → On-device LabChat replies**. Existing messages and the authored story remain available.
 
 ## Run it locally
 
@@ -450,7 +474,8 @@ Append `?demo=1` to the local development URL for 18 playable scenes, or `?demo=
 | `node scripts/compare-faculty.mjs 24` | try all three faculty searches from the same point in each applicant’s life |
 | `npm run test:stories -- 6 all` | play each of six applicants at all four reading speeds |
 | `npm run test:stories -- 6 all --bilingual` | replay in both languages and check the decisions, stats, random state and ending at each speed |
-| `npm run train:buddy` | rebuild the local model from the bilingual game dialogue |
+| `npm run train:buddy` | rebuild the original local model from the bilingual game dialogue |
+| `npm run train:replies` | train the additional LabChat phrases using the existing Buddy model |
 | `npm run i18n` | plays real runs in Chinese and reports missing strings |
 | `npm run balance` | 40 seeds × 3 playstyles |
 | `npm run reach` | which written content anybody actually reaches |
@@ -461,11 +486,11 @@ Browser tests use installed Chrome by default. To run locally with WebKit, first
 
 For the story screenshots and social preview, use `npm run build` followed by `node scripts/capture-journey.mjs`. The story captures use draws 83, 1 and 28. Only the time of the draw is fixed. Each choice is made through the game’s controls. For a local Chromium binary, set `PHD_CHROMIUM` to its path.
 
-To capture the six extra apps and their yearbook map from the same playthrough, run `node scripts/capture-apps.mjs` after building.
+To capture the seven extra apps and their yearbook map from the same playthrough, run `node scripts/capture-apps.mjs` after building.
 
 Rebuild the US map with `node scripts/build-campus-map.mjs PATH_TO_TOOLS`. The optional generator lists its dependencies at the top. The checked-in paths and license come from [us-atlas](https://github.com/topojson/us-atlas) and the US Census. The game makes no mapping or location requests. Weather, store catchments, rent and basket prices are approximations.
 
-For the phone travel clips, run `node scripts/capture-keepsakes.mjs` after building, then run it with `--tour` for the school tour. Add `--check` to verify the actions without encoding or `--stills` to refresh the screenshots.
+For the phone travel clips, run `node scripts/capture-keepsakes.mjs` after building, then run it with `--tour` for the school tour or `--errands` for the DashBox and yearbook demo. Set `PHD_YEARBOOK` to an output path to keep the PDF downloaded by the latter run. Add `--check` to verify the actions without encoding or `--stills` to refresh the screenshots.
 
 To record a phone preview after building, run `node scripts/capture-campus.mjs` for a day in the lab, `node scripts/capture-orals.mjs` for the exam or `node scripts/capture-fieldwork.mjs` for the conference with game audio. These scripts require Chrome and ffmpeg. Only the preview links load the MP4s. The game draws each frame locally.
 

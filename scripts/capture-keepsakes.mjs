@@ -1,6 +1,6 @@
 // Phone footage from one student's actual save points. Film cuts omit
 // uneventful months. Pointer rings are for the recording, not game UI.
-// npm run build && node scripts/capture-keepsakes.mjs [output.mp4] [--check] [--stills] [--tour]
+// npm run build && node scripts/capture-keepsakes.mjs [output.mp4] [--check] [--stills] [--tour|--errands]
 import { chromium,expect } from '@playwright/test';
 import { preview } from 'vite';
 import { once } from 'node:events';
@@ -15,9 +15,12 @@ import { trialStorage } from '../src/dev/chapters.js';
 
 const stills=process.argv.includes('--stills');
 const check=stills || process.argv.includes('--check');
-const tour=process.argv.includes('--tour') && await import('./campus-tour.mjs');
-const out=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--'))||(tour?'public/campus-local.mp4':'public/campus-air.mp4'));
-const seed=tour?3:10,fps=18;
+const errands=process.argv.includes('--errands');
+const tour=errands?await import('./campus-errands.mjs'):
+  process.argv.includes('--tour') && await import('./campus-tour.mjs');
+const out=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--'))||(errands?'public/campus-errands.mp4':
+  tour?'public/campus-local.mp4':'public/campus-air.mp4'));
+const seed=tour && !errands?3:10,fps=18;
 const marks={};
 let s=newJourney(prepareRun(drawApplicant(seed)));
 if(tour) Object.assign(marks,tour.chapters(s));
@@ -30,7 +33,7 @@ else for(let i=0;i<165;i++) {
     m.options.find(x=>!x.detail?.ending && !x.detail?.endingOnFail) || m.options[0];
   s=pick(s,choice.id);
 }
-expect(tour?marks.offer:marks.end).toBeTruthy();
+expect(tour && !errands?marks.offer:marks.end).toBeTruthy();
 const server=await preview({logLevel:'error',preview:{host:'127.0.0.1',port:0}});
 const url=`http://127.0.0.1:${server.httpServer.address().port}/PhD-Simulator/`;
 const errors=[];
@@ -48,12 +51,19 @@ try {
     if(page) await page.close();
     const meta=emptyMeta(),store=trialStorage();
     Object.assign(meta.settings,{lang:'zh',sound:false,daySpeed:1});
-    if(key) expect(saveRun(store,marks[key],meta).error).toBeFalsy();
+    if(key) {
+      expect(marks[key]?.journey?.pages).toBeDefined();
+      expect(saveRun(store,marks[key],meta).error).toBeFalsy();
+    }
     const opts={locale:'zh-CN',hasTouch:true,isMobile:true,serviceWorkers:'block',
       viewport:{width:390,height:844},deviceScaleFactor:check?1:2,reducedMotion:'no-preference'};
-    if(key) opts.storageState={cookies:[],origins:[{origin:new URL(url).origin,
-      localStorage:[{name:SAVE_KEY,value:store.getItem(SAVE_KEY)}]}]};
     page=await browser.newPage(opts);
+    // Seed this chapter in the same document the game reads. In particular,
+    // a fresh applicant and a late save can share a seed, so check the page
+    // count below as well as the seed before capturing any frames.
+    if(key) await page.addInitScript(({name,value})=>{
+      if(window===window.top) localStorage.setItem(name,value);
+    },{name:SAVE_KEY,value:store.getItem(SAVE_KEY)});
     page.on('pageerror',err=>errors.push(err.message));
     const when=2**32*413+seed;
     await page.clock.install({time:new Date(when-60000)});
@@ -61,7 +71,11 @@ try {
     await page.goto(url);
     await control(key==='end'?'last':'start').tap();
     await page.evaluate(()=>document.fonts.ready);
-    expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).run.seed,SAVE_KEY)).toBe(seed);
+    const loaded=await page.evaluate(k=>{
+      const run=JSON.parse(localStorage.getItem(k)).run;
+      return [run.seed,run.journey.pages.length];
+    },SAVE_KEY);
+    expect(loaded).toEqual([seed,key?marks[key].journey.pages.length:0]);
     console.log((frame/fps).toFixed(2),key||'opening');
   };
   async function shoot(count) {

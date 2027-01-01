@@ -1,3 +1,4 @@
+import { dashShortcut } from './dashbox.js';
 import { monthFor,blockRate } from '../data/agenda.js';
 import { townOf } from '../data/campus-towns.js';
 import { storeIds,groceryOrder,hasMiniTote } from '../data/grocers.js';
@@ -65,5 +66,5 @@ export function groceryList(s,{block,current,attr,turn}) {
   return `<details class="grocery-list">
     <summary>${bag}<span><b>${esc(heading)}</b><small>${esc(context)}</small></span>
       <span>${tr(offers.length+' stores',offers.length+' 家')} <i aria-hidden="true">›</i></span></summary>
-    <p>${action}</p><ul>${offers.map(o=>row(o,data,!block,tote)).join('')}</ul></details>`;
+    <p>${action}</p>${block?dashShortcut(s,true):''}<ul>${offers.map(o=>row(o,data,!block,tote)).join('')}</ul></details>`;
 }

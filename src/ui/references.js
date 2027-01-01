@@ -1,3 +1,4 @@
+import { schoolName } from '../i18n/companies.js';
 import { tr } from './reader-text.js';
 import { personName } from '../i18n/people.js';
 import { esc } from './helpers.js';
@@ -22,7 +23,7 @@ export function applicationReview(s) {
   // An exam or a funding exit can end the degree between filing and
   // shortlisting. Keep the letters, but never invent a vote or a rank.
   if(f?.stage==='sent') return {
-    kind:'market',label:f.org,big:included.length,
+    kind:'market',label:schoolName(f.org),big:included.length,
     title:tr(included.length===1?'letter on file':'letters on file','封信已到'),
     body:tr('You left the PhD before the shortlist came out. The portal still said “Under consideration.”',
       '你离开博士项目那天，初面名单还没出。申请系统里还写着“正在审阅”。'),
@@ -55,7 +56,7 @@ export function applicationReview(s) {
       '满分 100。猜猜那位十秒就回了“当然可以”的老师，写了多少好话？'):
       tr('Some applications are decided by the time the last reminder goes out.', '有些申请，最后一封催信发出去的时候，结果就定了。'),
   };
-  const label=k?tr('File review · ','初筛排名 · ')+f.org:f?.org || tr('Confidential','密封件');
+  const label=k?tr('File review · ','初筛排名 · ')+schoolName(f.org):schoolName(f?.org) || tr('Confidential','密封件');
   return {kind:'market',label,...report};
 }
 
@@ -91,7 +92,7 @@ export function referenceReview(s) {
   }
   const context=k?tr(
     `${f.org} · #${k.rank} of ${f.size} simulated applicants. The share of other applicants you outranked`,
-    `${f.org}，本局模拟 ${f.size} 位申请人，初筛第 ${k.rank}名。下面分别看整份申请和推荐信的排名。`):
+    `${schoolName(f.org)}，本局模拟 ${f.size} 位申请人，初筛第 ${k.rank}名。下面分别看整份申请和推荐信的排名。`):
     tr('No comparative rank was recorded for this file.','这份材料没有进入模拟排位。');
   const bar=(label,percent)=>`<div><dt>${esc(label)}</dt><dd><i aria-hidden="true" style="--pct:${percent}%"></i>${percent}%</dd></div>`;
   const chart=k?`<dl class="b-ranks">${bar(tr('Whole file','整份申请'),k.percentile)}

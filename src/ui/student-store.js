@@ -1,3 +1,4 @@
+import { dashShortcut } from './dashbox.js';
 import { hasMiniTote } from '../data/grocers.js';
 import { groceryList } from './grocery-list.js';
 import { counter } from '../data/pocket.js';
@@ -191,7 +192,7 @@ function stockList(s,store,balance) {
   const items=first?[first,...ready,...blocked]:blocked;
   const hint=first?tr('Tap a price to buy','点价格付款'):
     blocked.some(o=>o.reason==='funds')?tr('Not enough cash','可花余额不够'):tr('Nothing available yet','暂时买不了');
-  return `<p class="j-pocket-limit"><span>${tr('One order per month','每月限一单')}</span><span>${hint}</span></p>
+  return `<p class="j-pocket-limit"><span>${tr('Counter · once a month','小店每月限一单')}</span><span>${hint}</span></p>
     ${groceryList(s,store)}
     <ul class="j-pocket-stock">${items.map(o=>offerRow(s,o,store.turn,o===first,balance)).join('')}</ul>`;
 }
@@ -205,11 +206,11 @@ export function pocket(s) {
   const fresh=all.at(-1)?.month===s.month;
   const prior=fresh?all.slice(0,-1):all;
   const kept=counter.filter(item=>item.keep && all.some(o=>o.id===item.id));
-  if(hasMiniTote(s)) kept.push({id:'tote',name:['Trader Joe’s mini tote','Trader Joe’s 迷你帆布袋']});
+  if(hasMiniTote(s)) kept.push({id:'tote',name:['Trader Jokes mini tote','Trader Jokes 迷你帆布袋']});
   const balance=spendable(s);
   const debt=s.debt>0?`<small>${esc(tr('Cash ','现金 ')+money(s.player.stats.money)+' − '+tr('debt ','欠款 ')+money(s.debt))}</small>`:'';
   const display=fresh?`<div role="status">
-    <p class="j-pocket-limit"><strong>${tr('Paid ✓','已付款 ✓')}</strong><span>${tr('Next order next month','下个月再来一单')}</span></p>
+    <p class="j-pocket-limit"><strong>${tr('Paid ✓','已付款 ✓')}</strong><span>${tr('Counter reopens next month','小店下月再来')}</span></p>
     ${ticket(s,all.at(-1))}
   </div>`:stockList(s,shelf(s),balance);
   return `<div class="j-pocket">
@@ -217,6 +218,7 @@ export function pocket(s) {
       <div class="j-pocket-balance"><small>${tr('Available','可花余额')}</small><b>${esc(money(balance))}</b>${debt}</div>
       ${earn(s)}
     </div>
+    ${dashShortcut(s)}
     ${display}
     ${kept.length?`<div class="j-pocket-kept"><small>${tr('Kept','留下的纪念')}</small>
       ${kept.map(item=>`<span>${icon(item.id)}${esc(local(item.name))}</span>`).join('')}</div>`:''}

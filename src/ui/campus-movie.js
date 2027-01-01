@@ -7,6 +7,7 @@ import { windowButton } from './town-view.js';
 import { actionCut } from './cut-ins.js';
 import { cutIn } from './cut-in-art.js';
 import { academicFrame } from './movie-academic.js';
+import { errandFrame } from './errand-art.js';
 import { lifeFrame } from './movie-life.js';
 import { caption } from './movie-captions.js';
 import { movieShots,timestamp,campusTitle } from './movie-script.js';
@@ -17,6 +18,7 @@ import { tr,local } from './reader-text.js';
 import { esc } from './helpers.js';
 
 const scenes={
+  errand:['From DashBox','跑腿账单'],
   focus:['Main task','主线'],fixed:['On the calendar','固定日程'],plan:['Your plan','你的安排'],
   break:['Off the clock','课余'],purchase:['Just bought','刚买的'],action:['A quick detour','刚刚'],class:['Course','课程'],
 };
@@ -154,7 +156,7 @@ export function screenMovie(root,s,ui,settings,onEnd) {
   const degree=root.querySelector('.v-degree .d-rail');
   const {day,minute}=s.journey.live;
   const paused=ui.readerPanel || ui.saves || ui.confirm || ui.readerError || ui.moviePaused && speed;
-  const draw=playerNames.includes(shot?.kind)?academicFrame:lifeFrame;
+  const draw=shot?.order?errandFrame:playerNames.includes(shot?.kind)?academicFrame:lifeFrame;
   const result=shot?.source==='result';
   const duration=firstMorning(s,shot)?11700:result?3300:shot?.source==='plan'?5600:shot?.source==='purchase'?5000:4500;
   const cameo=!reduced && speed && actionCut(shot,s);

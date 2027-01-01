@@ -4,9 +4,11 @@ import { validBuddy } from './buddy.js';
 import { paperBests, revealedPapers, stampsFor, validBests, validStamps } from '../data/album.js';
 import { validStory } from '../data/story.js';
 import { validInterviewStory } from '../data/interview-story.js';
+import { lifeStampsFor,validLifeCollection } from '../data/life-album.js';
 import { validJourney } from '../data/journey.js';
 import { validPitchBooks } from '../data/pitch.js';
 import { validAgenda } from '../data/agenda.js';
+import { validErrands } from '../data/errands.js';
 import { validPurchases } from '../data/pocket.js';
 import { validPlacement } from '../data/placements.js';
 import { validFaculty } from '../data/faculty.js';
@@ -130,7 +132,7 @@ export function validRun(s) {
     && (s.drawn === undefined || s.drawn === true) && (s.originalForm === undefined || (!s.drawn && validForm(s.originalForm)))
     && validNightLine(s.nightLine) && validDeskNote(s.deskNote) && validMoments(s) && s.chatMessages.every(validBuddy) && validStory(s) && validPitchBooks(s) && validJourney(s)
     && s.applications.every(validInterviewStory)
-    && validAgenda(s) && validPurchases(s) && validPlacement(s) && validOtherLife(s) && validFaculty(s)
+    && validAgenda(s) && validPurchases(s) && validErrands(s) && validPlacement(s) && validOtherLife(s) && validFaculty(s)
     && validAgreement(s.supervision) && validTenure(s.advisorTenure) && validVenture(s.venture)
     && validPayrollDelay(s.payrollDelay) && validFamilyVisit(s.familyVisit) && validPatentProvenance(s.patent)
     && ['supervisionHistory', 'advisorTenureHistory'].every(k => s[k] === undefined || (Array.isArray(s[k]) && s[k].every(record)))
@@ -168,7 +170,7 @@ export const readSaveEnvelope = storage => {
   if (!record(data) || (data.slots !== undefined && !record(data.slots))) throw new Error('invalid save');
   if (data.recovery !== undefined && (!Array.isArray(data.recovery) || !data.recovery.every(raw => typeof raw === 'string'))) throw new Error('invalid recovery');
   if (data.meta !== undefined) {
-    if (!record(data.meta) || !validStamps(data.meta.paperStamps) || !validBests(data.meta.paperBests) ||
+    if (!record(data.meta) || !validStamps(data.meta.paperStamps) || !validLifeCollection(data.meta) || !validBests(data.meta.paperBests) ||
       !validNightItems(data.meta.nightItems) || !validDeskNote(data.meta.nextNote) ||
       (data.meta.settings !== undefined && !record(data.meta.settings))) throw new Error('invalid meta');
     for (const key of ['achievements', 'archetypes', 'endings', 'seenEvents']) {
@@ -225,6 +227,8 @@ export function saveRun(storage, run, meta) {
   if (run && !validRun(run)) return { meta, error: READ_ERROR };
   try {
     const next = structuredClone(meta);
+    const discoveries=lifeStampsFor(run);
+    if(discoveries.length) next.lifeStamps=[...new Set([...(next.lifeStamps||[]),...discoveries])];
     if(run?.projects?.length) {
       const papers=revealedPapers(run);
       const earned=stampsFor(run,papers);

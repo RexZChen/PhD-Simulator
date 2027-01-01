@@ -291,10 +291,10 @@ test.describe('A local grocery run',()=>{
     await action(page,'wallet').first().tap();
     const list=page.locator('.grocery-list');
     await list.locator('summary').tap();
-    await expect(list).toContainText('Trader Joe’s');
+    await expect(list).toContainText('Trader Jokes');
     await expect(list).toContainText(lang==='zh'?'陈皮鸡':'Orange chicken');
     await action(page,'market','basket-trader').tap();
-    await expect(page.locator('.j-pocket-ticket')).toContainText('Trader Joe’s');
+    await expect(page.locator('.j-pocket-ticket')).toContainText('Trader Jokes');
     await expect(page.locator('.j-pocket-ticket')).toContainText('−$19');
     await expect(action(page,'market')).toHaveCount(0);
     await resume(page);
@@ -304,10 +304,10 @@ test.describe('A local grocery run',()=>{
     await action(page,'category','life').tap();
     await list.locator('summary').tap();
     await list.locator('[data-store="costco"]').tap();
-    await expect(page.locator('.j-set')).toContainText('Costco');
+    await expect(page.locator('.j-set')).toContainText('Costly Co');
     await expect(page.locator('.j-set')).toContainText('$36');
     await page.locator('.term-bar [data-id="week"]').tap();
-    await expect(page.locator('.term-list')).toContainText('Costco');
+    await expect(page.locator('.term-list')).toContainText('Costly Co');
     await resume(page);
     const after=await read(page);
     expect(after.rng).toEqual(before.rng);
@@ -315,7 +315,7 @@ test.describe('A local grocery run',()=>{
     expect(after.slots.length).toBeGreaterThan(3);
     await action(page,'agenda').first().tap();
     await page.locator('.term-toggle').tap();
-    await expect(page.locator('.term-list')).toContainText('Costco');
+    await expect(page.locator('.term-list')).toContainText('Costly Co');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 });

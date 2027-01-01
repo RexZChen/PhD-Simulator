@@ -1,6 +1,6 @@
 {
   "name": "phdsim",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Watch a fictional US computer science PhD unfold. Plan campus life and make the big decisions. Includes the original playable desktop.",
   "license": "MIT",
   "private": false,
@@ -23,6 +23,7 @@
     "test:stories": "node scripts/play-stories.mjs",
     "test:journey": "node scripts/play-journey.mjs",
     "train:buddy": "node scripts/train-buddy.mjs",
+    "train:replies": "node scripts/train-replies.mjs",
     "balance": "node scripts/balance.mjs",
     "reach": "node scripts/reach.mjs",
     "i18n": "node scripts/i18n-audit.mjs"

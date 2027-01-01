@@ -95,7 +95,7 @@ function cover(s,ui,notices,meta) {
     <div class="j-tagline">${line}</div>
     ${warning(ui,notices)}
     ${action('journey-start',play+label,'j-go','data-default="1"')}
-    ${meta.paperStamps?.length?action('journey-album','✦ '+esc(albumLabel(meta))+chevron,'j-cover-album','aria-haspopup="dialog"'):''}
+    ${meta.paperStamps?.length || meta.lifeStamps?.length?action('journey-album','✦ '+esc(albumLabel(meta))+chevron,'j-cover-album','aria-haspopup="dialog"'):''}
     ${s?.phase==='ending'?action('journey-last',tr('Read my last ending','回看上个结局'),'j-link'):
       `<small class="j-byline">${save} ${tr('Fictional lives · Autosaved on this device','虚构人生 · 进度自动保存到本机')}</small>`}
   </article>`;
@@ -194,7 +194,7 @@ function changes(p) {
 // actions also live in those gaps, but have their own journal entries.
 function deskEntries(s,start,end=s.history.length) {
   if(start>=end) return [];
-  const actions=[...(s.journey.phone?.actions||[]),...(s.journey.purchases||[]),...(s.journey.boosts||[]),
+  const actions=[...(s.journey.phone?.actions||[]),...(s.journey.purchases||[]),...(s.journey.errands||[]),...(s.journey.boosts||[]),
     ...(s.journey.phone?.applications||[]),...(s.journey.phone?.followups||[]),
     ...(s.journey.agenda||[]).filter(a=>a.liveAt!=null)];
   return s.history.slice(start,end).filter((_,i)=>!actions.some(a=>a.note===start+i));
@@ -280,7 +280,7 @@ function journal(s,meta) {
   const gift=meta.nextNote?.from===s.player.name?meta.nextNote.id:-1;
   const pages=s.journey.pages;
   const {actions=[],followups=[],applications=[]}=s.journey.phone||{};
-  const extras=[...actions,...followups,...applications,...(s.journey.purchases||[]),...(s.journey.boosts||[])].sort((a,b)=>a.note-b.note);
+  const extras=[...actions,...followups,...applications,...(s.journey.purchases||[]),...(s.journey.errands||[]),...(s.journey.boosts||[])].sort((a,b)=>a.note-b.note);
   const during=(s.journey.agenda||[]).filter(a=>a.liveAt!=null);
   const phone=page=>[...extras.filter(a=>a.page===page),...during.filter(a=>a.liveAt===page)]
     .sort((a,b)=>a.note-b.note).map(a=>
@@ -430,9 +430,9 @@ function sheet(s,ui,meta) {
   const review=id==='journal',replay=id==='replay',fork=id==='rewind' && s.journey.pages[at];
   const tool=id==='agenda' || id==='wallet';
   const hub=(tool || id==='feed') && s?.phase==='playing' && s.program && !s.milestones.graduated && !onSite(s);
-  const title=id==='timeline'?tr('My PhD timeline','读博时间轴'):id==='margin'?tr('Scene & choices','原文和选项说明'):id==='album'?albumTitle():id==='custom'?tr('Customize applicant','自定义申请人'):id==='exit'?tr('Change of degree','学籍变更单'):tool?panelName(id):id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
+  const title=id==='timeline'?tr('My PhD timeline','读博时间轴'):id==='margin'?tr('Scene & choices','原文和选项说明'):id==='album'?albumTitle(ui.stampGroup):id==='custom'?tr('Customize applicant','自定义申请人'):id==='exit'?tr('Change of degree','学籍变更单'):tool?panelName(id):id==='letters'?fileTitle():id==='feed'?feedTitle():id==='file'?tr('My file & keepsakes','档案和纪念品'):review?tr('Story so far','回顾故事'):id==='menu'?tr('Menu','菜单'):
     fork?tr('Make that choice again?','从这一步重新选？'):replay?tr('Reopen the same file?','用同一个人从申请季重来？'):tr('Start a new life?','换个人重新开始？');
-  const body=id==='timeline'?degreeSheet(s):id==='margin'?margin(s):id==='album'?album(s,meta,ui.newStamps,ui.stamp):id==='custom'?customForm(s,journeyMoment(s)):id==='exit'?signExit(s,ui):tool?warning(ui,[])+(id==='agenda'?agenda(s,ui,meta.settings):pocket(s)):
+  const body=id==='timeline'?degreeSheet(s):id==='margin'?margin(s):id==='album'?album(s,meta,ui.newStamps,ui.stamp,ui.stampGroup,ui.newLife):id==='custom'?customForm(s,journeyMoment(s)):id==='exit'?signExit(s,ui):tool?warning(ui,[])+(id==='agenda'?agenda(s,ui,meta.settings):pocket(s)):
     id==='feed'?warning(ui,[])+notifications(s,meta.settings.buddy!==false,ui.phoneFocus)+item('journey-journal',tr('Story so far','回顾故事')):
     id==='letters'?referenceReview(s):id==='file'?item('journey-album',albumLabel(meta))+dossier(s):review?journal(s,meta):id==='menu'?menu(s,ui,meta):
     `${fork?`${otherDate(s,at)||'<h3>'+esc(historyTitle(s,fork))+'</h3>'}<blockquote class="j-recall">${esc(consequence(s,fork)||historyTitle(s,fork))}</blockquote><p>${tr('Everything up to this moment stays the same.','这一步之前的进度都会保留。')}</p>

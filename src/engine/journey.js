@@ -71,6 +71,7 @@ import { cycleComplete, unopenedDecisions, interviewStep } from './apply.js';
 import { choiceUnavailable, templateById } from './events.js';
 import { currentBeat } from './epilogue.js';
 import { summonsMoveList } from './summons.js';
+import { milestonePing } from './buddy-pings.js';
 import { buddy, buddyTopic, lastBuddy, outingFor } from './buddy.js';
 import { t } from '../i18n/index.js';
 
@@ -816,6 +817,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   // A report may already expose next month's calendar (week four).
   rollRoutines(s);
   introducePhone(s);
+  if(buddyEnabled && !replaying) milestonePing(state,s,completed);
   return s;
 }
 

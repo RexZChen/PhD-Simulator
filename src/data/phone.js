@@ -1,5 +1,6 @@
 // The inbox is a view of one life. Only introductions, explicit choices
 // and a handful of phrase IDs are saved. Reading a card leaves no trace.
+import { validReply } from './buddy-replies.js';
 import { validFollowups } from './phone-stories.js';
 import { examples } from '../engine/buddy-language.js';
 import { sealedPaper } from './story.js';
@@ -63,6 +64,11 @@ export function validPhone(s) {
     !Object.entries(p.first).every(([k,v])=>services.includes(k) && (v===-1 || within(v,s.journey.pages.length)))) return false;
   const stamp=r=>r && services.includes(r.service) && Object.hasOwn(p.first,r.service) &&
     within(r.month,s.month) && within(r.page,s.journey.pages.length) && r.page>=p.first[r.service];
+  if(p.pings!==undefined && (!Array.isArray(p.pings) || p.pings.length>1024 ||
+    !p.pings.every((m,i)=>validReply(m) && name(m.name) && name(m.peer) &&
+      within(m.month,s.month) && within(m.page,s.journey.pages.length) &&
+      (!i || p.pings[i-1].page<=m.page && p.pings[i-1].month<=m.month) &&
+      (m.note===undefined || within(m.note,s.history.length-1) && s.history[m.note]?.month===m.month)))) return false;
   const applications=p.applications??[];
   if(!Array.isArray(applications) || applications.length>(s.jobs?.apps?.length||0) ||
      new Set(applications.map(a=>a?.employer)).size!==applications.length ||

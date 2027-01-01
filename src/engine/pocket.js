@@ -31,7 +31,7 @@ function atCounter(s) {
     !s.leaveWeeks && !s.pendingRelocation && !s.flags.remoteTerm && !(s.crisis && !s.crisis.resolved) &&
     s.journey.pages.at(-1)?.ref!=='waiting';
 }
-function sceneFor(s) {
+export function sceneFor(s) {
   if(!atCounter(s)) return;
   const scene=journeyMoment(s);
   if(!['departure','successor','mediation','corridor','photoExit','returning','resume'].includes(scene.kind)) return scene;

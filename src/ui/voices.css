@@ -1,4 +1,5 @@
-.reader {
+/* A dark LabChat card can sit inside a light receipt or app. */
+.reader,.reader .buddy-post {
   --advisor:#ffca83; --friend:#8ae8cc; --paper:#d4b8ff;
   --home:#ffb5a5; --office:#a5cdff; --career:#f0bbdd; --player:#ffe9bc;
 }

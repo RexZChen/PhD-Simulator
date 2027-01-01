@@ -1,3 +1,4 @@
+import { replayOrder } from '../engine/errands.js';
 import { recreateApplicant } from '../engine/state.js';
 import { prepareRun } from '../engine/game.js';
 import { journeyMoment,enterJourney,playPage,pageChoice } from '../engine/journey.js';
@@ -69,7 +70,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   if(!Number.isInteger(at) || !forks(s).includes(at)) return mismatch();
   const {pages,phone,agenda=[]}=s.journey;
   const extras=[...phone.actions,...(phone.followups||[]),...(phone.applications||[]),
-    ...(s.journey.purchases||[]),...(s.journey.boosts||[]),...agenda.filter(a=>a.liveAt!==undefined)]
+    ...(s.journey.purchases||[]),...(s.journey.errands||[]),...(s.journey.boosts||[]),...agenda.filter(a=>a.liveAt!==undefined)]
     .sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
   let draft=enterJourney(prepareRun(recreateApplicant(s)));
@@ -121,7 +122,8 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
         continue;
       }
       if(action.note!==draft.history.length || action.month!==draft.month) return mismatch();
-      draft=action.employer?sendApplication(draft,{turn:scene.token,id:action.employer}):
+      draft=action.via?replayOrder(draft,action):
+        action.employer?sendApplication(draft,{turn:scene.token,id:action.employer}):
         action.stat?quickAction(draft,{turn:scene.token,stat:action.stat,id:action.id}):
         action.service?respond(draft,{turn:scene.token,service:action.service,id:action.id}):
         purchase(draft,{turn:scene.token,id:action.id});
@@ -145,6 +147,9 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   draft.persistedSeen={...draft.seen};
   draft.journey.phone.edition=edition>>>0;
   draft.journey.phone.threads=structuredClone(phone.threads.filter(m=>m.page<=at));
+  const notes=phone.pings?.filter(m=>m.page<=at);
+  if(notes?.length) draft.journey.phone.pings=structuredClone(notes);
+  else delete draft.journey.phone.pings;
   draft.story.echo=previousDraft(s);
   draft.journey.prior={at,choice:pages[at].special??pages[at].choice};
   if(!validRun(draft)) return mismatch();

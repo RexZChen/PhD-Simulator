@@ -1,4 +1,4 @@
-// The same six unlocks a player can earn. No save edits or synthetic receipts.
+// The same seven unlocks a player can earn. No save edits or synthetic receipts.
 // npm run build && node scripts/capture-apps.mjs [output directory]
 import { chromium,expect } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -7,11 +7,11 @@ import { preview } from 'vite';
 import { emptyMeta,SAVE_KEY,saveRun } from '../src/engine/save.js';
 import { trialStorage } from '../src/dev/chapters.js';
 import { readUntil } from '../tests/reader-helpers.js';
-import { sixApps } from '../tests/app-shelf-helpers.js';
+import { sevenApps } from '../tests/app-shelf-helpers.js';
 
 const out=resolve(process.argv[2]||'docs/screens');
 await mkdir(out,{recursive:true});
-const run=sixApps(),store=trialStorage(),meta=emptyMeta();
+const run=sevenApps(),store=trialStorage(),meta=emptyMeta();
 Object.assign(meta.settings,{lang:'zh',sound:false});
 expect(saveRun(store,run,meta).error).toBeFalsy();
 const server=await preview({logLevel:'error',preview:{host:'127.0.0.1',port:0}});
@@ -34,9 +34,9 @@ try {
   await page.locator('[data-action=journey-start]').tap();
   await page.locator('[data-dock-anchor]').tap();
   await page.evaluate(()=>document.fonts.ready);
-  await expect(page.locator('.f-launch')).toHaveCount(11);
+  await expect(page.locator('.f-launch')).toHaveCount(12);
   await shot('apps');
-  for(const key of ['car','pet','life','trip','bin','patent']) {
+  for(const key of ['car','pet','life','trip','bin','dash','patent']) {
     await page.locator(`.f-launch[data-service=${key}]`).tap();
     await expect(page.locator(`.j-extra-app[data-service=${key}]`)).toBeVisible();
     if(key==='pet') await page.locator('[data-touch=draft]').tap();
@@ -60,7 +60,7 @@ try {
   await expect(page.locator('.xa-atlas[open]')).toBeVisible();
   await shot('passport');
   expect(errors).toEqual([]);
-  console.log('Captured the launcher, six unlocked apps and the end-of-run travel log.');
+  console.log('Captured the launcher, seven unlocked apps and the end-of-run travel log.');
 } finally {
   await browser?.close();
   server.httpServer.closeAllConnections();

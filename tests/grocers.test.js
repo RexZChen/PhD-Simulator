@@ -49,10 +49,15 @@ test('every campus has a local run and realistic regional chains with no out-of-
       const shop=grocers[key];
       assert.ok(shop?.food.every(Boolean) && shop.price>0 && shop.meals>0);
       assert.ok(storefront(shop).length<=12);
-      assert.equal(groceryOrder(campus(id),'basket-'+key).shop.id,key);
+      const order=groceryOrder(campus(id),'basket-'+key);
+      assert.equal(order.shop.id,key);
+      assert.deepEqual(order.name,[shop.name,shop.name]);
+      assert.doesNotMatch(shop.name,/\p{Script=Han}/u);
+      assert.match(shop.food[1],/\p{Script=Han}/u);
     }
   }
   assert.equal(keys.size,Object.keys(grocers).length);
+  assert.equal(new Set([...keys].map(id=>grocers[id].name)).size,keys.size);
   for(const [id,key] of Object.entries({udub:'safeway',utawesome:'heb',mitt:'market',alohastate:'foodland',
     hilo:'kta',fairbanks:'fred',anchorage:'carrs',ricearoni:'kroger',northquay:'tnt'}))
     assert.ok(serves(campus(id),key));
@@ -135,7 +140,7 @@ test('the film shows the actual store, food and cost. Wallet, weekly trips and r
   assert.match(caption(paid,insert),/4/);
   assert.equal(insert.changes.find(c=>c.key==='money').n,-19);
   const trip=book(live,'costco'),appointment=plans(trip)[0];
-  assert.match(taskName(trip,appointment),/Costco/);
+  assert.match(taskName(trip,appointment),/Costly Co/);
   assert.equal(movieShots(trip).find(a=>a.id==='groceries').store,'costco');
   const back=progressCampus(trip,{day:1,minute:1260});
   assert.equal(saved(back).player.stats.money,trip.player.stats.money-36);
@@ -169,7 +174,7 @@ test('the calendar forecasts extra effort in the rain at checkout and counts it 
   assert.equal(new Set(orders[0].notes.slice(1,7).map(l=>l[1])).size,6);
 });
 
-test('Trader Joe’s recognizes a regular across calendar and wallet purchases. The fourth checkout earns one tote',()=>{
+test('Trader Jokes recognizes a regular across calendar and wallet purchases. The fourth checkout earns one tote',()=>{
   let a=buy(pick(s,'check',{cinema:true,paperWork:true}),'trader');
   for(let day=1;day<=5;day++) a=setPlan(a,{...block('trader',day),turn:planToken(a)});
   assert.equal(storeVisits(a,'trader'),1);
@@ -183,7 +188,7 @@ test('Trader Joe’s recognizes a regular across calendar and wallet purchases. 
     assert.equal(deskObjects(next).tote,day>=3);
     assert.equal(recordOf(next).trader,day+1);
     assert.equal(drawer(next).includes('data-keepsake="tote"'),day>=3);
-    assert.equal(pocket(next).includes('Trader Joe’s mini tote'),day>=3);
+    assert.equal(pocket(next).includes('Trader Jokes mini tote'),day>=3);
     assert.equal(actionCut(shot,next),day===3?'groceries':undefined);
     receipts.push(caption(next,shot));
     if(day===3) {
@@ -196,7 +201,7 @@ test('Trader Joe’s recognizes a regular across calendar and wallet purchases. 
   assert.match(receipts.at(-1),/committee/);
   const end=readUntil(a,'end');
   const life=bookPages(end).find(c=>c.kind==='life');
-  assert.ok(life.stats.some(([,n,label])=>n===6 && /Trader Joe/.test(label)));
+  assert.ok(life.stats.some(([,n,label])=>n===6 && /Trader Jokes/.test(label)));
   const year=Array.from({length:12},(_,i)=>basketAt('trader',i).food);
   for(const lang of [0,1]) assert.equal(new Set(year.map(pair=>pair[lang])).size,12);
   const trips=Array.from({length:52},(_,n)=>groceries(a,'trader',Math.floor(n/5),n));

@@ -1,10 +1,11 @@
+import { lastGoodbye,labNote } from './buddy-post.js';
 import { speaker } from './soundtrack.js';
 import { tr } from './reader-text.js';
 import { esc } from './helpers.js';
 import { previousDraft } from '../data/story.js';
 import { forkIndex } from './rewind.js';
 import { distinctionShelf } from './distinctions.js';
-import { nextLifeGoal } from './album.js';
+import { nextLifeGoal,chosenSeal,albumLabel } from './album.js';
 import { bookPages } from './yearbook-copy.js';
 import { fileTitle } from './references.js';
 
@@ -54,7 +55,7 @@ function contents(card,meta) {
   const {kind,big,label,title,body,caption,choices,echo}=card;
   const pic=kind==='timeline'?timeline(card):
     `<div class="b-art"><canvas aria-hidden="true" width="360" height="180" data-plate="${kind}"></canvas>
-      ${kind==='atlas'?'<span hidden aria-hidden="true" class="b-flight"><b></b><span></span></span>':''}</div>`;
+      ${kind==='cover'?chosenSeal(meta):''}${kind==='atlas'?'<span hidden aria-hidden="true" class="b-flight"><b></b><span></span></span>':''}</div>`;
   const counts=big==null?'':`<strong class="b-number">${big}</strong> `;
   const summary=caption?`<p class="b-caption"><b>${esc(caption)}</b> <span>✦</span> ${tr(choices+' decisions',choices+' 次选择')}</p>`:'';
   return `${pic}<div class="b-type">
@@ -65,6 +66,7 @@ function contents(card,meta) {
     ${card.stats?stats(card):''}
     ${echo?`<p class="b-echo">${esc(echo)}</p>`:''}
     ${kind==='final'?nextLifeGoal(meta):''}
+    ${kind==='life'?button('journey-album','book',albumLabel(meta),true,'b-stamps'):''}
   </div>`;
 }
 
@@ -81,6 +83,9 @@ export function yearbook(s,ui,meta,alert,sheet) {
   const journal=button('journey-journal','book',tr('My story','回看记录'));
   const replay=same?button('journey-replay','reload',tr('Same life','用同一个人重开')):'';
   const save=button('keep-yearbook','save',tr('Save print','存海报'));
+  const pdfLabel=tr('Download full yearbook as PDF','下载整本年鉴 PDF');
+  const pdf=`<button type="button" class="b-pdf" data-action="keep-pdf" title="${pdfLabel}" aria-label="${pdfLabel}">
+    ${icon('save')}<b>PDF</b></button>`;
   const file=card.kind==='atlas'?button('journey-atlas','globe',tr('See places','看足迹'),true,'b-letter'):
     card.kind==='market'?button('journey-letters','mail',fileTitle(),true,'b-letter'):'';
   const fork=s.journey?.pages[forkIndex(s)];
@@ -100,12 +105,14 @@ export function yearbook(s,ui,meta,alert,sheet) {
       </header>
       <article class="j-copy b-card" data-scene="end" data-key="end" aria-live="polite" aria-atomic="true">
         ${contents(card,meta)}
+        ${card.kind==='life'?labNote(s,lastGoodbye(s)):''}
         ${card.kind==='life'?distinctionShelf(s,{yearbook:true}):''}
       </article>
       <footer class="j-choices b-actions">
         ${alert}
         <div class="b-primary">${action}</div>
-        <div class="b-tools">${journal}${save}${replay}</div>
+        <div class="b-tools">${journal}${save}${pdf}${replay}</div>
+        <div class="b-pdf-notice" role="status"></div>
       </footer>
     </div>
     ${sheet}

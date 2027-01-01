@@ -2,6 +2,13 @@
 // The gradient lives on the SVG box itself. No fragment ids to collide when
 // the same app is visible in the dock and on several notifications at once.
 const marks={
+  dash:{
+    tile:['#ffbd50','#f5502b','#be1936'],
+    ink:`<path fill="#fff5cb" d="M7 22h19v4H7zm4 9h12v4H11zm4 9h9v4h-9z"/>
+      <path d="M30 27v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#fff9db" stroke-width="4"/>
+      <path d="M23 23h32l-2 27a4 4 0 0 1-4 3H28a4 4 0 0 1-4-3z" fill="#fff9db"/>
+      <path d="M31 34v2a8 7 0 0 0 16 0v-2" stroke="#d63522" stroke-width="4" stroke-linecap="round" fill="none"/>`
+  },
   // Overlook. Sunrise in the inbox.
   outlook:{
     tile:['#71f0ff','#0985f8','#1632b7'],

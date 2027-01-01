@@ -53,6 +53,7 @@ export function hasLife(s) {
   return !!(activeConditions(s).length || inRun(s,s.lastCondition) ||
     s.crisis || s.crisisHistory?.length || s.counts?.crises>0 || s.medicalLeave || s.counts?.medicalLeaves>0 ||
     s.flags?.therapy || ins && ins.deductibleLeft<ins.deductible ||
+    s.journey?.errands?.some(o=>o.place==='clinic' && inRun(s,o.month)) ||
     s.journey?.pages?.some(p=>inRun(s,p.month) && pastIllness(p)) ||
     s.inbox?.some(m=>m.kind==='healthNudge' && inRun(s,m.month)) ||
     s.history?.some(h=>inRun(s,h.month) && (clinicEntry(h) || symptomEntry(h) || eventName(h.i18n?.ev,h.i18n?.ch))) ||
@@ -176,6 +177,11 @@ function historyPanel(s) {
     if(p.kind==='event') event(p.month,p.key,p.choice);
     if(p.kind==='illness') add(p.month,tr('Fever','发烧了'));
     if(p.kind==='sickDay') add(p.month,tr('Sick day follow-up','病假后续'));
+  }
+  // A ride to the student clinic already includes the flat copay. Keep
+  // the fare in DashBox and leave any specialist treatment outstanding.
+  for(const o of s.journey?.errands||[]) {
+    if(o.place==='clinic') add(o.month,tr('Student clinic · copay','校医院门诊 · 自付'),o.base);
   }
   for(const c of s.crisisHistory||[]) {
     if(c.move==='recovery_plan' && c.month===s.medicalLeave?.month) continue;

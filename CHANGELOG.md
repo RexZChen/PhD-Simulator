@@ -6,12 +6,26 @@ new systems or content and a PATCH means fixes and balance.
 
 ## [Unreleased]
 
+## [3.3.0] — 2027-01-01
+
+### Added
+- DashBox brings meal and grocery delivery to the wallet and calendar. Students without a car can also call a ride. Each receipt compares actual and estimated time with a local alternative, lists fees and tips, and records the effect on the student and their next work block.
+- Fifty collectible stamps join the twenty paper stamps. Six tabs, clues for twenty hidden stamps and a favorite stamp for the yearbook carry across lives.
+- Download the complete yearbook as a searchable PDF in English or Chinese. Supported browsers offer native file sharing after download. Bookmarks lead to the student's accepted papers, travel tickets and stamp collection when available. Export works offline.
+- The on-device Buddy model sends optional LabChat notes about manuscripts, defenses, campus mishaps and leaving school. The original model and saved conversations stay intact.
+- Clinic rides put the actual copay in life.exe. The wallet reports the current month's paid DashBox charges, including tips.
+
+### Changed
+- Grocery stores use the same fictional English names in both languages. School nicknames stay close to the usual Chinese names. Search also recognizes campus names and abbreviations.
+- A seventh earned shortcut fits on the app tray, including on narrow screens. Scheduling a delivery leaves existing appointments alone.
+- Rewinding restores purchases, rides, deliveries and LabChat replies at the original decision.
+
 ## [3.2.0] — 2027-01-01
 
 ### Added
 - A US application map with all 50 states and DC, 100 playable programs and 200 faculty. Zoom in on crowded metros, search in either language, swap a school or mark a dream.
 - Animated campus tours with four seasons, local daylight, simulated weather and student observations. Campus arrivals, windows, walks, takeoffs and transfers share local scenery.
-- Grocery baskets at 63 local and national stores. Trader Joe’s has 12 monthly baskets, a mini tote on the fourth visit and a cashier who actually remembers your dissertation. Book an outing or buy now. Cars, weather and warehouse orders affect the walk home.
+- Grocery baskets at 63 local and national stores. Trader Jokes has 12 monthly baskets, a mini tote on the fourth visit and a cashier who actually remembers your dissertation. Book an outing or buy now. Cars, weather and warehouse orders affect the walk home.
 - Term repeats for one appointment or a whole day, week or month. Edit one occurrence or change future ones. The rules pause during breaks, skip conflicts and survive reloads and rewinds.
 
 ### Changed

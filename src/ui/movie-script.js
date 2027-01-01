@@ -3,6 +3,8 @@ import { classMeetings } from '../data/timetable.js';
 import { townWeather } from '../data/campus-weather.js';
 import { calendarOf,SHORT } from '../data/calendar.js';
 import { groceryOrder,hasMiniTote } from '../data/grocers.js';
+import { couriers } from '../data/errands.js';
+import { errandStatus } from '../data/errand-stories.js';
 import { counter,specials } from '../data/pocket.js';
 import { extraActivities } from '../data/agenda-activities.js';
 import { quickRead } from '../data/journey.js';
@@ -245,6 +247,12 @@ function intervention(s,previous) {
     if(!shot) return;
     return {...shot,title:['done','short'].includes(block.result)?shot.title:taskName(s,block),source:'result',result:block.result,
       note:block.note,changes:changed(s,previous)};
+  }
+  const order=s.journey.errands?.at(-1);
+  if(recent(order)) {
+    const status=order.via==='bro' && order.result==='ok'?'arrived':order.result;
+    return {id:order.via,kind:'delivery',order,title:local(couriers[order.via])+' · '+local(errandStatus[status]),
+      note:order.note,source:'errand',changes:changed(s,previous)};
   }
   const purchase=s.journey.purchases?.at(-1);
   if(recent(purchase)) {

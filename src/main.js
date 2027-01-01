@@ -21,6 +21,11 @@ import './ui/passage.css';
 import { boardingPass,replayRoute } from './ui/boarding.js';
 import './ui/reel.css';
 import { showApplicant } from './ui/applicant-photo.js';
+import { showBuddy } from './ui/buddy-post.js';
+import './ui/buddy-post.css';
+import './ui/dashbox.css';
+import { paintDash } from './ui/errand-art.js';
+import { orderErrand } from './engine/errands.js';
 import { playCut,pageCut,actionCut } from './ui/cut-ins.js';
 import './ui/agenda.css';
 import './ui/term-plans.css';
@@ -34,8 +39,9 @@ import './ui/app-shelf.css';
 import './ui/car-app.css';
 import './ui/life-app.css';
 import './ui/pet-app.css';
+import { lifeCards,lifeIds,stampGroups } from './data/life-album.js';
 import { canWear, stampIds } from './data/album.js';
-import { paintFittings, celebrateStamps } from './ui/album.js';
+import { paintFittings, celebrateStamps, foundStamps } from './ui/album.js';
 import './ui/album.css';
 import './ui/objectives.css';
 import './ui/temperament.css';
@@ -101,6 +107,7 @@ import { shelfApps,newApps } from './ui/app-shelf.js';
 import { petTap } from './ui/pet-app.js';
 import { filterAppRows } from './ui/phone-pages.js';
 import { downloadSouvenir } from './ui/souvenir.js';
+import { downloadPDF } from './ui/yearbook-pdf.js';
 import { downloadYearbook } from './ui/yearbook-poster.js';
 import { paintTickets,saveTicket } from './ui/trip-tickets.js';
 import { paintReader } from './ui/pixel-campus.js';
@@ -451,6 +458,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   }
   growDegree(root,oldDegree,meta.settings.quiet);
   if(ui.readerPanel==='album') paintFittings(root,run);
+  if(ui.readerPanel==='extra' && ui.extra==='dash') paintDash(root,run,ui,meta.settings);
   if(ui.readerPanel==='atlas' || ui.readerPanel==='extra' && ui.extra==='trip') paintTickets(root,run);
   const reader=document.querySelector('.reader');
   if(reader && readerScroll) reader.scrollTop=readerScroll;
@@ -580,8 +588,10 @@ function persist() {
     // These are already paid for. Replay their pictures in receipt order.
     if(insert) (ui.inserts??=[]).push({...insert,page:run.journey.pages.length,seed:run.seed});
   }
+  const before=meta.lifeStamps||[];
   const result = saveRun(storage, run, meta);
   meta = result.meta; ui.saveError = result.error; loaded.run = run; loaded.meta = meta;
+  ui.newLife=(meta.lifeStamps||[]).filter(key=>!before.includes(key));
 }
 function saveMeta() { const result = saveRun(storage, run, meta); meta = result.meta; ui.saveError = result.error; loaded.meta = meta; }
 function savedRunsState() {
@@ -702,7 +712,7 @@ function resetScreening() {
 function startRun(seed, answers, story = false, echo = null) {
   resetScreening();
   const stamps=echo?run?.journey?.starterStamps:meta.paperStamps?.length;
-  ui.newStamps=[];
+  ui.newStamps=[]; ui.newLife=[];
   ui.newBest='';
   run = prepareRun(echo ? recreateApplicant(run) : answers ? createRun(seed, answers) : drawApplicant(seed));
   if (answers) run.originalForm = { ...answers };
@@ -995,8 +1005,9 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
     const afterFilm=()=>{
       markReceipt(root,previousReceipt,meta.settings.quiet);
       showDecision(root,before,run);
-      if(ui.newStamps?.length) celebrateStamps(root,ui.newStamps);
+      if(ui.newStamps?.length || ui.newLife?.length) celebrateStamps(root,[...(ui.newStamps||[]),...(ui.newLife||[])]);
       else showDistinction(root,before,run);
+      showBuddy(root,before,run,meta.settings);
     };
     const arrive=()=>boardingPass(root,before,run,meta.settings,afterFilm);
     if(scratched || !showPaper(root,run,journeyMoment(run),meta.settings,()=>{ if(!arrive()) afterFilm(); },before.journey.pages.length)) {
@@ -1322,9 +1333,9 @@ root.addEventListener('click', event => {
   }
   if (action !== 'start-menu') ui.startMenu = false;
   if (action !== 'menu' && !String(action).startsWith('text-size') && action !== 'sound' && action !== 'quiet') ui.menu = null;
-  if (!['choice','continue','dismiss-report','boot-skip','wb-mark','sound','journey-market','journey-buy','journey-turn',
+  if (!['choice','continue','dismiss-report','boot-skip','wb-mark','sound','journey-market','journey-buy','journey-order','journey-turn',
         'journey-schedule','journey-preset','journey-fill','journey-repeat','journey-unfill','journey-respond'].includes(action)) {
-    const cue={'journey-dive':'draw','journey-start':'draw','journey-sign':'stamp',
+    const cue={'journey-dive':'draw','journey-start':'draw','journey-sign':'stamp','journey-seal':'stamp',
       'journey-confirm':ui.readerPanel==='rewind'?'rewind':'draw','journey-choose':'pen'}[action];
     play(cue||'click');
   }
@@ -1470,8 +1481,24 @@ root.addEventListener('click', event => {
       }
       return;
     }
+    case 'journey-stamp-group':
+      if(ui.readerPanel!=='album' || !target.isConnected || !Object.hasOwn(stampGroups,id)) return;
+      Object.assign(ui,{stampGroup:id,stamp:null});
+      render({preserveScroll:false});
+      root.querySelector('.j-stamp-tabs [aria-pressed=true]')?.focus({preventScroll:true});
+      return;
+    case 'journey-seal':
+      if(ui.readerPanel!=='album' || !target.isConnected ||
+        !(meta.paperStamps?.includes(id) || meta.lifeStamps?.includes(id))) return;
+      if(meta.yearSeal===id) delete meta.yearSeal;
+      else meta.yearSeal=id;
+      ui.stamp=id;
+      saveMeta();
+      render();
+      root.querySelector('.j-pin-seal')?.focus({preventScroll:true});
+      return;
     case 'journey-stamp':
-      if(ui.readerPanel!=='album' || !target.isConnected || !stampIds.includes(id)) return;
+      if(ui.readerPanel!=='album' || !target.isConnected || !stampIds.includes(id) && !lifeIds.includes(id)) return;
       ui.stamp=id;
       render();
       root.querySelector('.j-stamp-grid [aria-pressed=true]')?.focus({preventScroll:true});
@@ -1484,7 +1511,9 @@ root.addEventListener('click', event => {
       root.querySelector('.j-closet [aria-pressed=true]')?.focus({preventScroll:true});
       return;
     case 'journey-album':
-      ui.stamp=stampIds.includes(id)?id:null; ui.readerPanel='album'; render({preserveScroll:false}); return;
+      ui.stamp=stampIds.includes(id) || lifeIds.includes(id)?id:null;
+      ui.stampGroup=lifeIds.includes(id)?lifeCards[id].group:'paper';
+      ui.readerPanel='album'; render({preserveScroll:false}); return;
     case 'journey-plan-next':
       if(ui.readerPanel || !target.isConnected) return;
       ui.calendar={...(nextOpen(run)||selectDay(run)),view:'day'};
@@ -1673,7 +1702,7 @@ root.addEventListener('click', event => {
       render({preserveScroll:!buy && !preset && !ui.readerError});
       const result=root.querySelector(buy?'.j-pocket-ticket':preset?'.j-quick-plan':action==='journey-fill'?'.j-series':'.j-set');
       if(result) {
-        if(buy && !ui.readerError) result.insertAdjacentHTML('beforeend',distinctionNotice(before,run));
+        if(buy && !ui.readerError) result.insertAdjacentHTML('beforeend',distinctionNotice(before,run)+foundStamps(ui.newLife));
         result.tabIndex=-1;
         result.focus({preventScroll:true});
         result.scrollIntoView({block:'nearest'});
@@ -1684,6 +1713,18 @@ root.addEventListener('click', event => {
       if(!target.isConnected || ui.saves || ui.confirm) return;
       if(ui.readerPanel==='fan') closeApps();
       else if(!ui.readerPanel) openApps();
+      return;
+    case 'journey-buddy':
+      if(ui.readerPanel || !target.isConnected || sealedPaper(run) || meta.settings.buddy===false) return;
+      Object.assign(ui,{readerPanel:'phone',phoneFocus:'slack',phoneTab:'dm',phoneRecord:null,phoneResult:null,
+        timelineReturn:null,extraReturn:null,phoneFromFan:true,readerError:null});
+      render({preserveScroll:false});
+      root.querySelector('.j-phone-app')?.classList.add('j-phone-enter');
+      if(root.querySelector('.buddy-history')) {
+        const notes=root.querySelector('.buddy-history');
+        notes.open=true;
+        notes.scrollIntoView({block:'start'});
+      }
       return;
     case 'journey-tour':
     case 'journey-feed':
@@ -1709,9 +1750,50 @@ root.addEventListener('click', event => {
     case 'journey-extra-link':
       if(ui.readerPanel==='extra' && target.isConnected && !sealedPaper(run)) followAppLink(id,target.dataset.suggestion||target.dataset.booking);
       return;
+    case 'journey-dash': {
+      if(!['wallet','agenda'].includes(ui.readerPanel) || !target.isConnected || sealedPaper(run)) return;
+      Object.assign(ui,{dashFrom:ui.readerPanel,dashTab:id,dashIndex:null,dashFirst:false,dashPost:null,readerPanel:'extra',
+        extra:'dash',readerError:null,extraReturn:null});
+      render({preserveScroll:false});
+      root.querySelector('.j-extra-app')?.classList.add('j-phone-enter');
+      return;
+    }
+    case 'journey-dash-tab':
+    case 'journey-dash-log':
+    case 'journey-order': {
+      if(ui.readerPanel!=='extra' || ui.extra!=='dash' || !target.isConnected || sealedPaper(run)) return;
+      ui.readerError=null;
+      ui.dashFirst=false;
+      if(action==='journey-dash-tab') {
+        ui.dashTab=id;
+        ui.dashIndex=null;
+      } else if(action==='journey-dash-log') {
+        if(!run.journey.errands?.[Number(id)]) return;
+        ui.dashIndex=Number(id);
+      } else {
+        const before=run;
+        try {
+          run=orderErrand(run,{turn:target.dataset.turn,id},meta.settings.buddy!==false);
+          ui.newApps=newApps(before,run,ui.newApps);
+          ui.dashIndex=run.journey.errands.length-1;
+          ui.dashFirst=ui.dashIndex===0;
+          ui.dashPost=run.journey.errands.at(-1).note;
+          ui.dashMotion=true;
+          persist();
+          play('parcel');
+        } catch(error) {
+          ui.readerError=error.message||t('That action is unavailable.');
+          play('error');
+        }
+      }
+      render({preserveScroll:false});
+      root.querySelector('.dash-slip,.dash-tabs [aria-pressed=true]')?.focus({preventScroll:true});
+      return;
+    }
     case 'journey-extra':
       if(ui.readerPanel!=='fan' || !target.isConnected || !shelfApps(run).some(a=>a.key===target.dataset.service)) return;
-      Object.assign(ui,{readerPanel:'extra',extra:target.dataset.service,readerError:null,extraReturn:null});
+      Object.assign(ui,{readerPanel:'extra',extra:target.dataset.service,readerError:null,extraReturn:null,
+        dashFrom:null,dashTab:'meal',dashIndex:null,dashFirst:false,dashPost:null});
       render({preserveScroll:false});
       root.querySelector('.j-extra-app')?.classList.add('j-phone-enter');
       return;
@@ -1735,6 +1817,23 @@ root.addEventListener('click', event => {
     case 'journey-phone-back':
       if(!target.isConnected) return;
       if(ui.readerPanel==='atlas') { ui.readerPanel=null; render(); return; }
+      if(ui.readerPanel==='extra' && ui.extra==='dash') {
+        if(ui.dashIndex!=null) {
+          Object.assign(ui,{dashIndex:null,dashFirst:false,readerError:null});
+          render({preserveScroll:false});
+          root.querySelector('.dash-tabs [aria-pressed=true]')?.focus({preventScroll:true});
+          return;
+        }
+        if(ui.dashFrom) {
+          Object.assign(ui,{readerPanel:ui.dashFrom,dashFrom:null,readerError:null});
+          render({preserveScroll:false});
+          const button=root.querySelector('.j-sheet-body .dash-go');
+          if(button?.closest('details')) button.closest('details').open=true;
+          button?.focus({preventScroll:true});
+          button?.scrollIntoView({block:'nearest'});
+          return;
+        }
+      }
       if(ui.readerPanel==='extra') return openApps(ui.extra);
       if(ui.readerPanel!=='phone') return;
       if(ui.extraReturn) {
@@ -1888,7 +1987,23 @@ root.addEventListener('click', event => {
     case 'collection': ui.screen = 'collection'; ui.minimized = false; render({ preserveScroll: false }); return;
     case 'back-to-game': ui.screen = 'game'; ui.minimized = false; render({ preserveScroll: false }); return;
     case 'guide-off': ui.guideOff = true; render(); return;
-    case 'keep-yearbook': downloadYearbook(run,ui.yearPage||0); return;
+    case 'keep-yearbook': downloadYearbook(run,ui.yearPage||0,meta.yearSeal); return;
+    case 'keep-pdf': {
+      if(!target.isConnected || run?.phase!=='ending' || ui.readerPanel || target.disabled) return;
+      target.disabled=true;
+      const notice=root.querySelector('.b-pdf-notice');
+      try {
+        downloadPDF(run,meta,notice);
+        play('stamp');
+      } catch(error) {
+        console.error('Yearbook export failed',error);
+        if(notice) notice.textContent=tr('Could not create the PDF. Please retry or save a page as an image.',
+          '这次 PDF 没存下来。可以重试，或先把这页存为海报。');
+      } finally {
+        if(target.isConnected) target.disabled=false;
+      }
+      return;
+    }
     case 'keep-postcard': downloadSouvenir(run); return;
     case 'keep-statement':
       if (run?.story) downloadText(statementText(run),`academic-os-statement-${run.seed}.txt`,'text/plain;charset=utf-8');
@@ -2224,7 +2339,7 @@ root.addEventListener('click', event => {
       if (!loadedRun) { ui.saveNote = t('That slot could not be read.'); render({ preserveScroll: false }); return; }
       stopSceneTimer(); ui.dialog = null;
       resetScreening();
-      loaded.run=run=loadedRun; ui.newStamps=[]; ui.newBest='';
+      loaded.run=run=loadedRun; ui.newStamps=[]; ui.newLife=[]; ui.newBest='';
       if(!ui.reader && pendingTransition(run)) {
         ui.saves=null;
         ui.saveNote=null;

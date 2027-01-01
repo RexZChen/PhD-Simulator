@@ -1,5 +1,5 @@
 import { test,expect } from '@playwright/test';
-import { opening,sixApps } from '../app-shelf-helpers.js';
+import { opening,sixApps,sevenApps } from '../app-shelf-helpers.js';
 import { readUntil,pick } from '../reader-helpers.js';
 
 test.use({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -95,12 +95,12 @@ test('buying a car quietly flags the new icon once and reopening the app never b
   expect(await read(page)).toEqual(state);
 });
 
-test('all eleven apps stay reachable on rotation, small screens and a wide reader',async({page})=>{
+test('all twelve apps stay reachable on rotation, small screens and a wide reader',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await open(page,sixApps(),'en',3);
+  await open(page,sevenApps(),'en',3);
   await inbox(page);
-  await expect(fan(page).locator('.f-launch')).toHaveCount(11);
-  for(const [width,height] of [[320,568],[568,320],[844,390],[390,844],[1280,800]]) {
+  await expect(fan(page).locator('.f-launch')).toHaveCount(12);
+  for(const [width,height] of [[320,568],[568,320],[844,390],[360,780],[390,844],[1280,800]]) {
     await page.setViewportSize({width,height});
     await expect.poll(()=>fan(page).evaluate(host=>{
       const buttons=[...host.querySelectorAll('button')];
@@ -122,7 +122,7 @@ test('all eleven apps stay reachable on rotation, small screens and a wide reade
   }
   expect(await fan(page).evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
   await page.setViewportSize({width:320,height:568});
-  for(const id of ['openreview','car','pet','life','trip','bin','patent']) {
+  for(const id of ['openreview','car','pet','life','trip','bin','dash','patent']) {
     await icon(page,id).tap();
     const sheet=page.locator(`.j-phone-app[data-service="${id}"]`);
     await expect(sheet).toBeVisible();

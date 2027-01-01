@@ -1,3 +1,4 @@
+import { stampGroups,lifeCards,lifeIds,lifeStampsFor,groupIds,stampCount,collectedCount } from '../data/life-album.js';
 import { lastSpan } from '../data/journey-pages.js';
 import { tr, local, paperTitle } from './reader-text.js';
 import { esc } from './helpers.js';
@@ -8,7 +9,7 @@ import { shortLabel } from '../data/calendar.js';
 import { t } from '../i18n/index.js';
 import { paintStudent } from './student-mood.js';
 
-export const albumTitle=()=>tr('Paper album','论文集邮册');
+export const albumTitle=group=>group && group!=='paper'?tr('Stamp book','人生集邮册'):tr('Paper album','论文集邮册');
 const card=(en,zh,how,goal,art,tint='mint')=>({name:[en,zh],rule:[how,goal],art,tint});
 const cards={
   accept:card('It’s a yes','开张大吉','Get a paper accepted. Print it before they change their minds.','主导论文第一次录用。趁他们还没反悔，打印。','mail'),
@@ -34,6 +35,23 @@ const cards={
 };
 const dye={mint:['#98eed1','#22665e'],peach:['#ffb099','#8a4051'],blue:['#c6b7ff','#594a91'],gold:['#ffda78','#94504b']};
 const paths={
+  mystery:'M4 1h8v1h2v5h-2v1h-2v2H7V7h2V6h2V4H6v2H3V2h1zm3 11h3v3H7z',
+  bag:'M6 1h4v1h2v3h3v9h-1v1H2v-1H1V5h3V2h2zm0 2v2h4V3zm-2 5v2h1v1h2v1h2v-1h2v-1h1V8h-2v1H6V8z',
+  shop:'M2 1h12v2h1v2h1v2h-1v7H1V7H0V5h1V3h1zm1 3v3h2V4zm4 0v3h2V4zm4 0v3h2V4zM3 9v4h3V9zm5 0v3h5V9z',
+  coin:'M5 1h6v1h2v2h2v8h-2v2h-2v1H5v-1H3v-2H1V4h2V2h2zm2 2v1H5v5h4v1H5v2h2v1h2v-1h2V7H7V6h4V4H9V3z',
+  calendar:'M3 1h2v2h6V1h2v2h2v12H1V3h2zm0 5v7h10V6zm1 1h2v2H4zm3 0h2v2H7zm3 3h2v2h-2z',
+  clock:'M4 1h8v2h2v2h1v6h-1v2h-2v2H4v-2H2v-2H1V5h1V3h2zm3 2v6h2v1h3V8h-2V7H9V3z',
+  moon:'M5 1h4v2H7v2H6v4h2v1h2v1h4v2h-2v1h-2v1H5v-1H3v-2H1V5h1V3h3zm6 2h2V1h1v2h2v1h-2v2h-1V4h-2z',
+  ghost:'M5 1h6v1h2v2h1v11h-2v-2h-2v2H6v-2H4v2H2V4h1V2h2zm0 4v3h2V5zm4 0v3h2V5z',
+  drop:'M7 0h2v2h1v2h2v3h2v5h-2v2h-2v1H6v-1H4v-2H2V7h2V4h2V2h1zM4 8v3h1v1h2v-2H6V8z',
+  bus:'M4 1h8v1h2v12h-2v1h-2v-2H6v2H4v-1H2V2h2zm2 1v1h4V2zM4 5v4h8V5zm0 5v2h2v-2zm6 0v2h2v-2z',
+  car:'M3 3h10v2h1v2h2v6h-2v2h-3v-2H5v2H2v-2H0V7h2V5h1zm2 1v1H4v2h8V5h-1V4zM2 9v2h3V9zm9 0v2h3V9z',
+  talk:'M2 1h12v1h1v9h-1v1H8v1H6v1H5v1H3v-3H1V2h1zm1 5v2h2V6zm4 0v2h2V6zm4 0v2h2V6z',
+  map:'M0 3h2V2h2V1h2v1h2v1h2V2h2V1h4v12h-2v1h-2v1h-2v-1H8v-1H6v1H4v1H0zm4 0v10h1V3zm6 1v9h1V4z',
+  plane:'M7 1h2v1h1v4h2v1h2v1h2v3h-2v-1h-3V9H9v3h1v1h2v2H4v-2h2v-1h1V9H5v1H2v1H0V8h2V7h2V6h2V2h1z',
+  home:'M7 1h2v1h2v2h3v2h2v2h-2v7h-5V9H7v6H2V8H0V6h2V4h3V2h2z',
+  paw:'M4 1h3v4H4zm5 0h3v4H9zM0 5h3v4H0zm13 0h3v4h-3zM6 6h4v2h2v2h2v4h-2v1H9v-1H7v1H4v-1H2v-4h2V8h2z',
+  dice:'M3 1h10v1h2v12h-2v1H3v-1H1V2h2zm0 2v2h2V3zm8 0v2h2V3zM7 7v2h2V7zm-4 4v2h2v-2zm8 0v2h2v-2z',
   arrow:'M1 3h7v3h3V3h2v3h2v4h-2v3h-2v-3H8v3H1zm2 2v6h3V5zm5 3h4V7H8z',
   fork:'M1 1h5v5H4v2h8V6h-2V1h5v5h-1v4H9v2h2v3H5v-3h2v-2H2V6H1z',
   contrast:'M1 2h7v6H6V5H4v6H2V5H1zm7 6h2v3h2V5h2v6h1v3H8z',
@@ -56,12 +74,17 @@ const paths={
   bolt:'M8 1h6L9 7h5L3 16l3-7H2z',
 };
 
-function image(id) {
-  const {art,tint}=cards[id];
-  const [paper,ink]=dye[tint];
+const tintByGroup={delivery:'peach',campus:'mint',degree:'gold',travel:'blue',people:'mint'};
+export function stampDesign(id,hidden=false) {
+  const {art,tint,group,name}=lifeCards[id]||cards[id];
+  const [paper,ink]=dye[tint||tintByGroup[group]];
+  return {paper,ink,path:paths[hidden?'mystery':art],title:hidden?'???':local(name)};
+}
+function image(id,hidden=false) {
+  const {paper,ink,path}=stampDesign(id,hidden);
   return `<svg width="48" height="48" viewBox="0 0 28 28" aria-hidden="true" shape-rendering="crispEdges">
     <path d="M2 2h24v24H2z" stroke="${paper}" fill="${paper}" stroke-width="2" stroke-dasharray="2 2"/>
-    <path fill="${ink}" d="M4 4h20v20H4z"/><path fill="${paper}" fill-rule="evenodd" transform="translate(6 6)" d="${paths[art]}"/>
+    <path fill="${ink}" d="M4 4h20v20H4z"/><path fill="${paper}" fill-rule="evenodd" transform="translate(6 6)" d="${path}"/>
     <path fill="#fff" opacity=".8" d="M5 5h3v1H6v2H5zm15 17h2v-2h1v3h-3z"/>
   </svg>`;
 }
@@ -91,7 +114,7 @@ export function paintFittings(root,s) {
   for(const canvas of root.querySelectorAll('canvas[data-try]')) paintStudent(canvas,s,'happy',0,canvas.dataset.try);
 }
 
-export const albumLabel=meta=>albumTitle()+' · '+(meta.paperStamps?.length||0)+' / '+stampIds.length;
+export const albumLabel=meta=>tr('Stamp book','人生集邮册')+' · '+collectedCount(meta)+' / '+stampCount;
 
 function records(best) {
   if(!best) return '';
@@ -176,7 +199,10 @@ function nudge(s,meta,scene) {
     <b aria-hidden="true">›</b></button>`;
 }
 
-export function album(s,meta,fresh=[],selected) {
+export function album(s,meta,fresh=[],selected,group='paper',newLife=[]) {
+  if(!Object.hasOwn(stampGroups,group)) group='paper';
+  const tabs=categories(meta,group,newLife,fresh);
+  if(group!=='paper') return lifeShelf(s,meta,group,selected,newLife,tabs);
   const owned=new Set(meta.paperStamps);
   const papers=revealedPapers(s);
   const near=nearbyStamp(s,meta,papers);
@@ -193,14 +219,14 @@ export function album(s,meta,fresh=[],selected) {
       class="${collected?'inked':'uninked'}${nearby?' j-nearby':''}" aria-pressed="${key===id}">
       ${image(key)}<span>${esc(local(stamp.name))}</span>${tag?'<i>'+tag+'</i>':''}</button>`;
   }).join('');
-  return `<div class="j-album">
+  return `<div class="j-album">${tabs}
     <div class="j-collection-line"><strong>${tr('All lives','历届收藏')} · ${count} / ${stampIds.length}</strong>
       <span>${tr(`This life · ${wins} / ${papers.length} accepted`,`本局 ${papers.length} 投 ${wins} 中`)}</span></div>
     <div class="j-stamp-info" role="status">${image(id)}
       <div><strong>${owned.has(id)?'✓ ':''}${esc(local(active.name))}</strong>
         <span>${esc(local(active.rule))}</span>
         ${near?.id===id?`<small class="j-stamp-route">${tr('This run','本局')} ${near.count} · ${esc(near.line)}</small>`:''}</div></div>
-    <div class="j-stamp-grid">${grid}</div>
+    ${sealButton(meta,id)}<div class="j-stamp-grid">${grid}</div>
     ${records(meta.paperBests)}
     ${closet(meta,count)}
     <div class="j-coupons"><strong>${tr('First order free in every new life','新人生福利 · 以下每种首单免单')}</strong>
@@ -240,7 +266,74 @@ export function celebrateStamps(root,ids) {
   group.className='j-new-post';
   group.setAttribute('aria-hidden','true');
   group.innerHTML=ids.slice(0,4).map((id,i)=>
-    `<span style="--post-i:${i}">${image(id)}<b>${esc(local(cards[id].name))}</b></span>`).join('');
+    `<span style="--post-i:${i}">${image(id)}<b>${esc(stampDesign(id).title)}</b></span>`).join('');
   picture.append(group);
   group.addEventListener('animationend',e=>{if(e.target===group) group.remove();});
+}
+
+export function sealButton(meta,id) {
+  const owns=meta.lifeStamps?.includes(id) || meta.paperStamps?.includes(id);
+  if(!owns) return '';
+  const pinned=meta.yearSeal===id;
+  return `<button type="button" class="j-pin-seal" data-action="journey-seal" data-id="${id}" aria-pressed="${pinned}">
+    ${pinned?tr('✓ On my yearbook · remove','✓ 已盖在年鉴上 · 取消'):tr('Stamp my yearbook & PDF','盖在年鉴和 PDF 上')}</button>`;
+}
+
+function categories(meta,group,newLife,fresh) {
+  const owned=new Set([...(meta.paperStamps||[]),...(meta.lifeStamps||[])]);
+  const recent=new Set([...fresh,...newLife]);
+  return `<nav class="j-stamp-tabs" aria-label="${tr('Stamp categories','邮票分类')}">
+    ${Object.entries(stampGroups).map(([id,name])=>{
+      const list=groupIds(id),n=list.filter(key=>owned.has(key)).length;
+      const dot=list.some(key=>recent.has(key) && owned.has(key));
+      return `<button type="button" data-action="journey-stamp-group" data-id="${id}" aria-pressed="${group===id}">
+        <b>${local(name)}</b> <span>${n}/${list.length}</span>${dot?'<i>✦</i>':''}</button>`;
+    }).join('')}
+  </nav>`;
+}
+
+function lifeShelf(s,meta,group,selected,fresh,tabs) {
+  const list=groupIds(group),owned=new Set(meta.lifeStamps),current=new Set(lifeStampsFor(s));
+  const hidden=key=>!!lifeCards[key].hint && !owned.has(key);
+  const recent=key=>fresh.includes(key) && owned.has(key);
+  const id=list.includes(selected)?selected:list.find(recent)||list.find(k=>!owned.has(k))||list[0];
+  const active=lifeCards[id],secret=hidden(id);
+  const count=list.filter(k=>owned.has(k)).length,runCount=list.filter(k=>current.has(k)).length;
+  const grid=list.map((key,i)=>{
+    const mystery=hidden(key),collected=owned.has(key);
+    const tag=recent(key)?tr('New','新'):key===meta.yearSeal?'★':current.has(key)?'✓':'';
+    const name=stampDesign(key,mystery).title;
+    const label=mystery?tr('Hidden stamp '+(i+1)+' · show clue','隐藏章 '+(i+1)+' · 看线索'):
+      name+' · '+(collected?tr('Collected','已获得'):tr('Locked','待收集'));
+    return `<button type="button" data-action="journey-stamp" data-id="${key}" aria-label="${esc(label)}"
+      class="${collected?'inked':'uninked'}${mystery?' mystery':''}" aria-pressed="${key===id}">
+      ${image(key,mystery)}<span>${esc(name)}</span>${tag?'<i>'+tag+'</i>':''}</button>`;
+  }).join('');
+  return `<div class="j-album">${tabs}
+    <div class="j-collection-line"><strong>${tr('All lives','历届收藏')} · ${count} / ${list.length}</strong>
+      <span>${sealedPaper(s)?'':tr('This life · '+runCount,'本局拿到 '+runCount+' 枚')}</span></div>
+    <div class="j-stamp-info" role="status">${image(id,secret)}<div>
+      <strong>${secret?tr('??? · Clue','??? · 解锁线索'):(owned.has(id)?'✓ ':'')+esc(local(active.name))}</strong>
+      <span>${esc(local(secret?active.hint:active.rule))}</span>
+    </div></div>
+    ${sealButton(meta,id)}<div class="j-stamp-grid">${grid}</div>
+    <p class="j-seal-tip">${tr('Tap ??? for a clue. Pick a stamp you own for your yearbook.','点 ??? 看线索。收集到的章可以盖在年鉴上。')}</p>
+  </div>`;
+}
+
+export function foundStamps(ids) {
+  const keys=(ids||[]).filter(id=>lifeIds.includes(id));
+  if(!keys.length) return '';
+  const id=keys.find(k=>lifeCards[k].hint)||keys[0];
+  const rest=keys.length>1?' +'+(keys.length-1):'';
+  return `<button type="button" data-action="journey-album" data-id="${id}" class="j-earned-life" aria-haspopup="dialog">
+    ${image(id)}<span>${tr('New stamp','新邮票')} · <b>${esc(stampDesign(id).title)}${rest}</b></span> ›</button>`;
+}
+
+export function chosenSeal(meta) {
+  const id=meta.yearSeal;
+  if(!id || !(meta.paperStamps?.includes(id) || meta.lifeStamps?.includes(id))) return '';
+  const label=tr('My yearbook stamp','我的年鉴章')+' · '+stampDesign(id).title;
+  return `<button type="button" data-action="journey-album" data-id="${id}" class="j-seal-held"
+    aria-label="${esc(label)}" title="${esc(label)}" aria-haspopup="dialog">${image(id)}</button>`;
 }

@@ -1,5 +1,8 @@
 // One print from the open spread. Everything, including the little portrait,
 // is drawn from the run, independent of screen size and animation timing.
+import { printContext } from './pdf-doc.js';
+import { stampDesign } from './album.js';
+import { schoolName } from '../i18n/companies.js';
 import { playerName } from '../i18n/people.js';
 import { bookPages } from './yearbook-copy.js';
 import { paintPlate } from './pixel-campus.js';
@@ -218,45 +221,82 @@ function dates(c,card,[base,ink,accent,mark]) {
   });
 }
 
-export function yearbookCanvas(s,index=0) {
+export function printEdition(s) {
   if(s?.phase!=='ending' || !s.ending || !s.journey?.pages) return null;
   const hidden=s.drawn!==true || !!s.originalForm;
   const anonymous=tr('Anonymous','匿名');
   const run=hidden?{...s,player:{...s.player,name:anonymous}}:s;
   const pages=bookPages(run);
-  const at=Math.min(pages.length-1,Math.max(0,Math.trunc(index)||0));
-  const card=pages[at],colors=inks[card.kind==='market'?'time':card.kind];
   // An old, already formatted ending may contain the typed name. Leave
   // ordinary words alone if a player entered an initial or a name like Li.
-  if(hidden && s.player.name) for(const key of card.kind==='cover'?['title','body']:['echo']) {
+  if(hidden && s.player.name) for(const card of pages) for(const key of card.kind==='cover'?['title','body']:['echo']) {
     if(card[key]) card[key]=card[key].replaceAll(s.player.name,(name,i,text)=>{
       const adjacent=(text[i-1]||'')+(text[i+name.length]||'');
       return /^[a-z]{1,3}$/i.test(name) && /[a-z]/i.test(adjacent)?name:anonymous;
     });
   }
+  return {run,pages};
+}
+
+export function printSeal(c,id,x,y,size,tilt=0) {
+  const {path,paper,ink}=stampDesign(id);
+  c.save();
+  c.translate(x,y);
+  c.rotate(tilt);
+  c.scale(size/28,size/28);
+  c.translate(-14,-14);
+  c.fillStyle=c.strokeStyle=paper;
+  c.lineWidth=2;
+  c.setLineDash([2,2]);
+  c.strokeRect(2,2,24,24);
+  c.fillRect(2,2,24,24);
+  c.fillStyle=ink;
+  c.fillRect(4,4,20,20);
+  c.translate(6,6);
+  c.fillStyle=paper;
+  c.fill(new Path2D(path),'evenodd');
+  c.restore();
+}
+
+export const printTools={line,block,glyph,sans,serif,mono};
+
+export function printPage({pages,run},index,{seal,lines,extra}={}) {
+  const at=Math.min(pages.length-1,Math.max(0,Math.trunc(index)||0));
+  const card=pages[at],colors=card.colors||inks[card.kind==='market'?'time':card.kind];
   const canvas=document.createElement('canvas');
   canvas.width=1080;
   canvas.height=1620;
   canvas.dataset.print=number(at+1)+'-'+card.kind;
-  const c=canvas.getContext('2d',{alpha:false});
+  const c=printContext(canvas,lines);
   c.textBaseline='middle';
   const footer=card.caption?card.caption+'   ·   '+tr(card.choices+' decisions',card.choices+' 次选择'):playerName(run);
   paper(c,colors,at,pages.length,footer);
-  if(card.rows) dates(c,card,colors);
+  if(card.kind==='cover' && run.program?.name) {
+    line(c,schoolName(run.program.name),548,108,32,750,sans,colors[2],458,'center');
+  }
+  if(card.colors) extra(c,card,run);
+  else if(card.rows) dates(c,card,colors);
   else {
     const art=document.createElement('canvas');
     art.width=360;art.height=180;
     paintPlate(art,run,card.kind,0);
     c.imageSmoothingEnabled=false;
     c.drawImage(art,0,138,1080,540);
+    art.width=art.height=1;
+    if(card.kind==='cover' && seal) printSeal(c,seal,920,557,188,-.18);
     story(c,card,colors);
   }
   return canvas;
 }
 
+export function yearbookCanvas(s,index=0,seal) {
+  const edition=printEdition(s);
+  return edition?printPage(edition,index,{seal}):null;
+}
+
 // Synchronous data URLs keep the download inside the tap on mobile browsers.
-export function downloadYearbook(s,index=0) {
-  const canvas=yearbookCanvas(s,index);
+export function downloadYearbook(s,index=0,seal) {
+  const canvas=yearbookCanvas(s,index,seal);
   if(!canvas) return null;
   const link=document.createElement('a');
   link.download='phd-simulator-yearbook-'+canvas.dataset.print+'.png';

@@ -227,7 +227,7 @@ function targets(s) {
   }[f.stage]):'';
   const filed=boardSearch(s)?s.jobs.apps.filter(a=>a.track==='tenure_track').length:0;
   const search=filed?tr(`Applications sent through the job board · ${filed}`,`已在招聘系统投递 ${filed} 份申请`):
-    queue ? f.org+' · '+queue:!f && s.jobs.track==='tenure_track'?
+    queue ? companyName(f.org)+' · '+queue:!f && s.jobs.track==='tenure_track'?
     tr('This checklist gets your application ready. The department decides who gets an interview.','材料齐了才能参选初面，还得跟其他申请人比排名。'):'';
   const signed=offer?.stage==='offer' ? local(roles[offer.kind])+' · '+local(destinations[offer.region])+' · '+
     tr('Start by ','最晚入职 ')+shortLabel(offer.startBy,s):'';
@@ -306,8 +306,8 @@ const itemText=s=>({
   photo:tr('A photo of people I can still call','一张合照，有些人现在还能打电话'),
   key:tr('A spare key and a late-night favor','备用钥匙和半夜的人情'),
   diploma:tr('A diploma in a cheap frame','装在廉价相框里的博士证书'),
-  tote:tr('The mini tote from Trader Joe’s. Lunch on weekdays. Six chargers at conferences.',
-    'Trader Joe’s 迷你帆布袋。平时装饭，开会装六个充电器。'),
+  tote:tr('The mini tote from Trader Jokes. Lunch on weekdays. Six chargers at conferences.',
+    'Trader Jokes 迷你帆布袋。平时装饭，开会装六个充电器。'),
   pin:tr('A pin with a small red dot, just off center','一枚红点徽章，点偏在右上角'),
   print:tr('A bound copy of my first paper. The other one went home.','第一篇论文印了两本，留在这儿的是其中一本'),
 });

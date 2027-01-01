@@ -71,8 +71,13 @@ function layout(stage) {
   const cx=clamp(x,half+bw/2+8,w-half-bw/2-8);
   const closeGap=compact?5:19;
   const cy=down?top+dock.height+closeGap+size/2:top-closeGap-size/2-24;
-  const mini=Math.round(clamp(Math.min((w-22)/Math.max(count,1)-6,room/6.4),40,54));
-  const extraH=count?mini+(compact?29:41):0;
+  // A seventh unlock needs a second row on narrow phones. When the
+  // keyboard leaves too little height, keep all seven in a full-width tray.
+  const stacked=count>6 && w<367 && room>=412;
+  const edge=count>6 && w<334 && !stacked?2:6;
+  const cols=stacked?4:Math.max(count,1);
+  const mini=Math.round(clamp(Math.min((w-22)/cols-6,room/6.4),40,54));
+  const extraH=count?mini+(compact?29:41)+(stacked?mini+32:0):0;
   const rise=Math.floor(clamp(room-closeGap-size-24-extraH-(compact?12:29),0,Math.min(half*.87,160)));
   const extraY=down?cy+rise+size/2+22+(compact?5:18):cy-rise-size/2-extraH-(compact?5:18);
   stage.classList.toggle('f-down',down);
@@ -90,9 +95,11 @@ function layout(stage) {
     set(tiles[i],'top',py-size/2);
   }
   if(extras) {
-    const width=Math.min(w-12,Math.max(1,count)*(mini+12)+10);
+    const width=Math.min(w-2*edge,cols*(mini+12)+10);
+    extras.classList.toggle('f-paired',stacked);
+    extras.classList.toggle('f-tight',edge===2);
     set(extras,'width',width);
-    set(extras,'start',clamp(cx-width/2,6,w-width-6));
+    set(extras,'start',clamp(cx-width/2,edge,w-width-edge));
   }
   // The endpoint of every animation is the untransformed hit box.
   for(const el of stage.querySelectorAll('.f-launch,.f-feed')) {

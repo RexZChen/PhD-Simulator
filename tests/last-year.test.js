@@ -157,7 +157,12 @@ test('the same advisor meeting appears on the full desktop and can only be answe
 test('an unsigned desktop file gets a last meeting before the last room. A failed defense cannot book year nine',()=>{
   let s=structuredClone(push);
   Object.assign(s,{month:95,stage:'report',report:{monthsCovered:1}});
-  s.journey.pages=s.journey.pages.filter(p=>p.kind!=='defenseTalk'||p.result!=='signed');
+  // Simulate the missing conversation and shift the later DM references
+  // with their pages. The loader correctly rejects a message from the future.
+  const unsigned=s.journey.pages.findIndex(p=>p.kind==='defenseTalk' && p.result==='signed');
+  assert.ok(unsigned>=0);
+  s.journey.pages.splice(unsigned,1);
+  for(const post of s.journey.phone.pings??[]) if(post.page>unsigned) post.page--;
   s.counts.accepted=s.milestones.scope.baseline+s.milestones.scope.need;
   assert.ok(validRun(s));
   s=pick(pick(s,'publish'),'rest');

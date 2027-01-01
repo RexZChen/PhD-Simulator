@@ -1,3 +1,4 @@
+import { timeStory } from '../data/errand-stories.js';
 import { campusNote } from '../data/campus-notes.js';
 import { basketAt,traderLine } from '../data/grocers.js';
 import { monthFor,plans,startsAt } from '../data/agenda.js';
@@ -825,6 +826,7 @@ function receipt(s,shot) {
 // using it alone repeats most short pools. Step through actual bookings
 // in calendar order instead. No extra save state or simulation RNG.
 export function caption(s,shot,recent=[]) {
+  if(shot.order) return local(timeStory(shot.order));
   const {kind,id,variant=0,source,day=1,start,focus:task}=shot;
   if(shot.note!=null) {
     const text=receipt(s,shot);

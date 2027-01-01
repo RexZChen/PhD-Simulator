@@ -224,3 +224,44 @@
 .b-flight b { color:#ffca66; font-variant-numeric:tabular-nums; }
 .b-flight span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .b-flight[data-leg=home] span { color:#8ef7db; }
+
+.j-yearbook[data-sheet=cover] .b-art { position:relative; }
+.j-yearbook .b-art .j-seal-held {
+  position:absolute; right:8%; bottom:2%; filter:drop-shadow(0 3px 4px #15062555);
+  color:inherit; border:0; border-radius:0; background:none;
+}
+.j-yearbook .b-type button.b-stamps {
+  display:flex; align-items:center; gap:.6rem; color:#ffe7ab; border:1px dashed #caa871; background:none;
+  margin:.6rem 0 0; padding:.45rem .8rem; min-height:44px; font-size:.92rem; font-weight:700; border-radius:11px;
+}
+
+.b-pdf-notice:empty { display:none; }
+.reader .b-actions .b-pdf-notice:not(:empty) {
+  display:flex; align-items:center; gap:5px; font-size:.87rem; font-weight:680; text-align:center;
+  position:fixed; z-index:6; top:calc(env(safe-area-inset-top) + clamp(58px,11vh,96px)); left:50%;
+  transform:translateX(-50%); width:max-content; max-width:calc(100vw - 20px);
+  color:#fff9dd; background:#141c39; box-shadow:0 6px 24px #080f2780;
+  border:1px solid #8a9abc; border-radius:15px; padding:.55rem .9rem;
+}
+.reader .b-actions .b-pdf-notice:has(button) { padding:3px 3px 3px .75rem; }
+.reader .b-actions .b-pdf-notice button {
+  min-width:44px; min-height:44px; padding:.35rem; margin:0; color:inherit;
+  font-size:1.26rem; background:transparent; border-radius:11px;
+}
+.reader .b-actions .b-pdf-notice button.b-share {
+  font-size:.94rem; font-weight:800; background:#84edd3; color:#11283c; padding-inline:.7rem;
+}
+.b-tools .b-pdf { min-width:55px; color:var(--accent); display:flex; justify-content:center; gap:4px; }
+.b-tools .b-pdf b { font-size:.95rem; font-weight:900; }
+.b-tools .b-pdf:disabled { opacity:.65; }
+@media(max-width:500px),(max-height:530px) {
+  .b-tools { gap:3px; }
+  .b-tools button { min-width:44px; padding-inline:2px; }
+  .b-tools button:not(.b-pdf) svg { display:none; }
+  .b-tools .b-pdf { min-width:52px; }
+}
+@media(max-width:365px) {
+  .b-tools button:is([data-action=journey-replay],[data-action=journey-journal]) span { display:none; }
+  .b-tools button:is([data-action=journey-replay],[data-action=journey-journal]) svg { display:block; width:19px; height:19px; }
+  .b-tools button { justify-content:center; }
+}

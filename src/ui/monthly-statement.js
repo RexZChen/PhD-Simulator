@@ -1,3 +1,4 @@
+import { errandStats } from '../data/errands.js';
 import { shortLabel } from '../data/calendar.js';
 import { sealedPaper } from '../data/story.js';
 import { monthlyBudget } from '../engine/life.js';
@@ -96,7 +97,11 @@ export function monthlyStatement(s) {
   };
   const extra=cols.some(b=>b.fees || b.visa || b.refund);
   const held=payrollIncident(s)?.outstanding;
+  const orders=errandStats(s,s.month);
   const notes=[context(s,paid,next),card(s,paid),
+    orders.count>0 && tr(
+      `DashBox already charged you ${money(orders.paid)} this month, including ${money(orders.tips)} in tips.`,
+      `本月 DashBox 已扣 ${money(orders.paid)}，其中小费 ${money(orders.tips)}。`),
     held>0 && Number.isFinite(held) && tr(`Payroll still owes you ${money(held)}.`,`还有 ${money(held)} 没到账。等于你借了学校一笔钱，免息。`),
     next && tr('Estimate based on current pay and bills. One-time purchases are separate.','按现有安排估算，临时花销另计。')];
   return `<details class="j-ms">

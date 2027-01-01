@@ -1,5 +1,6 @@
 // The reader never boots the desktop, even offline. These pages use the
 // same run, mail, channel messages, reviews and counters as the desktop.
+import { buddyHistory } from './buddy-post.js';
 import { phoneStories } from '../data/phone-stories.js';
 import { shortLabel } from '../data/calendar.js';
 import { editFor, responseFor } from '../data/proofs.js';
@@ -125,7 +126,7 @@ function chat(s,{v},{reply,work:w,tab,ask,archive}) {
   const people=activePeers(s).map(p=>`<article data-app-item>${avatar(p.id,36)}
     <div><b class="ink-friend">${esc(personName(p))}</b>${w.peers.get(p.id)||''}</div></article>`).join('');
   const live=group('<span>'+esc(v.preview)+'</span>',`<div class="pa-thread">${v.html}${reply}</div>`,true);
-  const chat=tab==='dm'?(ask||'')+people+archive:tab==='today'?
+  const chat=tab==='dm'?(ask||'')+buddyHistory(s)+people+archive:tab==='today'?
     w.live+live+(ask||'')+link('slack','dm',tr('See DMs & invite a friend for coffee','查私信，约同学喝咖啡'))+
       group(tr('My replies','我的回复'),sent(s,'slack'))+w.history:
     `<h3># ${esc(tab)}</h3>${messages?search(tr('Find a message','搜索本频道'))+messages:
@@ -428,8 +429,8 @@ export function appPreview(key,name,reason) {
     </section>`);
 }
 export function phoneFrame(k,name,controls,body) {
-  const back=controls.fromBook?tr('Back to yearbook','返回年鉴'):controls.fromExtra?tr('Back to the previous app','返回上一个应用'):controls.fromFan?tr('Back to apps','返回应用菜单'):
-    controls.fromTimeline?tr('Back to my PhD timeline','回到读博时间轴'):tr('Back to notifications','返回消息页');
+  const back=controls.back || (controls.fromBook?tr('Back to yearbook','返回年鉴'):controls.fromExtra?tr('Back to the previous app','返回上一个应用'):controls.fromFan?tr('Back to apps','返回应用菜单'):
+    controls.fromTimeline?tr('Back to my PhD timeline','回到读博时间轴'):tr('Back to notifications','返回消息页'));
   const close=controls.fromBook?tr('Close travel log','收起足迹簿'):tr('Back to the story','回到故事');
   return `<div class="modal j-phone-app${controls.extra?' j-extra-app':''}" data-service="${k||''}">
     <section class="j-phone-page" role="dialog" aria-modal="true" aria-labelledby="pa-heading">

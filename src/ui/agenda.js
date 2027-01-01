@@ -2,6 +2,7 @@ import {
   slots, activityGroups, extraActivities, blockValue, breakHealth, planningWeeks, weekFor, firstDay, lastDay, lockedAt, periodOf, plans, planAt,
   monthFor, today, planToken, lastMonth, canPlan, interruptedTask, frozenPlan, startsAt, endsAt,
 } from '../data/agenda.js';
+import { dashShortcut } from './dashbox.js';
 import { routineBar,routineControls } from './term-plans.js';
 import { routineFor } from '../data/term-plans.js';
 import { seasonalActivities } from '../data/agenda-activities.js';
@@ -181,6 +182,10 @@ function timeReceipt(s,a,mark) {
     <div><b>${mark.symbol} ${esc(label)}</b><small>${when}</small>${meter}<p>${esc(note)}</p></div></section>`;
 }
 
+function todayFull(s) {
+  const d=today(s),w=weekFor(s.month,d);
+  return slots.every((_,i)=>lockedAt(s,w,d,i)||planAt(s,w,d,i));
+}
 function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite,view,moving,revise,suggestion,future}={},lessons=[]) {
   const w=weekFor(m,d),booked=planAt(s,w,d,slot);
   const historical=isPast(s,m,d);
@@ -222,6 +227,8 @@ function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite,view,
     return top+`<p class="j-plan-note">${tr('No personal plans saved for this date.','这天没有个人安排记录。')}</p>`;
   if(mark) return top+timeReceipt(s,booked,mark);
   const reserved=slots.map((_,i)=>lockedAt(s,w,d,i));
+  const full=m===s.month && d===today(s) && todayFull(s);
+  const order=full?dashShortcut(s,'full'):'';
   const pi=reserved.includes('summons')?'summons':reserved.find(kind=>['lab','advisor'].includes(kind));
   const owner=pi?`<p class="j-organizer">${lock} ${esc(prof(s.advisor))} · ${tr('Organizer','组织者')}${pi==='summons'?tr(' · New invitation',' · 临时邀请'):''}</p>`:'';
   if(moving) {
@@ -250,11 +257,11 @@ function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite,view,
   if(!item && slot>=0 && !booked?.result) notice=allWeeks(s,null,applied);
   if(slot<0 || lockOld) return top+owner+notice+`<p class="j-plan-note">${lockOld && !s.summons?.answered && reserved[slot]==='summons'?
     tr('Return to the story to answer. Other free times are still yours.','回到故事里回复导师。其他空档照常排。'):
-    tr('This time is taken. Pick another date.','这段时间已被占用，换个日期看看。')}</p>`;
+    tr('This time is taken. Pick another date.','这段时间已被占用，换个日期看看。')}</p>`+order;
   const note=holiday?.note?`<p class="j-holiday">${esc(t(holiday.note))}</p>`:'';
   const change=!item || (revise && !reserved[slot]);
   const hint=total && change && (!item || total>1)?`<p class="cal-load">${tr('More in the same week? Later plans pay off less.','这周还排？越往后越累，后面的收益会打折。')}</p>`:'';
-  return top+owner+notice+hint+(change?taskPicker(s,{m,d,w,slot},item,category,invite,suggestion):'')+note;
+  return top+owner+notice+(change?'':order)+hint+(change?taskPicker(s,{m,d,w,slot},item,category,invite,suggestion):'')+note;
 }
 
 function taskPicker(s,{m,d,w,slot},item,category,invite,suggestion) {
@@ -425,7 +432,7 @@ export function agenda(s,ui,settings={}) {
   if(!clash && !ui.calendar?.day) {
     const state=presetState(s,ui.calendar?.preset);
     return `<section class="j-planner j-compact">
-      ${viewSwitch(s,'quick',state.month)}${digest}${quickPlanner(s,state,cash)}
+      ${viewSwitch(s,'quick',state.month)}${todayFull(s)?dashShortcut(s,'full'):''}${digest}${quickPlanner(s,state,cash)}
       ${routineBar(s,{month:state.month,receipt:ui.calendar?.receipt,open:ui.calendar?.terms})}
       ${coursePreview(s,state.month)}${reminders(s,state.month)}
     </section>`;

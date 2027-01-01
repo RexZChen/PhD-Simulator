@@ -1,3 +1,4 @@
+import { consumeErrands } from '../data/errands.js';
 import { totalMonths, lastMonth, longRun, NOTICE_MONTH, PUSH_MONTH } from '../data/horizon.js';
 import { answerNightLine, keepDeskNote, toggleMoment } from './nightline.js';
 import { sendBuddy, answerBuddy } from './buddy.js';
@@ -333,6 +334,7 @@ function applyTurn(s, { seasonChunk = false, deferEvents = false } = {}) {
   // same is true of going home: you cannot stop for the evening AND deliver the whole month, and
   // pretending otherwise made the sixth door strictly better than the other five.
   const kept = summonsKeep(s) * (1 - clamp(s.turnBite || 0, 0, .3));
+  const concentration=consumeErrands(s);
   const scale = focusScale(s, f, work) * (seasonChunk ? .9 : 1) * kept;
   const delta = {};
   for (const [k, v] of Object.entries(f.effects)) delta[k] = v * scale;
@@ -345,6 +347,11 @@ function applyTurn(s, { seasonChunk = false, deferEvents = false } = {}) {
   if (p && f.id === 'research' && p.progress >= 35 && ['Drafting', 'Experiments', 'Prototype'].includes(p.status)) delta.draft = (delta.draft || 0) + 5 * scale;
   if (p && f.id === 'write') delta.progress = (delta.progress || 0) + 4 * scale;
   if (p && (f.id === 'write' || f.id === 'writing') && work > 0) delta.writingQuality = Math.max(1, (s.player.skills.writing + st.energy + s.advisor.management / 3 - s.player.hidden.stress * .6) / 30) * scale * (f.durationWeeks !== 4 && (tempo === 'week' || isDay) ? 2 : 1);
+  // Finishing an errand early buys some time for the next task. A
+  // delay costs focus, never rent, booked dates or a second energy fee.
+  if(concentration!==1) for(const k of ['progress','draft','evidence','writingQuality','career','study']) {
+    if(delta[k]>0) delta[k]*=concentration;
+  }
   if (p && p.collaborators.length > 1 && delta.progress > 0) delta.progress *= 1.15;
   if (f.id === 'career' && [9, 10, 11].includes(monthOf(s.month))) delta.career = (delta.career || 0) * 1.3;
   if (f.id === 'teach' && !s.ta) delta.money = (delta.money || 0) * .5;

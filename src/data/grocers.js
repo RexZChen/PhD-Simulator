@@ -7,69 +7,69 @@ import { townOf } from './campus-towns.js';
 // into the next town). Prices are save-file constants, not retail quotes.
 // Warehouse quantities and prices reflect the player's share of a group buy.
 const shelves={
-  costco:['Costco','CC','#a13e4e',36,10,'Rotisserie chicken & rice','烤鸡配大米'],
-  sams:["Sam’s Club",'SC','#2366a1',32,9,'Chicken & a tray of rolls','烤鸡配餐包'],
-  walmart:['Walmart','WM','#1663a0',17,4,'Eggs & frozen vegetables','鸡蛋和冷冻蔬菜'],
-  whole:['Whole Foods','WF','#16694e',24,2,'Hot bar & berries','热食自选和莓果'],
-  trader:["Trader Joe’s",'TJ','#b1433c',19,4,'Orange chicken & fried rice','陈皮鸡和炒饭'],
-  aldi:['ALDI','AL','#174988',12,4,'Pasta & tomato sauce','意面和番茄酱'],
-  ranch:['99 Ranch Market','99','#ae333c',25,6,'Bok choy & dumplings','小白菜和速冻水饺'],
-  hmart:['H Mart','HM','#b93744',23,5,'Tofu & kimchi stew','豆腐和泡菜锅'],
-  kroger:['Kroger','KR','#3b58a0',16,4,'Pasta & meatballs','肉丸和意面'],
-  safeway:['Safeway','SW','#b93146',18,4,'Deli chicken & sourdough','熟食烤鸡和酸面包'],
-  qfc:['QFC','QF','#235f92',21,3,'Smoked salmon bagels','烟熏三文鱼贝果'],
-  fred:['Fred Meyer','FM','#a6243f',22,5,'Potatoes & chili','土豆配辣肉酱'],
-  carrs:['Carrs','CA','#276088',26,5,'Fish chowder & bread','鱼汤和面包'],
-  foodland:['Foodland','FL','#9e4034',18,3,'Ahi poke & rice','金枪鱼盖饭'],
-  kta:['KTA Super Stores','KT','#a23734',15,3,'Spam musubi & papaya','午餐肉饭团和木瓜'],
-  don:['Don Quijote','DQ','#254b7d',14,2,'Bento & melon bread','便当和菠萝包'],
-  winco:['WinCo Foods','WC','#9f3630',14,5,'Bulk lentils & rice','散装扁豆和大米'],
-  rosauers:['Rosauers','RS','#805043',16,3,'Deli soup & sandwiches','浓汤和三明治'],
-  king:['King Soopers','KS','#90354b',19,4,'Green chile burritos','青椒炖肉卷饼'],
-  lacoop:['Los Alamos Co-op','LA','#27664a',18,3,'Green chile stew','青椒炖肉'],
-  bighollow:['Big Hollow Co-op','BH','#7d493a',16,3,'Soup & farm eggs','浓汤和农场鸡蛋'],
-  smith:["Smith’s",'SM','#a83c46',17,4,'Tortillas & beans','玉米饼和豆子'],
-  frys:["Fry’s Food",'FY','#993240',17,4,'Tortillas & salsa','玉米饼和莎莎酱'],
-  sprouts:['Sprouts','SP','#417338',16,3,'Avocados & eggs','牛油果和鸡蛋'],
-  raleys:["Raley’s",'RA','#a83c36',21,4,'Pears & deli wraps','梨和鸡肉卷'],
-  save:['Save Mart','SV','#a54633',16,4,'Almonds & overnight oats','杏仁和隔夜燕麦'],
-  ralphs:['Ralphs','RL','#b9343f',17,4,'Avocados & sandwich fixings','牛油果和三明治料'],
-  vons:['Vons','VO','#b1343b',16,3,'Fish tacos & limes','鱼肉塔可和青柠'],
-  hugos:["Hugo’s",'HU','#a73447',17,4,'Hash browns & eggs','薯饼和鸡蛋'],
-  hyvee:['Hy-Vee','HV','#ae3a46',20,5,'Pork chops & sweet corn','猪排和甜玉米'],
-  dillons:['Dillons','DI','#a53743',16,4,'Baked potatoes & chili','烤土豆和辣肉酱'],
-  supersaver:['Super Saver','SS','#aa283d',12,4,'Sweet corn & sausages','玉米和香肠'],
-  crest:['Crest Foods','CF','#963535',19,5,'Biscuits & gravy','咸味松饼和肉汁'],
-  schnucks:['Schnucks','SN','#9d2c3b',18,4,'Toasted ravioli & salad','炸意式饺子和沙拉'],
-  harps:['Harps','HP','#285685',16,4,'Cornbread & chili','玉米面包和肉酱'],
-  heb:['H-E-B','HE','#b4323b',18,5,'Fresh tortillas & brisket','现烙饼和牛胸肉'],
-  cub:['Cub','CU','#a4373b',19,4,'Tater tots & ground beef','薯球和牛肉末'],
-  woodmans:["Woodman’s",'WD','#a13439',17,5,'Cheddar & potatoes','切达奶酪和土豆'],
-  jewel:['Jewel-Osco','JO','#a63547',20,4,'Italian beef & rolls','意式牛肉和面包卷'],
-  meijer:['Meijer','MJ','#af3546',17,5,'Apples & sandwich fixings','苹果和三明治料'],
-  kingm:['County Market','CM','#2b6756',16,3,'Sweet corn & chicken','甜玉米和烤鸡'],
-  rouses:['Rouses Markets','RM','#9a3a38',18,4,'Red beans & rice','红豆饭和香肠'],
-  publix:['Publix','PU','#337443',19,3,'Chicken tender subs','炸鸡柳长面包'],
-  ingles:['Ingles','IN','#9f3148',14,3,'Biscuits & country ham','咸味松饼和火腿'],
-  harris:['Harris Teeter','HT','#366850',19,4,'Barbecue & coleslaw','手撕烤肉和卷心菜沙拉'],
-  lion:['Food Lion','FL','#1b5b95',13,4,'Peanut butter & apples','花生酱和苹果'],
-  giant:['Giant','GI','#813d75',17,4,'Old Bay chicken & corn','香料鸡和玉米'],
-  acme:['ACME','AC','#a52e38',18,4,'Hoagies & pickles','长三明治和酸黄瓜'],
-  eagle:['Giant Eagle','GE','#b33245',17,4,'Pierogies & onions','波兰饺子和洋葱'],
-  wegmans:['Wegmans','WG','#764738',20,4,'Subs & soup','潜艇三明治和汤'],
-  tops:['Tops','TO','#ab2b38',14,3,'Wings & celery','辣鸡翅和芹菜'],
-  shoprite:['ShopRite','SR','#a33037',15,4,'Bagels & cream cheese','贝果和奶油奶酪'],
-  stop:['Stop & Shop','SS','#81396e',17,4,'Apples & English muffins','苹果和英式松饼'],
-  morton:['Morton Williams','MW','#2b604a',14,2,'Egg sandwiches & coffee','鸡蛋三明治和咖啡'],
-  key:['Key Food','KF','#23568b',16,3,'Rice & black beans','大米和黑豆'],
-  market:['Market Basket','MB','#af3145',15,5,'Chicken, rolls & apples','烤鸡、面包和苹果'],
-  star:['Star Market','ST','#a5283d',17,3,'Chowder & crackers','蛤蜊浓汤和小饼干'],
-  bigy:['Big Y','BY','#295791',16,4,'Deli turkey & bread','火鸡肉和面包'],
-  hannaford:['Hannaford','HF','#ab333e',18,4,'Oats & blueberries','燕麦和蓝莓'],
-  coop:['Co-op Food Stores','CO','#22674b',20,3,'Cheddar & apples','切达奶酪和苹果'],
-  shaw:["Shaw’s",'SH','#a1492e',17,4,'Cheese & soup','奶酪和浓汤'],
-  saveon:['Save-On-Foods','SO','#377046',21,4,'Salmon & noodles','三文鱼和面条'],
-  tnt:['T&T','TT','#196d58',16,3,'Roast pork & greens','烧肉和油菜'],
+  costco:['Costly Co','CC','#a13e4e',36,10,'Rotisserie chicken & rice','烤鸡配大米'],
+  sams:['Slam’s Club','SC','#2366a1',32,9,'Chicken & a tray of rolls','烤鸡配餐包'],
+  walmart:['Wall Mark','WM','#1663a0',17,4,'Eggs & frozen vegetables','鸡蛋和冷冻蔬菜'],
+  whole:['Whole Paycheck','WF','#16694e',24,2,'Hot bar & berries','热食自选和莓果'],
+  trader:['Trader Jokes','TJ','#b1433c',19,4,'Orange chicken & fried rice','陈皮鸡和炒饭'],
+  aldi:['ALL-D','AL','#174988',12,4,'Pasta & tomato sauce','意面和番茄酱'],
+  ranch:['98 Ranch','98','#ae333c',25,6,'Bok choy & dumplings','小白菜和速冻水饺'],
+  hmart:['H-Minus Mart','HM','#b93744',23,5,'Tofu & kimchi stew','豆腐和泡菜锅'],
+  kroger:['Krograder','KR','#3b58a0',16,4,'Pasta & meatballs','肉丸和意面'],
+  safeway:['Save-Wait','SW','#b93146',18,4,'Deli chicken & sourdough','熟食烤鸡和酸面包'],
+  qfc:['Q for Coupons','QF','#235f92',21,3,'Smoked salmon bagels','烟熏三文鱼贝果'],
+  fred:['Fred Major','FM','#a6243f',22,5,'Potatoes & chili','土豆配辣肉酱'],
+  carrs:['Carrpool','CA','#276088',26,5,'Fish chowder & bread','鱼汤和面包'],
+  foodland:['Food Lab','FL','#9e4034',18,3,'Ahi poke & rice','金枪鱼盖饭'],
+  kta:['K-TA','KT','#a23734',15,3,'Spam musubi & papaya','午餐肉饭团和木瓜'],
+  don:['Don Quizote','DQ','#254b7d',14,2,'Bento & melon bread','便当和菠萝包'],
+  winco:['Win-Cost','WC','#9f3630',14,5,'Bulk lentils & rice','散装扁豆和大米'],
+  rosauers:['Rose Hours','RS','#805043',16,3,'Deli soup & sandwiches','浓汤和三明治'],
+  king:['King Snoozers','KS','#90354b',19,4,'Green chile burritos','青椒炖肉卷饼'],
+  lacoop:['Los Almost Co-op','LA','#27664a',18,3,'Green chile stew','青椒炖肉'],
+  bighollow:['Big Hollow Wallet','BH','#7d493a',16,3,'Soup & farm eggs','浓汤和农场鸡蛋'],
+  smith:['Smithereens','SM','#a83c46',17,4,'Tortillas & beans','玉米饼和豆子'],
+  frys:['Fry Days','FY','#993240',17,4,'Tortillas & salsa','玉米饼和莎莎酱'],
+  sprouts:['Sprout Drop','SP','#417338',16,3,'Avocados & eggs','牛油果和鸡蛋'],
+  raleys:['Rally’s','RA','#a83c36',21,4,'Pears & deli wraps','梨和鸡肉卷'],
+  save:['Save Mark','SV','#a54633',16,4,'Almonds & overnight oats','杏仁和隔夜燕麦'],
+  ralphs:['Ralph’s Drafts','RL','#b9343f',17,4,'Avocados & sandwich fixings','牛油果和三明治料'],
+  vons:['Von Sale','VO','#b1343b',16,3,'Fish tacos & limes','鱼肉塔可和青柠'],
+  hugos:['You Go’s','HU','#a73447',17,4,'Hash browns & eggs','薯饼和鸡蛋'],
+  hyvee:['High Fee','HV','#ae3a46',20,5,'Pork chops & sweet corn','猪排和甜玉米'],
+  dillons:['Deal-ons','DI','#a53743',16,4,'Baked potatoes & chili','烤土豆和辣肉酱'],
+  supersaver:['Super Savor','SS','#aa283d',12,4,'Sweet corn & sausages','玉米和香肠'],
+  crest:['Cramfest','CF','#963535',19,5,'Biscuits & gravy','咸味松饼和肉汁'],
+  schnucks:['Shucks','SN','#9d2c3b',18,4,'Toasted ravioli & salad','炸意式饺子和沙拉'],
+  harps:['Harps On','HP','#285685',16,4,'Cornbread & chili','玉米面包和肉酱'],
+  heb:['H-E-Broke','HE','#b4323b',18,5,'Fresh tortillas & brisket','现烙饼和牛胸肉'],
+  cub:['Cubicle Foods','CU','#a4373b',19,4,'Tater tots & ground beef','薯球和牛肉末'],
+  woodmans:['Wouldman’s','WD','#a13439',17,5,'Cheddar & potatoes','切达奶酪和土豆'],
+  jewel:['Jewel-Odds','JO','#a63547',20,4,'Italian beef & rolls','意式牛肉和面包卷'],
+  meijer:['Major’s','MJ','#af3546',17,5,'Apples & sandwich fixings','苹果和三明治料'],
+  kingm:['Count It Market','CM','#2b6756',16,3,'Sweet corn & chicken','甜玉米和烤鸡'],
+  rouses:['Rouse Us','RM','#9a3a38',18,4,'Red beans & rice','红豆饭和香肠'],
+  publix:['Publish','PU','#337443',19,3,'Chicken tender subs','炸鸡柳长面包'],
+  ingles:['Ingless','IN','#9f3148',14,3,'Biscuits & country ham','咸味松饼和火腿'],
+  harris:['Harris Tutor','HT','#366850',19,4,'Barbecue & coleslaw','手撕烤肉和卷心菜沙拉'],
+  lion:['Food Lyin’','FL','#1b5b95',13,4,'Peanut butter & apples','花生酱和苹果'],
+  giant:['Grant Giant','GI','#813d75',17,4,'Old Bay chicken & corn','香料鸡和玉米'],
+  acme:['AC-Meh','AC','#a52e38',18,4,'Hoagies & pickles','长三明治和酸黄瓜'],
+  eagle:['Giant Beagle','GE','#b33245',17,4,'Pierogies & onions','波兰饺子和洋葱'],
+  wegmans:['Wage Man’s','WG','#764738',20,4,'Subs & soup','潜艇三明治和汤'],
+  tops:['Top-Up','TO','#ab2b38',14,3,'Wings & celery','辣鸡翅和芹菜'],
+  shoprite:['ShopWrite','SR','#a33037',15,4,'Bagels & cream cheese','贝果和奶油奶酪'],
+  stop:['Stop & Swap','SS','#81396e',17,4,'Apples & English muffins','苹果和英式松饼'],
+  morton:['Moreton Bills','MW','#2b604a',14,2,'Egg sandwiches & coffee','鸡蛋三明治和咖啡'],
+  key:['Key Fob Foods','KF','#23568b',16,3,'Rice & black beans','大米和黑豆'],
+  market:['Market Bracket','MB','#af3145',15,5,'Chicken, rolls & apples','烤鸡、面包和苹果'],
+  star:['Starving Market','ST','#a5283d',17,3,'Chowder & crackers','蛤蜊浓汤和小饼干'],
+  bigy:['Big Why','BY','#295791',16,4,'Deli turkey & bread','火鸡肉和面包'],
+  hannaford:['Hanna-Broke','HF','#ab333e',18,4,'Oats & blueberries','燕麦和蓝莓'],
+  coop:['Co-Op Hours','CO','#22674b',20,3,'Cheddar & apples','切达奶酪和苹果'],
+  shaw:['Shaw Enough','SH','#a1492e',17,4,'Cheese & soup','奶酪和浓汤'],
+  saveon:['Save-None','SO','#377046',21,4,'Salmon & noodles','三文鱼和面条'],
+  tnt:['T&Tea','TT','#196d58',16,3,'Roast pork & greens','烧肉和油菜'],
 };
 export const grocers=Object.fromEntries(Object.entries(shelves).map(([id,[name,sign,ink,price,meals,en,zh]])=>
   [id,{id,name,sign,ink,price,meals,food:[en,zh],club:id==='sams'||id==='costco'}]));
@@ -219,6 +219,7 @@ export function storeVisits(s,key,before=Infinity) {
   for(const order of s.journey?.purchases||[]) if(order.note<before && order.id==='basket-'+key) total++;
   for(const block of s.journey?.agenda||[]) if(block.note<before && block.store===key &&
     (block.result==='done' || block.result==='short')) total++;
+  for(const ride of s.journey?.errands||[]) if(ride.note<before && ride.place==='market' && ride.store===key) total++;
   return total;
 }
 export const toteVisit=4;
@@ -261,7 +262,7 @@ const plates=(item,line)=>line.map((text,i)=>item.food[i]+' · '+text);
 export function groceryOrder(s,id,month=s.month,appointment) {
   const item=typeof id==='string' && id.startsWith('basket-') && basketAt(id.slice(7),month);
   if(!item || !Number.isSafeInteger(month) || month<0) return;
-  const {name,meals,price,club}=item;
+  const {meals,price,club}=item;
   const car=canDrive(s,month),m=monthOf(month),town=townOf(s);
   // Calendar blocks have an exact departure time. A wallet receipt only
   // has a month, so keep its walk consistent even after a rewind.
@@ -279,7 +280,7 @@ export function groceryOrder(s,id,month=s.month,appointment) {
   if(item.id==='trader') notes.push(...traderStories.map(line=>plates(item,line)));
   const mode=car?['Drive','开车']:weather?.snow?['Carry in snow','冒雪拎回去']:weather?.rain?['Carry in rain','冒雨拎回去']:
     freezing?['Carry in the cold','冒冷风拎回去']:hot?['Carry in the heat','顶着太阳拎回去']:['Carry home','自己拎'];
-  return {id,name:[name,name],price,every:1,effects,notes,regular:{effects,notes:regular},
+  return {id,name:[item.name,item.name],price,every:1,effects,notes,regular:{effects,notes:regular},
     occasion:[meals+' meals · '+mode[0],meals+' 顿 · '+mode[1]],shop:item,haul};
 }
 export function groceries(s,key,month,visits=0,appointment) {
@@ -300,9 +301,11 @@ export function neighborhoodStore(s) {
   const order=s.journey?.purchases?.findLast(o=>o.id.startsWith('basket-') && keys.includes(o.id.slice(7)));
   const visit=s.journey?.agenda?.findLast(a=>a.store && keys.includes(a.store) && ['done','short'].includes(a.result));
   const recent=visit && (!order || visit.note>order.note)?visit.store:order?.id.slice(7);
+  const ride=s.journey?.errands?.findLast(o=>o.place==='market' && keys.includes(o.store));
+  if(ride && ride.note>Math.max(order?.note??-1,visit?.note??-1)) return grocers[ride.store];
   return grocers[recent||keys[0]];
 }
 export function storefront(shop) {
   const label=shop.name.toUpperCase().replace(/’/g,'').replace(/[^A-Z0-9 ]/g,' ').replace(/ +/g,' ').trim();
-  return label.length<=12?label:label.split(' ')[0];
+  return label.length<=12?label:label.split(' ')[0].slice(0,12);
 }

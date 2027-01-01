@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { personName } from '../../src/i18n/people.js';
 import { test, expect } from './offline-fixture.js';
 import { openFeed } from '../e2e/feed-helper.js';
-import { readUntil } from '../reader-helpers.js';
+import { orderErrand,errandMenu } from '../../src/engine/errands.js';
+import { publicYearbook } from '../../src/ui/yearbook-pdf.js';
+import { readUntil,pick } from '../reader-helpers.js';
 import { sixApps } from '../app-shelf-helpers.js';
 import { trialStorage } from '../../src/dev/chapters.js';
 import { exportBackup } from '../../src/engine/backup.js';
@@ -306,7 +308,7 @@ async function restoreOffline(page,disconnect,run) {
   const restored=page.waitForEvent('response',r=>r.request().isNavigationRequest());
   await tap(page,'backup-restore');
   expect((await restored).fromServiceWorker()).toBe(true);
-  await tap(page,'journey-start');
+  await tap(page,run.phase==='ending'?'journey-last':'journey-start');
 }
 
 test('the first trip home unlocks a ticket and survives closing the installed app midflight',
@@ -603,7 +605,7 @@ test('an offline grocery receipt and weekly term bookings persist separately and
     await tap(page,'journey-wallet');
     await page.locator('.grocery-list summary').tap();
     await tap(page,'journey-market','basket-trader');
-    await expect(page.locator('.j-pocket-ticket')).toContainText('Trader Joe');
+    await expect(page.locator('.j-pocket-ticket')).toContainText('Trader Jokes');
     await tap(page,'journey-close');
     await tap(page,'journey-agenda');
     await page.locator('.cal-mode [data-view=week]').tap();
@@ -622,7 +624,7 @@ test('an offline grocery receipt and weekly term bookings persist separately and
     expect(await cart(next)).toEqual(order);
     await tap(next,'journey-agenda');
     await tap(next,'journey-routine-list');
-    await expect(next.locator('.term-list')).toContainText('Trader Joe');
+    await expect(next.locator('.term-list')).toContainText('Trader Jokes');
     await tap(next,'journey-routine-stop');
     const stopped=await cart(next);
     expect(stopped.cash).toBe(order.cash);
@@ -653,5 +655,34 @@ test('an offline approval skips the visitor visa and the price of a second Canad
     });
     expect(paid.permits).toEqual(run.travelPermits);
     expect(paid.money).toBe(run.player.stats.money-paid.cost);
+    expect(errors).toEqual([]);
+  });
+
+test('a cold offline launch lets a graduate download the entire PDF with the new stamps',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    const inLab=pick(readUntil(1,'lab1'),'check',{cinema:true,paperWork:true});
+    const paid=orderErrand(inLab,errandMenu(inLab).find(a=>a.id==='zoom.grocery.trader'));
+    const run=readUntil(paid,'end');
+    await restoreOffline(page,disconnect,run);
+    await expect(action(page,'keep-pdf')).toBeVisible();
+    const before=await bookmark(page);
+    const cold=await relaunch(page,baseURL);
+    await tap(cold,'journey-last');
+    await tap(cold,'journey-menu');
+    await tap(cold,'journey-album');
+    await tap(cold,'journey-stamp-group','delivery');
+    await tap(cold,'journey-stamp','emptyPorch');
+    await tap(cold,'journey-seal');
+    await cold.locator('.j-overlay [data-action=journey-close]').tap();
+    const wait=cold.waitForEvent('download');
+    await tap(cold,'keep-pdf');
+    const file=await wait;
+    expect(file.suggestedFilename()).toBe('phd-simulator-yearbook-en.pdf');
+    const raw=(await readFile(await file.path())).toString('latin1');
+    expect(raw.startsWith('%PDF-1.7')).toBe(true);
+    expect(raw.match(/\/Type \/Page /g)).toHaveLength(publicYearbook(run).pages.length);
+    expect(raw).toContain('/ToUnicode ');
+    expect(await bookmark(cold)).toEqual(before);
     expect(errors).toEqual([]);
   });

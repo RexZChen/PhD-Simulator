@@ -1,3 +1,4 @@
+import { labNote } from './buddy-post.js';
 import { castText,givenName } from '../i18n/people.js';
 // LabChat is a view of this particular lab. The phone owns the action log, and
 // opening a channel never generates a turn, a message or a random number.
@@ -217,7 +218,9 @@ function messages(s) {
 
 export function slack(s) {
   const {preview,html,action}=messages(s);
-  return {preview:preview.replace(/\s+/g,' '),html,...(action?{action}:{})};
+  const latest=s.journey?.phone?.pings?.at(-1);
+  const recent=latest && latest.month>=s.month-1?labNote(s,latest):'';
+  return {preview:preview.replace(/\s+/g,' '),html:recent+html,...(action?{action}:{})};
 }
 
 export function labAction(s,service,id) {

@@ -59,6 +59,16 @@ test('100 real application targets have separate pins in 50 states plus DC. Metr
   assert.deepEqual(search('Cambridge').sort(),['harvarsity','mitt']);
   assert.deepEqual(search('San Jose'),['sjsu']);
   assert.deepEqual(search('UAF'),['fairbanks']);
+  for(const [id,standard,pun] of [
+    ['mitt','麻省理工学院','麻省理工学猿'],
+    ['stanfurd','斯坦福大学','斯坦福报大学'],
+    ['uclost','加州大学洛杉矶分校','加州洛杉饥分校'],
+    ['alohastate','夏威夷大学马诺阿分校','夏威夷码诺阿分校'],
+    ['fairbanks','阿拉斯加大学费尔班克斯分校','阿拉斯加费尔班氪'],
+  ]) {
+    assert.ok(search(standard).includes(id),standard);
+    assert.ok(search(pun).includes(id),pun);
+  }
 });
 
 test('each mapped campus has its own two faculty and actual admissions file, with localized name and local joke',async()=>{
