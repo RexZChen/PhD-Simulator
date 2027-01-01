@@ -245,6 +245,46 @@ test('an offline backup restores the pending Friday, its on-device LabChat reply
     expect((await bookmark(page)).pages.at(-1)).toMatchObject({kind:'friday',choice:'1'});
     expect(errors).toEqual([]);
   });
+test('half a pitch survives an offline cold start and signs the same study without an extra week',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    await apply(page);
+    await choose(page,'all');
+    await choose(page);
+    await scene(page,'friday');
+    await tap(page,'journey-pace');
+    await choose(page,'0');
+    await scene(page,'buddy');
+    await choose(page,'yes');
+    await scene(page,'labLoop');
+    const before=await bookmark(page);
+    const card=(p,mode,id)=>p.locator('[data-action=pitch][data-mode="'+mode+'"]'+(id==null?'':'[data-id="'+id+'"]'));
+    await card(page,'open').tap();
+    await card(page,'clock').tap();
+    await card(page,'pick',0).tap();
+    await disconnect();
+    const next=await relaunch(page,baseURL);
+    await tap(next,'journey-start');
+    await scene(next,'labLoop');
+    await expect(card(next,'open')).toContainText('1/3');
+    await card(next,'open').tap();
+    await expect(next.getByRole('timer')).toHaveText('Untimed');
+    await expect(next.locator('.pitch-slots')).toContainText('Graph Coloring Rules');
+    await card(next,'pick',0).tap();
+    await card(next,'pick',0).tap();
+    await card(next,'style',1).tap();
+    const title=await next.locator('.pitch-paper h3').textContent();
+    await card(next,'sign').tap();
+    await expect(next.locator('.pitch-pin')).toContainText(title);
+    expect(await bookmark(next)).toEqual(before);
+    await choose(next,'check');
+    const draft=await next.evaluate(()=>JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
+    const pageEntry=draft.journey.pages.at(-1);
+    expect(pageEntry).toMatchObject({kind:'labLoop',pitch:'0001'});
+    expect(draft.projects.find(p=>p.id===pageEntry.ref)).toMatchObject({title,pitch:'0001'});
+    expect(errors).toEqual([]);
+  });
+
 test('a calendar, one meal and a weekly repeat survive a cold offline launch',async({page,baseURL,disconnect})=>{
   const errors=await install(page,baseURL);
   await apply(page);

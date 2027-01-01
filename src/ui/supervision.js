@@ -1,7 +1,7 @@
 import { retirementOffer, supervisionActive, canConsultEmeritus } from '../engine/supervision.js';
 import { activeProject, editable } from '../engine/state.js';
 import { dateLabel } from '../data/calendar.js';
-import { t } from '../i18n/index.js';
+import { deskTitle, t } from '../i18n/index.js';
 import { esc, money, btn } from './helpers.js';
 
 const field = (label, value) => `<div><dt>${esc(t(label))}</dt><dd>${esc(value)}</dd></div>`;
@@ -31,7 +31,7 @@ export function supervisionStatus(s) {
   return `<section class="supervision-status" aria-label="${esc(t('Your supervision arrangement'))}">
     <h3>${esc(t(handover ? 'Lab handover' : 'Primary advisor + emeritus mentor'))}</h3>
     <dl class="supervision-facts">${field('Primary advisor', s.advisor.name)}${field('Former advisor', arrangement.mentor.name)}
-      ${handover ? `${field('Handover project', project?.title || t('Project record unavailable'))}${field('Departmental RA support', dates(s, arrangement.from, arrangement.until))}` : ''}
+      ${handover ? `${field('Handover project', deskTitle(project?.title) || t('Project record unavailable'))}${field('Departmental RA support', dates(s, arrangement.from, arrangement.until))}` : ''}
     </dl>
     ${handover ? `<p class="supervision-note">${esc(t('Funded months: −4 Energy, +2 stress. Maintenance is excused during leave.'))}</p>`
       : `<div class="supervision-consult"><p>${esc(t('Readiness +3 · stress −3'))}${editable(activeProject(s)) ? `<br>${esc(t('Active paper: progress +4 · evidence +2'))}` : ''}</p>${btn(t('Consult emeritus mentor · 4 Energy'), 'emeritus-consult', { disabled: !availability.ok })}<p>${esc(availability.ok ? t('Optional consultation, once per month.') : t(availability.why || 'Consultation is unavailable right now.'))}</p></div>`}

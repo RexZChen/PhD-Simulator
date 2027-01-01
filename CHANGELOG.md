@@ -7,6 +7,7 @@ new systems or content and a PATCH means fixes and balance.
 ## [Unreleased]
 
 ### Added
+- Pitch a paper in lab meeting. Pick three illustrated cards, then lead with the method, ask a question or sneak in a joke. The optional clock gives you 20 seconds for the cards and as long as you like for edits. The project keeps your title, and the cards stay in your OpenRegret notebook.
 - Pursue faculty jobs, postdocs and industry openings in parallel. Pick labs, interview with PIs and company teams, negotiate start dates and compare the offers you earned. After a one- to three-year postdoc, one project choice and one job decision take you to the next chapter.
 - The original patent process now fits into the story. File a disclosure, meet the attorney and answer the examiner. Both Scholar profiles show filed applications, outcomes, inventors and the paper behind the invention.
 - Six conversations in the phone apps return after several months. Earlier replies, coursework, teaching, grant writing and other experiences can now surface as short reminders beside relevant choices.
@@ -26,6 +27,7 @@ new systems or content and a PATCH means fixes and balance.
 - A development-only scene gallery at `?demo=1`. Its sixteen starts use temporary storage and actual choices from the simulation.
 
 ### Changed
+- When a deadline pulls the planner back to a side project, the new manuscript still gets the work and any collaboration bonus from its own lab meeting. Older yearbook entries retain their original outcome.
 - On a short portrait screen, a shortcut on the illustration brings the choices into view without answering. The new message preview and stat tip leave room for it at large text sizes.
 - The invitation now shapes interview prep. Drafts and resubmissions rotate through ten editing decisions across lives. OpenRegret lets returning authors revise while reading earlier reports.
 - Stat popovers rotate on reopening. They can suggest a related action when a value is full. Six ways to reach new audiences keep visibility useful after local academic capital peaks.

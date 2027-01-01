@@ -1,5 +1,6 @@
 import { reportsOf,lowestIndex,memory,unsent,workTime } from './proof-copy.js';
 import { t } from '../i18n/index.js';
+import { pitchCards } from '../data/topic-cards.js';
 import { manuscripts, manuscriptNo, folio, waiting } from '../data/manuscripts.js';
 import { objectiveRun } from '../data/objectives.js';
 import { currentObjective } from './defense.js';
@@ -95,6 +96,17 @@ function revisiting(s,previous,partner) {
   const prior=s.projects.find(x=>x.id===previous.ref);
   const loops=s.journey.pages.filter(p=>p.kind==='labLoop');
   const repeats=loops.filter(p=>p.choice===previous.choice).length;
+  if(prior?.pitch && (previous.choice==='check' || loops.length%2===0)) {
+    const [object,issue,method]=pitchCards(prior.topic,prior.pitch);
+    return rotate([
+      [`Your advisor circles “${object.name[0]}” on last week’s slide. “Do we get a sequel?”`,
+        `导师在上次的幻灯片上圈出「${object.name[1]}」。“接着做？还是换个题？”`],
+      [`You finally close the folder marked “${method.name[0]}”. Your advisor asks you to duplicate it.`,
+        `刚把「${method.name[1]}」文件夹关掉。导师让你复制一份，留着下一篇用。`],
+      [`“${issue.name[0]}” is still on the whiteboard. You try the eraser. Permanent marker.`,
+        `白板上还写着「${issue.name[1]}」。擦了两下，油性笔。`],
+    ],loops.length-1);
+  }
   if(previous.choice==='rush' && repeats===1) return tr('You open the “Future Work” section of your last paper. It’s due today.',
     '点开上回的「未来工作」。未来到了。');
   if(previous.choice==='rush' && repeats===2) return tr('The building unlocks at six. Lately you hear the click from inside.',
@@ -185,11 +197,13 @@ export function labView(s,{gate,partner,previous,instinct}) {
     tr(`“How many left?” You write ${n} in the corner of the whiteboard.`,`“还差几篇？”你在白板角落写了个 ${n}。`);
   const repeat=visits(s,'labLoop');
   const name=firstName(partner?.name||'');
-  const check=first?tr('Recheck the result from scratch','从头排查，找出原因'):tr('Run the full study','按原计划，做完全部实验');
+  const signed=s.topicDesk?.signed;
+  const check=signed?tr('Run the study as pitched','按选题计划开工'):first?tr('Recheck the result from scratch','从头排查，找出原因'):tr('Run the full study','按原计划，做完全部实验');
   const rush=previous?.choice==='rush'?tr('Cut scope and pull another late night','再少做一部分，今晚接着熬'):tr('Cut scope and stay late','缩小研究范围，熬夜抢进度');
   const pair=partner && previous?.result===partner.id?tr(`Team up with ${name} again`,`再和 ${name} 搭档`):tr(`Team up with ${name}`,`拉上 ${name} 一起做`);
-  const title=first?local(questions[s.player.profile.topic]):rotate(labTitles,repeat);
-  return chapter('labSlide',title,question+'\n'+guide,{
+  const title=signed?tr('“Okay. What’s the plan?”','“题目有了，准备怎么做？”'):
+    first?local(questions[s.player.profile.topic]):rotate(labTitles,repeat);
+  return chapter('labSlide',title,signed?guide:question+'\n'+guide,{
     ...(instinct?{instinct:['✦ '+local(instinct.task),local(instinct.hint)]}:{}),
     check:[check,tr('Full study · regular hours','按部就班 · 正常作息')],
     rush:[rush,tr('Faster start · health −7 · energy −9','抢进度 · 健康 −7 · 精力 −9')],

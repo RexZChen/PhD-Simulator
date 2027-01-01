@@ -1,6 +1,7 @@
 // Minimal i18n. UI and engine strings are looked up by their English source text; content
 // catalogs (events, meetings, requests, asks, chatter, memes, calendar, catalog) are translated
 // in place by id when the language changes, with the English originals kept for switching back.
+import { chinesePitch } from '../data/topic-cards.js';
 const dicts = Object.create(null);
 // The production shell waits for the selected language only. The offline
 // worker also caches the other language, so switching works in flight.
@@ -100,13 +101,22 @@ export function rememberSource(result, meta) {
   return result;
 }
 
+// The classic desktop keeps the original title of older projects. A player
+// who picked cards can read their own wording in either language.
+export const deskTitle=title=>current==='zh'?chinesePitch(title)??title:title;
+
 export function t(text, vars) {
   const d = dicts[current];
   const hit = d && d.ui && Object.prototype.hasOwnProperty.call(d.ui, text);
   // scripts/i18n-audit.mjs sets this to collect every string that fell through to English.
   if (!hit && globalThis.__I18N_MISS && typeof text === 'string') globalThis.__I18N_MISS.add(text);
   let out = hit ? d.ui[text] : text;
-  if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v));
+  if (vars) for (const [k, v] of Object.entries(vars)) {
+    // Keep the original variable below for a later language switch, including
+    // project notifications composed before the player changed languages.
+    const value=k==='title' || k==='project'?deskTitle(v):v;
+    out = out.split(`{${k}}`).join(String(value));
+  }
   if (recording && typeof text === 'string') {
     let v;
     if (vars) {

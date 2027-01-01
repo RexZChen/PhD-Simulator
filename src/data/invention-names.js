@@ -1,3 +1,5 @@
+import { pitchByTitle, pitchCards } from './topic-cards.js';
+
 // The paper can have a punch line. The patent office wants a verb and
 // something a machine can do. Each pair completes "Method and system for …".
 export const inventionNames={
@@ -58,8 +60,27 @@ export const inventionNames={
   'An Unexpected Control Group': ['matching comparison groups in historical records','利用历史记录匹配对照组'],
 };
 
+// Rewording a title doesn't give the university a second invention.
+// The three cards describe what the office can actually file.
+const applications={
+  robotics:['detecting grasp failures by','检测','抓取失误'],
+  ml:['tracking the accuracy of','监测','的准确率'],
+  nlp:['identifying tone errors made by','识别','的语气误判'],
+  systems:['locating delays in','定位','的延迟来源'],
+  theory:['checking the validity of','验证','的有效性'],
+  hci:['measuring task completion times for','测量','的操作耗时'],
+};
+
 export function inventionTopic(title) {
   if(typeof title!=='string') return;
   const key=title.replace(/ · Study \d+$/,'');
   if(Object.hasOwn(inventionNames,key)) return inventionNames[key];
+  const pitch=pitchByTitle(key);
+  if(!pitch) return;
+  const [subject,issue,method]=pitchCards(pitch.topic,pitch.words);
+  const [action,verb,result]=applications[pitch.topic];
+  return [
+    `${action} ${subject.name[0]} ${issue.when} using ${method.name[0]}`.toLowerCase(),
+    `通过${method.name[1]}${verb}${issue.context}${subject.name[1]}${result}`,
+  ];
 }

@@ -1,4 +1,5 @@
 import { validEdits } from './proofs.js';
+import { validPitchPage } from './pitch.js';
 import { totalMonths } from './horizon.js';
 import { validLastYear } from './last-year.js';
 import { validInterviewReference } from './interview-story.js';
@@ -59,6 +60,7 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
   && (p.replyEdits===undefined || p.kind==='review' && [1,2].includes(p.replyEdits))
+  && validPitchPage(s,p)
   && (p.paperWork===undefined || p.paperWork===true && s.journey.objectives && p.phase==='playing')
   && (p.handMail===undefined || p.handMail===true)
   && (p.handsOn===undefined || typeof p.handsOn==='boolean')

@@ -6,7 +6,7 @@ import { dreamSchool } from '../data/school-list.js';
 // eligibility rules and dates still come from the simulation.
 import { getLanguage,t } from '../i18n/index.js';
 import { castText,castTranslator } from '../i18n/people.js';
-import { tr, local, prof, chapter, examName } from './reader-text.js';
+import { tr, local, prof, chapter, examName, paperTitle } from './reader-text.js';
 import { nextMeetingTarget } from '../engine/deadline-meeting.js';
 import { negotiationView, negotiationName, negotiationReceipt } from './negotiation-scenes.js';
 import { interventionView, interventionName, intervalReceipt } from './intervention-scenes.js';
@@ -673,7 +673,8 @@ function pageTitle(s,p) {
   if(['audit','hearing','interval'].includes(p.kind)) return interventionName(p);
   if(p.kind==='circle' || p.kind==='payday') return supportName(p);
   if(p.kind==='proof') return tr('Editing the paper · Try ','论文改稿 · 第 ')+p.value+tr('',' 投');
-  if(p.kind==='labLoop') return tr('Wednesday meeting · Paper ','周三组会 · 稿件 ')+p.value;
+  if(p.kind==='labLoop') return tr('Wednesday meeting · Paper ','周三组会 · 稿件 ')+p.value+
+    (p.pitch?' · '+paperTitle(s.projects.find(x=>x.id===p.ref)?.title):'');
   if(personalKinds.includes(p.kind)) return personalName(p);
   if(p.kind==='setback') return setbackName(p);
   if(p.kind==='paperwork') return paperworkName(p);

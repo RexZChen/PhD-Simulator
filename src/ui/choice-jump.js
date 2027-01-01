@@ -33,8 +33,10 @@ export function syncChoiceJump(root,enabled) {
     if(!choices.isConnected || reader.querySelector('[aria-busy=true]')) return;
     const more=choices.querySelector('details.j-more');
     if(more) more.open=true;
-    const fits=choices.offsetHeight+24<=reader.clientHeight;
-    choices.scrollIntoView({block:fits?'end':'start'});
-    choices.querySelector('button')?.focus({preventScroll:true});
+    const pitch=reader.querySelector('.pitch-invite');
+    const first=pitch||choices;
+    const fits=choices.getBoundingClientRect().bottom-first.getBoundingClientRect().top+24<=reader.clientHeight;
+    (fits?choices:first).scrollIntoView({block:fits?'end':'start'});
+    first.querySelector('button')?.focus({preventScroll:true});
   });
 }

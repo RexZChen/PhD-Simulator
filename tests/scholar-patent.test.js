@@ -10,6 +10,7 @@ import { scholarApp } from '../src/ui/apps/scholar.js';
 import { indexedPatent } from '../src/ui/patent-index.js';
 import { manuscriptNames } from '../src/ui/paper-titles.js';
 import { inventionNames,inventionTopic } from '../src/data/invention-names.js';
+import { topicsForPitch,pitchTitle,pitchCards } from '../src/data/topic-cards.js';
 import { phonePage } from '../src/ui/phone.js';
 import { filterAppRows } from '../src/ui/phone-pages.js';
 import { firstPaper } from './proof-path.js';
@@ -18,6 +19,50 @@ const mobile=(s,phoneSort='cites')=>phonePage(s,{phoneFocus:'scholar',phoneSort}
 const row=html=>html.match(/<details class="pa-article pa-patent"[\s\S]*?<\/details>|<article class="sch-paper sch-patent"[\s\S]*?<\/article>/)?.[0]||'';
 const records=s=>[row(mobile(s)),row(scholarApp(s,{}))];
 const published=firstPaper().paper.next;
+
+test('the office files the research in all 384 card combinations, independently of the title style',()=>{
+  const distinct=[new Set(),new Set()];
+  for(const field of Object.keys(topicsForPitch)) for(let i=0;i<64;i++) {
+    const words=i.toString(4).padStart(3,'0');
+    const [subject,issue,method]=pitchCards(field,words);
+    const title=style=>pitchTitle(field,words+style)[0];
+    const names=inventionTopic(title(0));
+    assert.deepEqual(inventionTopic(title(1)),names);
+    assert.deepEqual(inventionTopic(title(2)+' · Study 9'),names);
+    for(const word of [subject.name[0],issue.when,method.name[0]]) assert.ok(names[0].includes(word.toLowerCase()));
+    for(const word of [subject.name[1],issue.context,method.name[1]]) assert.ok(names[1].includes(word));
+    names.forEach((v,n)=>distinct[n].add(v));
+  }
+  assert.deepEqual(distinct.map(s=>s.size),[384,384]);
+  assert.equal(inventionTopic('My private drawing board'),undefined);
+});
+
+test('both Scholar profiles keep a joke in the related paper and out of its patent after switching languages',()=>{
+  const s=structuredClone(published);
+  const project=s.projects.find(p=>p.status==='Accepted');
+  const title=pitchTitle('robotics','0002');
+  Object.assign(project,{topic:'robotics',pitch:'0002',title:title[0]});
+  try {
+    setAppLanguage('zh');
+    openPatent(s,project.id);
+    draft(s);
+    assert.equal(indexedPatent(s),null);
+    s.month=s.patent.filedMonth;
+    patentMonth(s);
+    const inventions=[
+      'Method and system for detecting grasp failures by robot arms in afternoon glare using slow-motion studies',
+      '一种通过慢动作分析检测午后逆光下机械臂抓取失误的方法与系统',
+    ];
+    for(const [i,lang] of ['en','zh'].entries()) {
+      setAppLanguage(lang);
+      const item=indexedPatent(s);
+      assert.equal(item.title,inventions[i]);
+      assert.ok(item.details.some(([,v])=>v===title[i]));
+      for(const html of records(s)) assert.ok(html.includes(item.title) && html.includes(title[i]));
+    }
+  } finally {setAppLanguage('en');}
+});
+
 function disclose() {
   const s=structuredClone(published);
   openPatent(s,s.projects.find(p=>p.status==='Accepted').id);

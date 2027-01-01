@@ -1,7 +1,7 @@
 import { esc, btn, tag } from '../helpers.js';
 import { icon } from '../icons.js';
 import { activeProject, editable } from '../../engine/state.js';
-import { t } from '../../i18n/index.js';
+import { deskTitle, t } from '../../i18n/index.js';
 
 export const chatPrompts = [
   { id: 'deadline', text: 'Help me think about this deadline.' },
@@ -40,7 +40,7 @@ export function chatphdApp(s) {
   return `<div class="webpage chatphd">
     <header class="cph-header"><div class="cph-brand"><span class="cph-mark" aria-hidden="true">✦</span><div><h1>ChatPHD</h1><p>${t('Trained on rejected manuscripts. Occasionally correct.')}</p></div></div><span class="cph-version">v4.7 · ${t('hallucination mode: on')}</span></header>
     <nav class="cph-nav" aria-label="ChatPHD">${btn(t('Research tools'), 'chatphd-view', { id: 'tools', cls: 'small' })}${btn(t('Conversation'), 'chatphd-view', { id: 'conversation', cls: 'small' })}</nav>
-    <div class="cph-context"><span>${t('Working on')}<b title="${p ? esc(p.title) : ''}">${p ? esc(p.title) : t('No active project')}</b></span>${p ? tag(t(p.status)) + btn(t('Open paper'), 'browser-tab', { id: 'overgrief', cls: 'small link' }) : btn(t('Open PhD Manager'), 'open', { app: 'dashboard', cls: 'small' })}</div>
+    <div class="cph-context"><span>${t('Working on')}<b title="${p ? esc(deskTitle(p.title)) : ''}">${p ? esc(deskTitle(p.title)) : t('No active project')}</b></span>${p ? tag(t(p.status)) + btn(t('Open paper'), 'browser-tab', { id: 'overgrief', cls: 'small link' }) : btn(t('Open PhD Manager'), 'open', { app: 'dashboard', cls: 'small' })}</div>
     <div class="cph-workspace"><aside class="cph-tools" tabindex="-1" aria-label="${esc(t('Research tools'))}"><div class="cph-tools-heading"><h2>${t('Research tools')}</h2><span>${s.actions.chatphd ? t('Used this turn') : t('One suggestion per turn')}</span></div>
       <p class="small">${t('Choose a tool, then decide how to use its suggestion.')}</p><div class="cph-tool-list">${toolCards}</div>
       <p class="cph-footnote">${t('Suggestions can be wrong. Your name goes on the paper.')}</p>

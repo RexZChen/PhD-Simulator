@@ -84,7 +84,7 @@ export function clipFor(s,kind,page,live) {
     return {...cut,title:file?.venue,scores:reports.map(r=>Number(r.score)),
       first:n>1?tr('Please don’t let it be the same reviewer.','千万别又是上次那个人。'):
         tr('I promise I’ll read the good ones first.', '我跟自己说好，这次先看夸我的。'),
-      second:'R'+(i+1)+' · '+innerVoice(reports[i],i,n)};
+      second:'R'+(i+1)+' · '+innerVoice(reports[i],i,n,p)};
   }
   if(kind==='reply') {
     if(page.replyEdits) return {...cut,title:file?.venue,first:openingLine(page.replyEdits-1),second:openingLine(page.replyEdits)};

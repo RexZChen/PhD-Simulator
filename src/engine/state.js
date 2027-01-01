@@ -415,8 +415,7 @@ export function chat(s, channel, sender, body, extra = {}, clockRng = s) {
 export function award(s, id) { if (!s.achievements.includes(id)) { s.achievements.push(id); log(s, t('Achievement unlocked: {id}.', { id }), true); } }
 
 // Apply a delta to stats, hidden values, relationship, misc counters, or the active project.
-export function effects(s, delta = {}, actor = null) {
-  const p = activeProject(s);
+export function effects(s, delta = {}, actor = null, p = activeProject(s)) {
   for (const [key, rawValue] of Object.entries(delta)) {
     // Hope has diminishing returns above what your circumstances support. Content grants far
     // more hope than it costs, so without this a long run only ever climbs. Below the line a

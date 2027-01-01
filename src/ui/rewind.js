@@ -91,7 +91,11 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     // Job applications make a real hiring draw before the page records its RNG.
     if(draft.rng!==p.rng || draft.history.length!==p.start) return mismatch();
     if(i===at) break;
-    draft=yield* playPage(draft,scene.token,p.choice,{replaying:true,pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail,paperWork:p.paperWork,replyEdits:p.replyEdits});
+    draft=yield* playPage(draft,scene.token,p.choice,{
+      replaying:true,pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,
+      schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail,paperWork:p.paperWork,replyEdits:p.replyEdits,
+      pitch:p.pitch,pitchPapers:!!p.pitchPapers,originalRef:p.ref,
+    });
     if(p.delegated) draft.journey.pages.at(-1).delegated=true;
     yield i;
   }

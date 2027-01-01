@@ -1,4 +1,5 @@
 import { paperButtons } from './proof-film.js';
+import { pitchInvite, stopForTopics } from './pitch-room.js';
 import { choiceCue, cueLabel } from './choice-cues.js';
 import { temperBadge } from './temperament.js';
 import { schoolPicker } from './school-list.js';
@@ -229,6 +230,7 @@ function reading(s,ui,scene,view,meta) {
     ${oralInvite(scene,ui.oralMode?.turn!==scene.token)}
     ${stampTarget(scene,meta,s)}
     ${interviewClock(scene,meta.settings)}
+    ${pitchInvite(s,scene,meta.settings,(ui.pace||s.journey.pace)==='quick')}
     ${choices(s,scene,view)}
     ${firstLetter?`<label class="j-open-mail"><input type="checkbox" data-comfort="handMail" ${meta.settings.handMail?'checked':''}>${tr('Let me open every decision','以后每封论文回信都自己拆')}</label>`:''}
     ${diveLink(s,scene)}
@@ -303,6 +305,7 @@ function menu(s,ui,meta) {
     ${game && unlockedPhones(s).length?item('journey-feed',feedTitle()):''}
     ${game && s?.program?item('journey-file',tr('My file & keepsakes','档案和纪念品')):''}
     ${option('paperWork',tr('Edit papers & answer reviews · key rounds in Quick','亲自改稿和回复评审 · 精简模式只问关键几次'),settings.paperWork!==false)}
+    ${option('pitchPapers',...stopForTopics(s,settings))}
     ${option('handMail',tr('Open every paper decision in Quick mode','精简模式也亲手拆每封论文回信'),settings.handMail)}
     ${option('handsOn',tr('Ask me about each free block · normal speed','每段空档都让我选怎么过'),settings.handsOn)}
     ${item('saves',tr('Saved runs & backups','存档与备份'))}
@@ -358,7 +361,7 @@ function otherDate(s,selected) {
 
 function sheet(s,ui,meta) {
   const id=ui.readerPanel;
-  if (!id) return '';
+  if (!id || id==='pitch') return '';
   if(id==='phone') return phonePage(s,ui,meta.settings.buddy!==false,warning(ui,[]));
   const at=id==='rewind' && (ui.rewindTo??forkIndex(s));
   const review=id==='journal',replay=id==='replay',fork=id==='rewind' && s.journey.pages[at];

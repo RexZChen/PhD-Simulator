@@ -34,10 +34,12 @@ import { recoveryStatus } from '../recovery.js';
 import { supervisionStatus } from '../supervision.js';
 import { tenureNotice } from '../tenure.js';
 import { ventureStatus } from '../venture.js';
-import { t } from '../../i18n/index.js';
+import { deskTitle, t } from '../../i18n/index.js';
 import { newCohort, requirement } from '../../data/degree.js';
 import { defenseRecord } from '../defense.js';
 import { tr } from '../reader-text.js';
+import { pitchTurn } from '../../engine/pitch.js';
+import { proposedTitle } from '../../data/topic-cards.js';
 
 // The crunch banner is composed here so every part of it goes through t().
 export function crunchLabel(c) {
@@ -293,11 +295,11 @@ export function journeyBar(s) {
   // Deadlines you actually chose: pinned, because you put them there.
   for (const p of s.projects || []) {
     if (p.targetMonth !== null && p.targetMonth !== undefined && !['Accepted', 'Abandoned'].includes(p.status))
-      add(p.targetMonth, 'pin', p.targetVenue || t('Deadline'), p.title);
+      add(p.targetMonth, 'pin', p.targetVenue || t('Deadline'), deskTitle(p.title));
     if (p.status === 'Submitted' && p.timeline?.decision !== null && p.timeline?.decision !== undefined)
-      add(p.timeline.decision, 'decision', t('Decision'), p.title);
+      add(p.timeline.decision, 'decision', t('Decision'), deskTitle(p.title));
     if (p.status === 'Accepted' && p.timeline?.conference !== null && p.timeline?.conference !== undefined && p.timeline.conference >= s.month)
-      add(p.timeline.conference, 'trip', t('Conference'), p.title);
+      add(p.timeline.conference, 'trip', t('Conference'), deskTitle(p.title));
   }
   if (s.internship) add(s.internship.start, 'summer', t('Internship'), companyName(s.internship.company));
   if (s.grad?.settled && Number.isFinite(agreedGraduationMonth(s))) add(agreedGraduationMonth(s), 'goal', t('Target'), graduationTargetMissed(s) ? t('The earlier target has passed') : t('year {n}', { n: Math.floor(agreedGraduationMonth(s) / 12) + 1 }));
@@ -549,10 +551,10 @@ export function agenda(s) {
   const monthsAway = n => n === 0 ? t('this month') : t('{n} month(s)', { n });
   if (crunch && crunch.type !== 'zoom') items.push(`<li>${tag(crunch.type === 'prelim' || crunch.type === 'defense' ? t('MILESTONE MONTH') : crunch.type === 'rebuttal' ? t('REBUTTAL WINDOW') : t('DEADLINE MONTH'), 'crunch')} ${esc(crunchLabel(crunch))}${crunch.type === 'deadline' && crunch.projectId ? ` — ${t('{n} week(s) left', { n: 4 - s.week })}` : ''}</li>`);
   for (const p of s.projects) {
-    if (p.targetMonth !== null && p.targetMonth !== undefined && p.targetMonth >= s.month && !['Submitted', 'Rebuttal', 'Accepted', 'Abandoned'].includes(p.status)) items.push(`<li>${icon('flag', 14)} ${t('Target')}: <b>${esc(p.targetVenue)}</b> ${dateLabel(p.targetMonth, s)} (${monthsAway(p.targetMonth - s.month)}) — “${esc(p.title)}”</li>`);
+    if (p.targetMonth !== null && p.targetMonth !== undefined && p.targetMonth >= s.month && !['Submitted', 'Rebuttal', 'Accepted', 'Abandoned'].includes(p.status)) items.push(`<li>${icon('flag', 14)} ${t('Target')}: <b>${esc(p.targetVenue)}</b> ${dateLabel(p.targetMonth, s)} (${monthsAway(p.targetMonth - s.month)}) — “${esc(deskTitle(p.title))}”</li>`);
     if (p.status === 'Submitted' && p.timeline) items.push(`<li>${icon('clock', 14)} ${t('“{title}” under review at {venue} — {next}', { title: p.title, venue: venueById[p.venueId]?.name, next: p.timeline.rebuttal !== null && s.month < p.timeline.rebuttal ? t('reviews {month}', { month: dateLabel(p.timeline.rebuttal, s) }) : t('decision {month}', { month: dateLabel(p.timeline.decision, s) }) })}</li>`);
     if (p.status === 'Rebuttal') items.push(`<li>${icon('warn', 14)} ${t('Rebuttal for “{title}” due this month — open OpenRegret', { title: p.title })}</li>`);
-    if (p.status === 'Rejected') items.push(`<li>${icon('warn',14)} ${tr('Revise or shelve in OpenRegret','去 OpenRegret 改稿或封存')} · ${esc(p.title)}</li>`);
+    if (p.status === 'Rejected') items.push(`<li>${icon('warn',14)} ${tr('Revise or shelve in OpenRegret','去 OpenRegret 改稿或封存')} · ${esc(deskTitle(p.title))}</li>`);
     if (p.status === 'Advisor Review') items.push(`<li>${icon('doc', 14)} ${t('Draft with {name} — reply in ~{n} wk', { name: lastName(s.advisor.name), n: Math.max(0, p.reviewDueWeek - absWeek(s)) })}</li>`);
     if (p.status === 'Ready' && p.kind !== 'thesis') items.push(`<li>${icon('send', 14)} ${t('“{title}” is approved — submit when a venue is open', { title: p.title })}</li>`);
     if (p.status === 'Accepted' && p.timeline?.conference !== null && p.timeline?.conference >= s.month) items.push(`<li>${icon('plane', 14)} ${t('Conference for “{title}”: {month}', { title: p.title, month: dateLabel(p.timeline.conference, s) })}</li>`);
@@ -587,9 +589,19 @@ export function requestList(s) {
   }).join('');
 }
 
+function topicDesk(s) {
+  const turn=pitchTurn(s);
+  if(!turn) return '';
+  const signed=s.topicDesk?.signed;
+  const label=signed?tr('Edit title','改题'):tr('Pitch a paper','选题闪卡');
+  const action=(mode,text)=>btn(text,'pitch',{cls:'small',attrs:`data-mode="${mode}" data-turn="${esc(turn)}"`});
+  return `<div class="pitch-desktop">${signed?'<b>'+esc(deskTitle(proposedTitle(s,signed)))+'</b>':''}
+    ${action('open',label)}${signed?action('drop',tr('Clear title','撤掉题目')):''}</div>`;
+}
+
 export function projectList(s) {
   if (!s.projects.length) return `<p class="muted small">${t('No project yet. Everything starts with one idea that seemed manageable.')}</p>`;
-  return s.projects.map(p => `<button class="project-row ${p.id === s.activeProjectId ? 'selected' : ''}" data-action="select-project" data-id="${p.id}" title="${esc(t('Make this the active project'))}"><span><b>${esc(p.title)}</b><span class="muted small"> · ${p.kind === 'side' ? t('side project') : p.kind === 'thesis' ? t('dissertation') : t('main project')}${p.collaborators.length > 1 ? ` · ${t('with {names}', { names: p.collaborators.slice(1).map(lastName).join(', ') })}` : ''}</span></span>${tag(t(p.status), p.status === 'Accepted' ? 'ok' : p.status === 'Rejected' ? 'bad' : ['Submitted', 'Rebuttal', 'Advisor Review'].includes(p.status) ? 'info' : '')}<span class="bars">${bar(t('Research'), p.progress, { cls: 'teal' })}${bar(t('Draft'), p.draft)}</span><span class="dia" title="${esc(t('Absolute quality: {word}. It tilts the odds. It does not decide them.', { word: diamondWord(diamonds(p)) }))}">${diamondBar(diamonds(p))} <span class="muted tiny">${esc(diamondWord(diamonds(p)))}</span></span>${p.targetVenue ? `<span class="small muted">${t('Target')}: ${esc(p.targetVenue)} · ${dateLabel(p.targetMonth, s)}</span>` : ''}</button>`).join('');
+  return s.projects.map(p => `<button class="project-row ${p.id === s.activeProjectId ? 'selected' : ''}" data-action="select-project" data-id="${p.id}" title="${esc(t('Make this the active project'))}"><span><b>${esc(deskTitle(p.title))}</b><span class="muted small"> · ${p.kind === 'side' ? t('side project') : p.kind === 'thesis' ? t('dissertation') : t('main project')}${p.collaborators.length > 1 ? ` · ${t('with {names}', { names: p.collaborators.slice(1).map(lastName).join(', ') })}` : ''}</span></span>${tag(t(p.status), p.status === 'Accepted' ? 'ok' : p.status === 'Rejected' ? 'bad' : ['Submitted', 'Rebuttal', 'Advisor Review'].includes(p.status) ? 'info' : '')}<span class="bars">${bar(t('Research'), p.progress, { cls: 'teal' })}${bar(t('Draft'), p.draft)}</span><span class="dia" title="${esc(t('Absolute quality: {word}. It tilts the odds. It does not decide them.', { word: diamondWord(diamonds(p)) }))}">${diamondBar(diamonds(p))} <span class="muted tiny">${esc(diamondWord(diamonds(p)))}</span></span>${p.targetVenue ? `<span class="small muted">${t('Target')}: ${esc(p.targetVenue)} · ${dateLabel(p.targetMonth, s)}</span>` : ''}</button>`).join('');
 }
 
 export function advisorCard(s, compact = false) {
@@ -648,7 +660,7 @@ export function managerApp(s, ui) {
   <div class="grid-3 manager-layout">
     <div>${tempo === 'day' ? group(t('Today'), dayStrip(s)) : ''}${group(tempo === 'day' ? t('Today goes to') : tempo === 'week' ? t('This week goes to') : t('Plan for the month'), planList(s))}</div>
     <div>${s.thesis && !s.thesis.deposited ? group(t('Almost'), revisionPanel(s)) : timelinePanel(s) ? group(t('The timeline'), timelinePanel(s)) : ''}${internPanel(s) ? group(t('Summer'), internPanel(s)) : ''}${lettersPanel(s) ? group(t('Letters'), lettersPanel(s)) : ''}${group(t('Agenda'), readinessWidget(s) + agenda(s))}${group(`${t('Advisor requests')} ${s.requests.some(r => r.status === 'open') ? tag(String(s.requests.filter(r => r.status === 'open').length), 'warn') : ''}`, requestList(s))}</div>
-    <div>${group(t('Projects'), projectList(s) + `<div class="row" style="margin-top:6px">${btn(t('Start main project'), 'start-project', { cls: 'small', disabled: s.stage !== 'plan' || !canStartMain(s), title: canStartMain(s) ? t('A new main project') : t('The current main project is still alive') })}${btn(t('Start side project'), 'start-side', { cls: 'small', disabled: s.stage !== 'plan' || !canStartSide(s), title: t('Month 5+, main project past 40%, one at a time. −5 Energy.') })}${s.milestones?.proposal === 'pass' && !s.milestones.thesisStarted ? btn(t('Start the dissertation'), 'start-thesis', { cls: 'small accent', disabled: s.stage !== 'plan' || s.month < thesisFloor(s), title: t('From {month}, a decent interval after the proposal. Accepted papers become chapters, and the ones you aimed at it become better ones.', { month: dateLabel(thesisFloor(s), s) }) }) : ''}${s.projects.some(x => x.kind === 'thesis' && x.status === 'Ready') && (s.milestones.defenseMonth === null || s.milestones.defenseMonth === undefined) ? btn(t('Schedule the defense'), 'schedule-defense', { cls: 'small accent', disabled: s.stage !== 'plan' || !!defenseScheduleUnavailable(s), title: defenseScheduleUnavailable(s) || '' }) : ''}${btn(t('Open Overgrief'), 'open', { app: 'browser', cls: 'small link', attrs: 'data-page="overgrief"' })}</div>${quietDecision(s)}`)}
+    <div>${group(t('Projects'), projectList(s) + topicDesk(s) + `<div class="row" style="margin-top:6px">${btn(t('Start main project'), 'start-project', { cls: 'small', disabled: s.stage !== 'plan' || !canStartMain(s), title: canStartMain(s) ? t('A new main project') : t('The current main project is still alive') })}${btn(t('Start side project'), 'start-side', { cls: 'small', disabled: s.stage !== 'plan' || !canStartSide(s), title: t('Month 5+, main project past 40%, one at a time. −5 Energy.') })}${s.milestones?.proposal === 'pass' && !s.milestones.thesisStarted ? btn(t('Start the dissertation'), 'start-thesis', { cls: 'small accent', disabled: s.stage !== 'plan' || s.month < thesisFloor(s), title: t('From {month}, a decent interval after the proposal. Accepted papers become chapters, and the ones you aimed at it become better ones.', { month: dateLabel(thesisFloor(s), s) }) }) : ''}${s.projects.some(x => x.kind === 'thesis' && x.status === 'Ready') && (s.milestones.defenseMonth === null || s.milestones.defenseMonth === undefined) ? btn(t('Schedule the defense'), 'schedule-defense', { cls: 'small accent', disabled: s.stage !== 'plan' || !!defenseScheduleUnavailable(s), title: defenseScheduleUnavailable(s) || '' }) : ''}${btn(t('Open Overgrief'), 'open', { app: 'browser', cls: 'small link', attrs: 'data-page="overgrief"' })}</div>${quietDecision(s)}`)}
     ${optionalPanel('manager-support', t('Stuck?'), stuckPanel(s))}
     ${optionalPanel('manager-advisor', t('Advisor'), advisorCard(s) + `<div style="margin-top:8px">${quickAsks(s, 3)}</div>`)}
     ${optionalPanel('manager-notes', t('Field notes'), `<div class="notes-box">${voiced(noticeText(s))}</div>`)}</div>
@@ -689,7 +701,7 @@ export function reportDialog(s) {
   const delta = (label, before, after, invert = false, fmt = v => Math.round(v)) => { const d = after - before; const cls = d === 0 ? '' : (d > 0) !== invert ? 'up' : 'down'; return `<tr><td>${label}</td><td class="${cls}">${d === 0 ? '—' : (d > 0 ? '▲ ' : '▼ ') + fmt(Math.abs(d))}</td><td class="muted right">${fmt(after)}</td></tr>`; };
   const stressDelta = s.player.hidden.stress - b.stress;
   const stats = `<table class="grid delta-table">${delta(t('Hope'), b.stats.hope, st.hope)}${delta(t('Energy'), b.stats.energy, st.energy)}${delta(t('Confidence'), b.stats.confidence, st.confidence)}${delta(t('Health'), b.stats.health ?? st.health, st.health)}${delta(t('Money'), b.stats.money, st.money, false, v => money(v))}${(s.debt || b.debt) ? delta(t('Card balance'), b.debt || 0, s.debt || 0, true, v => money(v)) : ''}${delta(t('Academic capital'), b.stats.academicCapital, st.academicCapital)}${delta(t('Coursework'), b.coursework, s.coursework)}${delta(t('Readiness'), b.readiness, s.readiness)}${delta(t('Career'), b.career, s.career)}${delta(t('Trust'), b.relationship.trust, s.relationship.trust)}${delta(t('Advisor satisfaction'), b.relationship.satisfaction, s.relationship.satisfaction)}<tr><td>${t('Stress (felt)')}</td><td class="${stressDelta > 4 ? 'down' : stressDelta < -4 ? 'up' : ''}">${stressDelta > 4 ? '▲ ' + t('higher') : stressDelta < -4 ? '▼ ' + t('lower') : '—'}</td><td class="muted right">${s.player.hidden.stress > 70 ? t('high') : s.player.hidden.stress > 45 ? t('medium') : t('low')}</td></tr></table>`;
-  const projects = s.projects.map(p => { const before = b.projects?.[p.id]; return `<article class="report-project"><div class="report-project-heading"><strong>${esc(p.title)}</strong>${tag(t(p.status))}</div><dl><div><dt>${t('Research')}</dt><dd>${before ? `${Math.round(before.progress)} → ${Math.round(p.progress)}` : `${t('new')} · ${Math.round(p.progress)}`}</dd></div><div><dt>${t('Draft')}</dt><dd>${before ? `${Math.round(before.draft)} → ${Math.round(p.draft)}` : Math.round(p.draft)}</dd></div></dl></article>`; }).join('');
+  const projects = s.projects.map(p => { const before = b.projects?.[p.id]; return `<article class="report-project"><div class="report-project-heading"><strong>${esc(deskTitle(p.title))}</strong>${tag(t(p.status))}</div><dl><div><dt>${t('Research')}</dt><dd>${before ? `${Math.round(before.progress)} → ${Math.round(p.progress)}` : `${t('new')} · ${Math.round(p.progress)}`}</dd></div><div><dt>${t('Draft')}</dt><dd>${before ? `${Math.round(before.draft)} → ${Math.round(p.draft)}` : Math.round(p.draft)}</dd></div></dl></article>`; }).join('');
   const meetings = r.meetings ? `<p>${t('{held} of {expected} one-on-ones held', { held: r.meetings.held, expected: r.meetings.expected })}${r.meetings.cancelled ? `, ${t('{n} cancelled', { n: r.meetings.cancelled })}` : ''}. ${esc(r.meetings.groupLine)}.</p><ul class="small muted">${r.meetings.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : r.weeks.length ? `<ul class="small">${r.weeks.map(w => `<li>${t('Week {n}', { n: w.week })}: ${esc(w.focus)}${w.leave ? ` (${t('leave')})` : ''}${w.cancelled ? ` · ${t('meeting cancelled')}` : w.held ? ` · ${t('met with advisor')}` : ''}</li>`).join('')}</ul>` : `<p class="muted small">${t('No meetings this month.')}</p>`;
   const ledgerLine = l => [`${t('Stipend')} ${money(l.stipend)}`, `${t('rent')} −${money(l.rent)}`, `${t('food')} −${money(l.food ?? 0)}`, `${t('insurance')} −${money(l.premium ?? 0)}`, ...(l.fees ? [`${t('fees')} −${money(l.fees)}`] : []), ...(l.visa ? [`${t('visa')} −${money(l.visa)}`] : []), ...(l.interest ? [`${t('card interest')} −${money(l.interest)}`] : []), ...(l.repaid ? [`${t('card repayment')} −${money(l.repaid)}`] : [])].join(' · ');
   const ledger = r.ledgers ? r.ledgers.filter(Boolean).map(l => `<p class="small">${dateLabel(l.month, s)}: ${ledgerLine(l)}${l.note ? ` <span class="muted">(${esc(l.note)})</span>` : ''}</p>`).join('') : r.ledger ? `<p class="small">${ledgerLine(r.ledger)}${r.ledger.note ? `<br><span class="muted">${esc(r.ledger.note)}</span>` : ''}</p>` : '';

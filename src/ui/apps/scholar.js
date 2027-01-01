@@ -6,7 +6,7 @@ import { myProfile, otherProfiles, comparison } from '../../engine/scholar.js';
 import { diamondBar } from '../../engine/paper.js';
 import { calendarOf } from '../../data/calendar.js';
 import { topics } from '../../data/catalog.js';
-import { t } from '../../i18n/index.js';
+import { deskTitle, t } from '../../i18n/index.js';
 import { indexedPatent } from '../patent-index.js';
 import { tr } from '../reader-text.js';
 
@@ -72,7 +72,7 @@ export function scholarApp(s, ui) {
       ${me.papers.map(p => {
         const project = s.projects.find(x => x.id === p.id);
         const authors = [s.player.name, ...(project?.collaborators || [])].join(', ');
-        return `<article class="sch-paper"><details class="sch-paper-detail"><summary><h4>${esc(p.title)}</h4><span class="sch-detail-hint">${t('Publication details')}</span></summary>
+        return `<article class="sch-paper"><details class="sch-paper-detail"><summary><h4>${esc(deskTitle(p.title))}</h4><span class="sch-detail-hint">${t('Publication details')}</span></summary>
           <div class="sch-paper-expanded"><p>${esc(authors)}</p><p>${esc(p.venue)} · ${p.year}</p><p>${diamondBar(p.diamonds)}${p.status === 'Accepted' ? '' : ` · ${t('preprint')}`}</p><p>${t('Cited by')} ${p.n}</p></div>
         </details><span class="sch-cite-count" aria-label="${esc(t('Cited by'))}">${p.n}</span><span class="sch-year">${p.year}</span>
         <p class="sch-metadata">${esc(authors)}</p><p class="sch-secondary sch-paper-venue">${esc(p.venue)}${p.status === 'Accepted' ? '' : ` · ${t('preprint')}`}</p></article>`;

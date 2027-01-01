@@ -1,4 +1,4 @@
-import { getLanguage, t } from '../i18n/index.js';
+import { deskTitle, getLanguage, t } from '../i18n/index.js';
 import { paperLetters } from '../data/story.js';
 import { reviewView } from '../engine/paper.js';
 import { dateLabel } from '../engine/state.js';
@@ -17,7 +17,7 @@ export function sealedDesk(s,quiet) {
   const label=papers.length===1 ? tr('Open the letter','拆开信封') : tr('Read all decisions','一起拆开');
   const entries = papers.map(({project,attempt,file})=>
     `<div class="paper-slip"><small>${esc(file.venue)} · ${attemptLabel(attempt)}</small>
-      <h2>${esc(project.title)}</h2></div>`).join('');
+      <h2>${esc(deskTitle(project.title))}</h2></div>`).join('');
   return `<div class="desktop reading-mail ${quiet?'quiet':''}"><div class="modal">
     <section class="dialog paper-packet" role="dialog" aria-modal="true" aria-labelledby="packet-title">
       <div class="titlebar"><span class="tb-title">${icon('mail',16)} OpenRegret</span><span class="tb-right">${esc(dateLabel(s))}</span></div>
@@ -56,7 +56,7 @@ export function paperReceipt(s) {
     return `<section class="paper-receipt ${no?'returned':'accepted'}" role="status">
       <small>OpenRegret · ${esc(file.venue)} · ${attemptLabel(attempt)}</small>
       <h3>${esc(t(file.outcome))}</h3>
-      <b>${esc(project.title)}</b><p>${line}</p>${reviewNotes(file.reviewers)}
+      <b>${esc(deskTitle(project.title))}</b><p>${line}</p>${reviewNotes(file.reviewers)}
     </section>`;
   }).join('');
 }

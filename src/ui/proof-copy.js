@@ -4,6 +4,8 @@ import { reviewView } from '../engine/paper.js';
 import { esc } from './helpers.js';
 import { editFor, responseFor } from '../data/proofs.js';
 import { lateEdits } from '../data/late-edits.js';
+import { pitchClaim } from '../data/pitch-scenes.js';
+import { pitchCards } from '../data/topic-cards.js';
 
 const claims={
   ml:['Our model always beats the previous best.', '我们的模型一定能打败目前最好的模型。'],
@@ -38,7 +40,7 @@ export function proofView(s,{key,info:p,options}) {
   const [title,body]=extra?[extra.title,extra.body]:brief[key];
   const n=p.submissionHistory.length+1;
   const file=folio(manuscriptNo(s,p));
-  const lead=key==='abstract'?'“'+local(claims[p.topic]||claims[s.player.profile.topic])+'”\n':'';
+  const lead=key==='abstract'?'“'+local(p.pitch?pitchClaim(p):claims[p.topic]||claims[s.player.profile.topic])+'”\n':'';
   return chapter('report',local(title),lead+local(body),
     Object.fromEntries(options.map(({id})=>{
       const row=extra?.options[id];
@@ -88,7 +90,8 @@ const doubts={
   mild:[['I type “As stated in Section 3.” I check Section 3. I delete that sentence.', '打出“正如文中所述”。删了。万一我真没写清楚呢。'],
     ['I search the PDF for “contribution.” First hit, page four.', '在自己的论文里搜“贡献”。怎么到第四页才有？']],
 };
-export function innerVoice(r,i,n) {
+export function innerVoice(r,i,n,p) {
+  if(p?.pitch && n===1) return local(pitchCards(p.topic,p.pitch)[1].doubt);
   const {concern}=reviewView(r,i);
   if(r.textSource?.includes('needs to exist')) return tr('Yesterday I could explain why this mattered. Today I’m googling my own title.', '昨晚还觉得这事值得做。现在我连为什么做都快说不出来了。');
   if(r.textSource?.includes('404')) return tr('I open the link in a private window. Please, please work.', '我开了个无痕窗口。求你了，这次一定要能打开。');
@@ -122,7 +125,7 @@ export function reportPanel(s,p,reply=true) {
     return `<section id="report-${i}" ${i===low?'':'hidden'}>
       <strong>${esc(view.name)} · ${Number(r.score)}/10</strong>
       <blockquote>${esc(view.text)}</blockquote>
-      ${reply?'<p>'+esc(innerVoice(r,i,n))+'</p>':''}</section>`;
+      ${reply?'<p>'+esc(innerVoice(r,i,n,i===low?p:null))+'</p>':''}</section>`;
   }).join('');
   return `<div class="pf-reviews"><div class="pf-scores" role="group" aria-label="${tr('Read a review','点分数读评语')}">${tabs}</div>${texts}${reply?openingEditor():''}</div>`;
 }

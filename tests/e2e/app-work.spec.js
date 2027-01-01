@@ -6,6 +6,7 @@ import { readUntil, pick, scene } from '../reader-helpers.js';
 import { storyAt } from '../../src/data/phone-stories.js';
 import { efforts } from '../../src/data/portals.js';
 import { appListings } from '../../src/engine/app-work.js';
+import { indexedPatent } from '../../src/ui/patent-index.js';
 import { firstPaper } from '../proof-path.js';
 
 test.use({isMobile:true,hasTouch:true,viewport:{width:320,height:568},reducedMotion:'reduce'});
@@ -30,6 +31,34 @@ async function open(page,lang,state=target,feed=true) {
   await tap(page,'start');
   if(feed) await tap(page,'feed');
 }
+
+test('a filing leads to the pitched paper and its private cards, without leaking the notebook to Scholar',async({page})=>{
+  const first=readUntil(newJourney(prepareRun(drawApplicant(7))),'labLoop');
+  const signed=pick(first,'check',{paperWork:true,pitch:'0002',pitchPapers:true});
+  const s=readUntil(signed,(run,m)=>indexedPatent(run) && m.kind==='trip');
+  const source=s.patent.project.id;
+  expect(s.projects.find(p=>p.id===source).pitch).toBe('0002');
+  await open(page,'zh',s);
+  const before=await saved(page);
+  await launch(page,'scholar');
+  const app=dialog(page);
+  await expect(app.locator('.pitch-notebook')).toHaveCount(0);
+  const patent=app.locator('.pa-patent');
+  await expect(patent.locator('summary')).toContainText('检测午后逆光下机械臂抓取失误');
+  await expect(patent.locator('summary')).not.toContainText('四点准摔');
+  await patent.locator('summary').tap();
+  await patent.locator('.pa-route[data-record="'+source+'"]').tap();
+  const paper=app.locator('.pa-article[open]:not(.pa-patent)');
+  await expect(paper.locator('summary')).toContainText('四点准摔');
+  await paper.locator('.pa-route[data-service=openreview]').tap();
+  await expect(app.locator('.pa-record[open] summary').first()).toContainText('四点准摔');
+  await app.locator('.pa-tabs [data-id=private]').tap();
+  const note=app.locator('.pa-group').filter({hasText:'四点准摔'}).first();
+  if(!(await note.evaluate(n=>n.open))) await note.locator('summary').first().tap();
+  await expect(note.locator('.pitch-notebook span')).toHaveText(['机械臂','午后逆光','慢动作分析']);
+  expect(await app.evaluate(n=>n.scrollWidth<=n.clientWidth)).toBe(true);
+  expect(await saved(page)).toEqual(before);
+});
 
 test('book a seminar from Scholar and answer the Slack follow-up without leaving this chapter',async({page})=>{
   await open(page,'zh');

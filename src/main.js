@@ -4,6 +4,10 @@ import { selectReport,editOpening } from './ui/proof-copy.js';
 import { editSchoolPlan } from './engine/school-list.js';
 import './styles.css';
 import './ui/journey.css';
+import './ui/pitch.css';
+import { pitchRoom, pitchClock, pitchTimed } from './ui/pitch-room.js';
+import { askForPitch } from './data/pitch.js';
+import { editPitch, pitchTurn } from './engine/pitch.js';
 import './ui/field.css';
 import './ui/distinctions.css';
 import { distinctionNotice,showDistinction } from './ui/distinctions.js';
@@ -90,6 +94,7 @@ let run = loaded.run;
 let meta = loaded.meta;
 let desktop;
 let oral;
+let topicClock;
 let notices = [loaded.notice, loaded.error].filter(Boolean);
 let ui = { screen: 'boot', wizardStep: 0, wizardChoice: run && run.phase !== 'ending' ? 'continue' : 'random', eula: false, app: 'dashboard', browserTab: 'overgrief', mailFolder: 'inbox', selectedMail: null, chatChannel: 'advisor', startMenu: false, minimized: false, confirm: null, dialog: null, balloons: [], saveError: loaded.error, effort: 'generic', contact: false };
 ui.reader=!!trial || params.get('classic')!=='1';
@@ -330,6 +335,8 @@ root.addEventListener('input',e=>{
 });
 
 function render({ restoreTyping = false, preserveScroll = true, fresh = false } = {}) {
+  topicClock?.stop();
+  topicClock=null;
   oral?.close();
   oral=null;
   const readerScroll=preserveScroll?document.querySelector('.reader')?.scrollTop:0;
@@ -352,9 +359,12 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   // out of the provenance buffer.
   pauseProvenance();
   try {
-    root.innerHTML = ui.reader ? journeyScreen(run,ui,meta,notices)
+    const turn=ui.readerPanel==='pitch' && run?.topicDesk && pitchTurn(run);
+    if(!turn && ui.readerPanel==='pitch') ui.readerPanel=null;
+    root.innerHTML = (ui.reader ? journeyScreen(run,ui,meta,notices)
       + (ui.saves ? savesDialog(ui.saves.slots,run,ui) : '')
-      + (ui.confirm ? confirmDialog(ui) : '') : desktop.shell(run,ui,meta,loaded.run,notices);
+      + (ui.confirm ? confirmDialog(ui) : '') : desktop.shell(run,ui,meta,loaded.run,notices))
+      + (turn?pitchRoom(run,turn,meta.settings):'');
     localizePeople(root,run);
   } finally { resumeProvenance(); }
   for (const panel of document.querySelectorAll('details[data-disclosure]')) {
@@ -392,6 +402,12 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     desktop.paintBoard();
   }
   restoreFocus(previousFocus);
+  if(ui.readerPanel==='pitch') topicClock=pitchClock(root,run.topicDesk,(panel,left)=>{
+    if(!panel.isConnected || ui.readerPanel!=='pitch') return;
+    run=editPitch(run,{turn:panel.dataset.turn,mode:'pause',left});
+    persist();
+    if(!left) render();
+  });
   if(ui.reader) oral=mountOral(root,run,meta.settings,{
     onSubmit:(stage,id,answers)=>void advanceReader(stage,{id,answers}),
     onExit:(turn,arrived)=>switchOral(turn,false,arrived),
@@ -399,6 +415,36 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     soundEnabled:()=>meta.settings.sound,
   });
   if (restoreTyping) document.querySelector('#typing-zone')?.focus();
+}
+function changePitch(target) {
+  const board=target.closest('.pitch-board');
+  if(!target.isConnected || ui.saves || ui.confirm || (board?ui.readerPanel!=='pitch':ui.readerPanel)) return;
+  const {mode,id}=target.dataset;
+  const turn=board?.dataset.turn||target.dataset.turn;
+  if(!turn || turn!==pitchTurn(run)) return;
+  const scroll=board?.scrollTop;
+  const close=mode==='close' || mode==='sign' || mode==='suggest' || mode==='drop';
+  try {
+    run=editPitch(run,{turn,mode:mode==='close'?'pause':mode,id:Number(id),
+      timed:pitchTimed(meta.settings),left:topicClock?.current()});
+  } catch(error) {
+    ui.readerError=error.message;
+    render();
+    return;
+  }
+  if(mode==='clock') meta.settings.pitchUntimed=!run.topicDesk.timed;
+  if(!meta.settings.quiet) play(({open:'draw',deal:'draw',pick:'pen',style:'pen',sign:'stamp',suggest:'stamp'})[mode]||'click');
+  ui.readerPanel=close?null:'pitch';
+  persist();
+  render();
+  const next=root.querySelector('.pitch-board');
+  if(next) {
+    if(['clock','deal','style'].includes(mode)) next.scrollTop=scroll;
+    if(mode==='style') next.querySelector('.pitch-paper')?.scrollIntoView({block:'nearest'});
+    if(mode==='pick' || mode==='swap') next.querySelector('#pitch-question')?.focus({preventScroll:true});
+  } else if(mode==='sign' || mode==='suggest') {
+    root.querySelector('.pitch-invite,.pitch-desktop')?.scrollIntoView({block:'nearest'});
+  }
 }
 function switchOral(turn,full,arrived=false) {
   ui.readerError=null;
@@ -670,7 +716,7 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
   ui.readerError=null;
   stage.setAttribute('aria-busy','true');
   try {
-    const settings={pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,handsOn:meta.settings.handsOn===true,handMail:meta.settings.handMail===true,paperWork:meta.settings.paperWork!==false,answers};
+    const settings={pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,handsOn:meta.settings.handsOn===true,handMail:meta.settings.handMail===true,paperWork:meta.settings.paperWork!==false,pitchPapers:askForPitch(before,meta.settings),answers};
     const opening=target.closest('.pa-live')?.querySelector('.pf-opening')||stage.querySelector('.pf-opening');
     if(opening) settings.replyEdits=Number(opening.dataset.version);
     const turn=delegate?delegateApplications(before,target.dataset.turn,settings):
@@ -810,7 +856,7 @@ root.addEventListener('change', e => {
       render();
       return;
     }
-    if (!['quiet', 'untimedChoices', 'selfPaced', 'oralUntimed', 'handsOn', 'handMail', 'paperWork', 'buddy'].includes(key)) return;
+    if (!['quiet', 'untimedChoices', 'selfPaced', 'oralUntimed', 'handsOn', 'handMail', 'paperWork', 'pitchPapers', 'buddy'].includes(key)) return;
     meta.settings[key] = e.target.checked;
     if(key==='handsOn' && e.target.checked && ui.reader && run?.journey) ui.pace='story';
     saveMeta(); render(); return;
@@ -832,6 +878,14 @@ document.addEventListener('keydown', e => {
   if (ui.readerBusy || (ui.reader && e.repeat && /^[1-9 ]$|^Enter$/.test(e.key))) return;
   containDialogTab(e);
   if (e.defaultPrevented) return;
+  if(ui.readerPanel==='pitch') {
+    const selector=e.key==='Escape'?'[data-mode="close"]':/^[123]$/.test(e.key)?'[data-slot="'+(Number(e.key)-1)+'"]':null;
+    if(selector) {
+      e.preventDefault();
+      if(!e.repeat) root.querySelector('.pitch-board '+selector)?.click();
+    }
+    return;
+  }
   if (e.target.matches('input, select, textarea, #typing-zone')) return;
   // Native controls own Enter/Space. Global shortcuts must never turn selecting
   // a plan (or Cancel in a dialog) into advancing time or confirming an action.
@@ -947,6 +1001,7 @@ root.addEventListener('click', event => {
     tapPlate(event.target,event.clientX);
     return;
   }
+  if(event.target.matches('.pitch-scrim')) { root.querySelector('.pitch-board [data-mode="close"]')?.click(); return; }
   if (event.target.matches('.j-overlay')) { ui.readerPanel=null; render(); return; }
   const word = event.target.closest('[data-tg-pick]');
   if (word && desktop.talkRunning()) { play('click'); desktop.pickWord(word.dataset.tgPick); return; }
@@ -957,6 +1012,7 @@ root.addEventListener('click', event => {
   }
   if (target.disabled) return;
   const action = target.dataset.action, id = target.dataset.id;
+  if(action==='pitch') { changePitch(target); return; }
   if(action==='journey-mute') {
     // Don't repaint a timed answer, reset the film or close a disclosure.
     audioPreference('sound',!meta.settings.sound);

@@ -1,6 +1,7 @@
 import { castTranslator, playerName } from '../i18n/people.js';
 import { tableMemory } from './roots.js';
 import { tr,local } from './reader-text.js';
+import { pitchCards } from '../data/topic-cards.js';
 import { money } from './helpers.js';
 import { recordOf } from '../data/yearbook.js';
 import { fridayEnding } from '../data/story.js';
@@ -37,7 +38,12 @@ function work(s,k) {
   const revisions=k.again;
   const studies=s.journey.pages.filter(p=>p.kind==='labLoop');
   const pin=s.journey.purchases?.some(o=>o.id==='pin');
-  const note=pin?tr('The little red dot followed you out of the building. For six dollars, they made it a pin.',
+  const idea=s.projects.find(p=>p.pitch && p.status==='Accepted') || s.projects.find(p=>p.pitch);
+  const cards=idea && pitchCards(idea.topic,idea.pitch);
+  const note=cards?tr(
+    `“${cards[0].name[0]}.” “${cards[1].name[0]}.” “${cards[2].name[0]}.” Three index cards. That’s how it started.`,
+    `「${cards[0].name[1]}」「${cards[1].name[1]}」「${cards[2].name[1]}」。当时只占三张小卡片，后来占满了一块硬盘。`):
+    pin?tr('The little red dot followed you out of the building. For six dollars, they made it a pin.',
       '那个红点跟着你走出了这栋楼。花了六美元，做成了一枚徽章。'):
     studies.length>1 && s.milestones.graduated?
       studies.some(x=>x.choice==='rush')?tr('Slide twelve. The red dot under “Future Work.” For once that section can stay empty.',

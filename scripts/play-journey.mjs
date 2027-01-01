@@ -1,6 +1,6 @@
 // Play the reader with real decisions only. No injected progress or recovered
 // energy. Usage: npm run test:journey -- 12 [story|quick|all] [--bilingual]
-// [--varied] [--extras] [--phone] [--agenda] [--oral] [--paper-work] [--hands-on] [--legacy] [--start=300]
+// [--varied] [--extras] [--phone] [--agenda] [--oral] [--paper-work] [--pitch] [--hands-on] [--legacy] [--start=300]
 import assert from 'node:assert/strict';
 import { drawApplicant } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
@@ -24,9 +24,13 @@ import { newCohort, requirement } from '../src/data/degree.js';
 import { agreement, talks } from '../src/data/defense-talk.js';
 import { totalMonths } from '../src/data/horizon.js';
 import { oralStyle, questionCount } from '../src/data/oral.js';
+import { editPitch } from '../src/engine/pitch.js';
+import { pitchHand, pitchCode } from '../src/data/pitch.js';
+import { pitchRoom } from '../src/ui/pitch-room.js';
 
 const legacy=process.argv.includes('--legacy');
 const paperWork=!legacy && process.argv.includes('--paper-work');
+const pitching=!legacy && process.argv.includes('--pitch');
 function start(seed,pace) {
   const s=prepareRun(drawApplicant(seed));
   return legacy?enterJourney(s,pace):newJourney(s,{readerPace:pace,sceneSet:paperWork?seed:0});
@@ -78,6 +82,24 @@ function checked(s,draft,scene) {
   for(const k of ['rng','month','week','day','dayIndex','phase','stage']) assert.equal(draft[k],s[k],k);
   assert.equal(journeyMoment(draft).token,scene.token);
   return draft;
+}
+function pitch(s,scene) {
+  const turn=scene.token;
+  const step=(mode,id,left)=>{
+    s=checked(s,editPitch(s,{turn,mode,id,left}),scene);
+    assert.doesNotMatch(pitchRoom(s,turn,{}),unresolvedText);
+  };
+  step('open');
+  const n=rotate(s);
+  if(n%2) step('deal');
+  for(let i=0;i<3;i++) {
+    if(i===2 && n%5===0) step('pause',undefined,0);
+    else step('pick',pitchHand(s,s.topicDesk)[(n+i)%3]);
+  }
+  step('style',n%3);
+  step('sign');
+  assert.equal(s.topicDesk.signed,pitchCode(s.topicDesk));
+  return s;
 }
 
 function schedule(s,scene,stats) {
@@ -174,7 +196,7 @@ function snapshot(s) {
   const {player,flags,counts,relationship,stage,jobs}=s;
   return structuredClone({player,flags,counts,relationship,stage,jobs,
     pending:s.journey.pages.map(p=>[p.choice,p.key,p.ref,p.result,p.aside,p.mode,p.answers,p.hard]),
-    projects:s.projects.map(p=>[p.id,p.progress,p.status,p.draft]),phone:s.journey.phone.actions,
+    projects:s.projects.map(p=>[p.id,p.progress,p.status,p.draft,p.pitch,p.title]),phone:s.journey.phone.actions,
     ...(agenda?{agenda:s.journey.agenda||[],receipts:receipts(s).map(a=>[a,s.history[a.note].i18n.pair]),
       outcomes:plans(s).filter(a=>a.result).map(a=>s.history[a.note].i18n.pair)}:{})});
 }
@@ -197,7 +219,8 @@ function replay(s,draft,at,states) {
       }
       assert.deepEqual(snapshot(draft),states[i],`Replay diverged on page ${i} (${p.kind})`);
     }
-    draft=choosePage(draft,p.choice,{answers:p.answers,handsOn:p.handsOn,paperWork:p.paperWork});
+    draft=choosePage(draft,p.choice,{answers:p.answers,handsOn:p.handsOn,paperWork:p.paperWork,
+      pitch:p.pitch,pitchPapers:!!p.pitchPapers});
     assert.ok(validRun(draft),'Invalid replay bookmark');
   }
   assert.deepEqual(snapshot(draft),snapshot(s));
@@ -212,7 +235,7 @@ function audit(s,states) {
   }
   const at=forkIndex(s);
   if(at<0) {
-    if(agenda || oral) replay(s,start(s.seed,s.journey.pace),at,states);
+    if(agenda || oral || pitching) replay(s,start(s.seed,s.journey.pace),at,states);
     return;
   }
   const flow=rewind(s);
@@ -225,7 +248,7 @@ function audit(s,states) {
   assert.equal(draft.history.length,s.journey.pages[at].start);
   const another=journeyMoment(draft).options.find(o=>o.id!==draft.journey.prior.choice);
   assert.ok(another && validRun(choosePage(draft,another.id)));
-  if(agenda || oral) replay(s,draft,at,states);
+  if(agenda || oral || pitching) replay(s,draft,at,states);
 }
 
 function visit(s,scene) {
@@ -280,11 +303,19 @@ function play(seed,pace,lang,trace) {
       if(agenda) s=schedule(s,scene,stats);
       if(extras || phone || agenda) s=visit(s,scene);
       if(agenda && !buyFirst) s=shop(s,scene);
-      if(extras || agenda || oral) states.push(snapshot(s));
+      if(extras || agenda || oral || pitching) states.push(snapshot(s));
+      if(pitching && scene.kind==='labLoop') s=pitch(s,scene);
       const id=decide(s,scene);
       const answers=oralAnswers(s,scene,id);
       pages.push([s.month,scene.key,id]);
-      s=choosePage(s,id,{answers,handsOn,paperWork});
+      const signed=s.topicDesk?.signed;
+      s=choosePage(s,id,{answers,handsOn,paperWork,pitchPapers:pitching});
+      if(signed) {
+        const page=s.journey.pages.at(-1);
+        assert.equal(page.pitch,signed);
+        assert.equal(s.projects.find(p=>p.id===page.ref)?.pitch,signed);
+        assert.equal(s.topicDesk,undefined);
+      }
       if(oral) assert.equal(s.journey.pages.at(-1).answers,answers);
       verifyProgress(s);
       if (trace) {
@@ -298,12 +329,13 @@ function play(seed,pace,lang,trace) {
     const journal=journeyScreen(s,{screen:'game',readerPanel:'journal'},emptyMeta(),[]);
     const unresolved=journal.match(/.{0,60}(?:undefined|NaN|\{\w+\}).{0,60}/);
     assert.ok(!unresolved,unresolved?.[0]);
-    if(extras || agenda || oral) audit(s,states);
+    if(extras || agenda || oral || pitching) audit(s,states);
     if (process.argv.includes('--trace')) console.log(seed,pace,pages.map(p=>p[1]).join(' '));
     return {seed,pace,stops:pages.length,decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id,
       ...(!legacy?{talks:talks(s).length,deal:agreement(s)?.month,need:agreement(s)?.value}:{}),
       ...(oral?{orals:s.journey.pages.filter(p=>p.answers).length}:{}),
       ...(paperWork?{edits:s.journey.pages.filter(p=>p.kind==='proof').length}:{}),
+      ...(pitching?{pitches:s.projects.filter(p=>p.pitch).length}:{}),
       ...(agenda?{...stats,bought:s.journey.purchases?.length||0,phone:s.journey.phone.actions.length,lead:s.counts.accepted}:{})};
   } catch(e) {
     console.error({seed,pace,lang,stage:s.stage,event:s.event,kind:scene?.kind,pages:pages.slice(-5),last:s.journey.pages.at(-1)});

@@ -33,6 +33,7 @@ import { retentionScene,playRetention } from './retention.js';
 import { blockKinds,blockScene,playBlock } from './block.js';
 import { readings, requirement, transcript, examConcerns, newCohort } from '../data/degree.js';
 import { labLoop, startManuscript } from './lab-loop.js';
+import { validPitch } from '../data/topic-cards.js';
 import { submissions, draftsSent } from '../data/manuscripts.js';
 import { interruptedTask, invitationTime } from '../data/agenda.js';
 import { fileCheck, prepareRoom, returnToRoom, firstSunday, playRite, riteKinds, hardQuestion } from './rites.js';
@@ -560,8 +561,8 @@ function advance(s,action,page,scene) {
     if(page.kind==='proof') { editProof(s,page); return s; }
     if(page.kind==='labLoop') {
       const {info}=labLoop(s,true);
-      const draft=applyStoryDraft(s,{type:'START_PROJECT'});
-      startManuscript(draft,page,info);
+      const draft=applyStoryDraft(s,{type:'START_PROJECT',pitch:page.pitch});
+      startManuscript(draft,page,info,scene.originalRef);
       return draft;
     }
     if(page.kind==='lastYear') { playLastYear(s,page,scene); return s; }
@@ -655,11 +656,19 @@ export function pageChoice(scene,id) {
   return scene.options.find(o=>o.id===id);
 }
 
-export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan,replaying=false}={}) {
+export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan,replaying=false,pitch,pitchPapers,originalRef}={}) {
   const scene=journeyMoment(state);
   const choice=pageChoice(scene,id);
   if (token!==scene.token || !choice) return blocked();
   const page=bookmark(state,scene,choice);
+  if(scene.kind==='labLoop') {
+    if(pitch===undefined) pitch=state.topicDesk?.signed;
+    if(replaying && !pitch) scene.originalRef=originalRef;
+  }
+  if(pitch!==undefined) {
+    if(scene.kind!=='labLoop' || !validPitch(pitch)) return blocked();
+    page.pitch=pitch;
+  }
   if(replyEdits!==0) {
     if(scene.kind!=='review' || ![1,2].includes(replyEdits)) return blocked();
     page.replyEdits=replyEdits;
@@ -688,6 +697,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
   // Save the preference on the turn that advances time. Opening Settings
   // or replaying an older week must never replace a question on screen.
   if(paperWork && s.journey.objectives && s.phase==='playing') page.paperWork=true;
+  if((pitchPapers??(page.pitch || lastPage(state)?.pitchPapers)) && quickRead(s) && s.phase==='playing') page.pitchPapers=true;
   if(handMail && quickRead(s)) page.handMail=true;
   if(agency(s) && handsOn && !quickRead(s)) page.handsOn=true;
   if(s.journey.replayable) {

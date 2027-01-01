@@ -1,5 +1,5 @@
 import { playerName } from '../i18n/people.js';
-import { getLanguage, t } from '../i18n/index.js';
+import { deskTitle, getLanguage, t } from '../i18n/index.js';
 import { schools, topics } from '../data/catalog.js';
 import { interviewQuestions } from '../data/threads.js';
 import { requestById } from '../data/requests.js';
@@ -166,7 +166,7 @@ function progress(s) {
   const p = activeProject(s);
   if (!p) return '';
   const pct = n => Math.round(n) + '%';
-  return `<div class="story-paper"><b>${esc(p.title)}</b><span>${esc(t(p.status))} · ${tr('Research','研究')} ${pct(p.progress)} · ${tr('Draft','初稿')} ${pct(p.draft)}</span></div>`;
+  return `<div class="story-paper"><b>${esc(deskTitle(p.title))}</b><span>${esc(t(p.status))} · ${tr('Research','研究')} ${pct(p.progress)} · ${tr('Draft','初稿')} ${pct(p.draft)}</span></div>`;
 }
 
 function margin(s,p) {
@@ -210,7 +210,7 @@ function chapter(s) {
   if (!beat) return plan(s);
   const { id, friday, request, project, item } = beat;
   if (project && project.id !== s.activeProjectId) return question(tr('Another project needs attention','还有一个课题没做完'),
-    project.title+' · '+t(project.status),action(tr('Open this draft','切到这个项目'),'select-project',project.id));
+    deskTitle(project.title)+' · '+t(project.status),action(tr('Open this draft','切到这个项目'),'select-project',project.id));
   switch (id) {
     case 'references':
     case 'postings': {
@@ -245,9 +245,9 @@ function chapter(s) {
         (!request.pushed ? action(tr('Ask for more time','商量能否延期'),'req-push',request.id) : '') +
         action(tr('Decline the request','拒绝这次请求'),'req-decline',request.id));
     }
-    case 'rebut': return question(tr('Reviewer 2 has questions','二号审稿人有些问题'),project.title,
+    case 'rebut': return question(tr('Reviewer 2 has questions','二号审稿人有些问题'),deskTitle(project.title),
       reviewNotes(project.reviewers) + action(tr('Reply point by point · −10 Energy','逐条认真回复 · −10 精力'),'rebut','careful') + action(tr('Run the extra experiment · −18 Energy','补做实验 · −18 精力'),'rebut','experiments') + margin(s,project) + open(tr('Draft my reply in OpenRegret','打开 OpenRegret 自己写回复'),'browser','openregret'));
-    case 'recycle': return question(tr('“We regret to inform you…”','“很遗憾地通知您……”'),project.title,
+    case 'recycle': return question(tr('“We regret to inform you…”','“很遗憾地通知您……”'),deskTitle(project.title),
       reviewNotes(project.reviewers) + action(tr('Add experimental evidence · −6 Energy','补实验证据 · −6 精力'),'recycle','revise') + action(tr('Rewrite the pitch · −4 Energy','改写论文主张 · −4 精力'),'recycle','reframe') + margin(s,project) +
       action(tr('Abandon the paper','放弃这篇稿子'),'recycle','abandon'));
     case 'submit-now': return question(tr('Your PI approved the draft','导师同意投稿了'),tr('Pick a venue. We’ll run the four checks when you submit.', '选好投稿去处，系统会自动走完四项检查。'),

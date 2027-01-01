@@ -5,6 +5,7 @@ import { paperBests, revealedPapers, stampsFor, validBests, validStamps } from '
 import { validStory } from '../data/story.js';
 import { validInterviewStory } from '../data/interview-story.js';
 import { validJourney } from '../data/journey.js';
+import { validPitchBooks } from '../data/pitch.js';
 import { validAgenda } from '../data/agenda.js';
 import { validPurchases } from '../data/pocket.js';
 import { validPlacement } from '../data/placements.js';
@@ -120,7 +121,7 @@ export function validRun(s) {
     && ['offers', 'achievements', 'eventQueue'].every(k => s[k].every(id => typeof id === 'string'))
     && ['flags', 'actions', 'cooldowns', 'relationship', 'housing', 'counts', 'cadence', 'milestones', 'jobs'].every(k => record(s[k]))
     && (s.drawn === undefined || s.drawn === true) && (s.originalForm === undefined || (!s.drawn && validForm(s.originalForm)))
-    && validNightLine(s.nightLine) && validDeskNote(s.deskNote) && validMoments(s) && s.chatMessages.every(validBuddy) && validStory(s) && validJourney(s)
+    && validNightLine(s.nightLine) && validDeskNote(s.deskNote) && validMoments(s) && s.chatMessages.every(validBuddy) && validStory(s) && validPitchBooks(s) && validJourney(s)
     && s.applications.every(validInterviewStory)
     && validAgenda(s) && validPurchases(s) && validPlacement(s) && validOtherLife(s) && validFaculty(s)
     && validAgreement(s.supervision) && validTenure(s.advisorTenure) && validVenture(s.venture)

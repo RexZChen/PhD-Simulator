@@ -1,6 +1,7 @@
 import { getLanguage } from '../i18n/index.js';
 import { familyName } from '../i18n/people.js';
 import { manuscriptNames } from './paper-titles.js';
+import { chinesePitch } from '../data/topic-cards.js';
 
 export const tr=(en,zh)=>getLanguage()==='zh'?zh:en;
 export const local=pair=>pair?tr(...pair):'';
@@ -15,7 +16,7 @@ export function paperTitle(title) {
   if (typeof title!=='string' || getLanguage()!=='zh') return title;
   const suffix=title.match(/ · Study (\d+)$/);
   const base=suffix?title.slice(0,suffix.index):title;
-  if(!Object.hasOwn(manuscriptNames,base)) return title;
+  if(!Object.hasOwn(manuscriptNames,base)) return chinesePitch(title)||title;
   return manuscriptNames[base]+(suffix?' · 研究 '+suffix[1]:'');
 }
 export const chapter=(art,title,body,labels,kicker='')=>({art,title,body,labels,kicker});

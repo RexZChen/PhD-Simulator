@@ -1,8 +1,9 @@
 import { temperament } from '../data/temperament.js';
+import { firstCheck } from '../data/pitch-scenes.js';
 import { totalMonths } from '../data/horizon.js';
 import { newCohort, past, requirement } from '../data/degree.js';
 import { folio,manuscripts } from '../data/manuscripts.js';
-import { quickRead } from '../data/journey.js';
+import { quickRead, lastPage } from '../data/journey.js';
 import { activePeers, activeLabmates, activeProject, effects, firstName } from './state.js';
 import { onSabbatical } from './advisor.js';
 import { decision, narrate } from './terms.js';
@@ -25,12 +26,13 @@ const checks={
 
 // One fork at the birth of each main manuscript, never on a resubmission.
 // Normal "check" is the original research routine, with all its deadlines.
-// Fast reading leaves new work on that routine after the first meeting.
+// In Quick, later meetings are opt-in. Use the setting from the turn that
+// advanced time, so changing it cannot take away a question in progress.
 export function labLoop(s,answering=false) {
   if(!newCohort(s) || s.thesis || s.leaveWeeks || s.pendingRelocation || s.flags.remoteTerm ||
     s.month>=totalMonths(s)-5 || s.milestones.defenseMonth!=null || onSabbatical(s)) return;
   const previous=past(s,'labLoop');
-  if(quickRead(s) && previous && !answering) return;
+  if(quickRead(s) && previous && !answering && !lastPage(s)?.pitchPapers) return;
   const gate=requirement(s,'defense');
   if(gate.have>=gate.need) return;
   const peers=activePeers(s), lab=activeLabmates(s);
@@ -42,20 +44,24 @@ export function labLoop(s,answering=false) {
     {no,gate,partner,previous,instinct},'lab'+no);
 }
 
-export function startManuscript(s,page,{no,partner}) {
-  const p=activeProject(s);
+export function startManuscript(s,page,{no,partner},originalRef) {
+  // Starting a project refreshes the planner. A rebuttal or side deadline
+  // can already be in focus again. Keep it there, but give this meeting
+  // to the new manuscript. Old rewinds retain their recorded assignment.
+  const p=originalRef && originalRef===s.activeProjectId?activeProject(s):manuscripts(s)[no-1];
+  const apply=delta=>effects(s,delta,null,p);
   page.ref=p.id;
   page.value=no;
   const prior=s.journey.pages.filter(x=>x.kind==='labLoop' && x.choice===page.choice).length;
   const num=folio(no);
   if(page.choice==='instinct') {
     const type=temperament(s);
-    effects(s,type.delta);
+    apply(type.delta);
     narrate(s,page,...type.receipt);
   } else if(page.choice==='rush') {
     // A head start on the draft costs sleep and a narrower claim. The
     // conference still does its own review, including the missing evidence.
-    effects(s,{progress:16,draft:9,scope:-9,novelty:-6,health:-7,stress:7,energy:-9,satisfaction:4});
+    apply({progress:16,draft:9,scope:-9,novelty:-6,health:-7,stress:7,energy:-9,satisfaction:4});
     narrate(s,page,...(prior?[
       `Paper ${num} · A smaller claim fits on the slide. Your receipt says “Breakfast, served all day.”`,
       `稿件 ${num} · 砍掉半页结论。买夜宵的小票上写着“全天供应早餐”。`,
@@ -66,7 +72,7 @@ export function startManuscript(s,page,{no,partner}) {
     const again=s.projects.some(x=>x!==p && !x.prior && x.collaborators?.includes(partner.name));
     p.collaborators.push(partner.name);
     partner.bond=Math.min(100,partner.bond+6);
-    effects(s,{energy:-7,hope:3,loneliness:-5,reproducibility:8});
+    apply({energy:-7,hope:3,loneliness:-5,reproducibility:8});
     s.turnBite=Math.max(s.turnBite||0,.20);
     page.result=partner.id;
     narrate(s,page,...(again && prior>1?
@@ -77,6 +83,8 @@ export function startManuscript(s,page,{no,partner}) {
         `${name} 已经打开了旧脚本。“署名还照上回？”你把自己填在第一位。`]:
       [`${name} finds a hard-coded path to your desktop. You spend the afternoon making it run on two computers.`,
         `${name} 一眼看见了代码里写死的桌面路径。你们花了一下午，终于能在两台电脑上跑了。`]));
+  } else if(p.pitch && !s.journey.pages.some(x=>x.kind==='labLoop' && x.choice==='check' && x.pitch?.[2]===p.pitch[2])) {
+    narrate(s,page,...firstCheck(p));
   } else {
     const notes=[
       checks[s.player.profile.topic],

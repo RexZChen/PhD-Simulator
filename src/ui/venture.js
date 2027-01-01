@@ -1,6 +1,6 @@
 import { legacyVenture } from '../engine/venture.js';
 import { dateLabel } from '../data/calendar.js';
-import { t } from '../i18n/index.js';
+import { deskTitle, t } from '../i18n/index.js';
 import { esc, btn } from './helpers.js';
 
 const field = (label, value) => `<div><dt>${esc(t(label))}</dt><dd>${esc(value)}</dd></div>`;
@@ -25,7 +25,7 @@ export function ventureStatus(s) {
   return `<section class="supervision-status venture-status" aria-label="${esc(t('Research spinout'))}">
     <h3>${esc(t('Research spinout'))}</h3><p>${esc(status(s))}</p>
     <details><summary>${esc(t('Project, people & equity'))}</summary>
-      <dl class="supervision-facts">${field('Research project', v.project.title)}${field('Founding advisor', v.advisor.name)}${field('Founding institution', v.school.name)}</dl>
+      <dl class="supervision-facts">${field('Research project', deskTitle(v.project.title))}${field('Founding advisor', v.advisor.name)}${field('Founding institution', v.school.name)}</dl>
       ${v.terms ? `${shareTable(v.terms.shares)}<p>${esc(t('Company equity is separate from patent royalties. No salary is committed.'))}</p>` : ''}
     </details>
   </section>`;

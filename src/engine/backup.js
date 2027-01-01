@@ -34,7 +34,7 @@ function validMeta(meta) {
     meta.settings.readerPace!==undefined && !['story','quick'].includes(meta.settings.readerPace)) return false;
   if (!['achievements', 'archetypes', 'endings', 'seenEvents'].every(k => Array.isArray(meta[k]) && meta[k].every(id => typeof id === 'string'))) return false;
   if (!Number.isSafeInteger(meta.runs) || meta.runs < 0 || !Object.values(meta.eventCounts).every(n => Number.isSafeInteger(n) && n >= 0)) return false;
-  for (const k of ['quiet', 'sound', 'music', 'effects', 'largeText', 'tips', 'untimedChoices', 'selfPaced', 'buddy', 'handsOn', 'handMail', 'oralUntimed']) {
+  for (const k of ['quiet', 'sound', 'music', 'effects', 'largeText', 'tips', 'untimedChoices', 'selfPaced', 'buddy', 'handsOn', 'handMail', 'oralUntimed', 'pitchPapers', 'pitchUntimed']) {
     if (meta.settings[k] !== undefined && typeof meta.settings[k] !== 'boolean') return false;
   }
   return (meta.settings.lang === undefined || ['en', 'zh'].includes(meta.settings.lang))

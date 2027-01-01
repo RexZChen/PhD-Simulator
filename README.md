@@ -69,6 +69,10 @@ The dot on the first slide has a longer career than some of your labmates. Each 
 
 开题组会上，导师圈了一个点。几年后，投影仪换了，那个点还在。**几篇能答辩？** 新人生里，导师要跟你谈上几轮才给准话。带上师姐的毕业论文、请系主任旁听，或者赌导师记得自己说过什么。点开窗下的目标，可以翻谈话记录。旧档和从经典桌面开局的存档沿用原来的要求。
 
+**You're up next. Your slide still says “Title.”** At lab meeting, tap **Pitch my first paper**. Pick a subject, a problem and a method in 20 seconds. Your PI fills any blanks. Take as long as you like to swap a card or rewrite the title. Give it a joke and you may have to defend it in peer review. See the [cards](docs/screens/journey-pitch-en.png) or open **… → Ask me about each new paper in Quick** to keep pitching.
+
+**还有 20 秒轮到你汇报。你的幻灯片上只写了「单击此处添加标题」。** 组会点 **第一篇写什么？**，挑对象、难题和方法。没挑完的词导师会补上。改题不限时，还可以单换一张卡。想让旧档也从下一篇开始选题，在 **…** 里勾上 **精简模式也让我给每篇新稿选题**。[看一篇论文怎么从机械臂变成《四点准摔》](docs/feedback-review.zh.md#从空白幻灯片到论文题目)
+
 **One more edit.** Cut an overclaim, add a comparison or spend the night checking the code. Tap a score to read the review. Try **Soften it** before sending a response. Quick pauses for key rounds, Full lets you work on each submission. Open **… → Story so far** to replay the late nights, decision letters and three exams.
 
 **再改最后一遍。** 摘要里那句“一定”敢不敢留？要不要熬夜再补一组对照？出分后点分数读评语，回信前可以点 **再客气点**，看看能把自己写得多卑微。精简模式只问关键几次，想每篇都改就切到细玩。点 **… → 回顾故事**，可以重看改稿、出分、回信、开奖和三场考试。
@@ -316,6 +320,8 @@ Append `?demo=1` to the local development URL for 18 playable scenes, or `?demo=
 | `PHD_WEBKIT=1 npm run test:offline` | run the same checks in WebKit by shutting down the local preview server after installation |
 | `npm run test:journey -- 12 all --bilingual --extras --phone --agenda --oral` | play both reading speeds, compare languages, check the phone, calendar, short orals, receipts, yearbook and one-choice replays |
 | `npm run test:journey -- 12 all --varied` | try other answers, including early exits |
+| `node scripts/review-feedback.mjs` | replay 86 paths and count repeated prompts, hints, stat actions, exams and job offers |
+| `node scripts/review-feedback.mjs --pitch` | follow 24 students as they choose topics and resubmit their papers |
 | `npm run test:journey -- 6 story --bilingual --hands-on --agenda --oral` | stop at the free blocks and play the longer route in both languages |
 | `node scripts/compare-faculty.mjs 24` | try all three faculty searches from the same point in each applicant’s life |
 | `npm run test:stories -- 6 all` | play each of six applicants at all four reading speeds |

@@ -1019,7 +1019,10 @@ function applyAction(s, a) {
       if (!legacyVenture(s)) throw new Error(t('This company decision is no longer current.'));
       pushEvent(s, 'spin_review_legacy'); s.eventReturn = 'plan'; openNext(s); break;
     }
-    case 'START_PROJECT': if (!canStartMain(s)) throw new Error(t('Your main project is still alive. Finish it, submit it, or abandon it first.')); createProject(s); break;
+    case 'START_PROJECT':
+      if (!canStartMain(s)) throw new Error(t('Your main project is still alive. Finish it, submit it, or abandon it first.'));
+      createProject(s,{pitch:a.pitch??s.topicDesk?.signed});
+      break;
     case 'START_SIDE': if (!canStartSide(s)) throw new Error(t('A side project needs month 5+, a main project past 40%, and no other side project.')); if (s.player.stats.energy < 15) throw new Error(t('Not enough Energy to start something new.')); effects(s, { energy: -5 }); createProject(s, { kind: 'side' }); s.player.personality.independent++; break;
     case 'WRITE': write(s, Number.isFinite(a.amount) ? clamp(a.amount, 1, 5) : 5); break;
     case 'WRITE_SESSION': write(s, writeBudget(s) - (s.typed || 0)); break;
