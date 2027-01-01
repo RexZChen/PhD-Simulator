@@ -42,7 +42,7 @@ test('one optional notification per unlock, at both paces, without spending a de
       const ui={screen:'game'};
       const page=journeyScreen(s,ui,emptyMeta(),[]);
       assert.ok(page.includes(chip));
-      assert.equal(page.match(/data-action="journey-feed"/g).length,1);
+      assert.equal(page.match(/data-action="journey-(?:feed|inbox)"/g).length,1);
       assert.equal(page.match(/data-action="journey-tour"/g).length,1);
       assert.ok(chip.includes(`data-service="${k}"`));
       assert.match(chip,/aria-haspopup="dialog"/);

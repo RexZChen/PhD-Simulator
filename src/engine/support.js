@@ -2,7 +2,7 @@
 // can come back through the door years later, but only from the same person.
 import { agency } from '../data/intervention.js';
 import { friendPage, homePage, sharedHistory, projectFriend, terms } from '../data/household.js';
-import { lastPage, quickRead } from '../data/journey.js';
+import { lastDecision, quickRead } from '../data/journey.js';
 import { past } from '../data/degree.js';
 import { decision, narrate } from './terms.js';
 import { familyMeans } from './elsewhere.js';
@@ -44,7 +44,7 @@ export function supportScene(s) {
     s.flags.remoteTerm || s.thesis || s.milestones.graduated || s.trip || s.pendingTrip || s.summons ||
     s.crisis && !s.crisis.resolved) return;
   const opening=homePage(s,'paycheck');
-  const recent=lastPage(s);
+  const recent=lastDecision(s);
   if(!opening && s.month>=1 && s.month<10 && past(s,'course')) return paycheck(s,guest(s));
   if(s.month<2 || s.crunch || ['circle','payday'].includes(recent?.kind) && recent.month===s.month) return;
   if(opening && s.month>=opening.month+(opening.choice==='send'?6:9)) {

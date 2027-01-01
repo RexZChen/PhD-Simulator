@@ -14,6 +14,7 @@ import { applicationChecklist, delegateButton } from './application-pass.js';
 import { paperTitle, tr } from './reader-text.js';
 import { esc } from './helpers.js';
 import { studentMood } from './student-mood.js';
+import { gpaEstimate } from './course-load.js';
 
 const marks=(n,max,active=false)=>Array.from({length:max},(_,i)=>
   `<i class="${i+1===n && active?'active':i<n?'full':''}"></i>`).join('');
@@ -202,11 +203,15 @@ function stageProgress(s,scene) {
   return result(label,task,tr('New work','开题后'));
 }
 
-function stageVitals(g) {
+function stageVitals(s,g) {
   const count=esc(g.count);
-  if(g.kind==='prelim') return `<b class="${g.submitted?'done':''}">${count}</b>
-    <button type="button" class="j-stat-gpa" data-action="journey-stat" data-id="gpa" data-stat="gpa"
-      aria-expanded="false" title="${tr('See actions for your GPA','查看提升 GPA 的办法')}"><b class="${g.gpa>=3.5?'done':'low'}">GPA ${g.gpa.toFixed(2)} ${g.gpa>=3.5?'≥':'&lt;'} 3.5</b></button>`;
+  if(g.kind==='prelim') {
+    const estimate=gpaEstimate(s);
+    const tone=g.gpa>=3.5?'done':estimate?'':'low';
+    return `<b class="${g.submitted?'done':''}">${count}</b>
+      <button type="button" class="j-stat-gpa" data-action="journey-stat" data-id="gpa" data-stat="gpa"
+        aria-expanded="false" title="${tr('See actions for your GPA','查看提升 GPA 的办法')}"><b class="${tone}">${estimate?.label||'GPA'} ${g.gpa.toFixed(2)} ${g.gpa>=3.5?'≥':'&lt;'} 3.5</b></button>`;
+  }
   if(!g.need) return '<b>'+count+'</b>';
   const slots=Math.min(g.need,5);
   const filled=g.kind==='deposit'?Math.floor(slots*g.have/g.need):g.have;
@@ -248,7 +253,7 @@ export function goalTrack(s,scene) {
   const g=progressOf(s,scene),mood=studentMood(s);
   const label=tr(...moodNames[mood]);
   const stage=objectiveRun(s);
-  const evidence=stage?`<span class="j-vitals" title="${esc(g.detail)}">${stageVitals(g)}</span>`:legacyVitals(s,g);
+  const evidence=stage?`<span class="j-vitals" title="${esc(g.detail)}">${stageVitals(s,g)}</span>`:legacyVitals(s,g);
   return `<span class="j-goal${g.urgent?' j-urgent':''}"${stage?` data-objective="${g.kind}"`:''}>
     <canvas width="40" height="40" data-mood="${mood}" role="img" aria-label="${label}" title="${label}"></canvas>
     <button type="button" class="j-show-goal j-mission" data-action="journey-file" aria-haspopup="dialog">

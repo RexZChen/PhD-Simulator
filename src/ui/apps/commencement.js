@@ -1,4 +1,5 @@
 import { tr } from '../reader-text.js';
+import { schoolName } from '../../i18n/companies.js';
 import { longRun } from '../../data/horizon.js';
 import { esc, btn, group, tag, money, note } from '../helpers.js';
 import { icon } from '../icons.js';
@@ -25,7 +26,7 @@ export function commencementScreen(s, ui) {
 
   return `<div class="commence">
     <div class="ceremony">
-      <div class="cer-stage"><div class="cer-banner">${esc(s.program.name.toUpperCase())} · ${s.thesis?.deferred ? t('DEGREE CONFERRED') : t('COMMENCEMENT')}</div>
+      <div class="cer-stage"><div class="cer-banner">${esc(schoolName(s.program.name).toUpperCase())} · ${s.thesis?.deferred ? t('DEGREE CONFERRED') : t('COMMENCEMENT')}</div>
         <div class="cer-figures">${avatar(s.player.name, 56)}<span class="cer-hood"></span>${avatar(s.advisor.id, 46)}</div>
         <div class="cer-read">${t('“{name}, Doctor of Philosophy, advised by Professor {advisor}.”', { name: s.player.name, advisor: lastName(s.advisor.name) })}</div>
       </div>

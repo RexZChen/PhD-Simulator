@@ -1,6 +1,6 @@
 import { past,took } from '../data/degree.js';
 import { sharedHistory } from '../data/household.js';
-import { isReading,lastPage } from '../data/journey.js';
+import { isReading,lastDecision } from '../data/journey.js';
 import { sealedPaper } from '../data/story.js';
 import { activePeers,activeLabmates,effects,firstName,hasPartner } from './state.js';
 import { onSabbatical } from './advisor.js';
@@ -93,7 +93,7 @@ export function personalScene(s) {
     }
   }
   // Give a separate family decision room to breathe after another thread.
-  if(lastPage(s)?.month===s.month || s.turnBite || s.month-(s.lastCrisisMonth??-99)<3) return;
+  if(lastDecision(s)?.month===s.month || s.turnBite || s.month-(s.lastCrisisMonth??-99)<3) return;
   return home(s);
 }
 

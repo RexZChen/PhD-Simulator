@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { schoolName } from '../src/i18n/companies.js';
 import { familyName } from '../src/i18n/people.js';
 import { createRun, drawApplicant, mailBody } from '../src/engine/state.js';
 import { schools } from '../src/data/catalog.js';
@@ -73,7 +74,7 @@ test('the shortlist and the chosen reference carry through to real submissions i
     for(const language of ['en','zh']) {
       setAppLanguage(language);
       const home=consequence(rent,last(rent));
-      assert.ok(home.includes(best.name));
+      assert.ok(home.includes(schoolName(best.name)));
       assert.ok(home.includes(margin(best).toLocaleString('en-US')));
       const labs=consequence(topic,last(topic));
       assert.ok(cases[0].applications.some(a=>{

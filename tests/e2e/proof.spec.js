@@ -36,7 +36,9 @@ test('one manuscript from the edit to real scores, an unsent reply, verdict and 
   await expect(page.locator('.pf-manuscript')).toContainText('动笔至今');
   await go(page,proof.id).tap();
   await clip(page,'proof');
+  await page.locator('[data-action=journey-skip]').tap();
   await go(page,submit.id).tap();
+  await page.locator('[data-action=journey-skip]').tap();
   await clip(page,'reviews');
   const box=page.locator('.pf-reviews');
   const tabs=box.locator('.pf-scores button');
@@ -70,10 +72,13 @@ test('one manuscript from the edit to real scores, an unsent reply, verdict and 
   await page.setViewportSize({width:320,height:568});
   await setup(page,paper.s);
   await expect(page.locator('.j-decision')).toHaveCount(0);
+  const marker=page.locator('.v-degree [data-receipt]');
+  await expect(marker).toHaveAttribute('data-receipt',/^response\./);
   await go(page,'open').tap();
   await expect(reel(page)).toHaveAttribute('data-paper-film','result');
   await expect(reel(page)).toHaveAttribute('data-beat',paper.next.journey.pages.at(-1).accepted?'yes':'no');
   await expect(reel(page)).toHaveCount(0,{timeout:8500});
+  await expect(marker).toHaveAttribute('data-receipt',paper.next.journey.pages.at(-1).accepted?/^win\./:/^reject\./);
   await expect(page.locator('.j-decision')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -85,6 +90,8 @@ test('motion reduction leaves an instant verdict and a static replay',async({pag
   await go(page,'open').tap();
   await expect(reel(page)).toHaveCount(0);
   await expect(page.locator('.j-decision')).toBeVisible();
+  const marker=page.locator('.v-degree [data-receipt]');
+  expect(await marker.evaluate(node=>node.getAnimations().length)).toBe(0);
   await page.locator('[data-action=journey-menu]').first().tap();
   await page.locator('[role=dialog] [data-action=journey-journal]').first().tap();
   await page.locator('[data-clip=result]').first().tap();
@@ -92,4 +99,19 @@ test('motion reduction leaves an instant verdict and a static replay',async({pag
   await expect(reel(page).locator('.pf-hold')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(reel(page)).toHaveCount(0);
+});
+
+test('always skipping campus days keeps the edit film and the next review film',async({page})=>{
+  const {proof,submit}=firstPaper();
+  await setup(page,proof.s);
+  await page.locator('[data-action=journey-menu]').first().tap();
+  await page.locator('[data-action=journey-clock][data-id="0"]').tap();
+  await page.locator('[data-action=journey-close]').tap();
+  await go(page,proof.id).tap();
+  await clip(page,'proof');
+  await expect(page.locator('.v-camera')).toHaveCount(0);
+  await go(page,submit.id).tap();
+  await clip(page,'reviews');
+  await expect(page.locator('.pf-reviews')).toBeVisible();
+  expect((await read(page)).journey.pages.at(-1).kind).toBe('campus');
 });

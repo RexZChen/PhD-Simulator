@@ -1,3 +1,4 @@
+import { lastSpan } from '../data/journey-pages.js';
 import { finding } from '../data/loose-ends.js';
 import { labelOf, numberOf } from './future-work.js';
 import { lastDecisions } from '../data/album.js';
@@ -121,7 +122,7 @@ export function decisionReceipt(s,fresh=0,record,best) {
   const header=count===1?outcome(results[0].file):
     [wins.length?tr(wins.length+' accepted',wins.length+' 篇录用'):'',
       missed?tr(missed+' rejected',missed+' 篇被拒'):''].filter(Boolean).join(' · ');
-  const page=s.journey.pages.at(-1);
+  const page=lastSpan(s);
   const index=wins.length?(page.papers??s.journey.pages.length):Math.max(0,s.journey.pages.filter(p=>p.rejected).length-1);
   const first=results[0].project;
   const figure=count===1 && first.pitch && results[0].attempt===1?
@@ -143,7 +144,7 @@ export function decisionReceipt(s,fresh=0,record,best) {
 // Only the committed advance calls this. Opening a menu or restoring a save
 // shows the final stamp, without replaying the animation or delaying input.
 export function showDecision(root,before,s) {
-  if(!before?.journey || s?.journey?.pages.length!==before.journey.pages.length+1) return;
+  if(!before?.journey || !s?.journey || s.journey.pages.length<=before.journey.pages.length) return;
   const card=root.querySelector('.j-decision');
   if(!card || card.closest('.j-still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   card.classList.add('dp-arrive');

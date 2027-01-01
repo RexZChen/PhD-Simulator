@@ -13,7 +13,7 @@ import { deskObjects } from '../data/desk-objects.js';
 import { requirement,past,totalCites,transcript } from '../data/degree.js';
 import { careerPath,placementGoals,roles,destinations,boardSearch } from '../data/placements.js';
 import { sealedPaper } from '../data/story.js';
-import { lastPage } from '../data/journey.js';
+import { lastSpan } from '../data/journey.js';
 import { calendarMemory } from './deadline-scenes.js';
 import { familyMeans } from '../engine/elsewhere.js';
 import { monthlyStatement } from './monthly-statement.js';
@@ -88,7 +88,7 @@ const status=v=>v<30?'j-low':'';
 function strip(s,full=false,guide=false) {
   const values=marks(s);
   if(!values) return '';
-  const before=lastPage(s)?.before;
+  const before=lastSpan(s)?.before;
   return Object.entries(labels()).map(([k,name])=>{
     const v=values[k];
     const change=!before||sealedPaper(s)?0:v-before[k];
@@ -114,7 +114,7 @@ export function instruments(s,scene) {
   return `<div class="j-hud">
     <span class="j-stats">${strip(s,false,scene?.kind==='course' && !s.journey.boosts?.length)}</span>
     ${goalTrack(s,scene)}
-    ${stateButton(s,scene,statName)}
+    ${scene?.kind==='campus'?'':stateButton(s,scene,statName)}
   </div>`;
 }
 

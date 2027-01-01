@@ -104,7 +104,7 @@ function normalizeRun(s) {
   }
   // Plan menus can change between builds. An obsolete selection is not permission
   // to spend a turn; resume with the available choices, preserving every budget.
-  if (s.stage === 'plan' && s.focus && !focusOptions(s).some(f => f.id === s.focus && !f.disabled)) s.focus = null;
+  if (s.stage === 'plan' && !s.journey?.live && s.focus && !focusOptions(s).some(f => f.id === s.focus && !f.disabled)) s.focus = null;
   return s;
 }
 export function validRun(s) {

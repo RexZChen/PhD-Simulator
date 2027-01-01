@@ -1,3 +1,5 @@
+import { campusTitle } from './movie-script.js';
+import { schoolName } from '../i18n/companies.js';
 import { specialMoves } from '../data/state-choices.js';
 import { proofView } from './proof-copy.js';
 import { lastYearView,lastYearTitle } from './last-year-scenes.js';
@@ -65,7 +67,7 @@ import { fieldName,fieldView,fieldReceipt } from './field-scenes.js';
 import { tripCity, visaFee } from '../engine/trip.js';
 import { money } from './helpers.js';
 
-const atSchool=id=>schools.find(a=>a.id===id)?.name;
+const atSchool=id=>schoolName(schools.find(a=>a.id===id)?.name);
 const advisor=(s,id)=>s.advisors.find(a=>a.id===id);
 
 // Before the packet is opened only the sender and envelope count are public.
@@ -114,7 +116,7 @@ const campus=(s,detail)=>{
   const info=same?t(topics[advisor.topic]):tr('Lab in ','方向为')+t(topics[advisor.topic]);
   const net=money(sc.stipend-sc.rent);
   const aid=app.funding==='fellowship'?tr('Fellowship','首年奖学金'):app.funding==='TA'?tr('TA','助教'):tr('RA','助研');
-  return [(sc.id===dreamSchool(s)?'★ ':'')+sc.name,prof(advisor)+' · '+info+' · '+aid+' · '+tr(net+' after rent', '扣房租剩 '+net)];
+  return [(sc.id===dreamSchool(s)?'★ ':'')+schoolName(sc.name),prof(advisor)+' · '+info+' · '+aid+' · '+tr(net+' after rent', '扣房租剩 '+net)];
 };
 function event(s,e) {
   const edit=anecdote(s,e);
@@ -252,6 +254,7 @@ function career(s,options) {
 }
 
 export function chapterView(s,scene) {
+  if(scene.kind==='campus') return {title:tr('Campus life','校园日常'),body:'',labels:{go:tr('Next choice','下一抉择')}};
   const view=sceneCopy(s,scene.base?{...scene,options:scene.base}:scene);
   if(scene.bonus) {
     const {id}=scene.bonus;
@@ -352,7 +355,7 @@ function sceneCopy(s,scene) {
       keep:tr('Take it with me','带在身上'),leave:tr('Leave it on the desk','留在桌上'),
     },tr('From the last person at this desk','上一位留下的'));
     case 'friday': return chapter('lunch',lunchTitle(s,key),
-      local(b.text(s.story.choices,s.story.route==='rent',s)),labels(o=>local(o.label)),fridayTime()+' · '+s.program.name);
+      local(b.text(s.story.choices,s.story.route==='rent',s)),labels(o=>local(o.label)),fridayTime()+' · '+schoolName(s.program.name));
     case 'event': return event(s,b);
     case 'buddy': {
       const cost=b.a.effects.money;
@@ -579,6 +582,7 @@ export function consequence(s,p) {
 
 function pageReceipt(s,p) {
   if(!p) return '';
+  if(p.kind==='campus') return '';
   if(p.kind==='temper') return temperReceipt(s,p);
   if(p.note!=null) return entryText(s,s.history[p.note]);
   if(p.kind==='floor' || p.kind==='mixer' && p.choice==='tour') return fieldReceipt(p);
@@ -666,6 +670,7 @@ export function historyTitle(s,p) {
 }
 
 function pageTitle(s,p) {
+  if(p.kind==='campus') return campusTitle(p.key.replace(/^campus-/,''));
   if(p.kind==='after' && p.key==='patent_granted' && s.journey.patentEdition===1)
     return tr('Patent office update','专利申请结果');
   if(p.kind==='classwork') return classTitle(p);
@@ -679,7 +684,7 @@ function pageTitle(s,p) {
   if(['audit','hearing','interval'].includes(p.kind)) return interventionName(p);
   if(p.kind==='circle' || p.kind==='payday') return supportName(p);
   if(p.kind==='proof') return tr('Editing the paper · Try ','论文改稿 · 第 ')+p.value+tr('',' 投');
-  if(p.kind==='labLoop') return tr('Wednesday meeting · Paper ','周三组会 · 稿件 ')+p.value+
+  if(p.kind==='labLoop') return tr('Lab meeting · Paper ','选题组会 · 稿件 ')+p.value+
     (p.pitch?' · '+paperTitle(s.projects.find(x=>x.id===p.ref)?.title):'');
   if(personalKinds.includes(p.kind)) return personalName(p);
   if(p.kind==='setback') return setbackName(p);

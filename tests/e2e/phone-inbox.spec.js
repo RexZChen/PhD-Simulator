@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readUntil } from '../reader-helpers.js';
+import { openFeed } from './feed-helper.js';
 
 test.use({isMobile:true,hasTouch:true});
 const button=(page,key,id)=>page.locator(`[data-action="journey-${key}"]${id?'[data-id="'+id+'"]':''}`);
@@ -15,7 +16,7 @@ async function open(page,s,lang) {
   },{s,lang});
   await page.reload();
   await button(page,'start').tap();
-  await button(page,'inbox').tap();
+  await openFeed(page,button(page,'inbox'));
 }
 
 test('the inbox previews the cost, replies in place and retains the story on a short screen',async({page})=>{
@@ -54,7 +55,7 @@ test('one DM leads back to the same person in the planner, with no automatic boo
   const peer=(await read(page)).journey.phone.threads.at(-1).peer;
   await button(page,'close').tap();
   await expect(button(page,'inbox')).toContainText('钢琴');
-  await button(page,'inbox').tap();
+  await openFeed(page,button(page,'inbox'));
   await expect(lead).toHaveAttribute('data-service','outlook');
   await expect(button(page,'respond','piano')).toBeVisible();
   await page.locator('.j-feed-card[data-service=slack]>summary').tap();

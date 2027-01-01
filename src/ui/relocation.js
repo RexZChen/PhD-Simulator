@@ -1,3 +1,4 @@
+import { schoolName } from '../i18n/companies.js';
 import { relocationQuote, transferSupportActive } from '../engine/relocation.js';
 import { schools } from '../data/catalog.js';
 import { dateLabel } from '../data/calendar.js';
@@ -6,7 +7,7 @@ import { esc, money } from './helpers.js';
 import { crest } from './avatars.js';
 
 const field = (label, value, detail = '') => `<div class="relocation-field"><dt>${esc(t(label))}</dt><dd>${esc(value)}${detail ? `<span>${esc(detail)}</span>` : ''}</dd></div>`;
-const schoolCard = (school, label, fallback = '') => `<div class="relocation-campus">${school ? `<span class="relocation-crest" aria-hidden="true">${crest(school, 32)}</span>` : ''}<div><span>${esc(t(label))}</span><b>${esc(school?.name || fallback)}</b></div></div>`;
+const schoolCard = (school, label, fallback = '') => `<div class="relocation-campus">${school ? `<span class="relocation-crest" aria-hidden="true">${crest(school, 32)}</span>` : ''}<div><span>${esc(t(label))}</span><b>${esc(schoolName(school?.name || fallback))}</b></div></div>`;
 
 function terms(s, quote, paid = false) {
   const from = schools.find(x => x.id === quote.fromSchoolId) || s.program;
@@ -35,11 +36,11 @@ export function relocationTerms(s) {
 export function relocationPanel(s) {
   if (s.pendingRelocation) {
     const quote = s.pendingRelocation;
-    return `<section class="relocation-panel" aria-label="${esc(t('Your campus transfer'))}"><div class="relocation-summary"><b>${esc(t('Transfer arranged'))}</b><span>${esc(t('{school} · arriving {date}', { school: quote.schoolName, date: dateLabel(quote.moveMonth, s) }))}</span></div><details><summary>${esc(t('View terms and paid deposit'))}</summary>${terms(s, quote, true)}</details></section>`;
+    return `<section class="relocation-panel" aria-label="${esc(t('Your campus transfer'))}"><div class="relocation-summary"><b>${esc(t('Transfer arranged'))}</b><span>${esc(t('{school} · arriving {date}', { school: schoolName(quote.schoolName), date: dateLabel(quote.moveMonth, s) }))}</span></div><details><summary>${esc(t('View terms and paid deposit'))}</summary>${terms(s, quote, true)}</details></section>`;
   }
   if (!s.transferSupport || s.transferSupport.schoolId !== s.program?.id) return '';
   const active = transferSupportActive(s);
-  return `<section class="relocation-panel" aria-label="${esc(t('Your campus transfer'))}"><div class="relocation-summary"><b>${esc(s.program.name)}</b><span>${esc(active
+  return `<section class="relocation-panel" aria-label="${esc(t('Your campus transfer'))}"><div class="relocation-summary"><b>${esc(schoolName(s.program.name))}</b><span>${esc(active
     ? t('Transfer RA support through {date}', { date: dateLabel(s.transferSupport.until - 1, s) })
     : t('Transfer RA support is no longer active.'))}</span></div></section>`;
 }

@@ -6,6 +6,7 @@ import { esc } from './helpers.js';
 import { marks } from './passage.js';
 import { tr,local } from './reader-text.js';
 import { statIcon,statName,statValue } from './dossier.js';
+import { gpaEstimate } from './course-load.js';
 
 const meaning={
   hope:['How much you still want that degree.','你还有多想拿到这个学位。'],
@@ -92,22 +93,24 @@ function hand({ideas,related},start) {
 function statCard(s,stat,receipt,menu,start) {
   const {reason,ideas,related}=menu;
   const value=reason==='letter'?marks(s)?.[stat]:quickValues(s)[stat];
+  const estimate=stat==='gpa' && reason!=='letter' && gpaEstimate(s);
   const last=s.journey.boosts?.at(-1);
   let body;
   if(receipt && last && last.note===receipt.note) {
     body=applied(s,last.stat,receipt);
   } else if(ideas.length) {
     // Each button advertises only its own costs and guaranteed gains.
-    const tip=related?`<span class="j-stat-intro">${tr('You’re set here. Pick another boost.','这项暂时不用补，顺手做点别的吧。')}</span>`:'';
-    body=tip+`<span class="j-stat-list" aria-live="polite" aria-atomic="true">${hand(menu,start)}</span>`;
+    const hint=related?tr('You’re set here. Pick another boost.','这项暂时不用补，顺手做点别的吧。'):estimate?.tip;
+    body=(hint?`<span class="j-stat-intro">${esc(hint)}</span>`:'')+
+      `<span class="j-stat-list" aria-live="polite" aria-atomic="true">${hand(menu,start)}</span>`;
   } else {
-    body=`<span class="j-stat-intro">${esc(local(meaning[stat]))}</span>
+    body=`<span class="j-stat-intro">${esc(estimate?.tip||local(meaning[stat]))}</span>
       <span class="j-stat-block">${esc(reasonText(reason,stat))}</span>`;
   }
   return `<span class="j-stat-pop" id="j-quick" role="region" aria-labelledby="j-quick-title" data-stat="${stat}">
     <span class="j-stat-card">
       <span class="j-card-head">
-        <span class="j-forecast" id="j-quick-title">${statIcon(stat)} ${statName(stat)}
+        <span class="j-forecast" id="j-quick-title">${statIcon(stat)} ${estimate?.label||statName(stat)}
           <b>${statValue(stat,value)}</b>
         </span>
         ${ideas.length?`<small id="j-quick-info">${tr('1/month','每月一次')}<br>${tr('Instant','不耗时')}</small>`:''}
@@ -127,6 +130,13 @@ function statCard(s,stat,receipt,menu,start) {
 
 const openCards=new WeakMap();
 const hands=new WeakMap();
+// A direct shortcut previews the same rotating hand as tapping the stat.
+// Looking at an app shouldn't deal the next three cards.
+export function previewStat(s,stat) {
+  const offset=hands.get(s)?.get(stat)||0;
+  const {ideas}=suggestions(s,stat,{limit:offset?Infinity:1});
+  if(ideas.length) return ideas[offset%ideas.length];
+}
 
 // Stat chips and their cards are neighbors in the tab order. The lock
 // shortcut lives in an animated grid under the HUD. Mount that popover

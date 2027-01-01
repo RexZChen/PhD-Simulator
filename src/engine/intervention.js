@@ -375,7 +375,7 @@ export function heldReview(s,id,attempt) {
 // legal actions from the live calendar, not a second set of work bonuses.
 export function intervalScene(s,opts,next) {
   if(!agency(s) || s.journey.interactiveFrom==null || s.thesis || !['month','season'].includes(s.tempo) || s.leaveWeeks || next.locked) return;
-  const previous=s.journey.pages.findLast(p=>p.phase==='playing' && (p.mode==null || p.mode&8));
+  const previous=s.journey.pages.findLast(p=>p.phase==='playing' && p.kind!=='campus' && (p.mode==null || p.mode&8));
   const elapsed=s.month-(previous?.month??0);
   const manual=lastPage(s)?.handsOn && !quickRead(s);
   const since=s.month-(past(s,'interval')?.month??-12);

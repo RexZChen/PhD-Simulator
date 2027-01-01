@@ -2,7 +2,7 @@ import { contactsBook } from './circle.js';
 import { appMark } from './app-marks.js';
 import { avatar } from './avatars.js';
 import { storyAt } from '../data/phone-stories.js';
-import { unlockedPhones } from '../data/phone.js';
+import { availablePhones, services, unlockedPhones } from '../data/phone.js';
 import { canPlan, planToken, plans } from '../data/agenda.js';
 import { sealedPaper } from '../data/story.js';
 import { exchanges } from '../data/buddy.js';
@@ -16,7 +16,7 @@ import { everydayMail } from './everyday-mail.js';
 import { slack, labAction } from './phone-lab.js';
 import { openreview, scholar, researchAction } from './phone-research.js';
 import { workFor } from './phone-work.js';
-import { appDock, appScreen } from './phone-pages.js';
+import { appDock, appPreview, appScreen } from './phone-pages.js';
 import { tr, local, prof, rotate } from './reader-text.js';
 import { esc } from './helpers.js';
 import { t } from '../i18n/index.js';
@@ -32,12 +32,24 @@ const apps={
 const mark=key=>`<span class="j-feed-mark" aria-hidden="true">${appMark(key)}</span>`;
 const bell='<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h14l-2-3V8a5 5 0 0 0-10 0v3z M8 17q2 2 4 0 M10 2v1"/></svg>';
 export const feedTitle=()=>tr('Notifications','通知');
+// Automatic days may go by before the next place a tour can be read.
+// Keep the introduction until the next real question, including fast-forward.
 function introduction(s,scene,ids) {
-  const k=ids.find(k=>s.journey.phone?.first[k]===s.journey.pages.length);
+  const start=s.journey.pages.findLastIndex(p=>p.kind!=='campus')+1;
+  const end=s.journey.pages.length;
+  const k=ids.find(k=>{
+    const first=s.journey.phone?.first[k];
+    if(first==null || first<start || first>end) return false;
+    return !['actions','followups','threads'].some(key=>(s.journey.phone?.[key]?.at(-1)?.page??-1)>=first);
+  });
   if(k && (!sealedPaper(s) || k==='openreview') && !(k==='slack' && relocating(scene))) return k;
 }
 const answeredHere=s=>['actions','followups','threads'].some(key=>s.journey?.phone?.[key]?.at(-1)?.page===s.journey?.pages.length);
-const seenHere=(s,scene,ui)=>ui.phoneRead===scene.token || answeredHere(s);
+const seenHere=(s,scene,ui)=>ui.phoneRead===scene.token || answeredHere(s) ||
+  ui.phoneRead!=null && ui.phonePage!=null && ui.phonePage<=s.journey.pages.length &&
+  s.journey.pages.at(-1)?.kind==='campus' &&
+  ui.phonePage>s.journey.pages.findLastIndex(p=>p.kind!=='campus') &&
+  !Object.values(s.journey.phone?.first||{}).some(i=>i>ui.phonePage);
 
 // The first message predates the lab. Its sender is a prospective reference,
 // never a promise to write. Later messages use the lab and DM rosters.
@@ -64,6 +76,8 @@ function guide(s,scene,k) {
 function intro(s,k,offer,dm) {
   switch(k) {
     case 'outlook': return [tr('Still a draft?','信还没发？'),
+      s.program?tr('“Tap Inbox to check your mail. Yes, I checked. Your email is still a draft.”',
+        '“点「消息」能查邮件。查了，没收到。你那封还在草稿箱里。”'):
       tr('“Tap the bell or pull down on the picture for mail. I can’t reply to a draft.”',
         '“点铃铛，或者在插画上往下拉，就能查邮件。你那封还在草稿箱里，我怎么回？”')];
     case 'slack': return [tr('Another chat?','还有个群？'),dm?
@@ -326,10 +340,21 @@ function card(s,scene,item,first,send,open) {
   </details>`;
 }
 
+// A badge means the same thing on both launchers. The shared monthly DM
+// is one invitation, not five pending replies.
+const actionable=card=>!!(card?.action || card?.follow);
+export function phoneLaunchers(s,enabled=true) {
+  const cards=s?.journey?.active?inbox(s,journeyMoment(s),enabled).cards:[];
+  return services.map(key=>{
+    const card=cards.find(c=>c.key===key);
+    return {key,name:apps[key][0],available:!!card,actionable:actionable(card)};
+  });
+}
+
 export function notifications(s,enabled=true,focus) {
   const scene=journeyMoment(s);
   const {cards,lead,count,first,send}=inbox(s,scene,enabled);
-  const dock=appDock(cards.map(c=>[c.key,apps[c.key][0],!!(c.action||c.follow)]));
+  const dock=appDock(cards.map(c=>[c.key,apps[c.key][0],actionable(c)]));
   const active=cards.find(c=>c.key===focus) || lead;
   // Retain the response on the screen even if another app now has priority.
   // A fresh visit leads with the next opportunity.
@@ -347,13 +372,23 @@ export function phonePage(s,ui,enabled=true,warning='') {
   const scene=journeyMoment(s);
   const {cards,send}=inbox(s,scene,enabled);
   const item=cards.find(c=>c.key===ui.phoneFocus);
+  const fromFan=ui.phoneFromFan===true;
+  if(!item && fromFan && services.includes(ui.phoneFocus)) {
+    const key=ui.phoneFocus;
+    // A real invitation may be queued behind another app on this turn.
+    // Never send a previous tab, result, error or message to a preview.
+    const reason=sealedPaper(s)?'sealed':
+      key==='slack' && (relocating(scene) || s.pendingRelocation)?'moving':
+      availablePhones(s).includes(key)?'pending':'early';
+    return appPreview(key,apps[key][0],reason);
+  }
   if(!item) return appScreen(s,null,'',{},warning);
   const {key:k}=item;
   const parts=controls(s,scene,item,send);
   const lines=sealedPaper(s)?[]:(s.journey.phone?.threads||[])
     .filter(a=>a.service===k && a.month!==s.month)
     .map(a=>[a.month,exchange(s,k,a)]);
-  return appScreen(s,item,apps[k][0],{...parts,lines,sort:ui.phoneSort,tab:ui.phoneTab,record:ui.phoneRecord,result:ui.phoneResult,work:workFor(s,k,scene)},warning);
+  return appScreen(s,item,apps[k][0],{...parts,lines,fromFan,fromExtra:!!ui.extraReturn,fromTimeline:!!ui.timelineReturn,sort:ui.phoneSort,tab:ui.phoneTab,record:ui.phoneRecord,result:ui.phoneResult,work:workFor(s,k,scene)},warning);
 }
 
 export function respond(s,data,enabled=true) {

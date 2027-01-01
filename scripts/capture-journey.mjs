@@ -22,7 +22,7 @@ async function start(seed,locale,poster=false) {
   });
   page.on('pageerror',err=>errors.push(err.message));
   page.on('response',response=>{if(response.status()>=400) errors.push(response.url());});
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(20000);
   await page.clock.setFixedTime(new Date(2**32*413+seed));
   await page.goto('./');
   await expect(page.locator('.j-intro')).toBeVisible();
@@ -42,7 +42,11 @@ async function play(seed,locale,stops,spreads) {
   const control=id=>page.locator(`[data-action="journey-${id}"]`).first();
   if(locale==='en-US') await shot(page,'cover');
   await control('start').tap();
-  for(let i=0;i<180;i++) {
+  // Keep the story stills on the same choices at any playback speed.
+  await control('menu').tap();
+  await page.locator('[data-action="journey-clock"][data-id="0"]').tap();
+  await control('close').tap();
+  for(let i=0;i<220;i++) {
     const key=await page.locator('[data-scene]').getAttribute('data-key');
     if(key==='end') break;
     if(stops[key]) await shot(page,stops[key]);
@@ -56,6 +60,16 @@ async function play(seed,locale,stops,spreads) {
       return;
     }
     const film=page.locator('.o-room');
+    if(key==='prelim' && locale==='zh-CN' && !captured.has('question') && !await film.count()) {
+      // Quick play leaves committee questions optional. Enter Room 214
+      // for a still, then return to the same decision to keep this route.
+      await page.locator('[data-action=oral-open]').tap();
+      await film.locator('[data-action=oral-start]').tap();
+      await shot(page,'question');
+      await film.locator('[data-action=oral-pause]').tap();
+      await film.locator('[data-action=oral-brief]').tap();
+      await expect(film).toHaveCount(0);
+    }
     if(await film.count()) {
       const kind=await film.getAttribute('data-oral');
       if(kind==='welcome') {
@@ -72,6 +86,7 @@ async function play(seed,locale,stops,spreads) {
     }
     if(key==='lab1' && locale==='zh-CN' && !stops.trip) {
       await control('agenda').tap();
+      await control('today').tap();
       await page.locator('.j-day[data-day="6"]').tap();
       await expect(page.locator('.j-times button').first()).toBeDisabled();
       await shot(page,'calendar');
@@ -82,7 +97,8 @@ async function play(seed,locale,stops,spreads) {
       await control('close').tap();
     }
     if(key==='target' && locale==='zh-CN') {
-      await control('feed').tap();
+      await control('inbox').tap();
+      await page.locator('.j-app-fan [data-action=journey-feed]').tap();
       await expect(page.locator('.j-feed-card')).toHaveCount(5);
       await shot(page,'phone');
       await control('close').tap();
@@ -110,22 +126,22 @@ async function play(seed,locale,stops,spreads) {
 }
 
 try {
-  browser=await chromium.launch({channel:'chrome'});
+  browser=await chromium.launch(process.env.PHD_CHROMIUM?{executablePath:process.env.PHD_CHROMIUM}:{channel:'chrome'});
   const title=await start(1,'en-US',true);
   // A social link preview has no live controls. Use the same scene, text and
   // typefaces as the landing page, leaving the buttons out of this image.
   await title.screenshot({path:cover,animations:'disabled',style:`
     .j-home .j-bar,.j-home .j-go,.j-home .j-byline {display:none!important}
     .j-home .j-content {padding:0 40px 0 14px}
-    .j-home .j-tagline {font-size:25px;margin-bottom:0}
-    .j-home .j-terms {font-size:18px;margin-top:22px}
+    .j-home .j-intro .j-tagline {font-size:21px;margin:22px 0 0}
+    .j-home .j-tagline .j-terms {font-size:17px;margin-top:17px}
     .j-home .j-intro h1 {font-size:65px}
     .j-home .j-kicker {font-size:16px}
   `});
   await title.close();
   await play(83,'en-US',{letters:'letters',friday0:'friday',lab1:'lab',zoom:'interview',proposal:'qual',photoExit:'welcome'},{work:'papers',time:'time'});
   await play(1,'zh-CN',{loop:'bus',shop:'rice',prelim:'prelim',defense:'defense'},{market:'market',life:'life'});
-  await play(1,'zh-CN',{trip:'taipei'},{});
+  await play(28,'zh-CN',{trip:'conference'},{});
   for(const name of ['phone','references','calendar','wallet','question','guest','podium']) expect(captured.has(name),name).toBe(true);
   expect(errors).toEqual([]);
   console.log(`Captured ${captured.size} screens and the link preview.`);

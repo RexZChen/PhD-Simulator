@@ -1,4 +1,5 @@
 import { test,expect } from '@playwright/test';
+import { openFeed } from './feed-helper.js';
 
 const action=(p,a,id)=>p.locator(`[data-action="journey-${a}"]${id==null?'':`[data-id="${id}"]`}`);
 const day=(p,n)=>p.locator(`.j-day[data-day="${n}"]`);
@@ -40,7 +41,7 @@ async function open(page,{key='lab1',lang='en',broke=false,quiet=false,seed=1}={
 
 async function fits(page) {
   const size=await page.evaluate(()=>{
-    const areas=[...document.querySelectorAll('.j-shortcut,.j-phone-tour,.j-date,.j-speed,.j-bar .j-icon,.j-stat')];
+    const areas=[...document.querySelectorAll('.j-shortcut,.j-phone-tour,.j-date,.v-degree,.j-speed,.j-bar .j-icon,.j-stat')];
     const rects=areas.map(el=>el.getBoundingClientRect()).filter(r=>r.height);
     return {
       overlap:rects.some((r,i)=>rects.slice(i+1).some(q=>r.bottom>q.top && r.top<q.bottom && r.right>q.left && q.right>r.left)),
@@ -83,11 +84,14 @@ for(const [width,height,lang] of [[320,568,'en'],[390,844,'zh'],[568,320,'zh'],[
       await day(page,7).tap();
       await hour(page,1).tap();
       await action(page,'schedule','study').tap();
-      await expect(day(page,6)).not.toHaveClass(/own/);
+      await expect(day(page,6)).toHaveClass(/own/);
       await expect(day(page,7)).toHaveClass(/own/);
+      expect((await read(page)).agenda).toMatchObject([{id:'friend',day:6,slot:2},{id:'study',day:7,slot:1}]);
+      await day(page,6).tap();
+      await expect(page.locator('.j-set')).toContainText('19:00');
       await action(page,'schedule','clear').tap();
       await expect(page.locator('.j-set')).toHaveCount(0);
-      await action(page,'schedule','study').tap();
+      await expect(day(page,7)).toHaveClass(/own/);
       await action(page,'close').tap();
       const scheduled=await read(page);
       expect(scheduled).toMatchObject({...before,agenda:[{id:'study',day:7,slot:1,week:0,page:before.page}]});
@@ -143,6 +147,7 @@ test.describe('life between decisions',()=>{
     await expect(page.locator('.j-day.own')).toHaveCount(1);
     await repeat.tap();
     await day(page,8).tap();
+    await action(page,'revise').tap();
     await action(page,'schedule','break').tap();
     await expect(repeat).toHaveCount(0);
     await action(page,'agenda-switch').tap();
@@ -175,7 +180,7 @@ test.describe('life between decisions',()=>{
       await expect(page.locator('.j-organizer')).toContainText('临时邀请');
       await expect(action(page,'schedule')).toHaveCount(0);
       await day(page,1).tap();
-      await expect(action(page,'schedule')).toHaveCount(0);
+      await expect(action(page,'schedule','study')).toBeEnabled();
       await action(page,'agenda-switch').tap();
       await expect(page.locator('.j-pending.j-conflict')).toHaveCount(1);
       await action(page,'close').tap();
@@ -190,10 +195,10 @@ test.describe('life between decisions',()=>{
     });
   }
 
-  test('a labmate opens the right card from a small notification. A zero wallet stays disabled',async({page})=>{
+  test('a labmate opens the right card from a small notification. A zero wallet can book paid work',async({page})=>{
     await open(page,{key:'friday0',broke:true});
     const before=await read(page);
-    await expect(action(page,'wallet')).toBeDisabled();
+    await expect(action(page,'wallet')).toBeEnabled();
     await expect(action(page,'agenda')).toBeEnabled();
     await expect(action(page,'tour')).toHaveAttribute('data-service','slack');
     await fits(page);
@@ -203,8 +208,14 @@ test.describe('life between decisions',()=>{
     await expect(card.locator('blockquote')).toContainText(/lab/i);
     await action(page,'close').tap();
     await expect(action(page,'tour')).toHaveCount(0);
-    await action(page,'feed').tap();
+    await openFeed(page);
     await expect(page.locator('.j-feed-card[data-service=slack]')).toHaveCount(1);
+    await action(page,'close').tap();
+    await action(page,'wallet').tap();
+    await expect(action(page,'earn')).toBeEnabled();
+    await expect(page.locator('[data-action=journey-buy]:enabled')).toHaveCount(0);
+    await action(page,'earn').tap();
+    await expect(page.locator('.j-times')).toBeVisible();
     expect(await read(page)).toEqual(before);
   });
 
@@ -220,7 +231,7 @@ test.describe('life between decisions',()=>{
     });
     await action(page,'choose','rush').tap();
     await expect(page.locator('[data-key=course]')).toBeVisible();
-    await expect(page.locator('.j-bell .j-elapsed')).toContainText('+1 mo');
+    await expect(page.locator('.j-date .j-elapsed')).toContainText('+1 mo');
     await expect(page.locator('[data-stat=health] .down')).toHaveCount(1);
     const cues=()=>page.evaluate(()=>window.cues);
     if(quiet) expect(await cues()).toEqual([]);

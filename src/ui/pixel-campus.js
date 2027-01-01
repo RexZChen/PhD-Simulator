@@ -6,6 +6,7 @@ import { fieldArt,paintField,animateField } from './field-art.js';
 import { appearance } from './avatars.js';
 import { paintStudent } from './student-mood.js';
 import { paintLabSlide, animateLabSlide } from './lab-slide.js';
+import { atlasArt } from './atlas-art.js';
 import { yearbookArt } from './yearbook-art.js';
 import { printArt } from './yearbook-print.js';
 import { recordOf } from '../data/yearbook.js';
@@ -46,7 +47,7 @@ const glyphs={
   '!':'22202', '?':'71202', ':':'02020', '.':'00002', '+':'02720', '-':'00700',
 };
 
-function paint(canvas,seed) {
+export function paint(canvas,seed) {
   const ctx=canvas.getContext('2d');
   ctx.imageSmoothingEnabled=false;
   const n=k=>Math.floor(((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)*k);
@@ -875,6 +876,7 @@ export function paintExaminer(canvas,s,seat,frame=0) {
 export function paintPlate(canvas,s,kind,frame=0,stats=recordOf(s)) {
   const p=paint(canvas,s.seed);
   p.ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(kind==='atlas') return atlasArt(p,stats.travel,frame);
   yearbookArt(p,s,kind,frame);
   printArt(p,kind,frame,stats);
 }
@@ -914,7 +916,11 @@ export function paintReader(s,{quiet=false,headwear}={}) {
   const slot=document.querySelector('[data-paint]');
   const plate=document.querySelector('canvas[data-plate]');
   if(plate && s) stopPainting=showPlate(plate,s,quiet);
-  if (!slot) return;
+  if (!slot) {
+    const face=document.querySelector('.v-stage canvas[data-mood]');
+    if(face && s) paintStudent(face,s,face.dataset.mood,0,headwear);
+    return;
+  }
   const scene=slot.dataset.paint;
   const subject=slot.dataset.subject;
   const page=subject==='motivation' || subject==='route' && !s?.journey?.objectives?s?.seed+'.'+s?.journey?.pages.length:null;

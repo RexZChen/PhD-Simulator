@@ -129,7 +129,8 @@ export function lastYearView(s,{key,info}) {
   if(key==='push') return push(s,info,rest,view);
   if(key==='appendix') {
     const n=gap(g);
-    const terms=tr(`Finish this appendix to count the last ${n} ${n===1?'study':'studies'} as dissertation chapters. You’ll still need to defend and file.`,
+    const terms=tr((n===1?'Finish the appendix and your last study counts as a dissertation chapter.':
+      `Finish the appendix and your last ${n} studies count as dissertation chapters.`)+' You’ll still need to defend and file.',
       `补完这份附录，剩下的 ${n} 项才能按大论文章节算。写完还得答辩、交终稿。`);
     return view('lab',tr('Your PI circles the page limit. “The conference gave you eight pages. Does the library charge by the pound?”',
       '导师圈出这行字。“会议只让写八页，我理解。图书馆按斤收费吗？”')+'\n'+terms,{

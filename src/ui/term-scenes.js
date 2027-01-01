@@ -1,5 +1,6 @@
 import { extras, weekends, requirement } from '../data/degree.js';
 import { objectiveRun } from '../data/objectives.js';
+import { electivePreview } from '../data/timetable.js';
 import { careerPath } from '../data/placements.js';
 import { contactLabel } from '../engine/network.js';
 import { cold } from '../engine/callbacks.js';
@@ -104,6 +105,15 @@ function sickAtHome(s) {
     tr('You’re presenting at group meeting on Wednesday.','周三组会，轮到你讲。');
 }
 
+function elective(s,id,hint) {
+  const {title,days,start}=electivePreview(id);
+  const names=tr(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],[...'日一二三四五六']);
+  const when=tr('','周')+days.map(d=>names[d]).join(tr('/','、'))+' '+start;
+  // A delayed registration after fall classes end should not promise
+  // another lecture. The assigned work still belongs to the same course.
+  return [tr('Take ','选')+local(title),(s.month<3?when+' · ':'')+hint];
+}
+
 export function termView(s,{kind,info:b}) {
   const title=termName(kind);
   const a=prof(s.advisor);
@@ -111,11 +121,11 @@ export function termView(s,{kind,info:b}) {
     case 'term': return term(s,b.i);
     case 'course': {
       if(objectiveRun(s))return chapter('lab',title,tr(
-        '“Room 214. That’s where I took my prelim.” A fifth-year taps the syllabus. “Watch the grading. You need a 3.5 GPA to get in.”\nYou have one course slot left.',
+        'One slot left. A fifth-year whispers, “Prelim cutoff’s a 3.5 GPA. Pick the grader.”',
         '“214，我预考就在这儿。”师姐指了指你的选课单。“还差一门吧？先看给分。GPA 不到 3.5，连预考都不让进。”'),{
-        class:[tr('Take the foundations class','选基础课，优先保 GPA'),tr('Best for GPA · energy −6 · slower research','最能拉高 GPA · 精力 −6 · 研究放慢')],
-        pair:[tr('Team up for the project course','选项目课，和同学组队做研究'),tr('Meet a classmate · boost research','认识同学 · 推进研究')],
-        office:[tr('Take the small seminar','选小班研讨课'),tr('Meet a professor · prep for the oral · energy −5','认识教授 · 练口试 · 精力 −5')],
+        class:elective(s,'class',tr('GPA ↑ · lab ↓ · energy −6','最能拉高 GPA · 精力 −6 · 研究放慢')),
+        pair:elective(s,'pair',tr('Teammate · research ↑','认识搭档 · 推进研究')),
+        office:elective(s,'office',tr('Oral prep with prof · energy −5','认识教授 · 练口试 · 精力 −5')),
       },s.program.name);
       const g=requirement(s,'prelim');
       return chapter('lab',title,tr(`A fifth-year circles Room 214 on your map. “Prelim, qual, defense. Get comfortable.”\nOne course slot left. You need ${g.need} points for the prelim.`,

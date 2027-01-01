@@ -1,6 +1,6 @@
 import {
-  activities, extraActivities, blockValue, breakHealth, canPlan, firstDay, fixedMeeting, frozenPlan, hearing, interruptedTask, invitationTime, lastDay, lastMonth, lockedAt,
-  monthFor, nowTick, periodOf, planAt, plans, planToken, programWeeks, tickFor, validAgenda, weeklyCopies, currentPresets,
+  activities, extraActivities, blockRate, breakHealth, canPlan, firstDay, fixedMeeting, frozenPlan, hearing, interruptedTask, invitationTime, lastDay, lastMonth, lockedAt,
+  throughSlot, monthFor, nowTick, periodOf, planAt, planOrder, plans, planToken, programWeeks, tickFor, validAgenda, weeklyCopies, currentPresets,
 } from '../data/agenda.js';
 import { connection, requirement } from '../data/degree.js';
 import { activeProject, activePeers, award, effects, firstName, hasPartner, lastName, log, say } from './state.js';
@@ -71,10 +71,20 @@ export function visibleActivities(s,week=periodOf(s)) {
   return [...activities,...Object.keys(extraActivities).filter(id=>offered(s,{week,id}))];
 }
 const writeable=p=>p && !p.prior && ['Idea','Prototype','Experiments','Drafting'].includes(p.status);
+// Share the actual work and the companion with the campus film.
+export function paperWorkAt(s) {
+  const active=activeProject(s);
+  const project=writeable(active)?active:s.projects.find(writeable);
+  return {project,writing:!!project && (project.progress>=40 || project.kind==='thesis')};
+}
+export function walkingWith(s) {
+  const peers=activePeers(s);
+  return peers.find(x=>x.id===s.story?.tablePeer) || peers[0];
+}
 const unfinished=p=>writeable(p) && ['main','side','thesis'].includes(p.kind) &&
   (p.draft<100 || (p.kind!=='thesis' && p.progress<100));
 
-// A sprint commits the week to a specific draft. Do not silently redirect
+// A sprint commits the block to a specific draft. Do not silently redirect
 // it to a new project if the original goes out for review in the meantime.
 function manuscript(s,block) {
   const eligible=block.id==='reproduce'?p=>writeable(p) && ['main','side'].includes(p.kind) &&
@@ -96,7 +106,7 @@ export function blockLimits(id,slot=0) {
 // Calendar conflicts are checked by lockedAt. These are the constraints
 // that can change between booking a free slot and actually working it.
 export function blockReason(s,block) {
-  const {id,slot,week}=block;
+  const {id,day,slot,week}=block;
   const task=extra(id);
   if(task && !offered(s,block)) return 'context';
   const {health,energy}=blockLimits(id,slot);
@@ -105,40 +115,40 @@ export function blockReason(s,block) {
   if(task?.price) {
     // Reserve enough room for already booked outings, without charging
     // them until they happen. If funds run short, earlier plans go first.
-    const booked=planAt(s,week)===block;
-    const held=plans(s).reduce((sum,a)=>a.result || a.week===week || booked && a.week>week?
+    const existing=day!==undefined && slot!==undefined && planAt(s,week,day,slot);
+    const held=plans(s).reduce((sum,a)=>a.result || a===existing || existing===block && planOrder(a,block)>0?
       sum:sum+(extra(a.id)?.price||0),0);
     if(s.player.stats.money-(s.debt||0)-held<task.price) return 'money';
   }
   if(projectTask(id) && !manuscript(s,block)) return 'paper';
-  if(id==='crunch') {
-    for(const w of [week-1,week+1]) {
-      const a=planAt(s,w);
-      if(a?.id==='crunch' && (!a.result || a.result==='done' || a.result==='short')) return 'streak';
-    }
-  }
+  if(id==='crunch' && plans(s).some(a=>a.id==='crunch' && Math.abs(a.week-week)<=1 &&
+    (a.week!==week || a.day!==day || a.slot!==slot) &&
+    (!a.result || a.result==='done' || a.result==='short'))) return 'streak';
   return '';
 }
 
-// Saving a block never advances a turn. In-page edits coalesce to one
-// instruction per week, so dragging the same block around cannot fill a save.
-export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,project,ref}) {
+// Saving a block never advances a turn. Coalesce only edits to the same
+// slot on this page. Rewind preserves the original scope of older edits.
+export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,project,ref,bySlot}) {
   if(!canPlan(state) || turn!==planToken(state) || !Number.isInteger(week) || week<0 ||
     monthFor(week)>lastMonth(state) || !Number.isInteger(day) || day<firstDay(week) ||
     day>lastDay(state,week) || !Number.isInteger(slot) || slot<0 || slot>2 ||
     (!activities.includes(id) && !extra(id) && id!=='clear')) return blocked();
-  const old=planAt(state,week);
+  const legacy=replay && bySlot===undefined;
+  const atTarget=s=>legacy?planAt(s,week):planAt(s,week,day,slot);
+  const old=atTarget(state);
   if(old?.result || frozenPlan(state,old)) return blocked();
   if(id==='clear' && (!old || old.day!==day || old.slot!==slot)) return blocked();
   if(id!=='clear' && lockedAt(state,week,day,slot)) return blocked();
   const page=state.journey.pages.length;
   const task={page,week,day,slot,id};
+  if(!legacy) task.bySlot=true;
   if(named(id) && ref!==undefined) task.ref=ref;
   if(projectTask(id) && project!==undefined) task.project=project;
   if(replay) {
     // The rewind restores bookings before receipts from the same page. A
     // snack may have paid for the extra work between these two actions.
-    if(at!==page || (extra(id) && !offered(state,task))) return blocked();
+    if(at!==page || (!legacy && bySlot!==true) || (extra(id) && !offered(state,task))) return blocked();
     if(rules!==undefined) task.rules=rules;
   } else {
     if(blockReason(state,task)) return blocked();
@@ -149,9 +159,10 @@ export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,
   const s=structuredClone(state);
   if(s.summons?.from==='advisor' && !s.summons.answered) s.summons.block??=invitationTime(state);
   const list=s.journey.agenda??=[];
-  const existing=list.findIndex(a=>a.week===week && a.page===page);
+  const existing=list.findIndex(a=>a.page===page && a.week===week && a.bySlot===task.bySlot &&
+    (legacy || a.day===day && a.slot===slot));
   if(existing>=0) list.splice(existing,1);
-  if(id!=='clear' || planAt(s,week)) list.push(task);
+  if(id!=='clear' || atTarget(s)) list.push(task);
   if(!validAgenda(s)) return blocked();
   // Invalidate immediately so restoring an edited slot by hand can't
   // resurrect an old undo. Browsing and identical edits keep it intact.
@@ -163,10 +174,20 @@ export function setPlan(state,{turn,week,day,slot,id,replay=false,page:at,rules,
   return s;
 }
 
+// Both edits are private until the destination succeeds. Releasing the old
+// slot first frees its reserved cash and any restriction on adjacent sprints.
+export function movePlan(state,{turn,week,day,slot,toWeek,toDay,toSlot}) {
+  const old=planAt(state,week,day,slot);
+  if(!old || planAt(state,toWeek,toDay,toSlot)) return blocked();
+  const draft=setPlan(state,{turn,week,day,slot,id:'clear'});
+  return setPlan(draft,{turn:planToken(draft),week:toWeek,day:toDay,slot:toSlot,
+    id:old.id,ref:old.ref,project:old.project});
+}
+
 // The confirmation can undo just the new dates. A stale UI must never
 // remove an intervening edit, even one that left the agenda the same size.
 export function repeatPlan(state,{turn,week,day,slot,id},undo=null) {
-  const item=planAt(state,week);
+  const item=planAt(state,week,day,slot);
   if(!item || item.result || item.day!==day || item.slot!==slot || item.id!==id ||
       turn!==planToken(state) || lockedAt(state,week,day,slot)) return blocked();
   const copies=undo||weeklyCopies(state,item);
@@ -175,7 +196,7 @@ export function repeatPlan(state,{turn,week,day,slot,id},undo=null) {
   const added=[];
   for(const copy of copies) {
     if(undo) {
-      const old=planAt(state,copy.week);
+      const old=planAt(state,copy.week,copy.day,copy.slot);
       if(!old || old.day!==copy.day || old.id!==id || old.slot!==slot || old.ref!==copy.ref ||
          old.project!==copy.project || old.page!==state.journey.pages.length ||
          copy.week<=week || monthFor(copy.week)!==monthFor(week) || copy.day!==day+7*(copy.week-week)) return blocked();
@@ -187,7 +208,7 @@ export function repeatPlan(state,{turn,week,day,slot,id},undo=null) {
   return {run:next,added:undo?null:added};
 }
 
-function doExtra(s,a,task,value,kept) {
+function doExtra(s,a,task,{value,repeat},kept) {
   const delta={energy:-task.energy};
   if(task.price) delta.money=-task.price;
   const skill={};
@@ -197,7 +218,7 @@ function doExtra(s,a,task,value,kept) {
     if(Object.hasOwn(s.player.skills,key)) {
       // Repeating a workshop still has social value. The skill credit
       // belongs to the first visit of the month, as with interview prep.
-      if(value()===4) skill[key]=n;
+      if(!repeat) skill[key]=change;
     } else if(key==='bond') who.bond=Math.min(100,who.bond+change);
     else if(key==='regard') {
       // Match the desktop's once-per-month conversation and soft ceiling.
@@ -222,13 +243,13 @@ function doExtra(s,a,task,value,kept) {
   });
 }
 
-function doTask(s,a) {
-  const value=n=>blockValue(s,a.week,a.id,n);
+function doTask(s,a,calendar=plans(s)) {
+  const rate=blockRate(s,a.week,a.id,a.day,a.slot);
+  const {value,repeat}=rate;
   const energy=-blockLimits(a.id,a.slot).energy;
-  const repeat=value()<4;
-  const prior=plans(s).filter(old=>old.week<a.week && old.id===a.id && old.result);
+  const prior=calendar.filter(old=>old.id===a.id && old.result && planOrder(old,a)<0);
   const kept=prior.filter(old=>old.result==='done' || old.result==='short').length;
-  if(extra(a.id)) return doExtra(s,a,extra(a.id),value,kept);
+  if(extra(a.id)) return doExtra(s,a,extra(a.id),rate,kept);
   const bumped=prior.at(-1)?.result==='lost';
   switch(a.id) {
     case 'shift':
@@ -250,15 +271,14 @@ function doTask(s,a) {
         gains(false)+'。实验室凌晨两点自动熄灯。你找到了总闸。恭喜，今天解决了一个真问题。'];
     }
     case 'paper': {
-      const current=activeProject(s);
-      const p=writeable(current)?current:s.projects.find(writeable);
+      const {project:p,writing}=paperWorkAt(s);
       const late=a.slot===2;
       effects(s,{energy,health:late?-2:-1});
       if(!p) {
-        effects(s,{skill:{research:1},readiness:2});
+        const legacy=!a.bySlot && planAt(s,a.week,a.day,a.slot)===a;
+        effects(s,{skill:{research:legacy?1:repeat?0:value(1)},readiness:legacy?2:value(2)});
         return ['Every draft is out of your hands. You do the reading you cited.','稿子都交出去了。你头一回从头到尾读完了那篇被你引用了三次的论文。'];
       }
-      const writing=p.progress>=40 || p.kind==='thesis';
       const key=writing?'draft':'progress';
       const old=p[key];
       p[key]=Math.min(100,old+value(writing?6:4));
@@ -277,17 +297,18 @@ function doTask(s,a) {
     case 'study': {
       const gate=requirement(s);
       if(gate?.kind==='prelim' && gate.have<gate.need) {
-        effects(s,{coursework:value(),energy,readiness:1});
+        effects(s,{coursework:value(),energy,readiness:value(1)});
         if(repeat) return [`Coursework +${value()}. This time the answer key is wrong.`,
           `课程 +${value()}。这回还真是参考答案错了。`];
-        return ['Coursework +4. The solution is obvious now that you’ve seen it.','课程 +4。看过答案之后，这题果然一眼就会。'];
+        return [`Coursework +${value()}. The solution is obvious now that you’ve seen it.`,
+          `课程 +${value()}。看过答案之后，这题果然一眼就会。`];
       }
       effects(s,{readiness:value(),confidence:value(2),energy});
       if(repeat) return ['You teach the last two slides to an empty room. Nobody interrupts.','对着空教室讲了最后两页。头一次没人打断。'];
       return ['You rehearse a proof at the whiteboard. This time you can put the marker down.','在白板前把证明从头讲了一遍。这回，没把笔攥出汗。'];
     }
     case 'practice':
-      effects(s,{skill:{communication:Number(!repeat)},readiness:value(3),trust:value(2),satisfaction:value(2),energy});
+      effects(s,{skill:{communication:repeat?0:value(1)},readiness:value(3),trust:value(2),satisfaction:value(2),energy});
       if(bumped) return ['Under “Progress since last meeting” you put the minutes of the meeting.',
         '邮件里有一项「自上次会面以来的进展」。你贴了上次的会议纪要。'];
       if(kept===2) return ['“Could you put these in a shared doc?” You send the link again.',
@@ -297,7 +318,7 @@ function doTask(s,a) {
       if(repeat) return ['“Thanks.” You get a second email. “Please see previous email.”','导师回了句“谢谢”。紧跟着又来一封，“请回复上一封邮件。”'];
       return ['You send a one-page update. Your advisor replies to a typo on line three.','你给导师发了一整页进度。导师秒回。“第三行，应该是‘地’。”'];
     case 'jobs':
-      effects(s,{career:value(3),energy,skill:{coding:Number(!repeat)}});
+      effects(s,{career:value(3),energy,skill:{coding:repeat?0:value(1)}});
       if(kept===2) return ['“Tell me about a time you disagreed with a manager.” Two hours to pick one.',
         '“能说一次你和上级意见不一致的经历吗？”两个小时，光用来挑了。'];
       if(kept%4===3) return ['You finish the problem in eleven minutes. You spend the rest practicing how to sound surprised.',
@@ -305,8 +326,7 @@ function doTask(s,a) {
       if(repeat) return ['The interviewer in your head asks about complexity. You ask for a minute.','你想象面试官追问时间复杂度。你请他稍等。他等了两小时。'];
       return ['One interview problem, two approaches. You can now explain one of them out loud.','一道面试题，两种解法。现在你能把其中一种讲明白了。'];
     case 'friend': {
-      const peers=activePeers(s);
-      const friend=peers.find(x=>x.id===s.story?.tablePeer) || peers[0];
+      const friend=walkingWith(s);
       effects(s,{hope:value(),stress:-value(5),loneliness:-value(7)});
       if(!friend) return ['You call home from the bus stop. Two buses go by.','在车站给家里打电话。不知不觉错过了两班车。'];
       const name=firstName(friend.name);
@@ -325,7 +345,7 @@ function doTask(s,a) {
         `你跟 ${name} 绕远路回家。一路上，谁都没提论文。`];
     }
     case 'break': {
-      const health=breakHealth(s,a.week);
+      const health=breakHealth(s,a.week,a.day,a.slot);
       effects(s,{health,energy:value(6),hope:value(2),stress:-value(6)});
       if(bumped) return ['This time the phone stays in your coat. When you check, it’s still only four minutes past the hour.',
         '这回手机留在了外套里。实在没忍住摸出来看了一眼，才过去四分钟。'];
@@ -351,7 +371,7 @@ function doTask(s,a) {
 export function forecast(s,block) {
   // Only an existing pre-upgrade booking skips the limits, as in useTime.
   // An unsaved proposal has no rules marker yet either.
-  const legacy=block.rules===undefined && planAt(s,block.week)===block;
+  const legacy=block.rules===undefined && planAt(s,block.week,block.day,block.slot)===block;
   if((!activities.includes(block.id) && !extra(block.id)) || (!legacy && blockReason(s,block))) return {};
   const {player}=s;
   const draft={...s,
@@ -402,17 +422,18 @@ function recover(s,a,reason) {
   settle(s,a,'rest',['Unplanned rest. '+en,'强制休息。'+zh]);
 }
 
-// The planner overlays a single two-hour discretionary block per period.
-// Resolve only the time actually consumed by applyTurn, including a partial
-// deadline week and the first month of a season interrupted by an event.
-export function useTime(s,weeks,leave) {
+// Work through blocks in date and time order. Resolve only the time consumed
+// by applyTurn, even in a partial deadline week or an interrupted season.
+export function useTime(s,weeks,leave,through) {
   if(!s.journey?.agenda?.length) return;
   const start=nowTick(s),end=start+Math.round(weeks*5);
   const sm=s.summons;
   const hit=sm?.answered && sm.from==='advisor' && sm.move!=='decline' && interruptedTask(s);
-  for(const a of plans(s)) {
+  const calendar=plans(s);
+  for(const a of calendar) {
     const when=tickFor(s,a.week,a.day);
-    if(a.result || when>=end) continue;
+    if(a.result || when>=end || through && !throughSlot(through,a)) continue;
+    if(through) a.liveAt=s.journey.pages.length;
     if(when<start) {
       if(a.rules && (extra(a.id) || blockLimits(a.id,a.slot).energy)) recover(s,a,'expired');
       continue;
@@ -442,7 +463,7 @@ export function useTime(s,weeks,leave) {
       recover(s,a,reason);
       continue;
     }
-    const lines=doTask(s,a);
+    const lines=doTask(s,a,calendar);
     if(a.id==='exchange' && activityWho(s,a)?.talks>=6) award(s,'keptintouch');
     if(hit===a) settle(s,a,'short',['The meeting ends early. '+lines[0],'会提前结束了。'+lines[1]]);
     else settle(s,a,'done',lines);

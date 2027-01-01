@@ -15,9 +15,15 @@ import './ui/redraw.css';
 import { redraw,canDive } from './engine/redraw.js';
 import './ui/phone.css';
 import './ui/phone-pages.css';
+import './ui/phone-preview.css';
 import './ui/passage.css';
 import './ui/agenda.css';
 import './ui/daily.css';
+import './ui/app-fan.css';
+import './ui/app-shelf.css';
+import './ui/car-app.css';
+import './ui/life-app.css';
+import './ui/pet-app.css';
 import { canWear, stampIds } from './data/album.js';
 import { paintFittings, celebrateStamps } from './ui/album.js';
 import './ui/album.css';
@@ -30,6 +36,7 @@ import { showDecision, newBest } from './ui/decision-reveal.js';
 import { showTransition, replayTransition } from './ui/transitions.js';
 import './ui/transitions.css';
 import './ui/venue-calendar.css';
+import './ui/calendar-views.css';
 import './ui/student-store.css';
 import './ui/monthly-statement.css';
 import './ui/oral.css';
@@ -42,8 +49,9 @@ import { syncInterviewClock } from './ui/interview-clock.js';
 import './ui/interview-clock.css';
 import './ui/circle.css';
 import './ui/voices.css';
-import { selectDay,contactDay } from './ui/agenda.js';
-import { setPlan, repeatPlan } from './engine/agenda.js';
+import { selectDay,contactDay,shiftDay,nextOpen,appDay } from './ui/agenda.js';
+import { planAt, weekFor, monthFor } from './data/agenda.js';
+import { setPlan, repeatPlan, movePlan } from './engine/agenda.js';
 import { applyPreset } from './engine/agenda-presets.js';
 import { fillWeeks, undoWeeks } from './engine/plan-series.js';
 import { purchase } from './engine/pocket.js';
@@ -55,18 +63,31 @@ import { showPassage } from './ui/passage.js';
 import './ui/yearbook.css';
 import './ui/pocket-reader.css';
 import './ui/state-signals.css';
+import './ui/cover-v3.css';
+import './ui/campus.css';
+import './ui/movie.css';
+import './ui/degree-line.css';
+import { growDegree,markReceipt } from './ui/degree-line.js';
+import { screenMovie,movieClip } from './ui/campus-movie.js';
+import { cutaway } from './ui/movie-script.js';
+import { clockSpeed,campusDate } from './ui/campus-time.js';
+import { progressCampus } from './engine/campus.js';
 import { stateScene,stateChange } from './ui/state-signals.js';
 import { fitReader,watchReader } from './ui/pocket-reader.js';
 import { journeyScreen, needsSignature } from './ui/journey.js';
 import { syncChoiceJump } from './ui/choice-jump.js';
 import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
 import { rewind,forks } from './ui/rewind.js';
-import { respond } from './ui/phone.js';
+import { respond,phoneCue } from './ui/phone.js';
 import { applyAppTask, handlesScene } from './engine/app-work.js';
-import { unlockedPhones } from './data/phone.js';
+import { services,unlockedPhones } from './data/phone.js';
+import { syncFan,collapseFan,fanKeys } from './ui/app-fan.js';
+import { shelfApps,newApps } from './ui/app-shelf.js';
+import { petTap } from './ui/pet-app.js';
 import { filterAppRows } from './ui/phone-pages.js';
 import { downloadSouvenir } from './ui/souvenir.js';
 import { downloadYearbook } from './ui/yearbook-poster.js';
+import { paintTickets,saveTicket } from './ui/trip-tickets.js';
 import { paintReader } from './ui/pixel-campus.js';
 import { enterJourney, newJourney, leaveJourney, playPage, pendingTransition, journeyMoment } from './engine/journey.js';
 import { storage as deviceStorage } from './platform/storage.js';
@@ -102,6 +123,7 @@ let meta = loaded.meta;
 let desktop;
 let oral;
 let topicClock;
+let movie;
 let notices = [loaded.notice, loaded.error].filter(Boolean);
 let ui = { screen: 'boot', wizardStep: 0, wizardChoice: run && run.phase !== 'ending' ? 'continue' : 'random', eula: false, app: 'dashboard', browserTab: 'overgrief', mailFolder: 'inbox', selectedMail: null, chatChannel: 'advisor', startMenu: false, minimized: false, confirm: null, dialog: null, balloons: [], saveError: loaded.error, effort: 'generic', contact: false };
 ui.reader=!!trial || params.get('classic')!=='1';
@@ -342,12 +364,16 @@ root.addEventListener('input',e=>{
 });
 
 function render({ restoreTyping = false, preserveScroll = true, fresh = false } = {}) {
+  const oldDegree=root.querySelector('.v-degree');
+  movie?.stop();
+  movie=null;
   topicClock?.stop();
   topicClock=null;
   oral?.close();
   oral=null;
   // Opening a tool resets its disclosures. It is still the same paper.
   const reply=ui.reader && (!fresh || ['agenda','wallet','feed'].includes(ui.readerPanel))?readReply(root):null;
+  const choiceScroll=preserveScroll?document.querySelector('.v-campus .j-content')?.scrollTop:0;
   const readerScroll=preserveScroll?document.querySelector('.reader')?.scrollTop:0;
   const sheetScroll=preserveScroll?document.querySelector('.j-sheet-body')?.scrollTop:0;
   if (!ui.reader && run?.journey?.active && ui.screen==='game') {
@@ -394,15 +420,20 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
   mixAudio();
   watchReader(root);
   paintReader(ui.screen==='game'?run:null,meta.settings);
+  movie=screenMovie(root,run,ui,meta.settings,finishClip);
+  growDegree(root,oldDegree,meta.settings.quiet);
   if(ui.readerPanel==='album') paintFittings(root,run);
+  if(ui.readerPanel==='atlas' || ui.readerPanel==='extra' && ui.extra==='trip') paintTickets(root,run);
   const reader=document.querySelector('.reader');
   if(reader && readerScroll) reader.scrollTop=readerScroll;
+  const content=reader?.querySelector('.j-content');
+  if(choiceScroll && content) content.scrollTop=choiceScroll;
   const sheet=document.querySelector('.j-sheet-body');
   if(sheet && sheetScroll) sheet.scrollTop=sheetScroll;
   followThreads();
   desktop?.syncMeetingArrival(run, ui.app === 'story' ? {...meta.settings, quiet:true} : meta.settings, () => !!(ui.dialog || ui.confirm || ui.saves));
   syncSceneTimer();
-  syncChoiceJump(root,ui.reader && !ui.readerPanel && !ui.saves && !ui.confirm);
+  syncChoiceJump(root,ui.reader && !ui.readerPanel && !ui.saves && !ui.confirm && !root.querySelector('.v-folded'));
   syncInterviewClock(root,clock=>{
     if(!ui.reader || ui.readerBusy || ui.readerPanel || ui.saves || ui.confirm ||
        !clock.isConnected || journeyMoment(run).token!==clock.dataset.turn) return;
@@ -415,6 +446,7 @@ function render({ restoreTyping = false, preserveScroll = true, fresh = false } 
     desktop.paintBoard();
   }
   restoreFocus(previousFocus);
+  syncFan(root);
   if(ui.readerPanel==='pitch') topicClock=pitchClock(root,run.topicDesk,(panel,left)=>{
     if(!panel.isConnected || ui.readerPanel!=='pitch') return;
     run=editPitch(run,{turn:panel.dataset.turn,mode:'pause',left});
@@ -514,6 +546,12 @@ function answerTripQuestion(id) {
 }
 function persist() {
   if (!run) return;
+  if(run.journey?.live && loaded.run?.journey?.pages.length===run.journey.pages.length) {
+    const insert=cutaway(run,loaded.run);
+    // A meal, a reply and a stat action can all happen in one pause.
+    // These are already paid for. Replay their pictures in receipt order.
+    if(insert) (ui.inserts??=[]).push({...insert,page:run.journey.pages.length,seed:run.seed});
+  }
   const result = saveRun(storage, run, meta);
   meta = result.meta; ui.saveError = result.error; loaded.run = run; loaded.meta = meta;
 }
@@ -622,7 +660,13 @@ function perform(action, options = {}) {
     if (action.type === 'SUBMIT') document.querySelector('[data-submission-receipt]')?.focus();
   } catch (error) { notify(error.message || t('That action is unavailable.')); render(); }
 }
+function resetScreening() {
+  movie?.stop();
+  movie=null;
+  Object.assign(ui,{campusTurn:null,moviePaused:false,sceneGap:0,inserts:[],playhead:null,seenLines:[],newApps:[],phonePage:null,phoneRead:null,phoneFromFan:false,extraReturn:null});
+}
 function startRun(seed, answers, story = false, echo = null) {
+  resetScreening();
   const stamps=echo?run?.journey?.starterStamps:meta.paperStamps?.length;
   ui.newStamps=[];
   ui.newBest='';
@@ -706,6 +750,108 @@ function setPresentation(reader,game) {
   render({preserveScroll:false,fresh:true});
 }
 
+function openApps(focus) {
+  Object.assign(ui,{readerPanel:'fan',readerError:null,phoneFromFan:false,timelineReturn:null,extraReturn:null});
+  render();
+  ui.newApps=[];
+  if(focus) root.querySelector(`.j-app-fan [data-service="${focus}"]`)?.focus({preventScroll:true});
+}
+
+function closeApps() {
+  collapseFan(root,()=>{
+    ui.readerPanel=null;
+    render();
+    root.querySelector('[data-dock-anchor]')?.focus({preventScroll:true});
+  });
+}
+
+function openDaily(id,switching=false,focus=null) {
+  Object.assign(ui,{readerError:null,phoneFromFan:false,extraReturn:null,timelineReturn:null});
+  if(!switching) {
+    ui.calendar=null;
+    ui.calendarList=false;
+  }
+  if(id==='feed') {
+    ui.phoneFocus=focus;
+    ui.phoneRead=journeyMoment(run).token;
+    ui.phonePage=run.journey.pages.length;
+  }
+  ui.readerPanel=id;
+  render({preserveScroll:false,fresh:true});
+}
+
+// A shortcut only highlights a real option. A second tap in the normal
+// calendar, shop or stat menu performs the action and charges it once.
+function followAppLink(id,suggestion) {
+  if(id==='wallet') {
+    openDaily('wallet');
+    const price=[...root.querySelectorAll('.j-pocket-tag')].find(b=>b.dataset.id===suggestion);
+    price?.focus({preventScroll:true});
+    price?.scrollIntoView({block:'center'});
+  } else if(id==='agenda' || id==='pet') {
+    const task=id==='pet'?'pet':suggestion;
+    const day=appDay(run,task);
+    if(!day) return openDaily('agenda');
+    ui.calendar=day;
+    ui.calendarList=false;
+    openDaily('agenda',true);
+    const card=root.querySelector('.j-task.cal-suggest,.j-times .own[aria-pressed=true]');
+    card?.focus({preventScroll:true});
+    card?.scrollIntoView({block:'center'});
+  } else if(['energy','health','stress'].includes(id)) {
+    const trigger=' [data-action="journey-stat"][data-stat="'+id+'"]';
+    ui.readerPanel=root.querySelector('.j-hud'+trigger)?null:'file';
+    render({preserveScroll:false});
+    const anchor=root.querySelector((ui.readerPanel?'.j-file':'.j-hud')+trigger);
+    if(ui.readerPanel) anchor?.scrollIntoView({block:'center'});
+    showStat(root,run,anchor);
+  }
+}
+
+// A tool always opens on the date shown in the film. Nothing runs in a
+// background tab and wall-clock time is never added on resume.
+function checkpointMovie() {
+  if(!run?.journey?.live || !movie || ui.readerBusy || ui.readerPanel || ui.saves || ui.confirm) return;
+  const before=run;
+  run=progressCampus(run,movie.current());
+  if(before!==run) persist();
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) checkpointMovie();
+});
+window.addEventListener('pagehide',checkpointMovie);
+
+function finishClip({shot,next,insert,skip}) {
+  const stage=root.querySelector('.v-stage');
+  if(!stage || !run.journey.live || ui.readerBusy || ui.readerPanel || ui.saves || ui.confirm) return;
+  if(insert && !skip) {
+    ui.inserts.shift();
+    const resume=movieClip(run,ui).shot;
+    if(!resume) return void advanceReader(stage,{id:'go'});
+    const {day,minute}=run.journey.live;
+    ui.sceneGap=resume.day-day;
+    if(resume.day>day || resume.start>minute) {
+      run=progressCampus(run,{day:resume.day,minute:resume.start});
+      persist();
+    }
+    render();
+    return;
+  }
+  if(shot && !skip) {
+    // Close a personal booking at its actual end. Its receipt is visible
+    // while the player can still change the rest of the day.
+    const until=next && shot.block==null?{day:next.day,minute:next.start}:{day:shot.day,minute:shot.end};
+    ui.sceneGap=until.day-shot.day;
+    run=progressCampus(run,until);
+    persist();
+    if(next || ui.inserts?.length) {
+      render();
+      return;
+    }
+  }
+  void advanceReader(stage,{id:'go',skip});
+}
+
 async function finishSpan(turn) {
   let slice=performance.now(),step=turn.next();
   while(!step.done) {
@@ -734,10 +880,14 @@ async function changeOneChoice() {
   ui.readerBusy=true;
   ui.readerError=null;
   modal.setAttribute('aria-busy','true');
+  const button=modal.querySelector('[data-action="journey-confirm"]');
+  button.disabled=true;
+  button.textContent=meta.settings.lang==='zh'?'正在回到那一天……':'Rewinding to that day…';
   try {
     const draft=await finishSpan(rewind(run,meta.runs,ui.rewindTo));
     const saved=saveRun(storage,draft,{...meta,runs:(meta.runs||0)+1});
     if(saved.error) throw new Error(t(saved.error));
+    resetScreening();
     loaded.run=run=draft;
     loaded.meta=meta=saved.meta;
     Object.assign(ui,{pace:null,newStamps:[],newBest:'',yearPage:0,saveError:null,phoneRead:null,disclosures:{}});
@@ -750,14 +900,16 @@ async function changeOneChoice() {
 
 // Commit a whole span of time or none of it. A tap remains bound to its
 // original page even if it arrives after the next decision has been painted.
-async function advanceReader(target,{id=target.dataset.id,answers,delegate=false}={}) {
+async function advanceReader(target,{id=target.dataset.id,answers,delegate=false,skip=false}={}) {
   if (!ui.reader || ui.readerBusy || !target.isConnected) return;
   const before=run,stage=root.querySelector('.j-stage');
+  const previousReceipt=stage.querySelector('.v-degree [data-receipt]')?.dataset.receipt;
   ui.readerBusy=true;
   ui.readerError=null;
   stage.setAttribute('aria-busy','true');
   try {
     const settings={pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,handsOn:meta.settings.handsOn===true,handMail:meta.settings.handMail===true,paperWork:meta.settings.paperWork!==false,pitchPapers:askForPitch(before,meta.settings),answers};
+    settings.cinema=!!before.journey.live || before.phase==='playing' && !!before.journey.objectives;
     const kind=stage.querySelector('.j-copy')?.dataset.scene??stage.dataset.scene;
     if(kind==='labLoop') Object.assign(settings,suggestedPitch(before));
     if(kind==='exam' && id!=='master') settings.slide=preparedTalk(before).journey.slide;
@@ -765,7 +917,20 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
     if(opening) settings.replyEdits=Number(opening.dataset.version);
     const turn=delegate?delegateApplications(before,target.dataset.turn,settings):
       playPage(before,target.dataset.turn,id,settings);
-    run=await finishSpan(turn);
+    let draft=await finishSpan(turn);
+    if(skip || !clockSpeed(meta.settings)) {
+      // Skipping omits only the screening. Every decision is still a stop.
+      while(draft.journey.live) {
+        const moment=journeyMoment(draft);
+        draft=await finishSpan(playPage(draft,moment.token,'go',{...settings,cinema:true,answers:undefined,slide:undefined,
+          replyEdits:0,pitch:undefined,fromPaper:undefined,pitchPapers:askForPitch(draft,meta.settings)}));
+      }
+    }
+    run=draft;
+    const sceneGap=before.journey.live && draft.journey.live?
+      campusDate(draft)-campusDate(before):0;
+    ui.newApps=newApps(before,run,before.journey.live?ui.newApps:[]);
+    Object.assign(ui,{campusTurn:null,moviePaused:false,inserts:[],sceneGap});
     const priorStamps=meta.paperStamps||[];
     const priorBests=meta.paperBests;
     ui.yearPage=0;
@@ -793,11 +958,12 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
   if(!ui.readerError) {
     showPassage(root,before,run,meta.settings);
     const afterFilm=()=>{
+      markReceipt(root,previousReceipt,meta.settings.quiet);
       showDecision(root,before,run);
       if(ui.newStamps?.length) celebrateStamps(root,ui.newStamps);
       else showDistinction(root,before,run);
     };
-    if(!showPaper(root,run,journeyMoment(run),meta.settings,afterFilm)) {
+    if(!showPaper(root,run,journeyMoment(run),meta.settings,afterFilm,before.journey.pages.length)) {
       if(!meta.settings.quiet && sealedPaper(before) && !sealedPaper(run))
         play(paperLetters(before).some(({file})=>!file.outcome.endsWith('Reject'))?'accept':'reject');
       afterFilm();
@@ -922,6 +1088,13 @@ document.addEventListener('keydown', e => {
   if (ui.readerBusy || (ui.reader && e.repeat && /^[1-9 ]$|^Enter$/.test(e.key))) return;
   containDialogTab(e);
   if (e.defaultPrevented) return;
+  if(ui.readerPanel==='fan') {
+    if(e.key==='Escape') {
+      e.preventDefault();
+      if(!e.repeat) closeApps();
+    } else fanKeys(root,e);
+    return;
+  }
   if(ui.readerPanel==='research') {
     const selector=e.key==='Escape'?'[data-op="close"]':/^[123]$/.test(e.key) && !ui.research.editing && ui.research.page==null?
       '[data-slot="'+(Number(e.key)-1)+'"]':null;
@@ -945,13 +1118,19 @@ document.addEventListener('keydown', e => {
   if (['Enter', ' '].includes(e.key) && e.target.closest('button, a[href], summary, [role="button"]')) return;
   const activeModal = [...document.querySelectorAll('.modal, .say-menu[role="dialog"]')].at(-1);
   if (ui.reader && !ui.saves && !ui.confirm) {
+    if(!activeModal && !ui.readerPanel && movie && !root.querySelector('.j-stat-pop') && [' ','ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      if(!e.repeat) root.querySelector(e.key===' '?'.v-controls [data-action=journey-hold]':'[data-action=journey-skip]')?.click();
+      return;
+    }
     if (e.key==='Escape') {
       if(oral) {e.preventDefault();if(!e.repeat)oral.escape();return;}
-      if(ui.readerPanel==='phone') {
+      if(['phone','extra'].includes(ui.readerPanel)) {
         e.preventDefault();
         if(!e.repeat) root.querySelector('[data-action="journey-phone-back"]')?.click();
         return;
       }
+      if(!ui.readerPanel) checkpointMovie();
       ui.readerPanel=ui.readerPanel?null:'menu'; render();
     } else if(!activeModal && root.querySelector('.b-stage') && ['ArrowLeft','ArrowRight'].includes(e.key)) {
       e.preventDefault();
@@ -994,10 +1173,10 @@ root.addEventListener('touchstart',event=>{
     return;
   }
   const close=ui.readerPanel==='feed' && event.target.closest('.j-shade header,.j-grip');
-  if(!close && (ui.readerPanel || !event.target.closest('.j-picture,.j-phone-tour,.j-bell') ||
-    !root.querySelector('.j-bell') || root.querySelector('.reader').scrollTop>1)) return;
+  if(!close && (ui.readerPanel || !event.target.closest('.j-picture,.v-camera,.j-phone-tour,.j-bell,.v-date') ||
+    !root.querySelector('.j-bell,[data-action=journey-inbox]') || root.querySelector('.reader').scrollTop>1)) return;
   const {clientX:x,clientY:y}=event.touches[0];
-  const surface=close?close.closest('.j-sheet'):root.querySelector('.j-bell');
+  const surface=close?close.closest('.j-sheet'):root.querySelector('.j-bell,[data-action=journey-inbox]');
   pull={x,y,close:!!close,node:event.target,surface,threshold:close?24:48,
     still:meta.settings.quiet || matchMedia('(prefers-reduced-motion: reduce)').matches};
 },{passive:true});
@@ -1033,8 +1212,15 @@ root.addEventListener('touchend',event=>{
     return;
   }
   const dy=(y-from.y)*(from.close?-1:1);
-  if(dy>=from.threshold && dy>Math.abs(x-from.x)*1.4)
-    root.querySelector(from.close?'.j-shade [data-action="journey-close"]':'.j-bell')?.click();
+  if(dy>=from.threshold && dy>Math.abs(x-from.x)*1.4) {
+    if(event.cancelable) event.preventDefault();
+    if(from.close) root.querySelector('.j-shade [data-action="journey-close"]')?.click();
+    else if(!ui.readerPanel) {
+      // A downward swipe still goes straight to the notification shade.
+      checkpointMovie();
+      openDaily('feed');
+    }
+  }
 },{passive:false});
 
 // Keep the opened conversation in view when the previous card collapses.
@@ -1050,11 +1236,15 @@ root.addEventListener('toggle',event=>{
 },true);
 root.addEventListener('click', event => {
   if (ui.readerBusy) return;
+  if(movie && !ui.readerPanel && !ui.saves && !ui.confirm && event.target.closest('button')) checkpointMovie();
   if(event.target.matches('canvas[data-plate]')) {
     tapPlate(event.target,event.clientX);
     return;
   }
   if(event.target.matches('.pitch-scrim')) { root.querySelector('.pitch-board [data-mode="close"]')?.click(); return; }
+  if(ui.readerPanel==='fan' && event.target.closest('.j-app-fan') && !event.target.closest('button')) {
+    closeApps(); return;
+  }
   if (event.target.matches('.j-overlay')) { ui.readerPanel=null; render(); return; }
   const word = event.target.closest('[data-tg-pick]');
   if (word && desktop.talkRunning()) { play('click'); desktop.pickWord(word.dataset.tgPick); return; }
@@ -1094,6 +1284,36 @@ root.addEventListener('click', event => {
     play(cue||'click');
   }
   switch (action) {
+    case 'journey-campus':
+      if(ui.readerPanel || !target.isConnected || !ui.reader || run.journey.live) return;
+      ui.campusTurn=ui.campusTurn?null:journeyMoment(run).token;
+      render({preserveScroll:false});
+      root.querySelector(ui.campusTurn?'#v-day':'#j-title')?.focus({preventScroll:true});
+      return;
+    case 'journey-clock':
+      if(!['0','1','2','4'].includes(id) || !ui.reader || !target.isConnected) return;
+      meta.settings.daySpeed=Number(id);
+      saveMeta(); render();
+      return;
+    case 'journey-hold':
+      if(!run?.journey?.live || !movie || ui.readerPanel || !target.isConnected) return;
+      ui.moviePaused=!ui.moviePaused;
+      ui.readerError=null;
+      render(); return;
+    case 'journey-skip':
+      if(!run?.journey?.live || !movie || ui.readerPanel || !target.isConnected) return;
+      movie.stop();
+      void advanceReader(root.querySelector('.v-stage'),{id:'go',skip:true}); return;
+    case 'journey-next-booking':
+      if(!target.isConnected || (ui.readerPanel && ui.readerPanel!=='timeline')) return;
+      ui.calendar={...selectDay(run,Number(target.dataset.month),Number(target.dataset.day),Number(target.dataset.slot)),view:'day'};
+      ui.calendarList=false;
+      ui.readerPanel='agenda';
+      render({preserveScroll:false}); return;
+    case 'journey-tool':
+      if(!target.isConnected || !['feed','agenda','wallet'].includes(id) || !['feed','agenda','wallet'].includes(ui.readerPanel)) return;
+      openDaily(id,true);
+      return;
     case 'journey-reader': setPresentation(true,ui.screen==='game'); return;
     case 'journey-classic': void openDesktop(); return;
     case 'journey-start':
@@ -1132,16 +1352,17 @@ root.addEventListener('click', event => {
       ui.exitChoice=null;
       void advanceReader(target); return;
     }
+    case 'journey-earn':
     case 'journey-contact': {
       if(!target.isConnected) return;
-      const selection=contactDay(run,id,target.dataset.turn);
+      const selection=action==='journey-earn'?shiftDay(run):contactDay(run,id,target.dataset.turn);
       if(!selection) return;
       ui.calendar=selection;
       ui.calendarList=false;
       ui.readerError=null;
       ui.readerPanel='agenda';
       render({preserveScroll:false,fresh:true});
-      const task=root.querySelector('.j-task[data-ref]') || root.querySelector('.j-appointment');
+      const task=root.querySelector('.j-task.cal-suggest,.j-task[data-ref]') || root.querySelector('.j-appointment');
       task?.scrollIntoView({block:'center'});
       return;
     }
@@ -1173,7 +1394,8 @@ root.addEventListener('click', event => {
       if(receipt) {
         const match=source+' [data-action="journey-stat"][data-stat="'+sourceStat+'"]';
         const ref=origin && root.querySelector(match+'[data-stat-origin="'+origin+'"]');
-        const anchor=ref || root.querySelector(match+':not([data-stat-origin])');
+        const anchor=ref || root.querySelector(match+':not([data-stat-origin])') ||
+          root.querySelector('.v-screen .j-pulse[data-stat="'+sourceStat+'"]');
         // A final experiment can replace the experiment link with a draft link.
         if(origin && !ref) anchor?.scrollIntoView({block:'nearest'});
         showStat(root,run,anchor,receipt);
@@ -1195,13 +1417,14 @@ root.addEventListener('click', event => {
       return;
     case 'journey-album':
       ui.stamp=stampIds.includes(id)?id:null; ui.readerPanel='album'; render({preserveScroll:false}); return;
+    case 'journey-plan-next':
+      if(ui.readerPanel || !target.isConnected) return;
+      ui.calendar={...(nextOpen(run)||selectDay(run)),view:'day'};
+      ui.calendarList=false;
+      openDaily('agenda',true); return;
     case 'journey-wallet':
     case 'journey-agenda':
-      ui.readerError=null;
-      ui.calendar=null;
-      ui.calendarList=false;
-      ui.readerPanel=action.slice('journey-'.length);
-      render({preserveScroll:false,fresh:true});
+      openDaily(action==='journey-wallet'?'wallet':'agenda');
       return;
     case 'journey-agenda-switch':
       if(ui.readerPanel!=='agenda' || !target.isConnected) return;
@@ -1218,29 +1441,68 @@ root.addEventListener('click', event => {
       root.querySelector('.j-planner .j-picker')?.scrollIntoView({block:'nearest'});
       return;
     }
+    case 'journey-revise':
+    case 'journey-move':
+    case 'journey-move-cancel': {
+      if(ui.readerPanel!=='agenda' || !target.isConnected) return;
+      const {week,day,slot}=target.dataset;
+      const calendar=ui.calendar;
+      if(action==='journey-move-cancel') {
+        const a=calendar.moving;
+        ui.calendar={...selectDay(run,monthFor(a.week),a.day,a.slot),view:calendar.view};
+      } else if(action==='journey-move') {
+        const moving=planAt(run,Number(week),Number(day),Number(slot));
+        if(!moving) return;
+        ui.calendar={...selectDay(run,monthFor(moving.week),moving.day,moving.slot),view:calendar.view,moving};
+      } else {
+        const revise=!calendar.revise;
+        ui.calendar={...calendar,revise};
+      }
+      ui.readerError=null;
+      render({preserveScroll:action==='journey-revise'});
+      const focus=ui.calendar.revise?'.j-picker h4':ui.calendar.moving?'.cal-moving':'.j-set';
+      const box=root.querySelector(focus);
+      if(box) {
+        box.tabIndex=-1;
+        box.focus({preventScroll:true});
+        box.scrollIntoView({block:'nearest'});
+      }
+      return;
+    }
+    case 'journey-view':
+    case 'journey-step':
+    case 'journey-slot':
     case 'journey-month':
     case 'journey-today':
     case 'journey-day':
     case 'journey-hour': {
       if(ui.readerPanel!=='agenda' || !target.isConnected) return;
-      const {month,day,slot}=target.dataset;
+      const {month,day,slot,view}=target.dataset;
+      const previous=ui.calendar;
       const fromList=ui.calendarList;
-      // Browse dates in the same category. Opening an existing appointment
-      // from its marked day or the to-do list takes you to its own category.
-      const category=!fromList && !target.classList.contains('own') && ui.calendar?.category;
+      const changedView=action==='journey-view' || view || fromList;
+      const calendar=action==='journey-view' && previous?.day?
+        {...previous}:selectDay(run,Number(month),Number(day),Number(slot));
+      const exists=planAt(run,weekFor(calendar.month,calendar.day),calendar.day,calendar.slot);
+      calendar.view=view||previous?.view||'month';
+      if(previous?.moving) calendar.moving=previous.moving;
+      if(!exists && !fromList && previous?.category) Object.assign(calendar,{category:previous.category,invite:previous.invite});
       ui.calendarList=false;
-      const invite=ui.calendar?.invite;
-      ui.calendar=selectDay(run,Number(month),Number(day),Number(slot));
-      if(category) Object.assign(ui.calendar,{category,invite});
+      ui.calendar=calendar;
       ui.readerError=null;
-      render({preserveScroll:!fromList});
-      if(fromList) root.querySelector('.j-day[aria-pressed=true]')?.focus({preventScroll:true});
-      if(action==='journey-day' || action==='journey-hour') {
-        const lower=root.querySelector('.j-planner .j-tasks .j-task, .j-planner .j-held, .j-planner .j-plan-note');
+      render({preserveScroll:!changedView});
+      const focus=action==='journey-hour' || action==='journey-slot'?'.j-times button[aria-pressed=true]':
+        calendar.view==='month'?'.j-day[aria-pressed=true]':'.cal-mode [aria-pressed=true]';
+      root.querySelector(focus)?.focus({preventScroll:true});
+      // Selecting a date leaves the grid in place. Selecting a time takes
+      // you directly to that specific booking or the first available action.
+      if(action==='journey-hour' || action==='journey-slot' || fromList || target.classList.contains('j-quick-row')) {
+        const lower=root.querySelector('.j-planner .cal-commit, .j-planner .j-set, .j-planner .j-tasks .j-task, .j-planner .j-held');
         lower?.scrollIntoView({block:'nearest'});
       }
       return;
     }
+    case 'journey-move-here':
     case 'journey-preset':
     case 'journey-fill':
     case 'journey-unfill':
@@ -1255,8 +1517,16 @@ root.addEventListener('click', event => {
         if(buy) run=purchase(run,{turn,id});
         else {
           const block={turn,id,week:Number(week),day:Number(day),slot:Number(slot),ref:target.dataset.ref};
-          if(action==='journey-preset') {
-            const result=applyPreset(run,{id,turn},ui.calendar?.preset??ui.calendar??undefined);
+          if(action==='journey-move-here') {
+            const source=ui.calendar.moving;
+            if(!source) return;
+            run=movePlan(run,{turn,week:source.week,day:source.day,slot:source.slot,
+              toWeek:block.week,toDay:block.day,toSlot:block.slot});
+            delete ui.calendar.moving;
+          } else if(action==='journey-preset') {
+            // Quick plans always start in an editable month, even after viewing a receipt.
+            const view=ui.calendar?.preset??ui.calendar;
+            const result=applyPreset(run,{id,turn},view?.month<selectDay(run).month?undefined:view??undefined);
             run=result.run;
             ui.calendar={preset:result.preset};
           } else if(action==='journey-fill') {
@@ -1271,11 +1541,11 @@ root.addEventListener('click', event => {
             run=result.run;
             ui.calendar={...ui.calendar,added:result.added};
           } else {
+            const previous=planAt(run,block.week,block.day,block.slot);
+            if(previous && id!=='clear' && !ui.calendar?.revise) return;
             run=setPlan(run,block);
-            if(ui.calendar) {
-              delete ui.calendar.added;
-              delete ui.calendar.applied;
-            }
+            ui.calendar={...selectDay(run,monthFor(block.week),block.day,block.slot),
+              view:ui.calendar?.view,category:ui.calendar?.category,invite:ui.calendar?.invite};
           }
         }
         ui.readerError=null;
@@ -1297,39 +1567,103 @@ root.addEventListener('click', event => {
       return;
     }
     case 'journey-inbox':
+      if(!target.isConnected || ui.saves || ui.confirm) return;
+      if(ui.readerPanel==='fan') closeApps();
+      else if(!ui.readerPanel) openApps();
+      return;
     case 'journey-tour':
     case 'journey-feed':
-      ui.phoneFocus=null;
-      ui.phoneRead=journeyMoment(run).token;
-      ui.readerPanel='feed';
-      render({preserveScroll:false,fresh:true});
+      openDaily('feed',false,target.dataset.service||null); return;
+    case 'journey-atlas':
+      if(!target.isConnected || ui.readerPanel || !target.closest('.j-yearbook[data-sheet=atlas]')) return;
+      ui.readerPanel='atlas';
+      render({preserveScroll:false});
+      root.querySelector('.j-extra-app')?.classList.add('j-phone-enter');
+      return;
+    case 'journey-ticket':
+      if((ui.readerPanel==='atlas' || ui.readerPanel==='extra' && ui.extra==='trip') &&
+        target.isConnected && !sealedPaper(run)) saveTicket(target,run);
+      return;
+    case 'journey-pet-tap':
+      if(ui.readerPanel==='extra' && ui.extra==='pet' && target.isConnected && !sealedPaper(run)) petTap(target);
+      return;
+    case 'journey-extra-link':
+      if(ui.readerPanel==='extra' && target.isConnected && !sealedPaper(run)) followAppLink(id,target.dataset.suggestion||target.dataset.booking);
+      return;
+    case 'journey-extra':
+      if(ui.readerPanel!=='fan' || !target.isConnected || !shelfApps(run).some(a=>a.key===target.dataset.service)) return;
+      Object.assign(ui,{readerPanel:'extra',extra:target.dataset.service,readerError:null,extraReturn:null});
+      render({preserveScroll:false});
+      root.querySelector('.j-extra-app')?.classList.add('j-phone-enter');
       return;
     case 'journey-phone':
-      if(ui.readerPanel!=='feed' || !target.isConnected) return;
+      if(!['feed','fan'].includes(ui.readerPanel) || !target.isConnected || !services.includes(target.dataset.service)) return;
+      ui.phoneFromFan=ui.readerPanel==='fan';
       ui.phoneFocus=target.dataset.service;
-      Object.assign(ui,{phoneSort:'cites',phoneTab:null,phoneRecord:null,phoneResult:null,readerError:null});
+      if(ui.phoneFromFan) {
+        const moment=journeyMoment(run);
+        if(phoneCue(run,moment,ui,meta.settings.buddy!==false)?.service===ui.phoneFocus) {
+          ui.phoneRead=moment.token;
+          ui.phonePage=run.journey.pages.length;
+        }
+      }
+      ui.extraReturn=null;
+      Object.assign(ui,{phoneSort:'cites',phoneTab:null,phoneRecord:null,phoneResult:null,timelineReturn:null,readerError:null});
       ui.readerPanel='phone';
       render({preserveScroll:false});
       root.querySelector('.j-phone-app')?.classList.add('j-phone-enter');
       return;
     case 'journey-phone-back':
-      if(ui.readerPanel!=='phone' || !target.isConnected) return;
+      if(!target.isConnected) return;
+      if(ui.readerPanel==='atlas') { ui.readerPanel=null; render(); return; }
+      if(ui.readerPanel==='extra') return openApps(ui.extra);
+      if(ui.readerPanel!=='phone') return;
+      if(ui.extraReturn) {
+        const {key,jump}=ui.extraReturn;
+        Object.assign(ui,{readerPanel:'extra',extra:key,extraReturn:null});
+        render({preserveScroll:false});
+        const link=[...root.querySelectorAll('.j-extra-app [data-jump]')].find(el=>el.dataset.jump===jump);
+        link?.focus({preventScroll:true});
+        link?.scrollIntoView({block:'nearest'});
+        return;
+      }
+      if(ui.phoneFromFan) return openApps(ui.phoneFocus);
+      if(ui.timelineReturn) {
+        const key=ui.timelineReturn;
+        ui.timelineReturn=null;
+        ui.readerPanel='timeline';
+        render({preserveScroll:false});
+        const link=[...root.querySelectorAll('.d-sheet [data-jump]')].find(el=>el.dataset.jump===key);
+        link?.focus({preventScroll:true});
+        link?.scrollIntoView({block:'nearest'});
+        return;
+      }
       ui.readerPanel='feed';
       render({preserveScroll:false});
       root.querySelector(`.j-app-dock [data-service="${ui.phoneFocus}"]`)?.focus({preventScroll:true});
       return;
     case 'journey-app-view': {
-      if(ui.readerPanel!=='phone'||!target.isConnected) return;
+      const timeline=ui.readerPanel==='timeline' && target.dataset.jump && !sealedPaper(run);
+      const extra=ui.readerPanel==='extra' && target.dataset.jump && !sealedPaper(run);
+      if(!target.isConnected || (!timeline && !extra && ui.readerPanel!=='phone')) return;
       const service=target.dataset.service||ui.phoneFocus;
       if(!unlockedPhones(run).includes(service)) return;
-      const changed=service!==ui.phoneFocus;
+      if(timeline || extra) {
+        ui.phoneFromFan=false;
+        ui.timelineReturn=timeline?target.dataset.jump:null;
+        ui.extraReturn=extra?{key:ui.extra,jump:target.dataset.jump}:null;
+        ui.readerPanel='phone';
+        ui.phoneSort='cites';
+      }
+      const changed=timeline || extra || service!==ui.phoneFocus;
       Object.assign(ui,{phoneFocus:service,phoneTab:id,phoneRecord:target.dataset.record,phoneResult:null,readerError:null});
       render({preserveScroll:false});
       if(changed) root.querySelector('.j-phone-app')?.classList.add('j-phone-enter');
       const record=ui.phoneRecord ? root.querySelector('[data-linked-record][open], .pa-record[open]') : null;
-      const focus=record?.querySelector('summary') || root.querySelector('.pa-tabs [aria-pressed=true]');
+      const attempt=(timeline || extra) && record?.querySelector(`.pa-attempt[data-attempt="${Number(target.dataset.attempt)}"]`);
+      const focus=attempt || record?.querySelector('summary') || root.querySelector('.pa-tabs [aria-pressed=true]');
       focus?.focus({preventScroll:true});
-      if(record) record.scrollIntoView({block:'start'});
+      if(record) (attempt||record).scrollIntoView({block:'start'});
       return;
     }
     case 'journey-app-task': {
@@ -1338,7 +1672,7 @@ root.addEventListener('click', event => {
       try {
         run=applyAppTask(run,target.dataset);
         ui.readerError=null;
-        ui.phoneResult=target.dataset.kind==='apply'?{employer:id}:target.dataset.kind==='book'?{week:Number(target.dataset.week)}:
+        ui.phoneResult=target.dataset.kind==='apply'?{employer:id}:target.dataset.kind==='book'?{week:Number(target.dataset.week),day:Number(target.dataset.day),slot:Number(target.dataset.slot)}:
           {note:run.journey.boosts.at(-1).note,changes:boostChanges(before,run)};
         persist();
       } catch(error) {
@@ -1403,6 +1737,7 @@ root.addEventListener('click', event => {
     case 'journey-rewind':
       ui.rewindTo=undefined;
       ui.readerPanel='rewind'; render({preserveScroll:false}); return;
+    case 'journey-timeline':
     case 'journey-letters':
     case 'journey-new':
     case 'journey-replay':
@@ -1769,7 +2104,8 @@ root.addEventListener('click', event => {
       const loadedRun = readSlot(storage, Number(id));
       if (!loadedRun) { ui.saveNote = t('That slot could not be read.'); render({ preserveScroll: false }); return; }
       stopSceneTimer(); ui.dialog = null;
-      run = loadedRun; ui.newStamps=[]; ui.newBest='';
+      resetScreening();
+      loaded.run=run=loadedRun; ui.newStamps=[]; ui.newBest='';
       if(!ui.reader && pendingTransition(run)) {
         ui.saves=null;
         ui.saveNote=null;

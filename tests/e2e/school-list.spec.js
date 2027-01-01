@@ -54,6 +54,7 @@ for(const [width,height,lang] of [[320,568,'zh'],[568,320,'en'],[390,844,'zh'],[
       page.on('pageerror',err=>errors.push(err.message));
       await ready(page,lang);
       const original=await read(page);
+      const dream=lang==='zh'?'斯坦福报大学':'Stanfurd';
       const cat=action(page,'auto-apply');
       const rows=page.locator('.j-school-row');
       await expect(rows).toHaveCount(6);
@@ -63,6 +64,8 @@ for(const [width,height,lang] of [[320,568,'zh'],[568,320,'en'],[390,844,'zh'],[
       await picker(page,'cornbelt').selectOption('stanfurd');
       await star(page,'stanfurd').tap();
       await expect(star(page,'stanfurd')).toHaveAttribute('aria-pressed','true');
+      await expect(star(page,'stanfurd')).toHaveAccessibleName((lang==='zh'?'梦校':'Dream school')+' · '+dream);
+      await expect(picker(page,'stanfurd').locator('option:checked')).toHaveText(dream);
       await expect(picker(page,'buffalonely').locator('option[value=stanfurd]')).toHaveCount(0);
       await picker(page,'stanfurd').selectOption('remove');
       await expect(rows).toHaveCount(5);
@@ -91,9 +94,9 @@ for(const [width,height,lang] of [[320,568,'zh'],[568,320,'en'],[390,844,'zh'],[
       expect(sealed.opened).toBe(0);
       expect([0,270,345]).toContain(final.cash-sealed.cash);
       await action(page,'choose','one').tap();
-      await expect(page.locator('.j-receipt')).not.toContainText('★ Stanfurd');
+      await expect(page.locator('.j-receipt')).not.toContainText('★ '+dream);
       await action(page,'choose','one').tap();
-      await expect(page.locator('.j-receipt')).toContainText('★ Stanfurd');
+      await expect(page.locator('.j-receipt')).toContainText('★ '+dream);
       expect((await read(page)).opened).toBe(2);
       expect(errors).toEqual([]);
     });

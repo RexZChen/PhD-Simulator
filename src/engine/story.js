@@ -197,7 +197,7 @@ export function storyPlans(s) {
   return best ? [best,...opts.filter(f => f !== best)] : opts;
 }
 
-const focus = (s,id) => dispatch(dispatch(s, {type:'PLAN',id}),{type:'CONTINUE'});
+const focus = (s,id,cinema=false) => dispatch(dispatch(s, {type:'PLAN',id}),{type:'CONTINUE',cinema});
 
 // Keep the full event engine running. In particular, do not discard scheduled
 // callbacks, health crises, review decisions or exam weeks to save a click.
@@ -346,7 +346,7 @@ function shortConference(s, route) {
   return s;
 }
 
-function shortcut(s, {id, value, answers}) {
+function shortcut(s, {id, value, answers, cinema}) {
   if (s.phase === 'ending') return unavailable();
   if (answers!==undefined && (id!=='exam' || !isReading(s) || !validAnswers(s.milestoneKind,value,answers))) return unavailable();
   if (id === 'speed' && ['work','protect','off','highlights'].includes(value)) {
@@ -409,7 +409,7 @@ function shortcut(s, {id, value, answers}) {
     }
     return unavailable();
   }
-  if (id === 'focus') return focus(s,value);
+  if (id === 'focus') return focus(s,value,cinema);
   if (id === 'friday') {
     const option = currentFriday(s)?.options[value];
     if (!option || ![0,1].includes(value)) return unavailable();

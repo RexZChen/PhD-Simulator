@@ -1,3 +1,4 @@
+import { footprint } from './footprint.js';
 import { replyMonth } from './submission-window.js';
 import { venueById } from './venues.js';
 import { calendarOf, START } from './calendar.js';
@@ -24,6 +25,7 @@ export function recordOf(s) {
   const mentorIds=new Set([s.story?.joined?.advisorId,...(s.formerAdvisors||[]).map(a=>a.id),s.advisor?.id].filter(Boolean));
   const closing=calendarOf(s.program?s.month:s.april?-5:-6,s);
   const firstYear=pages.length && pages[0].phase!=='prep' && s.program?calendarOf(0,s).year:START.year-1;
+  const travel=footprint(s);
   const meeting=s.meetingStats||{};
   const calendar=plans(s);
   const agenda=calendar.filter(a=>a.result && a.result!=='closed');
@@ -31,7 +33,7 @@ export function recordOf(s) {
   const kept=agenda.filter(a=>['done','short'].includes(a.result));
   return {
     year:closing.year,span:firstYear===closing.year?String(firstYear):firstYear+' — '+closing.year,
-    months:s.program?s.month:0,choices:pages.filter(p=>p.mode===undefined || (p.mode&8)).length,
+    months:s.program?s.month:0,choices:pages.filter(p=>p.kind!=='campus' && (p.mode===undefined || (p.mode&8))).length,
     fees:sum(receipts,'paid'),schools:sum(receipts,'value')||s.applications.length,
     interviews:new Set([...by('interview'),...by('reuse')].map(p=>p.again+'-'+p.ref+'-'+(p.round||1))).size,
     questions:by('interview').length,reused:sum(by('reuse').filter(p=>p.choice==='same'),'value'),
@@ -46,7 +48,7 @@ export function recordOf(s) {
     free:kept.filter(a=>['break','friend'].includes(a.id)).length,
     dinners:s.journey?.purchases?.filter(o=>o.id==='bowl').length||0,
     sprints:terms.filter(p=>p.choice==='sprint').length,kept:completed.length,
-    trips:s.journey?.trips?.length||0,fridays:s.story?.choices?.length||0,
+    travel,trips:travel.trips.length,fridays:s.story?.choices?.length||0,
     notices:by('deadline').length,extensions:by('petition').filter(p=>p.choice==='extend').length,
   };
 }

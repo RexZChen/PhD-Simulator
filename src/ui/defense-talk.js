@@ -1,3 +1,4 @@
+import { lastDecision } from '../data/journey.js';
 import { talks } from '../data/defense-talk.js';
 import { objectiveRun } from '../data/objectives.js';
 import { shortLabel } from '../data/calendar.js';
@@ -120,7 +121,7 @@ export function meetingNotes(s) {
 }
 
 export function dealReceipt(s) {
-  const p=s.journey?.pages.at(-1);
+  const p=lastDecision(s);
   if(p?.kind!=='defenseTalk' || p.result!=='signed') return '';
   const n=p.value;
   if(objectiveRun(s)) {

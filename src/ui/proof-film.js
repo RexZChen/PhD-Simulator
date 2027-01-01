@@ -64,7 +64,7 @@ const editingNight={
 export function clipFor(s,kind,page,live) {
   if(kind==='result') {
     if(page?.kind!=='paper') return;
-    if(live) return resultCut(s,lastDecisions(s));
+    if(live) return resultCut(s,lastDecisions(s,page));
     const refs=[{id:page.ref,attempt:page.value},...(page.batch||[])];
     return resultCut(s,revealedPapers(s).filter(d=>refs.some(r=>r.id===d.project.id && r.attempt===d.attempt)));
   }
@@ -183,8 +183,10 @@ export function replayPaper(root,s,target,settings) {
 
 // A committed turn opens at most one film. Restoring a page, switching
 // language or inspecting a score never rolls anything or starts a timer.
-export function showPaper(root,s,scene,settings,done) {
-  const page=s.journey.pages.at(-1);
+// A single click can include a decision followed by several skipped
+// days. Only that new decision can open an edit, reply or result film.
+export function showPaper(root,s,scene,settings,done,from=s.journey.pages.length-1) {
+  const page=s.journey.pages[from];
   if(!page || still(settings) || !root.querySelector('.reader') || root.querySelector('.j-alert,.modal') ||
       !s.journey.objectives || settings.paperWork===false) return false;
   const kind=page.kind==='paper'?'result':page.kind==='review'?'reply':

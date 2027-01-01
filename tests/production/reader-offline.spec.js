@@ -1,6 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { personName } from '../../src/i18n/people.js';
 import { test, expect } from './offline-fixture.js';
+import { openFeed } from '../e2e/feed-helper.js';
+import { sixApps } from '../app-shelf-helpers.js';
+import { trialStorage } from '../../src/dev/chapters.js';
+import { exportBackup } from '../../src/engine/backup.js';
+import { emptyMeta } from '../../src/engine/save.js';
 
 const action=(p,name,id)=>p.locator(`[data-action="${name}"]${id?'[data-id="'+id+'"]':''}`);
 const tap=(p,name,id)=>action(p,name,id).first().tap();
@@ -101,7 +106,7 @@ async function saves(page) {
 }
 
 async function labChat(page) {
-  await tap(page,'journey-feed');
+  await openFeed(page,action(page,'journey-inbox').first());
   const card=page.locator('.j-feed-card[data-service="slack"]');
   await expect(card).toContainText('LabChat');
   if(await card.getAttribute('open')===null) await card.locator('summary').tap();
@@ -285,6 +290,43 @@ test('half a pitch survives an offline cold start and signs the same study witho
     expect(errors).toEqual([]);
   });
 
+test('an offline restore derives the six personal apps from one life and reopens its tickets and reviews',
+  async({page,baseURL,disconnect})=>{
+    const errors=await install(page,baseURL);
+    const run=sixApps(),meta=emptyMeta();
+    Object.assign(meta.settings,{lang:'en',sound:false});
+    const {text,error}=exportBackup(trialStorage(),run,meta);
+    expect(error).toBeNull();
+    await disconnect();
+    await saves(page);
+    await page.locator('#backup-file').setInputFiles({
+      name:'fourth-year.json',mimeType:'application/json',buffer:Buffer.from(text),
+    });
+    await expect(page.locator('.backup-preview')).toContainText(run.player.name);
+    const restored=page.waitForEvent('response',r=>r.request().isNavigationRequest());
+    await tap(page,'backup-restore');
+    expect((await restored).fromServiceWorker()).toBe(true);
+    await tap(page,'journey-start');
+    const before=await bookmark(page);
+    await tap(page,'journey-inbox');
+    await expect(page.locator('.f-extras button')).toHaveCount(6);
+    await page.locator('.f-launch[data-service=trip]').tap();
+    const card=page.locator('.xa-ticket').first();
+    await expect(card).toContainText('Seattle');
+    expect(await card.locator('canvas').evaluate(c=>c.toDataURL().length)).toBeGreaterThan(8000);
+    await tap(page,'journey-phone-back');
+    await page.locator('.f-launch[data-service=bin]').tap();
+    await page.locator('.xa-jump[data-record=project-1][data-attempt="2"]').tap();
+    await expect(page.locator('.pa-record[open] [data-attempt="2"]')).toBeInViewport();
+    await tap(page,'journey-close');
+    const again=await relaunch(page,'./');
+    await tap(again,'journey-start');
+    await tap(again,'journey-inbox');
+    await expect(again.locator('.f-extras button')).toHaveCount(6);
+    expect(await bookmark(again)).toEqual(before);
+    expect(errors).toEqual([]);
+  });
+
 test('a calendar, one meal and a weekly repeat survive a cold offline launch',async({page,baseURL,disconnect})=>{
   const errors=await install(page,baseURL);
   await apply(page);
@@ -324,13 +366,24 @@ test('a calendar, one meal and a weekly repeat survive a cold offline launch',as
   await expect(next.locator('.j-pending')).toHaveCount(3);
   await tap(next,'journey-close');
   await choose(next,'check');
-  await scene(next,'course');
-  await expect(next.locator('.j-receipt')).toContainText('3/3 done');
-  await expect(next.locator('.j-mission')).toContainText('Choose your courses');
-  expect((await bookmark(next)).coursework).toBe(22);
-  await tap(next,'journey-agenda');
-  await tap(next,'journey-agenda-switch');
-  await expect(next.locator('.j-archive[data-result="done"]')).toHaveCount(3);
+  await expect(next.locator('.v-camera canvas')).toBeVisible();
+  await tap(next,'journey-timeline');
+  await expect(next.locator('.d-sheet li[data-kind=prelim]')).toBeVisible();
+  const clock=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run.journey.live);
+  const stamp=await clock(next);
+  expect(stamp.day).toBeGreaterThanOrEqual(1);
+  const again=await relaunch(next,'./');
+  expect(await clock(again)).toEqual(stamp);
+  await tap(again,'journey-start');
+  await expect(again.locator('.v-camera canvas')).toBeVisible();
+  await tap(again,'journey-skip');
+  await scene(again,'course');
+  await expect(again.locator('.j-receipt')).toContainText('3/3 done');
+  await expect(again.locator('.j-mission')).toContainText('Choose your courses');
+  expect((await bookmark(again)).coursework).toBe(22);
+  await tap(again,'journey-agenda');
+  await tap(again,'journey-agenda-switch');
+  await expect(again.locator('.j-archive[data-result="done"]')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
 
@@ -340,8 +393,14 @@ test('Room 214 works offline, including an unfinished sitting and a translated t
   await tap(page,'journey-pace');
   await expect(action(page,'journey-pace')).toHaveAttribute('aria-pressed','false');
   await disconnect();
-  for(let turn=0;turn<60 && !(await page.locator('[data-oral=prelim]').count());turn++)
+  for(let turn=0;turn<60 && !(await page.locator('[data-oral=prelim]').count());turn++) {
     await choose(page);
+    const skip=action(page,'journey-skip');
+    if(await skip.count()) {
+      await skip.tap();
+      await expect(skip).toHaveCount(0);
+    }
+  }
   await expect(page.locator('[data-oral=prelim]')).toBeVisible();
   const before=await bookmark(page);
   await tap(page,'oral-pace');

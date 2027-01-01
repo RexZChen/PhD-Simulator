@@ -1,6 +1,6 @@
 import { companion, companions, vetFees, replacement } from '../data/pets.js';
 import { past } from '../data/degree.js';
-import { isReading,lastPage } from '../data/journey.js';
+import { isReading,lastDecision } from '../data/journey.js';
 import { sealedPaper } from '../data/story.js';
 import { decision, narrate } from './terms.js';
 import { effects, firstName } from './state.js';
@@ -16,7 +16,7 @@ export function petScene(s) {
     s.summons || s.trip || s.pendingTrip || s.turnBite || sealedPaper(s) ||
     s.milestones.defenseMonth!=null || s.milestones.graduated || s.crisis && !s.crisis.resolved ||
     s.internship && s.month>=s.internship.start && s.month<=s.internship.end) return;
-  const last=lastPage(s);
+  const last=lastDecision(s);
   if(last?.month===s.month && ['setback','confide','reachOut','sickDay','illness','departure','successor',
     'holiday','returning','exam','petition','gap','crisis'].includes(last.kind)) return;
   const page=past(s,'roommate');

@@ -24,7 +24,10 @@ export const courseMarkFor=(id,ready)=>courseMark[id]+(ready?Math.min(8,Math.max
 export function studyAhead(s) {
   const prior=assessments(s).at(-1)?.month??-1;
   const since=Math.max(prior+1,s.month-4);
-  return !!(s.journey?.agenda?.some(a=>a.result==='done' && a.id==='study' && Math.floor(a.week/4)>=since) ||
+  // A meeting that ended early still lets the student finish the block.
+  // Old weekly bookings replay with their original preparation rule.
+  return !!(s.journey?.agenda?.some(a=>a.id==='study' && Math.floor(a.week/4)>=since &&
+      (a.result==='done' || a.bySlot===true && a.result==='short')) ||
     s.journey?.boosts?.some(a=>a.stat==='gpa' && !['pastpaper','typo'].includes(a.id) && a.month>=since) ||
     s.journey?.phone?.actions?.some(a=>a.id==='pastExam' && a.month>prior));
 }

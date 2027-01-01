@@ -9,7 +9,8 @@ import { respond } from './phone.js';
 import { purchase } from '../engine/pocket.js';
 import { quickAction } from '../engine/quick-actions.js';
 import { setPlan } from '../engine/agenda.js';
-import { planToken } from '../data/agenda.js';
+import { progressCampus } from '../engine/campus.js';
+import { endsAt, monthFor, planAt, planToken } from '../data/agenda.js';
 import { tr } from './reader-text.js';
 
 const mismatch=()=>{throw new Error(tr(
@@ -46,12 +47,30 @@ export function forks(s) {
   return [preferred,...choices];
 }
 
+// A booking may have been made several decisions before the player watched
+// it happen. Advance only to its end, so the next tap sees the same balance.
+function replayCampus(s,item) {
+  const {week,day,slot}=item;
+  const booked=planAt(s,week,day,slot);
+  if(!s.journey.live || monthFor(week)!==s.month || !booked || booked.page!==item.page ||
+      booked.id!==item.id || booked.ref!==item.ref || booked.project!==item.project) return mismatch();
+  // One checkpoint can finish several blocks. A block can also award an
+  // achievement before its receipt, so check the note after settlement.
+  const next=booked.note===undefined?progressCampus(s,{day,minute:endsAt[slot]}):s;
+  const done=planAt(next,week,day,slot);
+  if(!done || done.note!==item.note || done.liveAt!==item.liveAt || done.result!==item.result ||
+      done.reason!==item.reason) return mismatch();
+  return next;
+}
+
 // Replay only the prefix into a local draft. Stop rather than silently giving
 // a different person the old applicant's future after a simulation update.
 export function* rewind(s,edition=0,at=forkIndex(s)) {
   if(!Number.isInteger(at) || !forks(s).includes(at)) return mismatch();
-  const {pages,phone}=s.journey;
-  const extras=[...phone.actions,...(phone.followups||[]),...(phone.applications||[]),...(s.journey.purchases||[]),...(s.journey.boosts||[])].sort((a,b)=>a.note-b.note);
+  const {pages,phone,agenda=[]}=s.journey;
+  const extras=[...phone.actions,...(phone.followups||[]),...(phone.applications||[]),
+    ...(s.journey.purchases||[]),...(s.journey.boosts||[]),...agenda.filter(a=>a.liveAt!==undefined)]
+    .sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
   let draft=enterJourney(prepareRun(recreateApplicant(s)));
   if(s.journey.highlights) draft.journey.highlights=true;
@@ -77,11 +96,15 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     if(s.journey.vitalsFrom===i) draft.journey.vitalsFrom=i;
     const scene=journeyMoment(draft);
     if(scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase) return mismatch();
-    for(const item of s.journey.agenda||[]) {
+    for(const item of agenda) {
       if(item.page===i) draft=setPlan(draft,{...item,turn:planToken(draft),replay:true});
     }
     for(const action of extras) {
-      if(action.page!==i) continue;
+      if((action.liveAt??action.page)!==i) continue;
+      if(action.liveAt!==undefined) {
+        draft=replayCampus(draft,action);
+        continue;
+      }
       if(action.note!==draft.history.length || action.month!==draft.month) return mismatch();
       draft=action.employer?sendApplication(draft,{turn:scene.token,id:action.employer}):
         action.stat?quickAction(draft,{turn:scene.token,stat:action.stat,id:action.id}):
@@ -95,7 +118,7 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     if(draft.rng!==p.rng || draft.history.length!==p.start) return mismatch();
     if(i===at) break;
     draft=yield* playPage(draft,scene.token,chosen,{
-      replaying:true,pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,
+      replaying:true,cinema:!!p.cinema,pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,
       schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail,paperWork:p.paperWork,replyEdits:p.replyEdits,
       pitch:p.pitch,fromPaper:p.fromPaper,slide:p.slide,pitchPapers:!!p.pitchPapers,originalRef:p.ref,
     });

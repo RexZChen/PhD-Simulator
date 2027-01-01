@@ -8,6 +8,7 @@ import { efforts } from '../../src/data/portals.js';
 import { appListings } from '../../src/engine/app-work.js';
 import { indexedPatent } from '../../src/ui/patent-index.js';
 import { firstPaper } from '../proof-path.js';
+import { openFeed } from './feed-helper.js';
 
 test.use({isMobile:true,hasTouch:true,viewport:{width:320,height:568},reducedMotion:'reduce'});
 const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
@@ -29,7 +30,7 @@ async function open(page,lang,state=target,feed=true) {
   },{state,lang});
   await page.reload();
   await tap(page,'start');
-  if(feed) await tap(page,'feed');
+  if(feed) await openFeed(page);
 }
 
 test('a filing leads to the pitched paper and its private cards, without leaking the notebook to Scholar',async({page})=>{
@@ -118,7 +119,7 @@ test('filter job postings, apply once and make the live faculty-search decision 
   await expect(app).toHaveCount(0);
   const after=await saved(page);
   expect(after.journey.pages).toHaveLength(before.journey.pages.length+1);
-  expect(after.journey.pages.at(-1)).toMatchObject({kind,choice});
+  expect(after.journey.pages.findLast(p=>p.kind!=='campus')).toMatchObject({kind,choice});
   expect(after.journey.phone.applications).toEqual(before.journey.phone.applications);
 });
 test.describe('parallel job searches on the smallest phone',()=>{
@@ -165,7 +166,7 @@ test.describe('parallel job searches on the smallest phone',()=>{
     await button(page,'all').tap();
     await button(page,'pd-research').tap();
     await expect(page.locator('[data-scene=companyList]')).toBeVisible();
-    await tap(page,'feed');
+    await openFeed(page);
     const app=await jobs(page);
     await expect(app.locator('.pa-job')).toContainText('24 个月');
     await expect(app.locator('[data-kind=apply]')).toHaveCount(0);
@@ -207,7 +208,7 @@ test.describe('parallel job searches on the smallest phone',()=>{
     await live.locator('[data-id=extendAll]').tap();
     await expect(dialog(page)).toHaveCount(0);
     const after=await saved(page);
-    expect(after.journey.pages.at(-1)).toMatchObject({kind:'startDate',choice:'extendAll'});
+    expect(after.journey.pages.findLast(p=>p.kind!=='campus')).toMatchObject({kind:'startDate',choice:'extendAll'});
     for(const original of [info,...info.others]) {
       const current=[after.jobs.regional,...after.jobs.searches].find(a=>a?.employerId===original.employerId);
       expect(current.extended).toBe(true);
@@ -249,7 +250,46 @@ test('revise the right submission from OpenRegret and return to the same draft',
   const choice=options[1].id;
   await live.locator('[data-id="'+choice+'"]').tap();
   await expect(dialog(page)).toHaveCount(0);
+  // Compare both routes at the next question, after any ensuing scenes.
+  const skip=page.locator('[data-action=journey-skip]');
+  if(await skip.count()) {
+    await skip.tap();
+    await expect(skip).toHaveCount(0);
+  }
   const changed=await saved(page);
-  expect(changed.journey.pages.at(-1)).toMatchObject({kind,key,choice,ref:info.id,value:2});
+  expect(changed.journey.pages.findLast(p=>p.kind!=='campus')).toMatchObject({kind,key,choice,ref:info.id,value:2});
   expect(changed.projects).toEqual(pick(state,choice,{paperWork:true}).projects);
+});
+
+test('the timeline opens the chosen submission attempt and the actual exam day, without advancing',async({page})=>{
+  let s=firstPaper(3).paper.next;
+  for(let turn=0;turn<40 && !(s.month===19 && scene(s).kind==='submit');turn++) {
+    const option=scene(s).options.find(o=>!o.detail?.ending && !o.detail?.endingOnFail);
+    s=pick(s,option.id,{paperWork:true});
+  }
+  expect(s.month).toBe(19);
+  await open(page,'en',s,false);
+  const before=await saved(page);
+  await tap(page,'timeline');
+  const sheet=page.locator('.d-sheet');
+  for(const [kind,no] of [['sent',1],['again',2]]) {
+    const link=sheet.locator(`[data-kind="${kind}"] .d-jump[data-attempt="${no}"]`).last();
+    await link.tap();
+    const paper=dialog(page).locator('.pa-record[open]');
+    await expect(paper).toBeVisible();
+    const focus=paper.locator(`.pa-attempt[data-attempt="${no}"]`);
+    await expect(focus).toBeFocused();
+    await expect(focus).toBeInViewport();
+    await expect(focus).toContainText('Submission #'+no);
+    await page.keyboard.press('Escape');
+    await expect(link).toBeFocused();
+  }
+  const exam=sheet.locator('.d-next [data-kind=prelim] .d-jump');
+  const day=await exam.getAttribute('data-day');
+  await exam.tap();
+  await expect(page.locator('.cal-mode [data-view=day]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.j-month h3')).toContainText(day);
+  await expect(page.locator('.j-sheet-body')).toContainText('Prelim');
+  await tap(page,'close');
+  expect(await saved(page)).toEqual(before);
 });

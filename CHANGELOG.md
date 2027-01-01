@@ -1,12 +1,31 @@
 # Changelog
 
-Notable changes to Academic OS. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+Notable changes to PhD Simulator. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), where a MINOR bump means
 new systems or content and a PATCH means fixes and balance.
 
 ## [Unreleased]
 
+## [3.0.0] — 2027-01-01
+
 ### Added
+- Watch the student go to class, work, write, eat and see friends. Each campus scene follows the simulation clock. Decisions stop playback. Pause the film, change speed or skip to the next choice.
+- Open Plan, Spend and Inbox during a scene. A shift pays at the end of the booked time. Purchases, replies and quick actions can change the next shot.
+- Explore the calendar by day, week or month. The actual first- and second-year class schedule, lab meetings, booked exams and personal plans share the same dates.
+- The degree timeline starts with five years. Each additional year extends it. Tap it for booked exams, resubmissions, deadlines, opened results and past attempts. Open the exact submission in OpenRegret or a nearby exam date on the calendar.
+- Animated campus and home scenes, bilingual dialogue and Chinese nicknames for universities. A joke from lab meeting can turn up in a later scene if you saw the setup. Conversations remember opened letters, trips and pets.
+- Tap Inbox to fan out five campus apps. A car, a pet, a health record, a conference trip, a rejection and an invention disclosure each unlock a personal app. The ticket wallet saves conference postcards.
+- A yearbook map and the classic transcript count countries or regions, continents and conference cities. The travel log groups in-person visits by continent.
+- A footnote on the first dinner conversation hints that what you say can affect the story.
+
+### Changed
+- One booking occupies one slot. Add another appointment, move it, edit it or undo a batch without losing other plans. Revisit completed slots to see their receipts.
+- Daily playback has its own setting. Reduced motion keeps the illustrations still. Skipping settles appointments and leaves the next real question unanswered.
+- The timetable, course picker and assessments use the same course names. GPA is marked as an estimate until the first assessment. A study session completed after a shortened meeting counts for new bookings.
+- Older saves retain their degree rules. Saved screenings resume from the in-game date and time. Campus scenes do not count as player decisions in the yearbook.
+
+### Earlier story updates
+
 - Start a paper with one tap or pick a loose end from an earlier study. Connect three real papers at the qual and the defense. The committee can bring up a promise, a conflicting result or a study still under review. Four new stamps reward follow-ups, branches, contradictions and kept promises.
 - Stress, energy, health and your relationship with your PI affect work, meetings and available replies. A padlock opens suggestions. Ten situational options include asking a friend to read a bad review and bringing a sticky note to a meeting. Reduced motion keeps the screen steady.
 - Pitch a paper in lab meeting. Pick three illustrated cards, then lead with the method, ask a question or sneak in a joke. The optional clock gives you 20 seconds for the cards and as long as you like for edits. The project keeps your title, and the cards stay in your OpenRegret notebook.
@@ -28,7 +47,7 @@ new systems or content and a PATCH means fixes and balance.
 - Floating suggestions for twelve stats, from the advisor relationship to an experiment or job search. Browse more suggestions in place and pick one extra action each month. Some can backfire.
 - A development-only scene gallery at `?demo=1`. Its sixteen starts use temporary storage and actual choices from the simulation.
 
-### Changed
+### Earlier fixes and refinements
 - Keep the main actions on a short portrait screen. Tap Details for longer scenes and trade-offs, or use the shortcut on the picture to see the hints. The reader and OpenRegret keep the same rebuttal draft when you switch between them.
 - When a deadline pulls the planner back to a side project, the new manuscript still gets the work and any collaboration bonus from its own lab meeting. Older yearbook entries retain their original outcome.
 - On a short portrait screen, a shortcut on the illustration brings the choices into view without answering. The new message preview and stat tip leave room for it at large text sizes.

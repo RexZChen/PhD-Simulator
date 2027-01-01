@@ -22,7 +22,7 @@ function resume(s) {
 test('the yearbook counts choices and attempts using the actual submission and decision dates',()=>{
   const s=readUntil(1,'end'),snapshot=structuredClone(s);
   const rec=recordOf(s),book=bookPages(s);
-  assert.deepEqual(book.map(c=>c.kind),['cover','mail','work','time','market','life','timeline','reply','final']);
+  assert.deepEqual(book.map(c=>c.kind),['cover','mail','work','time','market','life','atlas','timeline','reply','final']);
   assert.ok(rec.choices<s.journey.pages.length,'single actions such as opening a decision are not choices');
   assert.equal(book[0].choices,s.journey.pages.filter(p=>p.mode&8).length);
   assert.equal(rec.accepted,s.counts.accepted);

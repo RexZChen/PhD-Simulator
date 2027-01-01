@@ -3,6 +3,7 @@ import { newJourney } from '../../src/engine/journey.js';
 import { prepareRun } from '../../src/engine/game.js';
 import { drawApplicant } from '../../src/engine/state.js';
 import { readUntil } from '../reader-helpers.js';
+import { lastDecision } from '../../src/data/journey.js';
 import { pitchTitle } from '../../src/data/topic-cards.js';
 
 test.use({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
@@ -78,7 +79,7 @@ test('a short phone can swap just one word, rephrase twice and sign, without adv
   const c=await saved(page);
   expect(c.topicDesk).toBeUndefined();
   expect(c.projects.at(-1)).toMatchObject({pitch:'0302',title:pitchTitle('robotics','0302')[0]});
-  expect(c.journey.pages.at(-1)).toMatchObject({kind:'labLoop',pitch:'0302',pitchPapers:true});
+  expect(lastDecision(c)).toMatchObject({kind:'labLoop',pitch:'0302',pitchPapers:true});
 });
 
 test('one visible 20-second budget, optional pause, and a timeout that never signs a paper',async({page})=>{
@@ -145,7 +146,7 @@ test('large English text and an unfinished untimed hand survive closing and resu
   await page.locator('[data-comfort=pitchPapers]').uncheck();
   await page.locator('[data-action=journey-choose][data-id=rush]').tap();
   await expect(page.locator('.pitch-invite')).toHaveCount(0);
-  expect((await saved(page)).journey.pages.at(-1).pitchPapers).toBeUndefined();
+  expect(lastDecision(await saved(page)).pitchPapers).toBeUndefined();
 });
 
 test('advisor suggestion takes one tap, remains optional and does not sign a different manuscript on reload',async({page})=>{

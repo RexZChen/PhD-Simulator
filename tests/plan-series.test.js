@@ -42,7 +42,11 @@ test('fill carries a Friday across months, skips the PI and preserves independen
   assert.equal(planAt(run,7),undefined);
   const token=seriesToken(run,added);
   assert.deepEqual(undoWeeks(reload(run),token,added),reload(planned));
-  const edited=book(reload(run),5,14,2,'friend');
+  const another=book(reload(run),5,14,2,'friend');
+  assert.equal(another.journey.agenda.length,run.journey.agenda.length+1);
+  assert.equal(planAt(another,5,13,1).id,'study');
+  assert.throws(()=>undoWeeks(another,token,added));
+  const edited=book(reload(run),5,13,1,'friend');
   assert.equal(edited.journey.agenda.length,run.journey.agenda.length);
   assert.throws(()=>undoWeeks(edited,token,added));
   assert.equal(planAt(edited,5).id,'friend');

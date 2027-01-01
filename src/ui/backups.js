@@ -1,3 +1,4 @@
+import { schoolName } from '../i18n/companies.js';
 import { t } from '../i18n/index.js';
 import { esc, btn } from './helpers.js';
 import { dateLabel } from '../data/calendar.js';
@@ -24,7 +25,7 @@ export function backupControls(recoveryCount = 0, rescue = false) {
 
 export function backupPreview(preview, currentRecoveryCount = 0, rescue = false) {
   const summary = preview.summary;
-  const runLine = run => run ? `${esc(run.name)} · ${esc(dateLabel(run.month, run))}${run.program ? ` · ${esc(run.program)}` : ''}` : t('Empty');
+  const runLine = run => run ? `${esc(run.name)} · ${esc(dateLabel(run.month, run))}${run.program ? ` · ${esc(schoolName(run.program))}` : ''}` : t('Empty');
   if (summary.kind === 'current-run') return `<section class="backup-preview"><h2>${t('Restore this current run?')}</h2><p class="backup-filename">${esc(preview.name)}</p><p>${runLine(summary.autosave)}</p>
     <p>${t('This rescue file contains only one run. Restoring replaces the current run; saved slots, collection, settings and preserved originals on this browser are kept.')}</p>
     <p>${t('Download a copy of the current run first if you want to keep it. Storage must be readable before a rescue can be restored.')}</p>

@@ -1,3 +1,4 @@
+import { schoolName } from '../i18n/companies.js';
 import { tr,local,chapter,prof } from './reader-text.js';
 import { lastName } from '../engine/state.js';
 import { localAlly,slidesReader } from '../engine/network-echo.js';
@@ -27,7 +28,7 @@ export function facultyView(s,scene) {
       const note=c?tr(`Prof. ${lastName(c.name)} is here`,`${lastName(c.name)} 老师在这里任职`):
         ({frontier:tr('Bring a plan for your lab','要写怎么建实验室'),research:tr('Show you can work independently','看你能否独立做研究'),
           regional:tr('Teaching counts','看重教学')})[target.level];
-      return [target.level,[target.org,tier[target.level]+' · '+note]];
+      return [target.level,[schoolName(target.org),tier[target.level]+' · '+note]];
     }));
     return chapter('lab',title,tr(
       'Time for one more tenure-track application. Three tabs open. One cover letter still begins “Dear [NAME].”',
@@ -44,14 +45,14 @@ export function facultyView(s,scene) {
       show:s.counts.collabPapers?tr('Explain my part in our joint paper','拿合写的论文举例，讲清我做了什么'):
         tr('Describe a call I made without my PI','讲一次我独自做的研究决定'),
       teach:tr('Pitch a class I’d teach','从我想开的一门课讲起'),
-    },f.org);
+    },schoolName(f.org));
   if(scene.kind==='visit') return chapter('lunch',title,tr(
     'Campus visit. Coffee at eight, job talk at ten, dean at two. The one hour marked “free” has three invitations.',
     '到校面试。八点喝咖啡，十点做报告，两点见院长。唯一写着“自由安排”的那一小时，收到了三个邀请。'),{
       lunch:tr('Get lunch with the grad students','跟博士生吃午饭'),
       board:tr('Work through a problem at the board','接着讲刚才没讲完的推导'),
       tour:tr('See how much lab space I’d get','去看实验室能放下多少设备'),
-    },f.org);
+    },schoolName(f.org));
   const missing=f.packet.ids.length;
   const withheld=s.flags.withheldBy===f.packet.advisorId;
   const ally=localAlly(s,f);
@@ -77,5 +78,5 @@ export function facultyView(s,scene) {
       tr('Ask about a funded postdoc','打听有经费的博士后岗位'),
     teach:tr('Apply for teaching jobs','把教学材料转投教学岗'),
     leave:s.journey.searchFrom!=null?tr('Close this faculty search','结束这份教职申请'):another?tr('Sit out the rest of this hiring cycle','这轮不再投了'):tr('Close the tab','关掉这所学校的申请页'),
-  },f.org);
+  },schoolName(f.org));
 }

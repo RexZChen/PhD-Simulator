@@ -1,4 +1,5 @@
 import { test,expect } from '@playwright/test';
+import { schoolName } from '../../src/i18n/companies.js';
 
 const button=(page,action)=>page.locator('[data-action="journey-'+action+'"]');
 const saved=page=>page.evaluate(async()=> (await import('/src/engine/save.js')).loadSave(localStorage).run);
@@ -134,11 +135,11 @@ test.describe('A phone yearbook',()=>{
   });
 
   for(const [lang,width,height] of [['en',320,568],['zh',390,844]]) {
-    test(lang+' · market rank and opened letters match the submitted file on all nine spreads',async({page})=>{
+    test(lang+' · market rank and opened letters match the submitted file on every spread',async({page})=>{
       await page.setViewportSize({width,height});
       const {pages}=await open(page,{lang});
       const s=await saved(page);
-      expect(pages.map(c=>c.kind)).toEqual(['cover','mail','work','time','market','life','timeline','reply','final']);
+      expect(pages.map(c=>c.kind)).toEqual(['cover','mail','work','time','market','life','atlas','timeline','reply','final']);
       for(const [index,card] of pages.entries()) {
         const main=page.locator('.j-yearbook');
         await expect(main).toHaveAttribute('data-sheet',card.kind);
@@ -147,6 +148,20 @@ test.describe('A phone yearbook',()=>{
         if(card.body) await expect(main.locator('.b-story')).toHaveText(card.body);
         if(height>800) await expect(main.locator('.b-next')).toBeInViewport({ratio:1});
         await fits(page);
+        if(card.kind==='atlas') {
+          const label=lang==='zh'?'北美洲':'North America';
+          await expect(main.locator('.b-stats div')).toHaveCount(3);
+          await button(page,'atlas').tap();
+          const log=main.locator('.xa-atlas[open]');
+          await expect(log).toContainText(label);
+          await expect(log.locator('.xa-counts b')).toHaveText(card.stats.map(row=>String(row[1])));
+          await expect(log.locator('canvas')).toBeInViewport();
+          await expect(main.locator('.xa-ticket')).toHaveCount(s.journey.trips?.length||0);
+          await button(page,'phone-back').tap();
+          await expect(main).toHaveAttribute('data-sheet','atlas');
+          await expect(button(page,'atlas')).toBeFocused();
+          expect(await saved(page)).toEqual(s);
+        }
         if(card.kind==='market') {
           const f=s.jobs.faculty;
           const number=main.locator('.b-number');
@@ -158,7 +173,9 @@ test.describe('A phone yearbook',()=>{
           })).toBe(true);
           await button(page,'letters').tap();
           const dialog=page.getByRole('dialog');
-          await expect(dialog).toContainText(f.org);
+          const school=schoolName(f.org,lang);
+          if(lang==='zh') expect(school).not.toBe(f.org);
+          await expect(dialog).toContainText(school);
           await expect(dialog).toContainText(f.pool.letterPercentile+'%');
           await expect(dialog.locator('h3')).toContainText(f.packet.score+'/100');
           for(const w of s.letters.asked.filter(w=>f.packet.ids.includes(w.id))) {
@@ -192,6 +209,9 @@ test.describe('A phone yearbook',()=>{
       expect(await saved(page)).toEqual(end);
       await ask.tap();
       await button(page,'confirm').tap();
+      // Reconstruct the save through the chosen year before checking the
+      // question. A long run can take several seconds on mobile WebKit.
+      await expect(dialog).toHaveCount(0,{timeout:25000});
       await expect(page.locator('[data-scene]')).toHaveAttribute('data-key',old.key);
       const before=await saved(page);
       expect(before.journey.pages).toEqual(end.journey.pages.slice(0,at));

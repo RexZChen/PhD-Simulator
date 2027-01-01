@@ -1,7 +1,7 @@
 import { tr,local,chapter } from './reader-text.js';
 import { roles } from '../data/placements.js';
 import { shortLabel } from '../data/calendar.js';
-import { companyName } from '../i18n/companies.js';
+import { companyName, companyText } from '../i18n/companies.js';
 import { postdocRecord } from '../engine/postdoc-search.js';
 
 const names={
@@ -63,13 +63,13 @@ export function searchView(s,scene) {
       tr('Pick a team for a technical interview. You can still take other calls. All listings show annual base pay.',
         '选一个团队投简历，接下来有技术面试。下方列的是年薪，不含奖金。其他申请照常进行。');
     const labels=Object.fromEntries(b.leads.map(l=>[l.id,lab?
-      [tr('Apply to ','申请 ')+l.org,local(l.pi)+' · '+local(l.detail)]:
-      [local(l.label),local(l.detail)]]));
+      [tr('Apply to ','申请 ')+companyName(l.org),local(l.pi)+' · '+local(l.detail)]:
+      [companyText(local(l.label)),local(l.detail)]]));
     labels.skip=lab?tr('Skip postdocs this season','这轮不投博后'):tr('Skip company interviews this season','这轮不投企业岗');
     return chapter('lab',title,status+body,labels,lab?tr('Postdoctoral openings','博后招聘'):tr('Hiring managers','企业招聘'));
   }
   const {lead}=b;
   const labels=Object.fromEntries(lead.answers.map(a=>[a.id,[local(a.label),local(a.detail)]]));
   labels.withdraw=tr('Withdraw this application','撤回这份申请');
-  return chapter('vroom',title,local(lead.question),labels,local(lead.label));
+  return chapter('vroom',title,local(lead.question),labels,companyText(local(lead.label)));
 }

@@ -1,0 +1,48 @@
+/* A read-only start screen in the same palette as its live app. */
+.pa-content .pa-preview {
+  max-width:32rem;
+  margin:clamp(.65rem,11svh,8rem) auto 0;
+  padding:0 clamp(.25rem,3vw,1.8rem);
+  text-align:center;
+  text-wrap:balance;
+  --paper:#fff;
+  --shade:#8fbede;
+  --spark:#f2b94d;
+}
+.j-phone-app[data-service=slack] .pa-preview { --shade:#b996d1; --spark:#ffd17a; }
+.j-phone-app[data-service=openreview] .pa-preview { --shade:#e79b9f; --spark:#ffcf70; }
+.j-phone-app[data-service=scholar] .pa-preview { --shade:#92bafa; --spark:#f2aa3a; }
+.j-phone-app[data-service=linkedin] .pa-preview { --shade:#96c6ca; --spark:#feb266; }
+.pa-preview>svg {
+  display:block;
+  width:min(82%,clamp(9rem,33svh,13rem));
+  height:auto;
+  margin:0 auto 1.1rem;
+  color:var(--pa-primary);
+}
+.pa-content .pa-preview small {
+  display:block;
+  color:var(--pa-primary);
+  font-weight:650;
+  letter-spacing:.04em;
+}
+.pa-content .pa-preview h3 {
+  margin:.48rem 0 .75rem;
+  font-size:clamp(1.19rem,4.7vw,1.42rem);
+  font-weight:660;
+  line-height:1.45;
+}
+.pa-content .pa-preview p { margin:0; color:var(--pa-muted); line-height:1.62; }
+@media (max-height:430px) and (orientation:landscape) {
+  .pa-content .pa-preview {
+    display:grid;
+    grid-template-columns:30% minmax(0,1fr);
+    align-items:center;
+    gap:0 1.3rem;
+    text-align:left;
+    text-wrap:pretty;
+    max-width:38rem;
+    margin-top:.4rem;
+  }
+  .pa-preview>svg { grid-column:1; grid-row:1/4; width:100%; margin:0; }
+}

@@ -208,7 +208,7 @@ export function labView(s,{gate,partner,previous,instinct}) {
     check:[check,tr('Full study · regular hours','按部就班 · 正常作息')],
     rush:[rush,tr('Faster start · health −7 · energy −9','抢进度 · 健康 −7 · 精力 −9')],
     pair:[pair,tr('You lead · easier to reproduce · energy −7','你主导 · 更易复现 · 精力 −7')],
-  },tr(`Wednesday · 10:00 a.m. · Lab meeting ${repeat+1}`,`周三 10:00 · 第 ${repeat+1}次选题组会`));
+  },tr(`Lab meeting ${repeat+1} · Picking a topic`,`第 ${repeat+1} 次选题组会`));
 }
 
 export const fileName=(s,p)=>tr('Paper ','稿件 ')+folio(manuscriptNo(s,p));

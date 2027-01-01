@@ -3,7 +3,8 @@ import { canPlan, plans } from '../data/agenda.js';
 import { clock, cash, focusDates, panelName } from './agenda.js';
 import { phoneCue } from './phone.js';
 import { walletPick } from './student-store.js';
-import { spendable } from '../engine/pocket.js';
+import { appNotice } from './app-shelf.js';
+
 import { esc } from './helpers.js';
 import { tr } from './reader-text.js';
 
@@ -14,9 +15,10 @@ const message=`<svg viewBox="0 0 24 22" width="25" height="23" shape-rendering="
   <path fill="#55386d" d="M4 7h2v3H4zm5 0h2v3H9zm5 0h2v3h-2z"/>
 </svg>`;
 
-function button(id,icon,label,subtitle,enabled,tag='',fresh=false) {
+function button(id,icon,label,subtitle,enabled,tag='',fresh=false,expanded=false) {
   const title=(id==='inbox'?tr('Notifications','通知'):panelName(id))+' · '+subtitle;
-  return `<button type="button" class="j-shortcut${fresh?' j-fresh':''}" data-action="journey-${id}" title="${esc(title)}"
+  return `<button type="button" class="j-shortcut${fresh?' j-fresh':''}" data-action="journey-${expanded?'anchor':id}" title="${esc(title)}"
+      ${id==='inbox'?`data-dock-anchor aria-expanded="${expanded}"`:''}
       aria-haspopup="dialog" ${enabled?'':'disabled'}>
     <span>${icon}${esc(label)}${tag?`<b>${esc(tag)}</b>`:''}</span>
     <small>${esc(subtitle)}</small>
@@ -31,17 +33,28 @@ export function shortcuts(s,scene,ui,settings) {
   const scheduled=plans(s).filter(a=>!a.result).length;
   const closed=tr('Open letter','先拆信');
   const time=pending?closed:interrupted?tr('Plan changed','有变动！'):
-    scheduled?tr(`${scheduled} booked`,`已排 ${scheduled} 周`):
+    scheduled?tr(`${scheduled} booked`,`已排 ${scheduled} 项`):
     recent.length?tr('View results','看完成情况'):
-    !canPlan(s)?tr('On hold','暂停排期'):tr('Auto-plan','一键排满');
+    !canPlan(s)?tr('On hold','暂停排期'):tr('Auto-plan','快捷安排');
   const paid=!pending && s.journey.purchases?.at(-1)?.month===s.month;
   const pick=!pending && !paid && walletPick(s);
-  const offer=pick?.label || (pending?closed:paid?tr('Paid ✓','本月已买 ✓'):
-    !spendable(s)?tr('No cash','余额不足'):tr('Closed','暂时打烊'));
+  const offer=pick?.label || (pending?closed:paid?tr('Paid · Receipt','看小票 ✓'):tr('View budget','查余额'));
   const cue=phoneCue(s,scene,ui,settings.buddy!==false);
-  return `<div class="j-tools">
+  const added=!pending && appNotice(ui.newApps);
+  return `<nav class="j-tools" aria-label="${tr('Daily life','读博日常')}">
     ${button('agenda',clock,tr('Plan','花时间'),time,canPlan(s)||recent.length,interrupted?'!':recent.length?'✓':'')}
-    ${button('wallet',cash,paid?tr('Receipt','看小票'):tr('Spend','花钱'),offer,paid || !!pick)}
-    ${cue?button('inbox',message,tr('Inbox','消息'),cue.line,true,cue.count||'',cue.fresh):''}
-  </div>`;
+    ${button('wallet',cash,tr('Spend','花钱'),offer,!pending)}
+    ${cue?button('inbox',message,tr('Inbox','消息'),added||cue.line,true,cue.count||'',!!added||cue.fresh,ui.readerPanel==='fan'):''}
+  </nav>`;
+}
+
+export function toolTabs(s,active) {
+  const tabs=[
+    ['agenda',tr('Plan','花时间'),clock],
+    ['wallet',tr('Spend','花钱'),cash],
+    ['feed',tr('Inbox','消息'),message],
+  ];
+  return `<nav class="v-tools" aria-label="${tr('Daily life','读博日常')}">${tabs.map(([id,label,icon])=>
+    `<button type="button" data-action="journey-tool" data-id="${id}" aria-pressed="${id===active}"
+      ${id===active || sealedPaper(s) && id!=='feed' || id==='agenda' && !canPlan(s) && !focusDates(s).length?'disabled':''}>${icon}${label}</button>`).join('')}</nav>`;
 }

@@ -6,6 +6,7 @@ import { numberOf, labelOf } from './future-work.js';
 import { stripOf } from './thesis-copy.js';
 import { pitchCards } from '../data/topic-cards.js';
 import { money } from './helpers.js';
+import { travelCard } from './footprint.js';
 import { recordOf } from '../data/yearbook.js';
 import { fridayEnding } from '../data/story.js';
 import { companion } from '../data/pets.js';
@@ -15,6 +16,7 @@ import { kitchenCopy } from './kitchen-copy.js';
 import { shortLabel, SHORT } from '../data/calendar.js';
 import { applicantReply } from '../data/ordinary.js';
 import { schools } from '../data/catalog.js';
+import { schoolName } from '../i18n/companies.js';
 import { reflection } from './last-page.js';
 import { endingCopy } from './ending-copy.js';
 import { endingEcho } from './echoes.js';
@@ -177,7 +179,7 @@ function highlights(s,k) {
     take(uses('reuse'),'question',p=>p.choice==='same'?tr('A familiar question','似曾相识的题'):tr('A new answer','换个答法'));
     take(uses('letters'),'mail',tr('The last envelope','最后一封信'),true);
   } else {
-    take(p=>p.kind==='offer' && p.choice!=='wait','key',p=>schools.find(a=>a.id===p.choice)?.name);
+    take(p=>p.kind==='offer' && p.choice!=='wait','key',p=>schoolName(schools.find(a=>a.id===p.choice)?.name));
     take(uses('successor','departure','mediation','returning','gap','petition'),'bolt');
     take(p=>(p.kind==='together' && ['split','started'].includes(p.result)) || p.kind==='reachOut' ||
          p.kind==='roommate' && p.choice!=='post' || p.kind==='flatmate' && p.key==='favor',
@@ -232,6 +234,7 @@ export function bookPages(s) {
   const search=applicationReview(s);
   if(search) cards.push(search);
   if(s.program && (k.fridays || companion(s) || k.months)) cards.push(life(s,k));
+  if(k.travel.regions.length) cards.push(travelCard(k.travel));
   if(rows.length>=2) cards.push({kind:'timeline',label:k.span,title:tr('Dates you kept','圈起来的日子'),rows});
   if(answer) cards.push({kind:'reply',label:tr('Five years later · Sent','毕业五年后 · 已发送'),
     title:tr('“Would you do it again?”','“换您还会读吗？”'),body:local(applicantReply(s,answer.choice))});

@@ -20,7 +20,7 @@ function available(s,copies) {
   const draft={...s,journey:{...s.journey,agenda}};
   return copies.filter(copy=>{
     if(blockReason(draft,copy)) return false;
-    agenda.push(copy);
+    agenda.push({...copy,bySlot:true});
     return true;
   });
 }
@@ -55,7 +55,7 @@ export const seriesToken=(s,copies)=>planToken(s)+'/'+copies.map(b=>
   [b.week,b.day,b.slot,b.id,b.ref,b.project].filter(x=>x!=null).join('.')).join('-');
 
 export function fillWeeks(s,{week,day,slot,id,turn}) {
-  const item=planAt(s,week);
+  const item=planAt(s,week,day,slot);
   if(!item || item.day!==day || item.slot!==slot || item.id!==id) return blocked();
   const added=seriesPreview(s,item);
   if(!added.length || turn!==seriesToken(s,added)) return blocked();
@@ -69,7 +69,7 @@ export function undoWeeks(s,turn,added) {
   if(!added?.length || turn!==seriesToken(s,added)) return blocked();
   let run=s;
   for(const b of added) {
-    const old=planAt(run,b.week);
+    const old=planAt(run,b.week,b.day,b.slot);
     if(!old || old.page!==s.journey.pages.length || old.result ||
        old.id!==b.id || old.day!==b.day || old.slot!==b.slot ||
        old.ref!==b.ref || old.project!==b.project) return blocked();

@@ -1,0 +1,109 @@
+/* A short reach from Inbox, whether the controls sit below the film or
+   beside the story. The five school shortcuts never trade places. */
+.reader .modal.j-app-fan {
+  position:fixed; display:block; inset:0; z-index:14; padding:0;
+  background:linear-gradient(180deg,#070e2030,#080e23a6 57%,#060b1bd9);
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); overflow:hidden;
+}
+.reader .f-stage {
+  width:100%; height:100%; position:relative; isolation:isolate; color:#f7f5ff;
+  touch-action:manipulation; overscroll-behavior:contain; outline:0; font-family:var(--sans);
+}
+.f-arc {
+  position:absolute; pointer-events:none; left:calc(var(--f-cx) - var(--f-half));
+  width:calc(2 * var(--f-half)); height:var(--f-rise); top:calc(var(--f-cy) - var(--f-rise));
+  border:1px solid #c9caff60; border-bottom:none; border-radius:50% 50% 0 0 / 100% 100% 0 0;
+  background:linear-gradient(#8d95f830,transparent); transform-origin:50% 100%;
+  mask-image:linear-gradient(black 55%,transparent);
+}
+.f-down .f-arc {
+  top:var(--f-cy); border-radius:0 0 50% 50% / 0 0 100% 100%; transform-origin:50% 0;
+  border-top:none; border-bottom:1px solid #c9caff60; background:linear-gradient(transparent,#8d95f830);
+  mask-image:linear-gradient(transparent,black 45%);
+}
+.f-arc::after {
+  content:""; position:absolute; inset:-43px -41px -54px;
+  background:radial-gradient(closest-side,#3a397aab,transparent); z-index:-1;
+}
+.reader .f-campus .f-launch {
+  position:absolute; left:var(--f-left); top:var(--f-top); width:var(--f-bw);
+  height:auto; min-height:calc(var(--f-size) + 22px);
+}
+.reader .f-launch {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:5px;
+  appearance:none; padding:0; color:#fff; line-height:1.2; text-align:center;
+  text-shadow:0 1px 5px #090a1b,0 1px 2px #090a1b;
+  border:none; background:none; border-radius:14px; min-height:44px;
+}
+.f-launch>span {
+  position:relative; display:block; flex:none; width:var(--f-size); height:var(--f-size);
+  border-radius:26%; box-shadow:0 8px 17px -2px #04041799,0 1px 1px #fff3;
+}
+.f-launch b { font-size:clamp(12px,.91rem,16px); letter-spacing:-.01em; font-weight:630; white-space:nowrap; }
+.f-launch svg { display:block; width:100%; height:100%; }
+.f-launch i {
+  position:absolute; top:-3px; right:-3px; height:15px; width:15px; border-radius:50%;
+  background:linear-gradient(135deg,#ff9770,#ff3b55); box-shadow:0 1px 5px #080924b8; border:2px solid #ffe4d7;
+}
+.f-launch i.f-new {
+  display:grid; place-items:center; box-sizing:border-box; width:19px; height:19px; background:#ffe79e; color:#834212;
+  font:700 14px/1 var(--sans); text-shadow:none; border:1px solid #fff2c9;
+}
+.reader .f-feed {
+  position:absolute; display:grid; align-content:center; justify-items:center; gap:4px;
+  --f-hub:min(206px,calc(var(--f-half) * 1.24)); width:var(--f-hub); height:64px;
+  top:calc(var(--f-cy) - 25px); left:calc(var(--f-cx) - var(--f-hub) / 2);
+  background:linear-gradient(160deg,#3b4165ea,#252b4ad9); border:1px solid #9fa5db73;
+  box-shadow:inset 0 1px 0 #ffffff17,0 8px 24px #02061c40;
+  color:#fff; border-radius:22px; text-align:center; padding:4px 8px;
+}
+.f-feed b,.f-fold { display:flex; align-items:center; justify-content:center; gap:6px; }
+.f-feed b { font-size:clamp(13px,1rem,17px); line-height:1.3; font-weight:680; }
+.f-feed svg { width:17px; height:17px; color:#ddcdff; }
+.f-feed i { background:#ffc692; color:#401a19; font:700 12px/17px var(--sans); min-width:17px; border-radius:12px; }
+.f-feed small { font-size:clamp(12px,.84rem,15px); color:#e0e2ff; overflow:hidden; max-width:100%; white-space:nowrap; text-overflow:ellipsis; }
+.reader .f-fold {
+  position:absolute; border-radius:16px; border:1px solid #b1a1f2; font-size:clamp(13px,.97rem,17px);
+  font-weight:680; color:#f8f3ff; background:linear-gradient(160deg,#6450a8,#3e387a);
+  box-shadow:0 0 0 4px #ad94f425,inset 0 1px 0 #fff4; z-index:1;
+}
+.reader .f-fold svg { flex:none; }
+.reader .f-compact .f-fold { padding:0 2px; margin:0; gap:3px; white-space:nowrap; font-size:clamp(13px,1rem,14px); }
+.reader .f-compact .f-fold svg { width:17px; height:17px; }
+.reader .f-stage button:focus-visible { outline:3px solid #91f8df; outline-offset:3px; }
+.reader .f-stage button:active { filter:brightness(.85); }
+.f-extras {
+  position:absolute; left:var(--f-start); top:var(--f-extraY); width:var(--f-width); display:flex; align-items:center;
+  justify-content:space-evenly; padding:10px 4px 7px; background:linear-gradient(145deg,#293656ef,#24284bdb);
+  border:1px solid #b1c7ff55; box-shadow:0 12px 30px #03072238,inset 0 1px 0 #ffffff15; border-radius:23px;
+}
+.reader .f-extras .f-launch { flex:1 1 0; min-width:0; gap:4px; }
+.f-extras .f-launch>span { width:var(--f-mini); height:var(--f-mini); box-shadow:0 4px 11px #05082754; }
+.f-extras b { font-size:clamp(11px,.8rem,14px); }
+.f-compact .f-extras { padding-block:5px; border-radius:15px; }
+.f-compact .f-extras b { font-size:12px; }
+.f-compact .f-extras .f-launch { gap:1px; }
+.f-compact .f-launch b { font-size:12px; }
+.reader .f-compact .f-feed { height:54px; top:calc(var(--f-cy) - 20px); }
+@media (max-width:355px) {
+  .f-launch b { font-size:12px; }
+  .f-extras b { font-size:11.5px; }
+  .f-feed b { font-size:13px; gap:4px; }
+  .f-feed svg { width:14px; }
+}
+@media (hover:hover) {
+  .reader .f-feed:hover,.reader .f-fold:hover { border-color:#eedcff; filter:brightness(1.16); }
+  .reader .f-launch:hover b { color:#c8fff3; }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .reader:not(.j-still) .f-launch>span { transition:transform .19s cubic-bezier(.27,1.3,.44,1); }
+  .reader:not(.j-still) .f-launch:hover>span { transform:translateY(-7px) scale(1.16); }
+  .reader:not(.j-still) .f-launch:has(+.f-launch:hover)>span,
+  .reader:not(.j-still) .f-launch:hover+.f-launch>span { transform:translateY(-3px) scale(1.055); }
+}
+.reader .j-app-dock button span { background:none; box-shadow:none; }
+.reader .j-app-dock button span svg { display:block; width:100%; height:100%; }
+.reader .j-feed-card .j-feed-mark { background:none; }
+.reader .j-feed-card .j-feed-mark svg { width:88%; height:88%; }
+.reader .j-app-dock button span i { right:-2px; top:-1px; }
+.reader .j-shortcut[data-dock-anchor] { --ink:#ded2ff; --edge:#7566ad; --base:#393364; }

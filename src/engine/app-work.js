@@ -2,7 +2,7 @@
 import { unlockedPhones, introducePhone } from '../data/phone.js';
 import { sealedPaper } from '../data/story.js';
 import { canReachOut, outreach } from '../data/outreach.js';
-import { canPlan, firstDay, lastDay, lastMonth, lockedAt, periodOf, plans, planAt, planToken } from '../data/agenda.js';
+import { canPlan, firstDay, lastDay, lockedAt, planningWeeks, plans, planAt, planToken } from '../data/agenda.js';
 import { activePeers, log } from './state.js';
 import { journeyMoment } from './journey.js';
 import { blockReason, setPlan } from './agenda.js';
@@ -63,17 +63,17 @@ export function activitySource(id) {
 export function appSlots(s,service,scene=journeyMoment(s)) {
   if(!canPlan(s) || !available(s,service,scene)) return [];
   const queued=plans(s).filter(a=>!a.result);
+  const weeks=planningWeeks(s);
   const items=[];
   for(const id of agenda[service]) {
     const refs=id==='coffee'?activePeers(s).map(p=>p.id):[undefined];
     for(const ref of refs) {
       if(queued.some(a=>a.id===id && (!ref || a.ref===ref))) continue;
-      find: for(let week=periodOf(s);week<(lastMonth(s)+1)*4;week++) {
-        if(planAt(s,week)) continue;
+      find: for(const week of weeks) {
         for(const slot of [1,0,2]) {
           if(blockReason(s,{id,week,slot,ref})) continue;
           for(let day=firstDay(week);day<=lastDay(s,week);day++) {
-            if(lockedAt(s,week,day,slot)) continue;
+            if(planAt(s,week,day,slot) || lockedAt(s,week,day,slot)) continue;
             items.push({id,week,day,slot,ref,turn:planToken(s)});
             break find;
           }

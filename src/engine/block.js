@@ -1,5 +1,5 @@
 import { past } from '../data/degree.js';
-import { isReading,lastPage } from '../data/journey.js';
+import { isReading,lastDecision } from '../data/journey.js';
 import { sealedPaper } from '../data/story.js';
 import { blockBudget,busLoad,carPrice,carMonthly,rentalMonthly } from '../data/transport.js';
 import { activePeers,activeLabmates,effects,firstName } from './state.js';
@@ -41,7 +41,7 @@ export function blockScene(s) {
     s.month<3 || s.month>40 || s.event || s.eventQueue.length || s.leaveWeeks || s.pendingRelocation ||
     s.flags.remoteTerm || s.crunch || s.thesis || s.trip || s.pendingTrip || s.summons ||
     sealedPaper(s) || s.turnBite || s.milestones.defenseMonth!=null || s.milestones.graduated ||
-    lastPage(s)?.month===s.month || s.month-(s.lastCrisisMonth??-99)<3 || s.crisis && !s.crisis.resolved ||
+    lastDecision(s)?.month===s.month || s.month-(s.lastCrisisMonth??-99)<3 || s.crisis && !s.crisis.resolved ||
     s.internship && s.month>=s.internship.start && s.month<=s.internship.end ||
     s.journey.pages.some(p=>p.month>=s.month-1 && busy.includes(p.kind)) ||
     [s.milestones.prelimMonth,s.milestones.proposalMonth].some(n=>n!=null && Math.abs(n-s.month)<=1)) return;

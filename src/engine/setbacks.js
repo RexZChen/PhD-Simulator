@@ -1,4 +1,4 @@
-import { hasPlayed, isReading, lastPage } from '../data/journey.js';
+import { hasPlayed, isReading, lastDecision } from '../data/journey.js';
 import { sealedPaper } from '../data/story.js';
 import { blockBudget } from '../data/transport.js';
 import { circumstance } from './callbacks.js';
@@ -69,7 +69,7 @@ export function setbackScene(s) {
     s.trip || s.pendingTrip || s.summons || s.thesis || m.defenseMonth!=null || m.graduated || sealedPaper(s) ||
     (s.internship && s.month>=s.internship.start && s.month<=s.internship.end) ||
     (s.crisis && !s.crisis.resolved) || s.month-(s.lastCrisisMonth??-99)<3 || s.player.stats.health<36 ||
-    s.turnBite || lastPage(s)?.month===s.month ||
+    s.turnBite || lastDecision(s)?.month===s.month ||
     s.journey.pages.some(p=>p.month>=s.month-1 && major.includes(p.kind)) ||
     (m.prelim==='conditional' && !s.counts.accepted && s.month>=34) ||
     [m.prelimMonth,m.proposalMonth].some(n=>n!=null && Math.abs(n-s.month)<=1)) return;

@@ -17,8 +17,27 @@
   padding:.55em .85em; border-left:3px solid var(--friend); background:#192c38;
   border-radius:0 .7em .7em 0; line-height:1.58;
 }
+.reader .j-dinner-note {
+  display:flex; gap:.45em; align-items:baseline; margin:.64em .12em 0;
+  color:#c2d0e9; font-size:.86rem; line-height:1.42; text-wrap:pretty;
+}
+.j-dinner-note span { color:var(--friend); }
+.reader .j-dinner-note+.j-choices { margin-top:.56rem; }
 .reader .j-copy[data-scene="cv"] .j-trait-card span { color:var(--friend) }
 @media (orientation:portrait) and (max-height:730px) {
   .reader.j-life .j-picture[data-paint="supper"] { min-height:158px; }
   .reader.j-life .j-picture[data-paint="supper"] canvas { object-position:50% 28%; }
+}
+@media (orientation:landscape) and (max-height:360px) {
+  .reader .j-copy[data-scene="motivation"] .j-prose p:first-child { margin-bottom:.22em; line-height:1.28; }
+  .reader .j-copy:is([data-scene="motivation"],[data-scene="temper"]) .j-prose p:last-child {
+    margin-top:.26em; padding:.3em .56em; line-height:1.37;
+  }
+  .reader .j-dinner-note { margin-top:.32rem; }
+  .reader .j-copy .j-dinner-note+.j-choices { margin-top:.25rem; gap:.24rem; }
+  .reader .j-copy .j-dinner-note+.j-choices button { padding:.22rem .52rem; gap:.32rem; }
+}
+
+@media (orientation:landscape) and (max-height:332px) {
+  .reader .j-copy[data-scene="motivation"] .j-kicker:not(button) { display:none; }
 }

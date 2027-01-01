@@ -1,4 +1,5 @@
 import { test,expect } from '@playwright/test';
+import { schoolsZh } from '../../src/i18n/zh/schools.js';
 
 const action=(p,name,id)=>p.locator(`[data-action="journey-${name}"]${id?'[data-id="'+id+'"]':''}`);
 const read=p=>p.evaluate(async()=>{
@@ -28,6 +29,11 @@ for(const [width,height,lang,manual] of [[320,568,'zh',false],[568,320,'en',true
       const before=await read(page);
       for(const [kind,id,count] of [['motivation','build',0],['temper','demo',0],['temper','user',0],['cv','shipped',0],['statement','specific',1],['writer','rec-0',2],['route','topic',3]]) {
         await expect(page.locator(`[data-scene=${kind}]`)).toBeVisible();
+        const note=page.locator('.j-dinner-note');
+        if(kind==='motivation') {
+          await expect(note).toBeInViewport({ratio:.99});
+          await expect(note).toContainText(lang==='zh'?'可能会改变后面的故事':'can shape the story');
+        } else await expect(note).toHaveCount(0);
         await expect(cat).toHaveCount(0);
         await expect(list.locator('li.complete')).toHaveCount(count);
         await expect(list.locator('li[aria-current]')).toHaveCount(Number(!['motivation','temper'].includes(kind)));
@@ -46,7 +52,7 @@ for(const [width,height,lang,manual] of [[320,568,'zh',false],[568,320,'en',true
       await page.reload();
       await action(page,'start').tap();
       await expect(list.locator('li.complete')).toHaveCount(4);
-      await expect(page.locator('[data-scene=filing] .j-prose p')).toHaveText(ready.target.map(x=>x[1]));
+      await expect(page.locator('[data-scene=filing] .j-prose p')).toHaveText(ready.target.map(([,name])=>lang==='zh'?schoolsZh[name]:name));
       await expect(cat).toBeInViewport({ratio:1});
       await expect(cat).toContainText('$615');
       await expect(action(page,'choose','send')).toBeVisible();

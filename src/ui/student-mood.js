@@ -1,10 +1,11 @@
+import { lastSpan } from '../data/journey-pages.js';
 import { appearance } from './avatars.js';
 import { sealedPaper,verdicts } from '../data/story.js';
 
 // Use the same receipt the reader sees. The simulation has already applied
 // a sealed decision to health, stress and hope. Even those are off limits.
 export function studentMood(s) {
-  const page=s?.journey?.pages?.at(-1);
+  const page=lastSpan(s);
   if(sealedPaper(s) || page?.kind==='exam' && page.ref==='waiting') return 'waiting';
   const {hope=60,health=75,energy=60}=s?.player?.stats||{};
   const stress=s?.player?.hidden?.stress||0;

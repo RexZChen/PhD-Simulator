@@ -1,6 +1,6 @@
 import { monthFor, slots, lockedAt, extraActivities } from '../data/agenda.js';
 import { calendarOf, SHORT } from '../data/calendar.js';
-import { activityWho, blockLimits, blockReason, forecast } from '../engine/agenda.js';
+import { activityWho, blockLimits, blockReason, forecast, walkingWith } from '../engine/agenda.js';
 import { firstName } from '../engine/state.js';
 import { recentPlan, seriesPreview, seriesToken } from '../engine/plan-series.js';
 import { tr, local, prof } from './reader-text.js';
@@ -8,12 +8,16 @@ import { esc } from './helpers.js';
 
 export const tasks={
   paper:['Research','推进论文'],study:['Study','复习功课'],jobs:['Mock interview','模拟求职面试'],
-  practice:['Email my PI','给导师写进度邮件'],break:['Time off','休息两小时'],friend:['Call a friend','联系亲友'],
+  practice:['Email my PI','给导师写进度邮件'],break:['Time off','休息两小时'],friend:['Catch up','联系亲友'],
   crunch:['Work late','熬夜赶论文'],shift:['Campus shift','校内打工'],
   ...Object.fromEntries(Object.entries(extraActivities).map(([id,a])=>[id,a.name])),
 };
 
 export function taskName(s,block) {
+  if(block.id==='friend' && !block.result) {
+    const peer=walkingWith(s);
+    return peer?tr('Walk with '+firstName(peer.name),'和 '+firstName(peer.name)+' 散步'):tr('Call home','给家里打电话');
+  }
   const person=activityWho(s,block);
   if(person?.name) {
     const name=person.kind==='prof'?prof(person):firstName(person.name);
@@ -44,7 +48,7 @@ export function blockExplanation(b,reason) {
     money:tr('Not enough cash','余额不足'),
     context:tr('Unavailable this week','本周无法参加'),
     paper:tr('Start a paper first','先得有一篇能改的稿子'),
-    streak:tr('No back-to-back crunch weeks','不能连续两周爆肝'),
+    streak:tr('Leave a week between all-nighters','两次爆肝至少隔一周'),
     expired:tr('This week has passed','这一周已经过去了'),
   })[reason]||'';
 }

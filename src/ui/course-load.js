@@ -1,6 +1,17 @@
 import { chapter,local,tr } from './reader-text.js';
 import { givenName } from '../i18n/people.js';
-import { courseKeys } from '../data/course-load.js';
+import { assessments,courseKeys } from '../data/course-load.js';
+import { objectiveRun } from '../data/objectives.js';
+import { courseTitle } from '../data/timetable.js';
+
+export function gpaEstimate(s) {
+  if(!objectiveRun(s) || s.month>=12 || s.milestones?.prelim || assessments(s).length) return;
+  return {
+    label:tr('Est. GPA','预估 GPA'),
+    tip:tr('You attend class automatically. Pick Plan → Study to prepare for finals.',
+      '上课不用手动排。想备考，点「花时间」选「复习功课」。'),
+  };
+}
 
 const titles={
   proof:['“The rest is obvious”','剩下的显然成立'],
@@ -13,9 +24,9 @@ const titles={
 export const classTitle=p=>local(titles[p.key]);
 
 const labels={
-  repair:['Stay up and fix it, postpone lab work','熬夜写完作业，推迟组里的实验'],
-  extension:['File an incomplete until spring','申请延期到春季再交'],
-  partial:['Take partial credit, get back to the lab','交上写完的部分，回实验室'],
+  repair:['Delay lab and finish it tonight','熬夜写完作业，推迟组里的实验'],
+  extension:['Ask to finish it in spring','申请延期到春季再交'],
+  partial:['Submit what I have, go to lab','交上写完的部分，回实验室'],
   rebuild:['Redo the full report on my own','独自重做，交完整报告'],
   exchange:['Swap drafts and check each other’s work','和同学交换草稿，互相找错'],
   demo:['Demo the working part, skip the appendix','只演示能跑的部分，省下附录去组会'],
@@ -29,12 +40,12 @@ function body(s,{key,info}) {
   const peer=s.contacts?.find(c=>c.id===course.ref);
   const partner=peer?.name?givenName(peer):tr('Your teammate','搭档');
   switch(key) {
-    case 'proof': return tr('The final asks you to fill in the step the textbook calls “obvious.” It takes six pages. Your advisor wants the experiment by morning.',
-      '期末作业要补全课本里“显然成立”的一步。你写了六页还没到那个等号。导师明早要看实验。');
-    case 'machine': return tr(partner+' sends a green check. On the grader’s computer, your half of the project needs a file called /Users/me/Desktop/FINAL. Lab wants results tomorrow.',
-      partner+' 那边全绿。助教的电脑跑到你这半截，找不到「我的桌面/最终版」。明早还得交实验。');
-    case 'critique': return tr('“Pick a published paper and find a flaw.” You found one. The instructor wrote it. And the report is due the night before group meeting.',
-      '期末要挑一篇已发表的文章找漏洞。找到了。第一作者是这门课的老师。今晚交报告，明早开组会。');
+    case 'proof': return tr('Six pages into one “obvious” step of the proof. Your PI wants lab results by 9.',
+      '课本上“显然”的一步，你写了六页。导师明早还要看实验。');
+    case 'machine': return tr(partner+' passed. Your code passed too. On your laptop. Lab results due at 9.',
+      partner+' 的代码跑通了。你的也能跑，仅限你的电脑。明早还得交实验。');
+    case 'critique': return tr('Find a flaw in a paper by midnight. You found one. The prof grading you wrote it.',
+      '今晚交论文挑错报告。错是找到了，作者是给你打分的老师。明早还要开组会。');
     case 'springLab': return (due?tr('Remember the incomplete? It’s due today. ','上学期缓评的那份作业，今天到期。'):
       tr('Your partner has a demo in another class. ','同学去隔壁班演示了。'))+
       tr('Your presentation and the lab demo are twelve minutes apart. The walk takes fifteen.',
@@ -64,10 +75,10 @@ function preview(s,cost) {
 
 export function classView(s,scene) {
   const {key,info}=scene;
-  const stage=key==='secondFall'?tr('Year 2 · Midterm','博二 · 期中'):
-    key==='springLab'?tr('Year 1 · Spring','博一 · 课设验收'):tr('Year 1 · Finals','博一 · 期末');
-  const help=info.ready?tr(' · Study notes ready',' · 有复习笔记'):'';
-  const grades=tr('Projected GPA below · Prelim requires 3.50','下方是各选项对应的 GPA。预考至少要 3.50')+help;
+  const name=local(courseTitle(key));
+  const stage=key==='secondFall'?tr(`Year 2 · ${name} midterm`,`博二 · ${name}期中`):
+    key==='springLab'?tr(`Year 1 · ${name} demo`,`博一 · ${name}验收`):tr(`Year 1 · ${name} final`,`博一 · ${name}期末`);
+  const help=info.ready?tr('\nStudy notes ready.','\n有复习笔记。'):'';
   const actions=Object.fromEntries(courseKeys[key].map(id=>[id,[local(labels[id]),preview(s,info.costs[id])]]));
-  return chapter('courseDesk',classTitle(scene),body(s,scene)+'\n'+grades,actions,stage);
+  return chapter('courseDesk',classTitle(scene),body(s,scene)+help,actions,stage);
 }

@@ -1,4 +1,4 @@
-import { companyName, companyProse } from '../i18n/companies.js';
+import { companyProse } from '../i18n/companies.js';
 import { backgrounds, skillNames, advisorArchetypes, traitNames, stageWeights, schools, mutators, personalityTitles, topics } from '../data/catalog.js';
 import { priorTitles, priorVenues } from '../data/priorwork.js';
 import { t, getLanguage, provenanceOf, rememberSource, readSlot } from '../i18n/index.js';
@@ -373,9 +373,9 @@ export const requestText = (s, r) => say(s, r?.text, r?.i18n);
 export const entryText = (s, e) => companyProse(s, say(s, e?.text, e?.i18n));
 export const mailSubject = (s, m) => companyProse(s, say(s, m?.subject, m?.i18nSubject));
 export const mailBody = (s, m) => companyProse(s, say(s, m?.body, m?.i18nBody));
-export const mailSender = (s, m) => m?.mine ? say(s, m.sender, m.i18nSender) : companyName(say(s, m?.sender, m?.i18nSender));
-export const chatBody = (s, m) => say(s, m?.body, m?.i18n);
-export const noticeText = s => say(s, s?.notice, s?.noticeI18n);
+export const mailSender = (s, m) => m?.mine ? say(s, m.sender, m.i18nSender) : companyProse(s, say(s, m?.sender, m?.i18nSender));
+export const chatBody = (s, m) => companyProse(s, say(s, m?.body, m?.i18n));
+export const noticeText = s => companyProse(s, say(s, s?.notice, s?.noticeI18n));
 
 export function log(s, text, routine = false, ref = null) {
   const i18n = ref || src(text);
@@ -501,7 +501,9 @@ function fillMap(s) {
 // A story remembers its cast, while titles such as "Prof." remain translatable.
 export function textBindings(s) {
   return Object.fromEntries(Object.entries(fillMap(s)).map(([key, value]) => {
-    const ref = provenanceOf(value);
+    // A long month can evict the campus name from the text cache.
+    // Always retain its original key for the other language.
+    const ref = key==='school' && s.program?.name ? {s:s.program.name} : provenanceOf(value);
     return [key, ref ? { r: ref } : value];
   }));
 }

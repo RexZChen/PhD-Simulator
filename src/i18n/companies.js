@@ -1,14 +1,22 @@
 import { getLanguage } from './index.js';
 import { companiesZh } from './zh/companies.js';
+import { schoolsZh } from './zh/schools.js';
 
-export function companyName(name, lang = getLanguage()) {
-  return lang === 'zh' && typeof name === 'string' && Object.hasOwn(companiesZh, name) ? companiesZh[name] : name;
+// A school can be an employer, too. Keep one spelling across admission
+// letters, graduation keepsakes, postdocs and the faculty market.
+const employersZh = { ...companiesZh, ...schoolsZh };
+export function schoolName(name, lang = getLanguage()) {
+  return lang === 'zh' && typeof name === 'string' && Object.hasOwn(schoolsZh, name) ? schoolsZh[name] : name;
 }
 
-// Old mail, career summaries and event prose sometimes embed a company
+export function companyName(name, lang = getLanguage()) {
+  return lang === 'zh' && typeof name === 'string' && Object.hasOwn(employersZh, name) ? employersZh[name] : name;
+}
+
+// Old mail, career summaries and event prose sometimes embed an employer
 // directly. Match only known employers, longest first, never a URL, a
 // handle or a substring of the player's name or their manuscript title.
-const brands = Object.keys(companiesZh).sort((a,b) => b.length-a.length)
+const brands = Object.keys(employersZh).sort((a,b) => b.length-a.length)
   .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
 const fullName = new RegExp('(?<![A-Za-zÀ-ž0-9_@#./+-])(?:'+brands+')(?![A-Za-zÀ-ž0-9_@/+-]|\\.\\w)', 'g');
 export function companyText(text, protectedText = []) {
@@ -20,7 +28,7 @@ export function companyText(text, protectedText = []) {
       const start = text.lastIndexOf(phrase, at);
       if (start >= 0 && at < start + phrase.length) return name;
     }
-    return companiesZh[name];
+    return employersZh[name];
   });
 }
 

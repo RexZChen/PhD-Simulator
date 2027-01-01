@@ -32,7 +32,7 @@
 .j-reels>summary::after { margin-left:auto; background:none; width:8px; height:8px; border:solid currentColor;
   border-width:0 2px 2px 0; transform:rotate(45deg); border-radius:0; }
 .j-reels[open]>summary::after { transform:rotate(-135deg); }
-.reader .j-projection:not([hidden]) {
+.j-reels .j-projection:not([hidden]) {
   display:block; position:relative; width:100%; aspect-ratio:16/9; overflow:hidden;
   border-radius:.75rem; border:2px solid #66557c; margin:.1rem 0 .58rem;
 }

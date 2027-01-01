@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { schoolsZh } from '../../src/i18n/zh/schools.js';
 
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
 async function resume(page) {
@@ -61,10 +62,11 @@ for (const [lang, event, choice] of [['en', 'advisor_moves', 'move'], ['zh', 'ad
     expect(arrived.milestones.prelim).toBe('pass');
     expect(arrived.committee).toEqual(original.committee);
     expect(arrived.achievements).toContain('wentwiththem');
-    await expect(page.locator('.relocation-panel')).toContainText(arrived.program.name);
+    const display=name=>lang==='zh'?schoolsZh[name]:name;
+    await expect(page.locator('.relocation-panel')).toContainText(display(arrived.program.name));
     await page.locator('.desktop-icons [data-app="chat"]').click();
     await page.locator(`[data-action="chat-channel"][data-id="dm:${original.peer}"]`).click();
-    await expect(page.locator('.ch-topic')).toContainText(original.schoolName);
+    await expect(page.locator('.ch-topic')).toContainText(display(original.schoolName));
     await expect(page.locator('.ch-topic')).toContainText(lang === 'zh' ? '异地联系' : 'Remote');
     await expect(page.locator('.slack')).not.toContainText('undefined');
     expect(await page.locator('.slack').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

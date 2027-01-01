@@ -1,3 +1,4 @@
+import { lastSpan } from '../data/journey-pages.js';
 import { tr, local, paperTitle } from './reader-text.js';
 import { esc } from './helpers.js';
 import { stampIds, styles, coupons, canWear, revealedPapers, lastDecisions, stampsFor } from '../data/album.js';
@@ -164,7 +165,7 @@ function nearbyStamp(s,meta,papers,scene) {
 
 // The receipt opens newly earned stamps. The hint opens its own target.
 function nudge(s,meta,scene) {
-  const p=s.journey?.pages?.at(-1);
+  const p=lastSpan(s);
   if(!p?.accepted && !p?.rejected) return '';
   const next=nearbyStamp(s,meta,revealedPapers(s),scene);
   if(!next) return '';

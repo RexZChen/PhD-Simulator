@@ -70,7 +70,7 @@ test.describe('A single yearbook print',()=>{
         return {images,stable:JSON.stringify(s)===original,clean:!document.querySelector('a[download*="yearbook"]')};
       },lang);
       expect(stable && clean).toBe(true);
-      expect(images.map(i=>i.kind)).toEqual(['cover','mail','work','time','market','life','timeline','reply','final']);
+      expect(images.map(i=>i.kind)).toEqual(['cover','mail','work','time','market','life','atlas','timeline','reply','final']);
       const distinct=new Set();
       for(const [i,{kind,filename,data}] of images.entries()) {
         expect(filename).toBe('phd-simulator-yearbook-'+String(i+1).padStart(2,'0')+'-'+kind+'.png');

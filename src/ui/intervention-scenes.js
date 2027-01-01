@@ -166,7 +166,7 @@ function interval(s,scene) {
   const {elapsed,season,manual}=scene.info;
   const project=activeProject(s);
   const file=project?.kind==='thesis'?tr('Dissertation','毕业论文'):project && !project.prior?label(s,project):'';
-  const title=season?tr('The next three months','接下来三个月'):tr('This month is yours','这个月，你来定');
+  const title=season && !s.journey.objectives?tr('The next three months','接下来三个月'):tr('This month is yours','这个月，你来定');
   const draft=Math.floor(project?.draft||0);
   const body=(elapsed>1?tr(elapsed+' months went by. ',elapsed+' 个月过去了。'):'')+
     (file && ['Idea','Prototype','Experiments','Drafting'].includes(project.status)?

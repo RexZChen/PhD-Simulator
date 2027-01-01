@@ -95,8 +95,11 @@ for(const [width,height,lang,seed] of [[320,568,'zh',8],[390,844,'en',10]]) {
       const batch=await read(page);
       expect(batch.plans).toHaveLength(8);
       expect(batch.plans.every(a=>a.ref && a.ref===source.plans[0].ref)).toBe(true);
+      await action(page,'revise').tap();
       await category('common').tap();
+      await action(page,'revise').tap();
       await action(page,'unfill').tap();
+      await action(page,'revise').tap();
       expect(await read(page)).toEqual(source);
       await expect(task('shift')).toBeVisible();
       await noOverflow(page);
@@ -104,7 +107,7 @@ for(const [width,height,lang,seed] of [[320,568,'zh',8],[390,844,'en',10]]) {
   });
 }
 
-test('apply to free Fridays, undo only the copies, reload and edit a single copied week',async({page})=>{
+test('apply to free Fridays, undo only the copies, reload and add to a single copied week',async({page})=>{
   await open(page,'lab1');
   const first=await read(page);
   await expect(action(page,'schedule','crunch')).toBeDisabled();
@@ -132,14 +135,15 @@ test('apply to free Fridays, undo only the copies, reload and edit a single copi
   await expect(action(page,'unfill')).toHaveCount(0);
   await action(page,'month').last().tap();
   await day(page,13).tap();
-  await expect(action(page,'schedule','study')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.j-set')).toContainText('Study');
   await hour(page,2).tap();
   await action(page,'schedule','friend').tap();
   const edited=await read(page);
-  expect(edited.plans[5]).toMatchObject({week:5,day:13,slot:2,id:'friend'});
+  expect(edited.plans[5]).toEqual(saved.plans[5]);
+  expect(edited.plans[6]).toMatchObject({week:5,day:13,slot:2,id:'friend'});
   expect(edited.plans.filter(a=>a.week!==5)).toEqual(saved.plans.filter(a=>a.week!==5));
   await action(page,'agenda-switch').tap();
-  await expect(page.locator('.j-pending')).toHaveCount(7);
+  await expect(page.locator('.j-pending')).toHaveCount(8);
   await action(page,'close').tap();
   await action(page,'choose','check').tap();
   await expect(page.locator('[data-key=span0]')).toBeVisible();
@@ -165,6 +169,7 @@ test('a family tradition is an option only in its week and cannot fill unrelated
   await expect(moon).toHaveCount(0);
   await action(page,'category','common').tap();
   await day(page,1).tap();
+  await action(page,'revise').tap();
   await expect(moon).toHaveAttribute('aria-pressed','true');
   expect((await read(page)).plans).toMatchObject([{week:4,id:'moon'}]);
 });
@@ -181,9 +186,10 @@ test('crunch previews costs, skips adjacent weeks, and one copied night can beco
   expect(before.plans.every(a=>a.project==='project-1')).toBe(true);
   await day(page,8).tap();
   await expect(action(page,'schedule','crunch')).toBeDisabled();
-  await expect(action(page,'schedule','crunch')).toContainText('不能连续');
+  await expect(action(page,'schedule','crunch')).toContainText('至少隔一周');
   await action(page,'month').last().tap();
   await day(page,5).tap();
+  await action(page,'revise').tap();
   await expect(action(page,'schedule','crunch')).toHaveAttribute('aria-pressed','true');
   await action(page,'schedule','break').tap();
   await expect(quote).toContainText(/健康↑.*精力↑.*希望↑/);

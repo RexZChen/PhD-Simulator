@@ -1,7 +1,7 @@
 import { tr } from './reader-text.js';
 import { money } from './helpers.js';
 import { sealedPaper } from '../data/story.js';
-import { lastPage } from '../data/journey.js';
+import { lastPage,lastSpan } from '../data/journey.js';
 import { readings } from '../data/degree.js';
 import { SHORT, calendarOf } from '../data/calendar.js';
 import { oralVerdict } from './oral-view.js';
@@ -66,7 +66,7 @@ function pulse(node,name) {
 export function showPassage(root,from,s,settings) {
   const stage=root.querySelector('.j-stage');
   if(!stage || !from || !s || from===s || reduced(settings)) return;
-  const page=lastPage(s), fast=s.journey.pace==='quick';
+  const page=lastSpan(s), fast=s.journey.pace==='quick';
   const picture=stage.querySelector('.j-picture');
   if(picture && (page?.kind==='exam' || page?.kind==='corridor') &&
     !(page.ref==='pass' && s.milestones.defense==='pass')) {

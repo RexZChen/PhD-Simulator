@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openFeed } from './feed-helper.js';
 
 const action=(p,a,id)=>p.locator(`[data-action="${a}"]${id==null?'':`[data-id="${id}"]`}`);
 const button=(p,a,id)=>action(p,'journey-'+a,id);
@@ -222,7 +223,7 @@ test.describe('One screen on a phone',()=>{
     await page.reload();
     await button(page,'start').tap();
     expect(await type(page)).toBe('paper');
-    await button(page,'feed').tap();
+    await openFeed(page);
     await expect(pray).toHaveCount(0);
     await pull(button(page,'fold'),-75);
     await expect(shade).toHaveCount(0);
@@ -239,7 +240,7 @@ test.describe('One screen on a phone',()=>{
     expect(names).toEqual(before.committee);
     await expect(button(page,'letters')).toHaveCount(0);
     await button(page,'close').tap();
-    await button(page,'feed').tap();
+    await openFeed(page);
     const cards=page.locator('.j-feed-card');
     await expect(cards).toHaveCount(5);
     const lab=cards.filter({hasText:'LabChat'});

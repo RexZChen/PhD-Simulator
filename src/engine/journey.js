@@ -122,6 +122,7 @@ export function leaveJourney(s) {
 // between two people. Finish it here before resuming the weekly calendar.
 export function pendingTransition(s) {
   if(!isReading(s) || s.phase==='ending') return false;
+  if(s.journey.live) return true;
   const page=s.journey.pages.at(-1);
   if(page?.ref==='waiting' || s.flags.remoteTerm) return true;
   if(s.stage==='trip' && s.journey.pages.some(p=>p.kind==='trip' && p.choice==='enter' &&
@@ -443,6 +444,7 @@ function playing(s,allowBuddy) {
 }
 
 function next(s,allowBuddy=true) {
+  if(s.journey?.live) return stop('campus',[option('go',{type:'CAMPUS_END'})],s.journey.live,'campus-'+s.focus);
   if (s.phase==='ending') return stop('end',[],s.ending);
   if(s.flags.remoteTerm && !s.leaveWeeks) return onward(act('CROSSING','campus'));
   const photo=returnToRoom(s);
@@ -553,7 +555,9 @@ const sitExam=(s,page)=>applyStoryDraft(s,{...story('exam',page.choice),answers:
 
 // The caller owns the old state until the entire jump succeeds. Each yield is
 // an opportunity for the browser to paint, never a partial save or a timer.
-function advance(s,action,page,scene) {
+function advance(s,action,page,scene,cinema=false) {
+  if(cinema && (action.type==='SUMMONS' || action.type==='STORY' && action.id==='focus'))
+    action={...action,cinema:true};
   if(action.type==='WORKSHOP') return submitWorkshop(s,action);
   if(page?.kind==='hearing' || page?.kind==='audit') {
     playIntervention(s,page,scene);
@@ -671,12 +675,13 @@ export function pinSlide(state,turn,slide) {
   return {...state,journey};
 }
 
-export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan,replaying=false,pitch,pitchPapers,originalRef,fromPaper,slide}={}) {
+export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan,replaying=false,cinema=false,pitch,pitchPapers,originalRef,fromPaper,slide}={}) {
   const scene=journeyMoment(state);
   const choice=pageChoice(scene,id);
   if (token!==scene.token || !choice) return blocked();
   const page=bookmark(state,scene,choice.via?{...choice,id:choice.via}:choice);
   if(choice.via) page.special=choice.id;
+  if(cinema) page.cinema=true;
   if(scene.kind==='labLoop') {
     if(pitch===undefined) {
       pitch=state.topicDesk?.signed;
@@ -743,12 +748,12 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
     s.journey.conference=id;
     if(agency(s)) page.result=s.trip.venueId;
   }
-  if (choice.action) s=advance(s,choice.action,page,scene);
+  if (choice.action) s=advance(s,choice.action,page,scene,cinema);
   finishState(state,s,scene,page);
   recordNegotiation(state,s,page,scene);
   recordDeadlineMeeting(state,s,page);
   if(page.kind==='interval') {
-    page.value=scene.info.season?3:1;
+    page.value=scene.info.season && !cinema?3:1;
     page.result=s.stage==='summons'?'summons':'planned';
   }
   if(page.kind==='petition' && id==='extend') page.nextExam=s.milestones[page.key+'Month'];
@@ -776,7 +781,7 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
     const {action}=next(s,buddyEnabled);
     if (!action) break;
     if (auto>=512) return blocked();
-    s=advance(s,action);
+    s=advance(s,action,undefined,undefined,cinema);
     if (++auto%6===0) yield s.month;
   }
   s.story.fast=state.story.fast;

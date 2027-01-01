@@ -38,8 +38,8 @@ function storage() {
 
 test('drawing a life is the only start task and automatically filing has a real, bounded cost',()=>{
   const front=journeyScreen(null,{screen:'home'},emptyMeta(),[]);
-  assert.match(front,/Appending “Ph\.D\.” to your name in six years<sup>\*<\/sup>\./);
-  assert.match(front,/\* under ordinary circumstances, at least from what it says in their Program Details\./);
+  assert.match(front,/Appending “Ph\.D\.” to your name in five years<sup>\*<\/sup>\./);
+  assert.match(front,/\* According to the brochure\. Your advisor has suggested one small change\./);
   assert.doesNotMatch(front,/three exams|advisor who thinks/i);
   assert.equal(front.match(/data-action="journey-start"/g).length,1);
   assert.doesNotMatch(front,/wiz-next|taskbar|desktop|checklist|story-speed|journey-pace/);

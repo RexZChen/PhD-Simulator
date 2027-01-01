@@ -1,5 +1,6 @@
 import { dreamSchool,schoolLimit,schoolRoute } from '../data/school-list.js';
 import { schoolCandidates,shortlist } from '../engine/school-list.js';
+import { schoolName } from '../i18n/companies.js';
 import { esc,money } from './helpers.js';
 import { tr } from './reader-text.js';
 
@@ -9,7 +10,7 @@ function options(candidates) {
     const band=candidates.filter(x=>x.school.prestige>=low && x.school.prestige<high);
     if(!band.length) return '';
     const list=band.map(({school,fit,margin})=>
-      `<option value="${school.id}">${esc(school.name)} · ${fit?tr('Fit','对口'):tr('Near','跨方向')} · ${money(margin)}</option>`);
+      `<option value="${school.id}">${esc(schoolName(school.name))} · ${fit?tr('Fit','对口'):tr('Near','跨方向')} · ${money(margin)}</option>`);
     return `<optgroup label="${title}">${list.join('')}</optgroup>`;
   }).join('');
 }
@@ -26,7 +27,7 @@ export function schoolPicker(s,scene) {
   const remove=list.length===1?'':`<option value="remove">${tr('Remove this school','移除这所学校')}</option>`;
   const rows=list.map(({school,margin,fit})=>{
     const {id}=school;
-    const name=esc(school.name);
+    const name=esc(schoolName(school.name));
     const star=id===target;
     const title=tr('Dream school · ','梦校 · ')+name;
     return `<div class="j-school-row${star?' chosen':''}">

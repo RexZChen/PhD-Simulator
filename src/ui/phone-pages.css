@@ -160,7 +160,7 @@
 .j-phone-app[data-service=openreview] {
   --pa-primary:#842133; --pa-head:#702437; --pa-wash:#fbecf0; --pa-size:52rem;
 }
-[data-service=openreview] .pa-top h2 { font-family:Georgia,serif; font-size:1.5rem; }
+[data-service=openreview] .pa-top h2 { font-family:Georgia,serif; font-size:min(1.5rem,6.9vw); }
 .pa-review h3 { margin-bottom:.75rem; }
 .pa-review>.pa-group { margin-top:1rem; border:1px solid var(--pa-line); }
 .pa-review .pa-group summary { padding:1rem; color:#234f91; line-height:1.4; }

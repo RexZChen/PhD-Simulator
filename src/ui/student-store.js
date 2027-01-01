@@ -1,4 +1,7 @@
 import { counter } from '../data/pocket.js';
+import { canPlan, plans } from '../data/agenda.js';
+import { blockLimits } from '../engine/agenda.js';
+import { shiftDay } from './agenda.js';
 import { sealedPaper } from '../data/story.js';
 import { shortLabel } from '../data/calendar.js';
 import { spendable,shelf } from '../engine/pocket.js';
@@ -112,25 +115,54 @@ export function walletPick(s,store=shelf(s)) {
 }
 
 const amounts=parts=>parts.map(value=>`<span>${esc(value)}</span>`).join(' · ');
-function offerRow(s,{item,reason,hint,restock,occasion},turn,picked) {
+function offerRow(s,{item,reason,hint,restock,occasion,order},turn,picked,balance) {
+  const name=local(item.name),context=local(occasion);
+  const cost=item.price?money(item.price):tr('Free','免单');
+  const required=-(order.effects.energy||0);
   const messages={
-    busy:tr('After this decision','先做完眼前的选择'),
-    later:reason==='later'?tr('Back in ','下次可买 · ')+shortLabel(restock,s):'',
-    energy:tr('Too tired tonight','精力不够'),
-    funds:reason==='funds'?tr('Short by ','还差 ')+money(item.price-spendable(s)):'',
+    busy:tr('Finish this choice first','先做完眼前的选择'),
+    later:reason==='later'?tr('Back in ','补货时间 · ')+shortLabel(restock,s):'',
+    energy:tr(`Needs ${required} energy`,`需要 ${required} 点精力`),
     full:tr('Already at full strength','对应数值已满'),
   };
   const detail=messages[reason]||local(hint)||tr('Keepsake','留作纪念');
-  const context=local(occasion);
-  const price=item.price?money(item.price):tr('Free','免单');
-  const label=[tr('Buy ','购买')+local(item.name),context,price,detail].filter(Boolean).join(' · ');
-  const tag=picked && !context?`<span class="j-pocket-occasion">${tr('On the sign outside','今日推荐')}</span>`:context?`<span class="j-pocket-occasion">${esc(context)}</span>`:'';
-  return `<li class="j-pocket-row${picked?' j-pocket-pick':''}${context?' j-pocket-special':''}">
+  const after=balance-item.price;
+  const preview=reason==='funds'?tr('Short by ','还差 ')+money(-after):
+    reason?'':tr(money(after)+' left','买完余 '+money(after));
+  const tag=context || (picked?tr('Our pick','今日推荐'):'');
+  const label=[tr('Buy ','购买')+name,context,cost,preview,detail].filter(Boolean).join(' · ');
+  return `<li class="j-pocket-row${picked?' j-pocket-pick':''}${context?' j-pocket-special':''}" data-reason="${reason}">
     ${icon(item.id)}
-    <div>${tag}<strong>${esc(local(item.name))}</strong><small>${amounts(detail.split(' · '))}</small></div>
-    <button type="button" class="j-pocket-tag" data-action="journey-buy" data-turn="${esc(turn)}" data-id="${item.id}"
-      aria-label="${esc(label)}"${reason?' disabled':''}>${price}</button>
+    <div class="j-pocket-item">
+      ${tag?`<span class="j-pocket-occasion">${esc(tag)}</span>`:''}
+      <strong>${esc(name)}</strong>
+      <small>${amounts(detail.split(' · '))}</small>
+    </div>
+    <div class="j-pocket-price">
+      <button type="button" class="j-pocket-tag" data-action="journey-buy" data-turn="${esc(turn)}" data-id="${item.id}"
+        aria-label="${esc(label)}"${reason?' disabled':''}>${esc(cost)}</button>
+      ${preview?`<small>${esc(preview)}</small>`:''}
+    </div>
   </li>`;
+}
+
+// Scheduling is a separate confirmation. Even a booked shift can be
+// interrupted, so only the ledger balance is available at checkout.
+function earn(s) {
+  const offer=shiftDay(s);
+  const {energy,health}=blockLimits('shift');
+  const queued=plans(s).filter(a=>!a.result && a.id==='shift').length;
+  const detail=offer?tr(`Energy −${energy} · Paid after work`,`精力 −${energy} · 完成后到账`):
+    !canPlan(s)?tr('Scheduling paused','暂时不能排班'):
+    s.player.stats.health<health?tr(`Needs ${health} health`,`健康恢复到 ${health} 才能排班`):
+    s.player.stats.energy<energy?tr(`Needs ${energy} energy`,`精力恢复到 ${energy} 才能排班`):
+    tr('No open time slots','日程排满了');
+  const waiting=queued?tr(`${queued} shift${queued===1?'':'s'} booked · Pay pending`,`已排 ${queued} 班 · 工资未到账`):'';
+  return `<button type="button" class="j-pocket-earn" data-action="journey-earn" aria-haspopup="dialog"${offer?'':' disabled'}>
+    <strong>${tr('Book campus shift','排个校内班')} <b>+$44</b></strong>
+    <small>${detail}</small>
+    ${waiting?`<small>${waiting}</small>`:''}
+  </button>`;
 }
 
 function ticket(s,o) {
@@ -143,33 +175,44 @@ function ticket(s,o) {
   </article>`;
 }
 
+function stockList(s,store,balance) {
+  if(!store) return `<p class="j-pocket-limit">${tr('Shop closed for now. Check back after this scene.','正赶上打烊。过完这段剧情再来。')}</p>`;
+  if(!store.items.length) return `<p class="j-pocket-limit">${tr('Nothing left on the shelf today.','今天货架空了。')}</p>`;
+  const first=walletPick(s,store)?.offer;
+  const ready=store.items.filter(o=>!o.reason && o!==first);
+  const blocked=store.items.filter(o=>o.reason);
+  const items=first?[first,...ready,...blocked]:blocked;
+  const hint=first?tr('Tap a price to buy','点价格付款'):
+    blocked.some(o=>o.reason==='funds')?tr('Not enough cash','可花余额不够'):tr('Nothing available yet','暂时买不了');
+  return `<p class="j-pocket-limit"><span>${tr('One order per month','每月限一单')}</span><span>${hint}</span></p>
+    <ul class="j-pocket-stock">${items.map(o=>offerRow(s,o,store.turn,o===first,balance)).join('')}</ul>`;
+}
+
 export function pocket(s) {
   // A sealed letter may already have changed the balance and the stock.
   if(sealedPaper(s)) return `<p>${tr('Open the envelope first.','先拆开论文决定信，才能买东西。')}</p>`;
+  if(!s?.journey?.active || s.phase!=='playing' || !s.program || s.milestones.graduated)
+    return `<p>${tr('The counter is closed.','小店打烊了。')}</p>`;
   const all=s.journey.purchases||[];
   const fresh=all.at(-1)?.month===s.month;
-  // Receipts stay readable later in the month even if the shop closes.
-  const store=fresh?{items:[]}:shelf(s);
-  if(!store) return `<p>${tr('The counter is closed.','暂时不能购物，先回故事吧。')}</p>`;
   const prior=fresh?all.slice(0,-1):all;
   const kept=counter.filter(item=>item.keep && all.some(o=>o.id===item.id));
   const balance=spendable(s);
-  const title=fresh?tr('Paid · One order per month','已付款 · 每月限一单'):
-    tr('One order per month. Tap a price to buy.','每月限一单。点价格就下单。');
   const debt=s.debt>0?`<small>${esc(tr('Cash ','现金 ')+money(s.player.stats.money)+' − '+tr('debt ','欠款 ')+money(s.debt))}</small>`:'';
-  const first=walletPick(s,store)?.offer;
-  const items=first?[first,...store.items.filter(o=>o!==first)]:store.items;
-  const display=fresh?`<div role="status">${ticket(s,all.at(-1))}</div>`:
-    store.items.length?`<ul class="j-pocket-stock">${items.map(o=>offerRow(s,o,store.turn,o===first)).join('')}</ul>`:
-      `<p>${tr('Nothing left on the shelf today.','今天货架空了。')}</p>`;
+  const display=fresh?`<div role="status">
+    <p class="j-pocket-limit"><strong>${tr('Paid ✓','已付款 ✓')}</strong><span>${tr('Next order next month','下个月再来一单')}</span></p>
+    ${ticket(s,all.at(-1))}
+  </div>`:stockList(s,shelf(s),balance);
   return `<div class="j-pocket">
-    <div class="j-pocket-balance"><div>${tr('Available','可花余额')}${debt}</div><b>${esc(money(balance))}</b></div>
-    ${monthlyStatement(s)}${householdReceipt(s)}
-    <p class="j-pocket-limit">${esc(title)}</p>
+    <div class="j-pocket-top">
+      <div class="j-pocket-balance"><small>${tr('Available','可花余额')}</small><b>${esc(money(balance))}</b>${debt}</div>
+      ${earn(s)}
+    </div>
     ${display}
     ${kept.length?`<div class="j-pocket-kept"><small>${tr('Kept','留下的纪念')}</small>
       ${kept.map(item=>`<span>${icon(item.id)}${esc(local(item.name))}</span>`).join('')}</div>`:''}
     ${prior.length?`<details class="j-pocket-past"><summary>${tr('Previous receipts','以前的小票')} · ${prior.length}</summary>
       ${[...prior].reverse().map(o=>ticket(s,o)).join('')}</details>`:''}
+    ${monthlyStatement(s)}${householdReceipt(s)}
   </div>`;
 }

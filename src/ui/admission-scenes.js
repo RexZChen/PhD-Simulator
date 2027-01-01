@@ -1,3 +1,4 @@
+import { schoolName } from '../i18n/companies.js';
 import { dinnerView,dinnerAnswer,dinnerReply } from './temperament.js';
 import { backgrounds, schools, topics } from '../data/catalog.js';
 import { objectiveRun } from '../data/objectives.js';
@@ -187,7 +188,7 @@ export function preparationView(s,{kind,options}) {
     Object.fromEntries(options.map(({id})=>[id,local(cvLines[id])])),tr('Academic CV','学术简历 · CV'));
   if(kind==='filing') {
     const route=s.journey.pages.find(p=>p.key==='route'+Number(!!s.flags.secondCycle))?.choice;
-    const names=shortlist(s,route).map(x=>x.school.name);
+    const names=shortlist(s,route).map(x=>schoolName(x.school.name));
     const n=names.length;
     return chapter('file',tr(`${n} school${n===1?'':'s'} on my list`,`我的选校单 · ${n} 所`),names.join('\n'),{
       send:tr('Submit and do my own interviews','提交申请，亲自面试'),
@@ -228,8 +229,8 @@ function listReceipt(s,p) {
   const {choice,schoolPlan}=p;
   if(schoolPlan) {
     const dream=schools.find(x=>x.id===schoolPlan.dream);
-    if(dream) return tr(`★ ${dream.name} gets its own paragraph. The delete key gets a workout.`,
-      `★ 给梦校 ${dream.name} 单写一段。退格键辛苦了。`);
+    if(dream) return tr(`★ ${schoolName(dream.name)} gets its own paragraph. The delete key gets a workout.`,
+      `★ 给梦校 ${schoolName(dream.name)} 单写一段。退格键辛苦了。`);
     const n=schoolPlan.ids.length;
     return tr(`${n} tab${n===1?'':'s'} still open. You close the ranking spreadsheet.`,`留下 ${n} 个网页。排名表可以关了。`);
   }
@@ -241,8 +242,8 @@ function listReceipt(s,p) {
   if(choice==='rent') {
     const best=list.reduce((a,b)=>a.margin>=b.margin?a:b);
     const net=money(best.margin);
-    return tr(best.school.name+' leaves the most after rent. '+net+' a month, before tax.',
-      '六所里，'+best.school.name+' 扣完房租剩得最多。每月 '+net+'，税前。');
+    return tr(schoolName(best.school.name)+' leaves the most after rent. '+net+' a month, before tax.',
+      '六所里，'+schoolName(best.school.name)+' 扣完房租剩得最多。每月 '+net+'，税前。');
   }
   const matches=list.filter(l=>l.fit);
   if(!matches.length) return tr('None of these six labs list your field. Your statement has some explaining to do.','圈出六个组。方向都不太对口，这回得靠文书把话说圆了。');
@@ -324,7 +325,7 @@ export function admissionView(s,{kind,info}) {
     chair:tr('Ask the chair for a TA slot','找系主任争取一个助教岗'),
     lab:tr(`Ask ${prof(advisor)} about another grant`,`问问 ${prof(advisor)} 有没有其他项目经费`),
     release:[tr('Decline this offer','放弃这个名额'),elsewhere],
-  },school.name);
+  },schoolName(school.name));
 }
 
 const seatTitle=reason=>reason==='seat'?tr('Offer withdrawn','录取已撤回'):tr('The funding line is blank','经费那栏空了');
@@ -353,7 +354,7 @@ export function letterReceipt(s,p) {
   // cycle's letters. A second cycle never overwrites the first one.
   if(!p.result && p.again!==!!s.flags.secondCycle) return tr('No offers this year.','这一轮没有录取。');
   const dream=p.dreamResult && schools.find(x=>x.id===dreamSchool(s,p.again));
-  const favorite=dream?'★ '+dream.name+' · '+t(p.dreamResult):'';
+  const favorite=dream?'★ '+schoolName(dream.name)+' · '+t(p.dreamResult):'';
   if(favorite && p.value===1) {
     const note=local({
       admitted:[' You read it out loud to make sure.',' 你大声念了一遍，确认没看反。'],
@@ -366,7 +367,7 @@ export function letterReceipt(s,p) {
     const status=p.result || s.applications.find(a=>a.schoolId===p.ref)?.status;
     const school=schools.find(a=>a.id===p.ref);
     if(!school || !status) return '';
-    return school.name+' · '+t(status)+reaction(s,p,status==='admitted',status==='waitlisted');
+    return schoolName(school.name)+' · '+t(status)+reaction(s,p,status==='admitted',status==='waitlisted');
   }
   const tally=/^\d+,\d+,\d+$/.test(p.result)?p.result.split(',').map(Number):
     ['admitted','waitlisted','rejected'].map(status=>s.applications.filter(a=>a.opened && a.status===status).length);

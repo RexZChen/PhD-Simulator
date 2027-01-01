@@ -1,34 +1,87 @@
-/* A short list of price tags, then a thermal-paper receipt in the same sheet. */
+/* A night counter. Amber prices are immediate purchases, mint is cash
+   available now or after completing a shift. */
+.reader .j-organize .j-sheet:has(.j-pocket) {
+  background:#131b31;
+  border-color:#354260;
+}
+.reader .j-organize .j-sheet-body:has(.j-pocket) { padding-top:.35rem; }
 .j-pocket {
+  --pocket-mint:#8ae9c4;
+  --pocket-gold:#ffcf83;
+  color:var(--warm);
   font-size:1rem;
-  line-height:1.42;
+  line-height:1.35;
   font-variant-numeric:tabular-nums;
 }
-.j-pocket-balance,.j-pocket-ticket>div {
+.j-pocket small,.reader .j-pocket-limit {
+  display:block;
+  color:#b9c6df;
+  font-size:.84rem;
+  font-weight:450;
+  line-height:1.4;
+}
+.j-pocket-top {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,max-content);
+  align-items:center;
+  gap:.65rem;
+  padding:.45rem 0 .58rem;
+}
+.j-pocket-balance b {
+  display:block;
+  color:var(--pocket-mint);
+  font-size:clamp(1.48rem,6.6vw,1.9rem);
+  line-height:1.18;
+  font-weight:700;
+  letter-spacing:-.03em;
+}
+.j-pocket-balance small+b+small { font-size:.78rem; margin-top:.16rem; }
+.reader .j-pocket-earn {
+  padding:.49rem .75rem;
+  border:1px solid #37746e;
+  border-radius:12px;
+  background:linear-gradient(112deg,#183b44,#19303e);
+  max-width:min(63vw,15rem);
+  text-align:left;
+}
+.j-pocket-earn strong {
+  display:flex;
+  align-items:center;
+  gap:.35rem;
+  font-size:.96rem;
+  font-weight:620;
+  line-height:1.32;
+}
+.j-pocket-earn strong b { color:var(--pocket-mint); white-space:nowrap; }
+.j-pocket-earn:enabled strong::after {
+  content:"";
+  margin-left:auto;
+  width:.36rem;
+  height:.36rem;
+  flex:none;
+  transform:rotate(45deg);
+  border:solid currentColor;
+  border-width:1.5px 1.5px 0 0;
+  color:var(--pocket-mint);
+}
+.j-pocket-earn small { margin-top:.1rem; color:#b4d7da; font-size:.79rem; }
+.reader .j-pocket-earn:disabled {
+  opacity:1;
+  background:#1e283e;
+  border-color:#364760;
+  color:#bec9e1;
+}
+.j-pocket-earn:disabled b { color:inherit; }
+.j-pocket-earn:disabled small { color:#ffc08c; }
+.reader .j-pocket-limit {
   display:flex;
   align-items:baseline;
   justify-content:space-between;
   flex-wrap:wrap;
-  gap:.25rem .75rem;
+  gap:.18rem .4rem;
+  margin:.16rem 0 .48rem;
 }
-.j-pocket-balance {
-  color:var(--warm);
-  font-weight:550;
-}
-.j-pocket-balance>b {
-  color:#90efcc;
-  font-size:1.6rem;
-  font-weight:650;
-  letter-spacing:-.03em;
-}
-.j-pocket small,.reader .j-pocket-limit {
-  display:block;
-  color:#bec6e1;
-  font-size:.88rem;
-  font-weight:400;
-  line-height:1.45;
-}
-.reader .j-pocket-limit { margin:.25rem 0 .58rem; }
+.j-pocket-limit strong { color:var(--pocket-mint); }
 .reader .j-pocket-stock {
   list-style:none;
   padding:0;
@@ -36,66 +89,77 @@
 }
 .j-pocket-row {
   display:grid;
-  grid-template-columns:2.1rem minmax(0,1fr) max-content;
+  grid-template-columns:2.1rem minmax(0,1fr) minmax(4.3rem,max-content);
   align-items:center;
-  gap:.75rem;
-  padding:.78rem 0;
-  border-top:1px dashed #495373;
+  gap:.66rem;
+  padding:.6rem .58rem;
+  border-top:1px solid #34405b;
 }
-.j-pocket-row svg { width:100%; height:auto; }
-.j-pocket-row strong {
-  display:block;
-  font-weight:600;
-  color:var(--warm);
-}
-.j-pocket-row small { margin-top:.12rem; }
-.j-pocket-special {
-  border-top-color:#638d8e;
-  background:linear-gradient(90deg,transparent,#21464c66 22%,#21464c55 80%,transparent);
-}
+.j-pocket-row:first-child { border-top:0; }
+.j-pocket-row svg { width:100%; height:auto; filter:drop-shadow(0 3px #0e1426); }
+.j-pocket-row strong { display:block; font-size:1rem; font-weight:630; }
+.j-pocket-item small { margin-top:.14rem; }
+.j-pocket-item small span,.j-pocket-ticket small span { display:inline-block; max-width:100%; }
+.j-pocket-special { background:#17323f; border-radius:10px; }
 .j-pocket-occasion {
   display:block;
-  font-size:.83rem;
-  font-weight:550;
-  color:#90efcc;
-  overflow-wrap:anywhere;
+  margin-bottom:.12rem;
+  font-size:.79rem;
+  font-weight:600;
+  color:var(--pocket-mint);
 }
 .j-pocket-occasion::before {
   content:"";
   display:inline-block;
-  margin:0 .45rem .07rem .1rem;
-  width:.41em;
-  height:.41em;
+  margin:0 .4rem .1rem .1rem;
+  width:.42em;
+  height:.42em;
   background:currentColor;
   transform:rotate(45deg);
 }
-.reader .j-pocket-special .j-pocket-tag:enabled { background:#90efcc; box-shadow:inset 0 -3px #4ba88f; }
-.j-pocket small span { display:inline-block; max-width:100%; }
+.j-pocket-stock .j-pocket-pick {
+  background:linear-gradient(110deg,#3b2a34,#28263b 80%);
+  border:1px solid #89634c;
+  border-radius:13px;
+}
+.j-pocket-pick .j-pocket-occasion { color:var(--pocket-gold); }
+.j-pocket-pick+.j-pocket-row { border-top-color:transparent; }
+.j-pocket-price { text-align:center; min-width:0; max-width:7.5rem; }
+.j-pocket-price small {
+  margin-top:.19rem;
+  font-size:.8rem;
+  font-weight:550;
+  color:var(--pocket-mint);
+}
+.j-pocket-row[data-reason="funds"] .j-pocket-price small { color:#ffb798; }
 .reader .j-pocket-tag {
+  width:100%;
   min-height:44px;
-  min-width:4.15rem;
+  padding:.32rem .52rem;
+  border-radius:10px;
+  color:#201d31;
+  font-size:1.04rem;
+  font-weight:720;
+  line-height:1.2;
   text-align:center;
-  padding:.42rem .65rem;
-  border-radius:9px;
-  color:#202035;
-  font-size:1rem;
-  font-weight:700;
-  background:#ffd388;
-  box-shadow:inset 0 -3px #d59356;
+  background:var(--pocket-gold);
+  box-shadow:inset 0 -3px #c88d48;
 }
 .reader .j-pocket-tag:disabled {
-  color:#aab2ce;
+  opacity:1;
+  color:#c0cbe1;
   box-shadow:none;
-  background:#282f4f;
-  border:1px solid #495373;
+  background:#222d46;
+  border:1px solid #41506c;
 }
 @media (hover:hover) {
-  .reader .j-pocket-tag:enabled:hover { background:#ffeac4; }
+  .reader .j-pocket-tag:enabled:hover { background:#ffe5b6; }
+  .reader .j-pocket-earn:enabled:hover { background:#1c4952; border-color:#67c4ac; }
 }
 .reader .j-pocket-tag:enabled:active { background:#efb46f; box-shadow:none; }
 .j-pocket-ticket {
-  margin:1rem 0;
-  padding:1.2rem 1rem 1.4rem;
+  margin:.45rem 0 .8rem;
+  padding:1.1rem 1rem 1.22rem;
   background:
     linear-gradient(-45deg,#f9e9c9 5px,transparent 0) 0 0/10px 6px repeat-x,
     linear-gradient(45deg,#f9e9c9 5px,transparent 0) 0 0/10px 6px repeat-x,
@@ -104,36 +168,40 @@
     linear-gradient(#f9e9c9,#f9e9c9) center/100% calc(100% - 12px) no-repeat;
   color:#372840;
 }
-.j-pocket-ticket small { color:#6b4c53; margin-top:.3rem; }
-.j-pocket-ticket b { color:#87394b; }
+.j-pocket-ticket>div { display:flex; gap:.3rem .6rem; justify-content:space-between; align-items:baseline; }
+.j-pocket-ticket small { color:#6b4c53; margin-top:.24rem; }
+.j-pocket-ticket b { color:#87394b; white-space:nowrap; }
 .reader .j-pocket-ticket p {
-  margin-top:.7rem;
-  padding-top:.7rem;
+  margin-top:.6rem;
+  padding-top:.62rem;
   border-top:1px dashed #98766a;
   color:#44303e;
   font-size:1rem;
-  line-height:1.55;
+  line-height:1.5;
 }
 .j-pocket-kept { display:flex; flex-wrap:wrap; gap:.3rem 1rem; margin:.6rem 0 1rem; }
 .j-pocket-kept small { width:100%; }
 .j-pocket-kept span { display:inline-flex; align-items:center; gap:.4rem; font-size:.91rem; }
 .j-pocket-kept svg { width:1.5rem; height:1.5rem; }
 .reader .j-pocket-past>summary {
-  color:#bcd8ec;
+  color:#c4d2ec;
   cursor:pointer;
   line-height:1.5;
-  padding:.7rem 0;
+  padding:.65rem 0;
   min-height:44px;
   border-top:1px solid var(--rule);
 }
+.reader .j-pocket>.j-ms { margin:.28rem 0; background:#10182a; border-color:#34405b; }
+.reader .j-pocket>.j-home-receipt { font-size:.84rem; margin-top:.3rem; line-height:1.4; }
 @media (max-width:380px) {
-  .j-pocket-row { grid-template-columns:1.7rem minmax(0,1fr) max-content; gap:.58rem; }
-  .reader .j-pocket-tag { min-width:3.55rem; padding:.3rem .44rem; }
+  .j-pocket-top { gap:.4rem; }
+  .reader .j-pocket-earn { padding:.42rem .5rem; max-width:58vw; }
+  .j-pocket-earn strong { font-size:.88rem; gap:.28rem; }
+  .j-pocket-earn small { font-size:.76rem; }
+  .j-pocket-row { grid-template-columns:1.73rem minmax(0,1fr) minmax(3.7rem,max-content); gap:.45rem; padding:.46rem .38rem; }
+  .j-pocket-row strong { font-size:.95rem; }
+  .j-pocket-item small { font-size:.8rem; }
+  .j-pocket-price small { font-size:.76rem; }
+  .reader .j-pocket-tag { padding-inline:.44rem; }
   .j-pocket-ticket { padding-inline:.82rem; }
 }
-.j-pocket-stock .j-pocket-pick {
-  margin:.6rem -.48rem .22rem; padding:.65rem .48rem;
-  background:linear-gradient(120deg,#453040,#2e2942); border:1px solid #925c53; border-radius:12px;
-}
-.j-pocket-pick .j-pocket-occasion { color:#ffd18d; }
-.j-pocket-pick+.j-pocket-row { border-top:0; }

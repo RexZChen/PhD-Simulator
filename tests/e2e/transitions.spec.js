@@ -50,11 +50,13 @@ test('the proposal film draws the agreed work, and tapping the picture skips it'
   const s=student((_,m)=>m.kind==='exam' && m.key==='proposal');
   await resume(page,s,'zh');
   await decision(page,s).tap();
-  const spot=page.locator('.j-picture');
+  const spot=page.locator('.v-camera');
   await expect(spot.locator('[data-film=plan] canvas')).toBeVisible();
+  await expect(page.locator('.v-now')).toContainText('已暂停');
   await expect(spot.locator('.j-caption')).toContainText('三项');
   await spot.tap();
   await expect(page.locator('.j-film,.modal')).toHaveCount(0);
+  await expect(page.locator('.v-now')).toContainText('进行中');
   const after=await savedRun(page);
   expect(after.journey.pages.at(-1)).toMatchObject({kind:'exam',ref:'pass',target:3});
 });

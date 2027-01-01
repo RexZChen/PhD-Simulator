@@ -1,6 +1,6 @@
 import { lifeActionById } from '../data/life.js';
 import { past } from '../data/degree.js';
-import { isReading, lastPage } from '../data/journey.js';
+import { isReading, lastDecision } from '../data/journey.js';
 import { sealedPaper } from '../data/story.js';
 import { currentHousehold, effects, hasPartner, WEEKS } from './state.js';
 import { doLifeAction, lifeActionAvailable, monthlyBudget } from './life.js';
@@ -37,7 +37,7 @@ export function flatmateScene(s) {
   if(!isReading(s) || s.phase!=='playing' || s.stage!=='plan' || s.event || s.eventQueue?.length ||
     s.leaveWeeks || s.pendingRelocation || s.flags.remoteTerm || s.crunch || s.thesis || s.trip ||
     s.pendingTrip || sealedPaper(s) || s.turnBite || s.milestones.defenseMonth!=null || s.milestones.graduated ||
-    lastPage(s)?.month===s.month || s.month-(s.lastCrisisMonth??-99)<3 || s.crisis && !s.crisis.resolved ||
+    lastDecision(s)?.month===s.month || s.month-(s.lastCrisisMonth??-99)<3 || s.crisis && !s.crisis.resolved ||
     s.internship && s.month>=s.internship.start && s.month<=s.internship.end) return;
   // The old August renewal has its own discount and a scheduled kitchen
   // story. A pet adoption uses the page kind "roommate" and shares neither.

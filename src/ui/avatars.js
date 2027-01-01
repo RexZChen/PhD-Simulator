@@ -1,4 +1,6 @@
-import { t } from '../i18n/index.js';
+import { schoolName } from '../i18n/companies.js';
+import { esc } from './helpers.js';
+import { getLanguage, t } from '../i18n/index.js';
 // Code-drawn, faceless avatars and parody crests. Deterministic from a seed string.
 function hash(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const SKIN = ['#e8c4a2', '#d9a066', '#c68642', '#8d5524', '#f1d3b3', '#a9714b'];
@@ -64,6 +66,6 @@ export function crest(school, size = 40) {
   const spec = school.crest || { symbol: 'book', motto: 'Semper Deadline', c1: 'navy', c2: 'gold' };
   const c1 = PALETTE[spec.c1] || spec.c1, c2 = PALETTE[spec.c2] || spec.c2;
   const sym = (SYMBOLS[spec.symbol] || SYMBOLS.book).replaceAll('C1', c1).replaceAll('C2', c2);
-  return `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${school.name} crest"><path d="M8 6h48v30c0 12-10 20-24 24C18 56 8 48 8 36z" fill="${c1}" stroke="${PALETTE.cream}" stroke-width="2"/><path d="M12 10h40v26c0 10-8 16-20 20-12-4-20-10-20-20z" fill="none" stroke="${c2}" stroke-width="1.5" opacity=".6"/>${sym}</svg>`;
+  return `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${esc(schoolName(school.name))}${getLanguage()==='zh'?'校徽':' crest'}"><path d="M8 6h48v30c0 12-10 20-24 24C18 56 8 48 8 36z" fill="${c1}" stroke="${PALETTE.cream}" stroke-width="2"/><path d="M12 10h40v26c0 10-8 16-20 20-12-4-20-10-20-20z" fill="none" stroke="${c2}" stroke-width="1.5" opacity=".6"/>${sym}</svg>`;
 }
 export const crestMotto = school => t(school.crest?.motto || 'Semper Deadline');

@@ -1,6 +1,7 @@
 import { test,expect } from '@playwright/test';
 import { readUntil } from '../reader-helpers.js';
 import { myProfile } from '../../src/engine/scholar.js';
+import { openFeed } from './feed-helper.js';
 
 test.use({isMobile:true,hasTouch:true,viewport:{width:320,height:568}});
 const act=(page,key)=>page.locator(`[data-action="journey-${key}"]`);
@@ -18,7 +19,7 @@ async function open(page,s,lang='zh') {
   },{s,lang});
   await page.reload();
   await act(page,'start').tap();
-  await act(page,'feed').tap();
+  await openFeed(page);
 }
 
 test('app icons open full pages, restore focus and sort real papers without moving the story',async({page})=>{

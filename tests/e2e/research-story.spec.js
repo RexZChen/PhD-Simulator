@@ -1,6 +1,8 @@
+import { lastDecision } from '../../src/data/journey.js';
 import { test, expect } from '@playwright/test';
 import { researchPath } from '../research-path.js';
 import { draftSlide } from '../../src/data/thesis-story.js';
+import { openFeed } from './feed-helper.js';
 
 test.use({viewport:{width:320,height:568},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 const saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('phdsim.academic-os.v2')).run);
@@ -40,7 +42,7 @@ test('the first ordinary tap gives the lab a real title and the next paper a sta
   await expect(page.locator('[data-comfort=pitchPapers]')).toBeChecked();
   await fits(page);
   await decide(page,'check').tap();
-  await expect.poll(async()=>(await saved(page)).journey.pages.at(-1).pitch).toEqual(first.opts.pitch);
+  await expect.poll(async()=>lastDecision(await saved(page)).pitch).toEqual(first.opts.pitch);
   expect((await saved(page)).projects.at(-1).title).toEqual(first.next.projects.at(-1).title);
 
   const second=at('labLoop','lab2');
@@ -48,7 +50,7 @@ test('the first ordinary tap gives the lab a real title and the next paper a sta
   await fits(page);
   await expect(op(page,'follow')).toContainText('#01');
   await decide(page,'check').tap();
-  await expect.poll(async()=>(await saved(page)).journey.pages.at(-1).fromPaper).toEqual(second.opts.fromPaper);
+  await expect.poll(async()=>lastDecision(await saved(page)).fromPaper).toEqual(second.opts.fromPaper);
 });
 
 test('one-tap branches, shuffles and edits remember the selected parent on a phone',async({page})=>{
@@ -72,7 +74,7 @@ test('one-tap branches, shuffles and edits remember the selected parent on a pho
   await page.locator('[data-mode=sign]').tap();
   await fits(page);
   await decide(page,'check').tap();
-  await expect.poll(async()=>(await saved(page)).journey.pages.at(-1).pitch).toBe(pitch.slice(0,3)+'2');
+  await expect.poll(async()=>lastDecision(await saved(page)).pitch).toBe(pitch.slice(0,3)+'2');
   expect((await saved(page)).projects.at(-1).fromPaper).toBe(s.projects[0].id);
 });
 
@@ -94,7 +96,7 @@ test('a qual slide can be reordered, pinned, resumed and handed to the committee
   expect(pinned.ids).toEqual([slide.ids[1],slide.ids[0],slide.ids[2]]);
   expect(pinned.lens).toBe(1);
   await decide(page,'balanced').tap();
-  await expect.poll(async()=>(await saved(page)).journey.pages.at(-1).slide).toEqual(pinned);
+  await expect.poll(async()=>lastDecision(await saved(page)).slide).toEqual(pinned);
   expect((await saved(page)).journey.slide).toBeUndefined();
 });
 
@@ -106,8 +108,8 @@ test('the full oral can use the automatic opening, and does not count a pending 
   await page.locator('[data-action=oral-start]').tap();
   await expect(page.locator('.o-roll h1')).toContainText('under review');
   for(const n of [1,2]) await page.locator('[data-action=oral-answer][data-index="'+n+'"][data-id=b]').tap();
-  await expect.poll(async()=>(await saved(page)).journey.pages.at(-1).slide).toEqual(opts.slide);
-  expect((await saved(page)).journey.pages.at(-1).answers).toBe('bb');
+  await expect.poll(async()=>lastDecision(await saved(page)).slide).toEqual(opts.slide);
+  expect(lastDecision(await saved(page)).answers).toBe('bb');
 });
 
 test('a locked response opens three usable actions. Relief restores the reply without losing two edits',async({page})=>{
@@ -151,7 +153,7 @@ test('a locked response opens three usable actions. Relief restores the reply wi
   await expect(page.locator('.pf-opening')).toHaveAttribute('data-version','2');
   expect((await saved(page)).journey.pages).toHaveLength(s.journey.pages.length);
   await decide(page,'experiments').tap();
-  await expect.poll(async()=>(await saved(page)).journey.pages.at(-1).replyEdits).toBe(2);
+  await expect.poll(async()=>lastDecision(await saved(page)).replyEdits).toBe(2);
 });
 
 test('OpenRegret and the reader share the same rebuttal and the same conditional replies',async({page})=>{
@@ -159,15 +161,15 @@ test('OpenRegret and the reader share the same rebuttal and the same conditional
   s.player.hidden.stress=78;
   await open(page,s,{lang:'zh'});
   await action(page,'soften').tap();
-  await action(page,'feed').tap();
+  await openFeed(page);
   await page.locator('.j-app-dock [data-service=openreview]').tap();
   const live=page.locator('.pa-live');
   await expect(live.locator('.pf-opening')).toHaveAttribute('data-version','1');
   await expect(live.locator('[data-id=experiments]')).toHaveCount(0);
   await live.locator('[data-action=journey-soften]').tap();
   await live.locator('[data-id=buddyRead]').tap();
-  await expect.poll(async()=>(await saved(page)).journey.pages.at(-1).special).toBe('buddyRead');
-  expect((await saved(page)).journey.pages.at(-1)).toMatchObject({choice:'weakest',replyEdits:2});
+  await expect.poll(async()=>lastDecision(await saved(page)).special).toBe('buddyRead');
+  expect(lastDecision(await saved(page))).toMatchObject({choice:'weakest',replyEdits:2});
 });
 
 test('visual feedback leaves the replies sharp and honors both motion controls',async({page})=>{
@@ -191,8 +193,8 @@ test('visual feedback leaves the replies sharp and honors both motion controls',
   await expect(board).toHaveCSS('filter','none');
   await expect(savedChoice).toBeVisible();
   await savedChoice.tap();
-  await expect.poll(async()=>(await saved(page)).journey.pages.at(-1).special).toBe('indexCard');
-  expect((await saved(page)).journey.pages.at(-1).nerves).toBeUndefined();
+  await expect.poll(async()=>lastDecision(await saved(page)).special).toBe('indexCard');
+  expect(lastDecision(await saved(page)).nerves).toBeUndefined();
 
   // An untreated illness can supersede an appointment altogether.
   s.player.stats.health=35;

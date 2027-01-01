@@ -1,6 +1,6 @@
 // Play the reader with real decisions only. No injected progress or recovered
 // energy. Usage: npm run test:journey -- 12 [story|quick|all] [--bilingual]
-// [--varied] [--extras] [--phone] [--agenda] [--oral] [--paper-work] [--pitch|--threads] [--hands-on] [--legacy] [--start=300]
+// [--varied] [--cinema] [--extras] [--phone] [--agenda] [--oral] [--paper-work] [--pitch|--threads] [--hands-on] [--legacy] [--start=300]
 import assert from 'node:assert/strict';
 import { drawApplicant } from '../src/engine/state.js';
 import { prepareRun } from '../src/engine/game.js';
@@ -15,7 +15,7 @@ import { notifications,respond } from '../src/ui/phone.js';
 import { bookPages } from '../src/ui/yearbook-copy.js';
 import { rewind,forkIndex } from '../src/ui/rewind.js';
 import { canPlan, firstDay, lastDay, lastMonth, lockedAt, monthFor, nowTick, periodOf,
-  planAt, plans, planToken, slots, tickFor } from '../src/data/agenda.js';
+  planAt, plans, planToken, slots, tickFor, throughSlot } from '../src/data/agenda.js';
 import { setPlan } from '../src/engine/agenda.js';
 import { agenda as planner, selectDay } from '../src/ui/agenda.js';
 import { purchase, shelf } from '../src/engine/pocket.js';
@@ -30,6 +30,7 @@ import { suggestedPitch, preparedTalk } from '../src/ui/coffee-break.js';
 import { pitchRoom } from '../src/ui/pitch-room.js';
 
 const legacy=process.argv.includes('--legacy');
+const cinema=!legacy && process.argv.includes('--cinema');
 const paperWork=!legacy && process.argv.includes('--paper-work');
 const threads=!legacy && process.argv.includes('--threads');
 const pitching=threads || !legacy && process.argv.includes('--pitch');
@@ -122,7 +123,7 @@ function schedule(s,scene,stats) {
     const choices=[];
     for(let d=firstDay(week);d<=lastDay(state,week);d++) {
       for(let i=0;i<slots.length;i++) {
-        if(lockedAt(state,week,d,i) || (old?.day===d && old.slot===i)) continue;
+        if(lockedAt(state,week,d,i) || planAt(state,week,d,i)) continue;
         choices.push({day:d,slot:i});
       }
     }
@@ -141,12 +142,13 @@ function schedule(s,scene,stats) {
     assert.ok(tag.includes(`data-turn="${turn}" data-week="${week}" data-day="${day}" data-slot="${slot}"`));
     const draft=checked(state,setPlan(state,{turn,week,day,slot,id}),scene);
     assert.equal(draft.history.length,state.history.length);
-    assert.equal(planAt(draft,week)?.id,remove?undefined:id);
-    stats[remove?'canceled':old?'moved':'booked']++;
+    assert.equal(planAt(draft,week,day,slot)?.id,remove?undefined:id);
+    if(old && !remove) assert.equal(planAt(draft,week,old.day,old.slot)?.id,old.id,'Second booking erased the first');
+    stats[remove?'canceled':old?'added':'booked']++;
     return draft;
   };
-  const draft=change(s,!!edit && (stats.moved+stats.canceled+s.seed)%2===0);
-  // Same-page edits coalesce. A later page can still revise the saved slot.
+  const draft=change(s,!!edit && (stats.added+stats.canceled+s.seed)%2===0);
+  // A second reservation on the same page must leave the first one alone.
   return !edit && draft!==s && (s.seed+s.journey.pages.length)%5===0?change(draft):draft;
 }
 
@@ -165,10 +167,12 @@ function shop(s,scene) {
 }
 
 function verifyProgress(s) {
-  // Only the latest assignment for each week is live. A replaced task has
-  // no result, but a live task in elapsed time must have been accounted for.
+  // Check every distinct appointment, including multiple slots on the same
+  // day. A live period can be partway through today's first appointment.
   if(s.phase==='playing') for(const a of plans(s)) {
-    if(!a.result) assert.ok(tickFor(s,a.week,a.day)>=nowTick(s),`Overdue task ${JSON.stringify(a)}`);
+    if(a.result) continue;
+    const past=s.journey.live && monthFor(a.week)===s.month && throughSlot(s.journey.live,a);
+    assert.ok(!past && tickFor(s,a.week,a.day)>=nowTick(s),`Overdue task ${JSON.stringify(a)}`);
   }
   if(!newCohort(s) || !(s.milestones.defense==='pass' || s.milestones.graduated || s.ending?.id.startsWith('phd_'))) return;
   const g=requirement(s,'defense');
@@ -221,7 +225,7 @@ function replay(s,draft,at,states) {
       }
       assert.deepEqual(snapshot(draft),states[i],`Replay diverged on page ${i} (${p.kind})`);
     }
-    draft=choosePage(draft,p.special??p.choice,{answers:p.answers,handsOn:p.handsOn,paperWork:p.paperWork,
+    draft=choosePage(draft,p.special??p.choice,{answers:p.answers,handsOn:p.handsOn,paperWork:p.paperWork,cinema:!!p.cinema,
       pitch:p.pitch,fromPaper:p.fromPaper,slide:p.slide,pitchPapers:!!p.pitchPapers});
     assert.ok(validRun(draft),'Invalid replay bookmark');
   }
@@ -277,13 +281,21 @@ function play(seed,pace,lang,trace) {
   let s=start(seed,pace);
   const pages=[],states=[];
   const ticks=new Map();
-  const stats={booked:0,moved:0,canceled:0};
+  const stats={booked:0,added:0,canceled:0};
   let scene;
   try {
+    let screened=0;
     while (true) {
       assert.ok(validRun(s),'Invalid autosave');
       scene=journeyMoment(s);
       const view=chapterView(s,scene);
+      if(scene.kind==='campus') {
+        screened++;
+        const screen=journeyScreen(s,{screen:'game'},emptyMeta(),[]);
+        assert.match(screen,/data-action="journey-skip"/);
+        assert.match(screen,/data-action="journey-timeline"/);
+        assert.doesNotMatch(screen,unresolvedText);
+      }
       const p=s.journey.pages.at(-1);
       const text=[view.title,view.body,view.kicker,chapterDate(s),consequence(s,p),p && historyTitle(s,p),
         ...scene.options.map(o=>view.labels[o.id])];
@@ -298,7 +310,7 @@ function play(seed,pace,lang,trace) {
       ticks.set(clock,n);
       // Same overall stop budget per academic year for both calendars.
       const limit=40*(totalMonths(s)/12);
-      assert.ok(n<=32 && pages.length<limit,'Did not finish at '+clock);
+      assert.ok(n<=32+(cinema?20:0) && pages.length-screened<limit,'Did not finish at '+clock);
       assert.ok(scene.kind!=='resume' && scene.options.length,'Empty scene');
       const buyFirst=(s.seed+s.journey.pages.length)%2;
       if(agenda && buyFirst) s=shop(s,scene);
@@ -315,7 +327,7 @@ function play(seed,pace,lang,trace) {
       const staged=threads && scene.kind==='labLoop'?suggestedPitch(s):{};
       if(threads && scene.kind==='exam' && id!=='master') staged.slide=preparedTalk(s).journey.slide;
       const signed=s.topicDesk?.signed??staged.pitch;
-      s=choosePage(s,id,{answers,handsOn,paperWork,pitchPapers:pitching,...staged});
+      s=choosePage(s,id,{answers,handsOn,paperWork,pitchPapers:pitching,cinema:cinema && s.phase==='playing',...staged});
       if(signed) {
         const page=s.journey.pages.at(-1);
         assert.equal(page.pitch,signed);
@@ -337,7 +349,7 @@ function play(seed,pace,lang,trace) {
     assert.ok(!unresolved,unresolved?.[0]);
     if(extras || agenda || oral || pitching) audit(s,states);
     if (process.argv.includes('--trace')) console.log(seed,pace,pages.map(p=>p[1]).join(' '));
-    return {seed,pace,stops:pages.length,decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id,
+    return {seed,pace,stops:pages.length-screened,...(cinema?{screened}:{}),decisions:s.journey.pages.filter(p=>p.mode&8).length,months:s.month,end:s.ending.id,
       ...(!legacy?{talks:talks(s).length,deal:agreement(s)?.month,need:agreement(s)?.value}:{}),
       ...(oral?{orals:s.journey.pages.filter(p=>p.answers).length}:{}),
       ...(paperWork?{edits:s.journey.pages.filter(p=>p.kind==='proof').length}:{}),

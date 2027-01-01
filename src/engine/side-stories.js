@@ -1,6 +1,6 @@
 import { objectiveRun } from '../data/objectives.js';
 import { sideHistory, chapters, sequence, thread, sideChoices } from '../data/side-stories.js';
-import { isReading, lastPage, quickRead } from '../data/journey.js';
+import { isReading, lastDecision, quickRead } from '../data/journey.js';
 import { sealedPaper } from '../data/story.js';
 import { t } from '../i18n/index.js';
 import { circumstance } from './callbacks.js';
@@ -23,7 +23,7 @@ export function sideStoryScene(s) {
   const date=[6,14,26,42][chapter]+Math.floor(circumstance(s,0x73a0+chapter)*3);
   if(s.month<date || prior.length && s.month-prior.at(-1).month<5) return;
   // Wait for a quiet week. Never cut into a vote, an exam or a recovery.
-  if(lastPage(s)?.month===s.month || s.month-(s.lastCrisisMonth??-99)<2 ||
+  if(lastDecision(s)?.month===s.month || s.month-(s.lastCrisisMonth??-99)<2 ||
      [s.milestones.prelimMonth,s.milestones.proposalMonth].some(m=>m!=null && Math.abs(m-s.month)<=1)) return;
   const home=first?.ref || s.program.id;
   return decision('sideStory',sideChoices(key,prior),{arc,prior,total,home,away:home!==s.program.id},key);

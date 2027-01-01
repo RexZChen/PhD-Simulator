@@ -1,22 +1,87 @@
 <div align="center">
 
-# PhD Simulator · 博士模拟器
+# PhD Simulator V3 · 博士模拟器
 
 **[Draw a life · 抽一份人生](https://rexzchen.github.io/PhD-Simulator/)**　·　[Classic desktop · 经典桌面](https://rexzchen.github.io/PhD-Simulator/?classic=1)
 
-Appending “Ph.D.” to your name in six years<sup>*</sup>.
+Appending “Ph.D.” to your name in five years<sup>*</sup>.
 
-<sub>* under ordinary circumstances, at least from what it says in their Program Details.</sub>
+<sub>* According to the brochure. Your advisor has suggested one small change.</sub>
 
 <br>
 
 <img src="docs/screens/journey-cover.png" width="31%" alt="A cat sleeps on a stack of books. One envelope waits on the monitor.">
-<img src="docs/screens/journey-letters.png" width="31%" alt="Six decisions. Open them all or sit with the first one.">
-<img src="docs/screens/journey-friday.png" width="31%" alt="Friday at 12:04. Lunch with your labmates, or an urgent message from upstairs?">
+<img src="docs/screens/campus-film.png" width="31%" alt="A fifth-year student checks a figure against the raw data. Playback speed, the degree clock and three shortcuts stay in view.">
+<img src="docs/screens/campus-week.png" width="31%" alt="One day with a campus job, a problem session, paper time and a walk.">
 
 </div>
 
 [中文玩法与反馈核对表](docs/feedback-review.zh.md) · 从材料和面试，到论文开奖、答辩和三路求职，含后期剧透。
+
+## Watch a day in the lab · 看着自己读博
+
+[Watch a day on campus · 中文实机，竖屏无声，约 48 秒](https://rexzchen.github.io/PhD-Simulator/campus-days.mp4)
+
+By ten you’ve run three experiments. The university dining hall pays more per hour than your fellowship. You have a free afternoon.
+
+十点，跑完三组实验。食堂贴了个招聘启事。你算了一下时薪，又算了一遍。下午刚好没课。
+
+After you enroll, watch short scenes from the life you drew. Your student goes to class, writes code, works shifts and sees friends. Tap the picture to pause. Jump to **Next choice** to settle the remaining plans and stop at the next question. The clock stops while you check a stat, use an app or leave the tab.
+
+入学后，日常会自动播放。上课、改论文、打工、约同学散步都能在画面里看到。点画面暂停，点 **下一抉择** 直接看到下一道题，排好的日程照常结算。查看数值、用手机应用或切走页面，游戏里的时间也会停下。
+
+| While the film runs | 还能随时改剧情 |
+| --- | --- |
+| **Plan** reserves a free two-hour slot. The student acts it out when the time comes. Pick Day, Week or Month. A new plan leaves other slots alone. | **花时间** 可以看日、周、月。找个空档排两小时，到了时间就会演出来。同一天能排多件事，点已完成的安排可以查回执。 |
+| **Spend** puts a meal, a swim or a small extravagance into the film. See the price and the effect on your stipend. | **花钱** 买碗热汤面，或者去游泳。买完能看到学生做了什么，也能看到余额变了多少。 |
+| Tap **Inbox** to fan out your apps. Tap it again to fold them away. **All messages** opens the full list. | 点 **消息**，应用扇形展开。原位再点一次收起。点正中的 **全部消息** 看通知。 |
+| Tap **Year 1 / 5** to see your exams, submissions and opened decisions. A sixth, seventh or eighth year adds another segment. Open a past submission in OpenRegret or a nearby exam date in your calendar. Tap the date at a choice to see recent days. | 点 **博一 / 5年**，查考试、投稿和已经拆开的决定信。每延毕一年，时间轴就长一格。点旧稿看当时的评审，点临近的考试或截稿日直接排时间。抉择时点日期可以看近况，再点一次回到原题。 |
+
+When the PI asks for *just one slide*, keep an eye on the next lab meeting. Some jokes take a few meetings to pay off.
+
+导师要求「下次只讲一页」。等着看下一次组会。以及再下一次。
+
+The first two years have course meetings during teaching terms. The film samples them. The calendar shows the actual timetable. Your chosen plans get their own scenes. In the menu, **Daily scenes** controls playback independently of Quick or Full. **Always skip** keeps the decisions and results.
+
+前两年上课的学期里，日历会列出具体课次。电影挑几节课播，自己排的事会单独演。在菜单的 **日常播放** 里调倍速，或者选 **总跳过**。精简和细玩决定哪些事要亲自做选择。
+
+<p align="center">
+<img src="docs/screens/campus-shift.png" width="31%" alt="A paid shift booked for this morning.">
+<img src="docs/screens/campus-timeline.png" width="31%" alt="Eight years on a five-year plan. Exams, submissions, decisions, and the next date.">
+<img src="docs/screens/campus-walk.png" width="31%" alt="Time set aside for a friend turns into a walk across campus.">
+</p>
+
+## Your phone, four years later · 博四时，你的手机
+
+Your cat has finished reviewing the paper. Your car is due for service. You have time for one of them. The row above the five campus apps depends on what you’ve done in this life.
+
+五个常用应用的位置固定。上面还会长出一排，取决于这一局你干过什么。比如养了猫，就可以在投稿前先把稿子递给猫审。
+
+<details>
+<summary><b>Six hidden apps in one life · 六个隐藏应用和解锁条件，含剧透</b></summary>
+
+<p align="center">
+<img src="docs/screens/campus-apps.png" width="31%" alt="One student's five campus apps and six earned shortcuts.">
+<img src="docs/screens/campus-car.png" width="31%" alt="The used car, estimated mileage, monthly costs and a link to book maintenance.">
+<img src="docs/screens/campus-pet.png" width="31%" alt="Chair the cat reviews a draft.">
+</p>
+
+| App | How to get it | 怎么解锁 |
+| --- | --- | --- |
+| Car.app | Buy a car. See actual spending, estimated commute mileage and the estimated split of your monthly bill. Schedule service. | 买车。查累计支出、估算里程和月费明细，点进去约保养。 |
+| Pet.app | Adopt a cat or dog. Play, show them a paper or put a date on the calendar. | 领养猫或狗。摸摸它、递论文、约时间陪它玩。 |
+| life.exe | Get sick or receive care. Check your history and insurance, then jump to a quick action, a rest break or a meal. | 有过病情或就医记录。看病史和医保，点数值找小行动，也能安排休息、去买吃的。 |
+| Gate PhD | Come back from an in-person conference. Keep the ticket, save a postcard and see where you’ve been. | 从线下会议回来。查自付费用、看足迹、保存城市明信片。 |
+| Reject Bin | Read a rejection. Reopen that exact report and see which papers eventually made it. | 拆过拒信。跳回当次评审，看后来有几篇翻了盘。 |
+| Patent Desk | File an invention disclosure. Follow the actual case. Look up the filing in Scholar when it goes public. | 提交发明说明。查进度，正式递交后可跳到 Scholar。 |
+
+<p align="center">
+<img src="docs/screens/campus-life.png" width="31%" alt="A green-screen student health portal.">
+<img src="docs/screens/campus-trip.png" width="31%" alt="Your conference boarding stubs double as downloadable postcards.">
+<img src="docs/screens/campus-bin.png" width="31%" alt="Three rejections, two papers that made it on a later attempt.">
+</p>
+
+</details>
 
 ## Friday, 12:04
 
@@ -49,10 +114,10 @@ Changed your mind? **Draw again** before the first decision. On your third redra
 | New draws start in **Quick**. Once your materials are ready, you can have the cat handle applications and interviews. Tap **Quick** to switch to Full. | 新人生默认 **精简**。备齐四样材料才能 **让猫代投＋面试**。点右上角 **精简**，切到 **细玩**。 |
 | On a short screen, tap **3 choices ↓** on the picture to see all your options. It won’t pick one for you. | 手机竖屏放不下时，点插画上的 **3 个选项 ↓** 可以直接看完选项。点这里不会替你做决定。 |
 | **Details** keeps the full scene and trade-offs handy on a small screen. | 小屏幕优先留出按选项的空间。点 **细看** 可以读原文、长评和每条选项的代价。 |
-| **Plan** fills the free weeks with a mix of activities. Check the costs, shuffle, undo, or open the calendar for individual afternoons. | 点 **花时间**，选个目标，一次排满空周。可以换一批、撤销，也可以展开日历逐周安排。 |
+| In **Plan**, tap **Quick plan** to fill free weeks. Check the costs, shuffle, undo, or pick a time on the calendar. | 点 **花时间 → 快捷安排**，选个目标，给每个空周排一件事。可以换一批、撤销，也可以去日历里挑时间。 |
 | **Spend** some of your stipend. One purchase a month. Check the estimate for next month before you order dinner. | 点 **花钱**，先看看下个月扣完房租还能剩多少。每月可以买一次。 |
-| **Inbox** shows a live preview. Tap it to reply, or pull down on the picture. The cat still responds to a tap. | **消息** 会预告谁来找你。点进去能回复，也能下拉插画看通知。单点插画还是可以摸猫。 |
-| **Tap an app icon in the Inbox** to open its own page. OpenRegret groups reviews by submission. Gaggle Scholar sorts papers by citations or year. | **点消息页顶部的应用图标**，单独打开应用。OpenRegret 可逐轮读评审，Gaggle Scholar 可按年份或引用数排序。 |
+| Pull down on the picture for **All messages**. At a decision, you can still tap the cat. | 下拉画面能直达 **全部消息**。停下来做选择时，还可以点插画摸猫。 |
+| **Inbox → app icon** opens the app. Go back to switch apps or tap × to return to the story. | **消息 → 图标** 单独打开应用。左上角返回切换应用，右上角 × 直接回到剧情。 |
 | **People** remembers who you met. Pick a name to set up coffee or write to a collaborator. | 在通知下方展开 **联系簿**，点名字约杯咖啡，或给合作者写封信。 |
 | **Tap a stat** to see three suggestions at a time. Tap **More** to browse the rest for free. One extra move per month, shared across stats. Some ideas can backfire. | **点数值**，浮窗里挑一招，或点「换一批」接着挑。每月共一次，挑选不消耗次数。拍导师马屁有时管用，有时会被要求讲讲那篇论文的勘误。 |
 | **Tap the goal** for coursework, manuscripts, the committee, the monthly bill and more stats. | **点阶段目标**，看成绩、稿件、导师谈话、委员会和月账单。点实验、写稿或求职准备，直接动手。 |
@@ -61,8 +126,8 @@ Changed your mind? **Draw again** before the first decision. On your third redra
 | **… → Saved runs & backups** has three spare slots and a downloadable backup. | **… → 存档与备份** 有三个手动存档位，可以把这一局带到另一台设备。 |
 
 <p align="center">
-<img src="docs/screens/journey-lab.png" width="31%" alt="A lab meeting about one data point, with three ways to start the study.">
-<img src="docs/screens/journey-calendar.png" width="31%" alt="Wednesday. The lab has claimed 10 a.m. Two hours after lunch are still yours.">
+<img src="docs/screens/journey-lab.png" width="31%" alt="The first lab meeting. Pitch a paper or pick an approach with one tap.">
+<img src="docs/screens/journey-calendar.png" width="31%" alt="September, with classes, deadlines and three plans on the first Friday.">
 <img src="docs/screens/journey-wallet.png" width="31%" alt="A few ways to spend a stipend, down to the last dollar.">
 </p>
 
@@ -89,7 +154,7 @@ The first decision letter waits for you. You can ask to open every one in **…*
 <div align="center">
 <img src="docs/screens/journey-bus.png" width="31%" alt="Waiting for the last 6C bus on campus.">
 <img src="docs/screens/journey-rice.png" width="31%" alt="A sack of rice, a bus ride and the cost of asking a friend.">
-<img src="docs/screens/journey-phone.png" width="31%" alt="LabChat, Overlook, LockedIn, OpenRegret and Gaggle Scholar behind a single bell.">
+<img src="docs/screens/journey-phone.png" width="31%" alt="LabChat, Overlook, LockedIn, OpenRegret and Gaggle Scholar in the Inbox.">
 </div>
 
 The person who clears the passenger seat so you can get groceries may need a practice audience the night before a talk. Someone who remembers your work may sign a letter years later. Someone else may remember that you were in the office at 11:47 p.m.
@@ -101,7 +166,7 @@ Mo, the night bus driver, needs your help to save the route. In another life, a 
 ## Poster Tube, Carry-on · 海报筒算一件随身行李
 
 <p align="center">
-<img src="docs/screens/journey-taipei.png" width="31%" alt="Taipei at dusk. Your badge is good for four days.">
+<img src="docs/screens/journey-conference.png" width="31%" alt="San Diego at dusk. Your badge is good for four days.">
 <img src="docs/screens/journey-guest.png" width="31%" alt="The keynote speaker is waiting for the same elevator.">
 <img src="docs/screens/journey-podium.png" width="31%" alt="Room 3B. The last speaker ran over. Pick one slide.">
 </p>
@@ -202,6 +267,10 @@ Letters are sealed while you play. Afterward you can read what a recommender act
 <img src="docs/screens/journey-time.png" width="31%" alt="A clock and the meetings that filled the years.">
 <img src="docs/screens/journey-life.png" width="31%" alt="A bag of rice and the former sixth slide of a friend's talk.">
 </p>
+
+**Places you went** counts countries or regions, continents and conference cities. See your campuses, trips home and in-person conferences in the [travel log](docs/screens/campus-passport.png). Each place counts once. Remote talks and pending invitations stay off the map.
+
+年鉴里有一张 [读博足迹](docs/screens/campus-atlas.png)。就读、转校、访学、回家和线下参会都算，国家或地区、大洲、参会城市分别去重。点 **看足迹** 能展开地点和票根。
 
 Swipe across the cards or use the arrow keys. **Save print** downloads the current page as a PNG. **My story** includes the statement you wrote along the way.
 
@@ -328,6 +397,7 @@ Append `?demo=1` to the local development URL for 18 playable scenes, or `?demo=
 | `npm run test:offline` | build the Pages version, install the offline cache in Chrome and replay while disconnected |
 | `PHD_WEBKIT=1 npm run test:offline` | run the same checks in WebKit by shutting down the local preview server after installation |
 | `npm run test:journey -- 12 all --bilingual --extras --phone --agenda --oral` | play both reading speeds, compare languages, check the phone, calendar, short orals, receipts, yearbook and one-choice replays |
+| `npm run test:journey -- 6 all --cinema --bilingual --extras --phone --agenda --oral --paper-work --threads` | check campus playback, changes to the calendar, the degree bar and the same replay in both languages |
 | `npm run test:journey -- 12 all --varied` | try other answers, including early exits |
 | `node scripts/review-feedback.mjs` | replay 86 paths and count repeated prompts, hints, stat actions, exams and job offers |
 | `node scripts/review-feedback.mjs --pitch` | follow 24 students as they choose topics and resubmit their papers |
@@ -345,9 +415,11 @@ Vanilla ES modules and Vite. No framework or backend. Data in `src/data/`, rules
 
 Browser tests use installed Chrome by default. To run locally with WebKit, first run `npx playwright install webkit` and prefix the test command with `PHD_WEBKIT=1`. For a deployed release, run `PHD_PAGES=1 npx playwright test --config playwright.production.config.js` in Chrome.
 
-For the story screenshots and social preview, use `npm run build` followed by `node scripts/capture-journey.mjs`. The two applicants in the photos use draws 83 and 1. Only the time of the draw is fixed. Each choice is made through the live interface.
+For the story screenshots and social preview, use `npm run build` followed by `node scripts/capture-journey.mjs`. The story captures use draws 83, 1 and 28. Only the time of the draw is fixed. Each choice is made through the game’s controls. For a local Chromium binary, set `PHD_CHROMIUM` to its path.
 
-To record a phone preview after building, run `node scripts/capture-orals.mjs` for the silent exam film or `node scripts/capture-fieldwork.mjs` for the conference with game audio. Both require Chrome and ffmpeg. Only the preview links load the MP4s. The game draws each frame locally.
+To capture the six extra apps and their yearbook map from the same playthrough, run `node scripts/capture-apps.mjs` after building.
+
+To record a phone preview after building, run `node scripts/capture-campus.mjs` for a day in the lab, `node scripts/capture-orals.mjs` for the exam or `node scripts/capture-fieldwork.mjs` for the conference with game audio. These scripts require Chrome and ffmpeg. Only the preview links load the MP4s. The game draws each frame locally.
 
 To refresh the classic desktop screenshots, run `npm run build` and `npm run preview -- --port 4174`. In another terminal, run `node scripts/capture-readme.mjs http://127.0.0.1:4174/PhD-Simulator/`. The script opens prepared checkpoints in Chrome and captures the actual interface. Stop the preview server before capturing the phone screens with `STORY_SCREENS=1 npm run test:offline`.
 

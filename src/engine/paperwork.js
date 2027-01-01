@@ -1,4 +1,4 @@
-import { hasPlayed, isReading, lastPage, quickRead } from '../data/journey.js';
+import { hasPlayed, isReading, lastDecision, quickRead } from '../data/journey.js';
 import { sealedPaper } from '../data/story.js';
 import { activePeers, effects, firstName } from './state.js';
 import { onSabbatical } from './advisor.js';
@@ -59,7 +59,7 @@ export function paperworkScene(s) {
     s.thesis || m.defenseMonth!=null || m.graduated || sealedPaper(s) || s.probation ||
     (s.internship && s.month>=s.internship.start && s.month<=s.internship.end) ||
     (s.crisis && !s.crisis.resolved) || s.month-(s.lastCrisisMonth??-99)<3 || s.player.stats.health<36 ||
-    s.turnBite || lastPage(s)?.month===s.month ||
+    s.turnBite || lastDecision(s)?.month===s.month ||
     [m.prelimMonth,m.proposalMonth].some(n=>n!=null && Math.abs(n-s.month)<=1) ||
     s.journey.pages.some(p=>p.month>=s.month-1 && interruptions.includes(p.kind))) return;
 

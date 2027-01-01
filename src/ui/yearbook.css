@@ -10,6 +10,7 @@
 .j-yearbook[data-sheet="mail"] { --paper:#ff9266;--type:#261537;--accent:#5d123b;--mark:#791934;--wash:#ffcb60; }
 .j-yearbook[data-sheet="work"] { --paper:#92ebc8;--type:#101d38;--accent:#512056;--mark:#731654;--wash:#6be0b8; }
 .j-yearbook:is([data-sheet="time"],[data-sheet="market"]) { --paper:#482780;--type:#fff4d8;--accent:#ffdb78;--mark:#ff9f91;--wash:#a85be1; }
+.j-yearbook[data-sheet="atlas"] { --paper:#112344;--type:#fff2dc;--accent:#ffd278;--mark:#7be4e0;--wash:#3864aa; }
 .j-yearbook[data-sheet="life"] { --paper:#0e3943;--type:#fff2ce;--accent:#ffe084;--mark:#85e6cd;--wash:#1a8379; }
 .j-yearbook[data-sheet="timeline"] { --paper:#ffe6ad;--type:#291d48;--accent:#812443;--mark:#91254e;--wash:#ffad7e; }
 .j-yearbook[data-sheet="reply"] { --paper:#7b2256;--type:#fff8d5;--accent:#f4ff8e;--mark:#ffb6a2;--wash:#cd4351; }
@@ -70,6 +71,14 @@
   margin:1.55rem 0 0; padding-top:.95rem; border-top:2px solid color-mix(in srgb,var(--type) 45%,transparent);
 }
 .b-stats div { display:flex; flex-direction:column-reverse; justify-content:flex-end; }
+.j-yearbook[data-sheet="atlas"] .b-stats { grid-template-columns:1.18fr .87fr 1fr; }
+.j-yearbook[data-sheet="atlas"] .b-stats dt { overflow-wrap:normal; }
+.j-yearbook[data-sheet="atlas"] .b-type:lang(en) { container:atlas-card / inline-size; }
+@container atlas-card (max-width:16.5rem) {
+  .j-yearbook[data-sheet="atlas"] .b-stats { grid-template-columns:1fr; }
+  .b-stats div { flex-direction:row-reverse; justify-content:space-between; align-items:center; }
+  .j-yearbook .b-stats dd { margin:0; font-size:1.05rem; }
+}
 .b-stats dt { font-size:.91rem; line-height:1.35; font-weight:600; }
 .b-stats dd { display:flex; gap:6px; align-items:center; font:bold 1.72rem/1 var(--sans); margin:0 0 5px; letter-spacing:-.045em; }
 .b-stats svg { color:var(--mark); width:1.38rem; }
@@ -165,6 +174,12 @@
   .b-stats dt { font-size:.8rem; }
   .b-stats svg { width:17px; }
   .b-actions.j-choices { gap:0; }
+}
+@media (max-width:375px) and (max-height:620px) {
+  [data-sheet=atlas] .b-art { max-width:42vh; }
+  [data-sheet=atlas] .b-card h1 { font-size:8vw; }
+  [data-sheet=atlas] .b-stats { padding-top:.5rem; margin-top:.5rem; }
+  [data-sheet=atlas] .b-actions.j-choices { margin-top:.5rem; }
 }
 @media (max-width:360px) {
   .b-tools button { gap:3px; padding:0; }

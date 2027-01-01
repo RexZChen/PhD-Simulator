@@ -1,4 +1,5 @@
 import { shortLabel } from '../data/calendar.js';
+import { schoolName } from '../i18n/companies.js';
 import { inventionTopic } from '../data/invention-names.js';
 import { normalizePatent, patentEntry } from '../engine/patent.js';
 import { t } from '../i18n/index.js';
@@ -39,7 +40,7 @@ export function indexedPatent(s) {
     pt.stage==='responded'?tr('Response submitted · Under review','已提交答复，等待复审'):'';
   const details=[[tr('Inventors','发明人'),team]];
   if(typeof pt.project?.title==='string') details.push([tr('Related paper','相关论文'),paperTitle(pt.project.title)]);
-  if(pt.school?.name) details.push([tr('Institution','所属学校'),pt.school.name]);
+  if(pt.school?.name) details.push([tr('Institution','所属学校'),schoolName(pt.school.name)]);
   details.push([tr('Filed','提交申请'),shortLabel(pt.filedMonth,s)]);
   if(pt.stage!=='filed' && recorded(pt.actionMonth))
     details.push([tr('Non-final rejection','首次审查驳回'),shortLabel(pt.actionMonth,s)]);

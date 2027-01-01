@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readUntil,scene,pick,start } from './reader-helpers.js';
-import { setPlan,useTime,repeatPlan } from '../src/engine/agenda.js';
+import { setPlan,movePlan,useTime,repeatPlan } from '../src/engine/agenda.js';
 import {
   dayOfWeek,weekFor,firstDay,lastDay,nowTick,tickFor,today,lockedAt,
   planAt,plans,planToken,blockValue,breakHealth,interruptedTask,canPlan,validAgenda,hearing,weeklyCopies,
@@ -77,7 +77,7 @@ test('calendar separates tentative review months from timed invitations and reti
   } finally {setAppLanguage('en');}
 });
 
-test('one personal slot per week can be moved or removed without a story tap or a random draw',()=>{
+test('adding or removing a second booking preserves the first until an explicit move',()=>{
   const s=readUntil(1,'labLoop');
   const first=book(s,0,1,1,'study');
   assert.equal(s.journey.agenda,undefined);
@@ -89,10 +89,18 @@ test('one personal slot per week can be moved or removed without a story tap or 
     [0,7,3,'paper'],[8,1,0,'study'],[-1,27,0,'study'],[0,1,1,'unknown'],[0,5,2,'clear']])
     assert.throws(()=>book(first,...args));
   const other=book(first,0,7,2,'break');
-  assert.equal(other.journey.agenda.length,1);
+  assert.equal(other.journey.agenda.length,2);
+  assert.deepEqual(plans(other,0).map(a=>a.id),['study','break']);
   assert.equal(planAt(other,0).id,'break');
   assert.deepEqual(selectDay(other,0,7),{month:0,day:7,slot:2});
-  const clear=book(other,0,7,2,'clear');
+  const removed=book(other,0,7,2,'clear');
+  assert.deepEqual(removed,first);
+  const moved=movePlan(removed,{turn:planToken(removed),week:0,day:1,slot:1,toWeek:0,toDay:7,toSlot:2});
+  assert.equal(moved.journey.agenda.length,1);
+  assert.equal(planAt(moved,0,7,2).id,'study');
+  assert.equal(moved.rng,s.rng);
+  assert.deepEqual(scene(moved),scene(s));
+  const clear=book(moved,0,7,2,'clear');
   assert.deepEqual(plans(clear),[]);
   assert.deepEqual(clear.journey.agenda,[]);
   const future=book(clear,5,8,1,'jobs');
@@ -104,7 +112,7 @@ test('one personal slot per week can be moved or removed without a story tap or 
   assert.throws(()=>book(cancelled,0,1,1,'study'));
 });
 
-test('one-tap repeats keep the weekday and time, skip existing plans and meetings, and undo only their copies',()=>{
+test('one-tap repeats keep the weekday and time, skip occupied slots and meetings, and undo only their copies',()=>{
   const first=book(readUntil(1,'labLoop'),0,1,1,'study');
   const source=planAt(first,0);
   const repeat=s=>repeatPlan(s,{...source,turn:planToken(s)});
@@ -118,8 +126,13 @@ test('one-tap repeats keep the weekday and time, skip existing plans and meeting
   assert.throws(()=>undo(book(run,1,8,1,'paper'),added));
   const scheduled=book(first,1,10,0,'friend');
   const copy=repeat(scheduled);
-  assert.deepEqual(copy.added.map(c=>c.day),[15]);
+  assert.deepEqual(copy.added.map(c=>c.day),[8,15]);
+  assert.deepEqual(planAt(copy.run,1,10,0),planAt(scheduled,1,10,0));
   assert.deepEqual(undo(copy.run,copy.added).run,scheduled);
+  const overlap=book(scheduled,1,8,1,'paper');
+  const skip=repeat(overlap);
+  assert.deepEqual(skip.added.map(c=>c.day),[15]);
+  assert.deepEqual(undo(skip.run,skip.added).run,overlap);
   const student=pick(reload(run),'check');
   const normal=pick(reload(first),'check');
   assert.equal(student.coursework,normal.coursework+3);
@@ -199,7 +212,11 @@ test('real advisor clash has a fixed time, a visible consequence and a price for
     assert.match(ui,/data-day="7" data-slot="2"[^>]+disabled/);
     assert.doesNotMatch(ui,/data-action="journey-schedule"/);
     assert.throws(()=>book(s,20,7,2,'clear'));
-    assert.throws(()=>book(s,20,1,0,'jobs'));
+    const earlier=book(s,20,1,0,'jobs');
+    assert.equal(planAt(earlier,20,1,0).id,'jobs');
+    assert.deepEqual(interruptedTask(earlier),a);
+    assert.equal(lockedAt(earlier,20,7,2),'summons');
+    assert.throws(()=>book(earlier,20,7,2,'clear'));
     const go=pick(s,'go'),no=pick(s,'decline');
     assert.equal(planAt(go,20).result,'lost');
     assert.equal(planAt(no,20).result,'done');

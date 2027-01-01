@@ -1,0 +1,95 @@
+/* A portable CRT with a decidedly non-portable deductible. */
+.reader .j-extra-app[data-service=life] {
+  --xa-bg:#0c1a21; --xa-head:#18313a; --xa-ink:#e7fff4; --xa-title:#b9ffdf;
+  --lx-signal:#87f5bc; --lx-dim:#acd1ca; --lx-gold:#ffcf80; --lx-line:#335256;
+  --lx-link:#9ee6fa; --lx-mono:ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+.life-app {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.8rem;
+  font-size:.94rem; line-height:1.42; font-variant-numeric:tabular-nums;
+  --lx-pad:clamp(10px,3.8vw,18px);
+}
+.lx-screen,.lx-box {
+  padding:var(--lx-pad); border:1px solid var(--lx-line); border-radius:8px;
+  background:#13262e; box-shadow:0 3px #06141b;
+}
+.lx-screen {
+  border:3px solid #456263; border-radius:15px; color:var(--lx-signal);
+  box-shadow:inset 0 0 0 2px #071517,inset 0 0 20px #02181b,0 3px #031318;
+  background:repeating-linear-gradient(#04101520 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse at 30% 10%,#19433b,#092729);
+}
+.lx-head,.lx-face,.lx-log li,.lx-plan dl>div {
+  display:flex; align-items:center; gap:5px 10px;
+}
+.lx-head {
+  justify-content:space-between; flex-wrap:wrap; padding-bottom:.45rem;
+  font:700 .88rem/1.32 var(--lx-mono); border-bottom:1px dashed #5c9182;
+}
+.lx-head time { color:#b5eddb; font-size:.81rem; }
+.lx-face { padding:.76rem 0; color:var(--xa-ink); line-height:1.35; }
+.lx-face svg { color:#ff968e; flex:none; filter:drop-shadow(0 0 8px #f876681d); }
+.lx-screen[data-state=ok] svg { color:var(--lx-signal); }
+.reader .life-app :is(.lx-meter,.lx-link) {
+  display:grid; align-items:center; width:100%; min-height:44px;
+  gap:.52rem; padding:.35rem 3px; border-top:1px solid #68aa9738;
+}
+.reader .life-app .lx-meter {
+  --lx-bar:var(--lx-signal); grid-template-columns:6.4ch minmax(0,1fr) 3ch 1rem;
+  font:600 .94rem/1.25 var(--lx-mono); color:#e7ffef;
+}
+.lx-track { height:14px; background:#345050; position:relative; }
+.lx-track i { display:block; height:100%; background:var(--lx-bar); }
+.lx-track::after {
+  content:""; position:absolute; inset:0;
+  background:repeating-linear-gradient(to right,transparent 0 calc(10% - 2px),#113331 calc(10% - 2px) 10%);
+}
+.lx-meter b { text-align:right; color:var(--lx-bar); }
+.reader .life-app .lx-meter[data-alert=true] { --lx-bar:#ffb28e; }
+.lx-meter>span:last-child,.lx-link i {
+  text-align:right; color:var(--lx-link); font:700 1.36rem/1 var(--lx-mono);
+}
+.reader .life-app h3 {
+  display:flex; align-items:center; gap:8px; margin-bottom:.55rem;
+  color:var(--lx-signal); font:700 .98rem/1.34 var(--lx-mono);
+}
+.lx-box h3::before {
+  content:""; width:9px; height:13px; flex:none; background:currentColor;
+  box-shadow:3px 2px #254946;
+}
+.reader .life-app .lx-link {
+  grid-template-columns:minmax(0,1fr) 1rem; gap:0 8px;
+  padding-block:.52rem; line-height:1.35;
+}
+.lx-link b { color:var(--lx-link); font-size:.81rem; }
+.lx-link i { grid-column:2; grid-row:1/3; }
+.lx-link:last-child { margin-bottom:-.4rem; }
+.lx-box small,.lx-box time {
+  display:block; font-size:.84rem; line-height:1.4; color:var(--lx-dim);
+}
+.lx-box small { margin-top:.65rem; }
+.lx-issue { padding-top:.55rem; border-top:1px dashed var(--lx-line); }
+.lx-issue+.lx-issue { margin-top:.72rem; }
+.lx-issue>b { color:var(--lx-gold); font-size:1.03rem; }
+.reader .lx-issue p { margin:.4rem 0; }
+.lx-issue strong { font-size:.9rem; color:#b0f9dc; }
+.lx-plan dl,.lx-plan dd,.lx-log ul { padding:0; margin:0; }
+.lx-plan dl>div,.lx-log li {
+  justify-content:space-between; border-top:1px solid var(--lx-line);
+  padding:.48rem 0; font-size:.91rem; line-height:1.36;
+}
+.lx-plan dd,.lx-log b {
+  text-align:right; font:700 .9rem/1.38 var(--lx-mono); color:var(--lx-gold);
+}
+.lx-log li { flex-wrap:wrap; }
+.lx-log time { flex-basis:100%; }
+@media (min-width:520px) {
+  .reader .life-app .lx-link { grid-template-columns:7rem minmax(0,1fr) 1rem; }
+  .lx-link i { grid-column:3; grid-row:1; }
+  .lx-log time { flex:0 0 6em; }
+  .lx-log span { flex:1; }
+}
+@media (hover:hover) {
+  .reader .life-app button:hover { background:#7ce6c415; }
+}

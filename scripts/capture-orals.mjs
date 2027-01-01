@@ -1,5 +1,5 @@
 // Optional silent recording of one real phone run for the release notes.
-// npm run build && node scripts/capture-orals.mjs [output.mp4]
+// npm run build && node scripts/capture-orals.mjs [output.mp4] [--check]
 // Requires a local Chrome and ffmpeg with libx264. No recorder ships in the game.
 import { chromium,expect } from '@playwright/test';
 import { preview } from 'vite';
@@ -7,13 +7,14 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
 
-const output=resolve(process.argv[2]||'public/room-214.mp4');
+const check=process.argv.includes('--check');
+const output=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--'))||'public/room-214.mp4');
 const server=await preview({logLevel:'error',preview:{host:'127.0.0.1',port:0}});
 const url=`http://127.0.0.1:${server.httpServer.address().port}/PhD-Simulator/`;
 const fps=12;
 let browser,encoder;
 try {
-  browser=await chromium.launch({channel:'chrome'});
+  browser=await chromium.launch(process.env.PHD_CHROMIUM?{executablePath:process.env.PHD_CHROMIUM}:{channel:'chrome'});
   const page=await browser.newPage({locale:'zh-CN',hasTouch:true,isMobile:true,serviceWorkers:'block',
     viewport:{width:390,height:844},deviceScaleFactor:2,reducedMotion:'no-preference'});
   const errors=[];
@@ -26,15 +27,17 @@ try {
   await page.goto(url);
   await expect(page.locator('.j-intro')).toBeVisible();
   await page.evaluate(()=>document.fonts.ready);
-  encoder=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','image2pipe','-c:v','png',
+  if(!check) encoder=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','image2pipe','-c:v','png',
     '-framerate',String(fps),'-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','medium',
     '-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',output],{stdio:['pipe','ignore','inherit']});
-  const done=once(encoder,'close');
+  const done=encoder && once(encoder,'close');
   let frame=0;
   async function record(n) {
     for(let i=0;i<n;i++) {
-      const png=await page.screenshot({type:'png'});
-      if(!encoder.stdin.write(png)) await once(encoder.stdin,'drain');
+      if(encoder) {
+        const png=await page.screenshot({type:'png'});
+        if(!encoder.stdin.write(png)) await once(encoder.stdin,'drain');
+      }
       const now=Math.round(1000*frame/fps);
       await page.clock.runFor(Math.round(1000*++frame/fps)-now);
     }
@@ -50,13 +53,23 @@ try {
   }
   const action=id=>page.locator(`[data-action="${id}"]`).first();
   await action('journey-start').tap();
+  // Full mode enters Room 214 for each exam, even with daily playback off.
+  await action('journey-pace').tap();
+  await action('journey-menu').tap();
+  await page.locator('[data-action=journey-clock][data-id="0"]').tap();
+  await action('journey-close').tap();
   for(const [key,replies] of [['prelim','hbb'],['proposal','bh'],['defense','bh']]) {
     for(let i=0;i<80 && !await page.locator('.o-room').count();i++) {
       const next=await page.locator('[data-scene=trip]').count()?
         page.locator('[data-action=journey-choose][data-id=learn]'):action('journey-choose');
       const token=await next.getAttribute('data-turn');
       await next.tap();
+      // The clock is paused for recording. Give time-sliced decisions a
+      // frame, then clear any paper film before touching the next question.
+      await page.clock.runFor(90);
       await expect(page.locator(`[data-turn="${token}"]`)).toHaveCount(0);
+      const skip=page.locator('.pf-film .pf-skip');
+      if(await skip.count()) await skip.tap();
     }
     await expect(page.locator('.o-room')).toHaveAttribute('data-oral',key);
     console.log(`${key} at frame ${frame}`);
@@ -75,10 +88,12 @@ try {
   await expect(page.locator('[data-scene=corridor]')).toBeVisible();
   await record(36);
   expect(errors).toEqual([]);
-  encoder.stdin.end();
-  const [code]=await done;
-  if(code) throw Error('Video encoding failed');
-  console.log(`${frame} frames · ${(frame/fps).toFixed(1)} seconds · ${output}`);
+  if(encoder) {
+    encoder.stdin.end();
+    const [code]=await done;
+    if(code) throw Error('Video encoding failed');
+  }
+  console.log(`${frame} frames · ${(frame/fps).toFixed(1)} seconds · ${check?'check':output}`);
 } finally {
   encoder?.stdin.end();
   await browser?.close();

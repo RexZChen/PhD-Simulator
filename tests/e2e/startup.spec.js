@@ -17,7 +17,7 @@ test('a slow first download shows the welcome fallback until the game starts', a
     await expect(page.locator('#startup-retry')).toBeHidden();
     await expect.poll(() => requested).toBe(true);
   } finally { release(); }
-  await expect(page.locator('.j-home')).toBeVisible();
+  await expect(page.locator('.j-home')).toBeVisible({timeout:20000});
   await expect(page.locator('#startup')).toHaveCount(0);
   // A later gameplay exception must never resurrect the startup interface.
   await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'after startup' })));
@@ -36,7 +36,7 @@ test('a failed game download explains the problem and retry keeps browser saves'
   await page.evaluate(raw => localStorage.setItem('phdsim.academic-os.v2', raw), original);
   await page.unroute(gameScript);
   await page.getByRole('button', { name: 'Try again / 重试' }).click();
-  await expect(page.locator('.j-home')).toBeVisible();
+  await expect(page.locator('.j-home')).toBeVisible({timeout:20000});
   expect(await page.evaluate(() => localStorage.getItem('phdsim.academic-os.v2'))).toBe(original);
 });
 

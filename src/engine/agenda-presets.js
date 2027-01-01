@@ -68,7 +68,7 @@ function suggest(s,theme,free,offset,first,already,recent) {
       if(k!=='money' && Object.hasOwn(stats,k)) stats[k]+=v;
       if(Object.hasOwn(draft.player.hidden,k)) draft.player.hidden[k]+=v;
     }
-    agenda.push(block);
+    agenda.push({...block,bySlot:true});
     blocks.push(block);
   }
   return {id:theme,blocks,changes,turn:seriesToken(s,blocks)};
@@ -83,7 +83,10 @@ export function presetState(s,{month,mix}={}) {
       !Array.isArray(saved.weeks) || !saved.weeks.length || saved.weeks.length>4 ||
       !saved.weeks.every((w,i)=>Number.isInteger(w) && monthFor(w)===saved.month &&
         (!i || w>saved.weeks[i-1]))) return fallback;
-  const added=saved.weeks.map(w=>planAt(s,w));
+  const added=saved.weeks.map(w=>{
+    const booked=plans(s,w);
+    return booked.length===1 && booked[0];
+  });
   if(added.some(a=>!a || a.page!==s.journey.pages.length || a.result || frozenPlan(s,a))) return fallback;
   return {id:saved.id,month:saved.month,mix:Number.isSafeInteger(saved.mix)?saved.mix:0,added};
 }
@@ -140,7 +143,7 @@ export function applyPreset(s,{id,turn},view) {
   let run=s;
   for(const block of choice.blocks) run=setPlan(run,{...block,turn:planToken(run)});
   // Keep the bound paper and correspondent from setPlan for strict undo.
-  const added=choice.blocks.map(a=>planAt(run,a.week));
+  const added=choice.blocks.map(a=>planAt(run,a.week,a.day,a.slot));
   (run.journey.presetUndo??=[]).push({id,month,mix,weeks:added.map(a=>a.week),version:monthVersion(run,month)});
   return {run,preset:{id,month,mix,added}};
 }

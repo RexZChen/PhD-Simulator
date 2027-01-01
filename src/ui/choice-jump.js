@@ -29,7 +29,7 @@ export function syncChoiceJump(root,enabled) {
   let full=false;
   const update=()=>{
     // On the smallest screens this also reveals the full choice hints.
-    const short=reader.dataset.fit && matchMedia('(max-height:620px) and (orientation:portrait)').matches;
+    const short=(reader.dataset.fit || reader.classList.contains('v-campus')) && matchMedia('(max-height:620px) and (orientation:portrait)').matches;
     jump.hidden=full && !short;
   };
   resize=new ResizeObserver(()=>{ reader.classList.remove('j-inspect'); update(); });
@@ -45,7 +45,8 @@ export function syncChoiceJump(root,enabled) {
     if(more) more.open=true;
     if(['tiny','compact'].includes(reader.dataset.fit)) reader.classList.add('j-inspect');
     const first=reader.querySelector('.pitch-invite,.slide-invite')||choices;
-    const fits=choices.getBoundingClientRect().bottom-first.getBoundingClientRect().top+24<=reader.clientHeight;
+    const available=reader.querySelector('.j-tools')?.getBoundingClientRect().top??reader.clientHeight;
+    const fits=choices.getBoundingClientRect().bottom-first.getBoundingClientRect().top+24<=available;
     (fits?choices:first).scrollIntoView({block:fits?'end':'start'});
     first.querySelector('button')?.focus({preventScroll:true});
   });

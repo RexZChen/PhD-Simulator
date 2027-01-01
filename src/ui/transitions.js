@@ -52,13 +52,20 @@ export function replayTransition(root,s,id,settings={}) {
 // Let both the stamp and the defense photo have their own moment. These
 // two films play on leaving the result, once the controls have changed.
 export function showTransition(root,before,s,settings={}) {
-  if(!before?.journey || s?.journey?.pages.length!==before.journey.pages.length+1 || sealedPaper(s)) return;
-  const slot=root.querySelector('.j-picture');
+  if(!before?.journey || !s?.journey || s.journey.pages.length<=before.journey.pages.length || sealedPaper(s)) return;
+  const slot=root.querySelector('.j-picture,.v-camera');
   if(!slot || settings.quiet || slot.closest('.j-still') ||
      root.querySelector('.modal,.j-new-post,.dist-drop,.conf-pass,[data-scene="paper"],[data-scene="exam"],[data-scene="photoExit"]')) return;
-  const seen=milestones(s),last=s.journey.pages.length-1;
+  const seen=milestones(s);
+  // A quiet month, including one skipped from a playing film, should
+  // not consume a transition. A real decision owns its following days.
+  const actual=s.journey.pages.map((p,i)=>p.kind==='campus'?null:i).filter(i=>i!=null);
+  const last=actual.at(-1),previous=actual.at(-2);
+  // A decision may lead straight into a live scene. Its camera also
+  // hosts the film and suspends the clock until the player skips or it ends.
+  const justChose=last!=null && last>=before.journey.pages.length;
   const id=root.querySelector('[data-scene="prelimPrep"][data-key="rejected"]')?'huddle':
-    [...seen.keys()].find(id=>id!=='huddle' && seen.get(id)===last-Number(id==='night'||id==='door'));
+    justChose && [...seen.keys()].find(id=>id!=='huddle' && seen.get(id)===(id==='night'||id==='door'?previous:last));
   if(id) screen(root,slot,s,id,settings,false);
 }
 

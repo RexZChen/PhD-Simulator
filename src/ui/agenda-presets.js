@@ -3,6 +3,7 @@ import { calendarOf, MONTHS, SHORT } from '../data/calendar.js';
 import { presetMenu } from '../engine/agenda-presets.js';
 import { seriesToken } from '../engine/plan-series.js';
 import { measures, taskName } from './weekly.js';
+import { activeSlot, inProgress } from './calendar-views.js';
 import { tr, local } from './reader-text.js';
 import { esc } from './helpers.js';
 
@@ -59,30 +60,31 @@ function cards(s,options,cash) {
 function appointments(s,booked) {
   return booked.map(a=>{
     const when=tr(SHORT[calendarOf(monthFor(a.week),s).month-1]+' '+a.day,a.day+' 日')+' · '+slots[a.slot];
-    const conflict=lockedAt(s,a.week,a.day,a.slot);
-    const title=(conflict?tr('Conflict · ','冲突 · '):'')+taskName(s,a);
-    return `<button type="button" data-action="journey-day" data-month="${monthFor(a.week)}" data-day="${a.day}"
-      class="j-quick-row${conflict?' j-conflict':''}"><time>${when}</time>
+    const active=activeSlot(s,a);
+    const conflict=!active && lockedAt(s,a.week,a.day,a.slot);
+    const title=(active?inProgress(s,a)+' · ':conflict?tr('Conflict · ','冲突 · '):'')+taskName(s,a);
+    return `<button type="button" data-action="journey-day" data-month="${monthFor(a.week)}" data-day="${a.day}" data-slot="${a.slot}"
+      class="j-quick-row${conflict?' j-conflict':active?' cm-live':''}"><time>${when}</time>
       <strong>${esc(title)}</strong><b aria-hidden="true">›</b></button>`;
   }).join('');
 }
 
-export const backToPresets=s=>preset('back',planToken(s),tr('‹ Quick plans','‹ 一键安排'),'j-preset-link');
-
-export function quickPlanner(s,state,cash,clock) {
+export function quickPlanner(s,state,cash) {
   const {month,free,booked,options}=presetMenu(s,state);
+  const now=booked.find(a=>activeSlot(s,a));
+  const later=now?booked.filter(a=>a!==now):booked;
   const added=state?.added;
   const applied=added && monthFor(added[0].week)===month;
   const name=monthName(s,month);
   const turn=planToken(s);
   const label=free.length?tr(free.length+' free '+(free.length===1?'week':'weeks'),free.length+' 周有空'):
-    booked.length?tr('Booked','已排满'):tr('No free weeks','暂无空档');
+    booked.length?tr('Planned','已安排'):tr('No free weeks','暂无空档');
   const more=free.length?preset('shuffle',turn,tr('↻ Shuffle','↻ 换一批'),'j-preset-link'):'';
   const undo=applied?preset('undo',seriesToken(s,added),tr('Undo','撤销'),'j-preset-link'):'';
-  const intro=free.length?tr('Tap a plan to book 2 hours each free week. Estimates below.',
-    '选一套，排满这个月的空周。每周占 2 小时。'):
-    booked.length?tr('Tap a booking to edit or cancel. Your PI has calendar access, too.',
-      '点日程可修改或取消。当心导师临时加会。'):
+  const intro=free.length?tr('Book 2 hours per open week. Existing plans stay put.',
+    '点一套，每个空周排两小时。已排的都保留。'):
+    booked.length?tr('Tap to edit. Use Day or Week to add more.',
+      '点日程改期或取消。想加一项？点「日」或「周」。'):
     tr('Even your calendar has an out-of-office reply.','日历也开了自动回复，这个月排不进去了。');
   const headline=applied?'✓ '+local(titles[state.id]):name;
   const stamp=applied?name+' · '+tr(added.length+' added','已加 '+added.length+' 项'):label;
@@ -90,18 +92,18 @@ export function quickPlanner(s,state,cash,clock) {
   const next=month<lastMonth(s);
   const flip=next || month>firstMonth(s)?preset(next?'next':'previous',turn,
     next?tr('Next month ›','下个月 ›'):tr('‹ Previous','‹ 上个月'),'j-preset-link'):'';
-  const manual=tr('Calendar & deadlines','手动排日程 · 查截稿日');
   return `<div class="j-quick-plan">
+    ${now?appointments(s,[now]):''}
     ${ahead && firstMonth(s)>s.month?`<small>${ahead}</small>`:''}
     <div class="j-quick-head${applied?' j-quick-booked':''}">
       <h3 role="status">${headline} <span>${stamp}</span></h3>${undo||more}
     </div>
     <p>${intro}</p>
     ${free.length?cards(s,options,cash):''}
-    ${booked.length?`<div class="j-quick-bookings">${appointments(s,booked)}</div>`:''}
+    ${later.length?`<div class="j-quick-bookings">${appointments(s,later)}</div>`:''}
     ${applied?`<button type="button" class="j-quick-done" data-action="journey-fold">${tr('Back to the story →','回到故事 →')}</button>`:''}
     <div class="j-quick-tools">
-      <button type="button" class="j-preset-link" data-action="journey-today" data-month="${month}">${clock}${manual}</button>
+      <button type="button" class="j-preset-link" data-action="journey-view" data-month="${month}" data-view="month">${tr('Deadlines ›','查截稿日 ›')}</button>
       ${flip}
     </div>
   </div>`;

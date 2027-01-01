@@ -1,3 +1,4 @@
+import { lastSpan } from './journey-pages.js';
 import { venueById } from './venues.js';
 import { manuscripts } from './manuscripts.js';
 import { caseFor } from './thesis-story.js';
@@ -15,8 +16,7 @@ export function revealedPapers(s) {
   })).sort((a,b)=>(a.file.decided??a.file.month)-(b.file.decided??b.file.month));
 }
 
-export function lastDecisions(s) {
-  const page=s.journey?.pages.at(-1);
+export function lastDecisions(s,page=lastSpan(s)) {
   if(!page?.accepted && !page?.rejected) return [];
   const all=revealedPapers(s);
   if(page.decisions) return all.filter(({project,attempt})=>

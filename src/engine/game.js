@@ -10,6 +10,7 @@ import { enrollmentUpdate } from './last-year.js';
 import { discussAtDesk } from './defense-talk.js';
 import { isReading } from '../data/journey.js';
 import { useTime, closeTime } from './agenda.js';
+import { beginCampus, finishCampus } from './campus.js';
 import { blockBudget } from '../data/transport.js';
 import { retentionSettled,retentionDelay } from './retention.js';
 import { otherEnding } from '../data/elsewhere.js';
@@ -103,8 +104,13 @@ hooks.jobOffers = s => {
     return t('Nothing, this cycle. The market is a weather system; you are not the weather.');
   }
   effects(s, { hope: 10, confidence: 8, stress: -6 });
-  log(s, t('Offers: {list}.', { list: real.map(o => t(o.name)).join(', ') }));
-  return t('You have {list}. You read the emails standing up.', { list: real.map(o => t(o.name)).join(t(' and ')) });
+  // Preserve each employer's source when a player reopens a multi-offer
+  // report or timeline in the other language.
+  const names = real.map(o => t(o.name));
+  const list = separator => names.length === 1 ? names[0] :
+    joined(...names.flatMap((name, i) => i ? [separator, name] : [name]));
+  log(s, t('Offers: {list}.', { list: list(', ') }));
+  return t('You have {list}. You read the emails standing up.', { list: list(t(' and ')) });
 };
 hooks.addCollaborator = s => { const p = activeProject(s); const mate = activeLabmates(s).find(l => !p?.collaborators.includes(l.name)); if (p && mate) { p.collaborators.push(mate.name); mate.bond = clamp(mate.bond + 8); } };
 // The recruiter path: an unsolicited offer, taken inside an event rather than negotiated.
@@ -814,6 +820,8 @@ export function applyToDraft(state, action) {
 }
 
 function applyAction(s, a) {
+  // A stale desktop control cannot restart a month that is already playing.
+  if(s.journey?.live && (a.type==='CONTINUE' || a.type==='PLAN')) throw new Error(t('Finish what is on screen first.'));
   reviewTimelineCondition(s);
   const always = ['READ_MAIL', 'READ_MAIL_ALL', 'READ_CHAT'];
   if (a.type === 'READ_MAIL') { const m = s.inbox.find(x => x.id === a.id); if (m) m.read = true; return s; }
@@ -977,6 +985,7 @@ function applyAction(s, a) {
     // Older saves can hold a summons raised after the selected plan became unavailable.
     // Keep the meeting response, then let the player choose useful work before time advances.
     if (!focusById(s, s.focus) || focusById(s, s.focus).disabled) { s.focus = null; return s; }
+    if(a.cinema && s.journey?.active && !s.milestones.graduated && s.week<4) return beginCampus(s);
     if (s.tempo === 'season' && seasonEligible(s)) applySeason(s);
     else applyTurn(s);
     if (s.stage === 'plan' && s.needsBegin) beginTurn(s);
@@ -998,6 +1007,16 @@ function applyAction(s, a) {
   if (a.type === 'PRELIM' || a.type === 'MILESTONE') { if (s.stage !== 'milestone') throw new Error(t('The committee is not assembled yet.')); if (a.id === 'master' && s.coursework < 55) throw new Error(t('The MS exit requires 55 coursework progress.')); milestone(s, s.milestoneKind, a.id); if (s.phase === 'playing' && s.stage === 'plan' && s.needsBegin) beginTurn(s); return s; }
   if (s.stage !== 'plan') throw new Error(s.stage === 'report' ? t('Close the monthly report first.') : t('Finish what is on screen first.'));
   if (a.type === 'PLAN') { const f = focusById(s, a.id); if (!f) throw new Error(t('That is not an option right now.')); if (f.disabled) throw new Error(f.disabled); s.focus = a.id; return s; }
+  if(a.type==='CAMPUS_END') {
+    finishCampus(s);
+    // A real intervention can finish a draft or make an activity impossible.
+    // Re-check the focus at the end of the period before resolving its work.
+    const options=focusOptions(s).filter(f=>!f.disabled);
+    if(!options.some(f=>f.id===s.focus)) s.focus=options.find(f=>f.locked)?.id??options[0]?.id;
+    if(s.focus) applyTurn(s);
+    if(s.stage==='plan' && s.needsBegin) beginTurn(s);
+    return s;
+  }
   if (a.type === 'CONTINUE') {
     if (s.crisis && !s.crisis.resolved) { s.stage = 'crisis'; return s; }
     const options = focusOptions(s);
@@ -1007,6 +1026,7 @@ function applyAction(s, a) {
     // The interrupt is raised after the plan is chosen and before the turn resolves, which is the
     // whole point of it: everything else happens around your decision, this happens to it.
     if (!(s.leaveWeeks > 0) && !s.summons && maybeSummons(s, { crunch: s.crunch })) { s.stage = 'summons'; return s; }
+    if(a.cinema && s.journey?.active && !s.milestones.graduated && s.week<4) return beginCampus(s);
     if (s.tempo === 'season' && seasonEligible(s)) applySeason(s);
     else applyTurn(s);
     if (s.stage === 'plan' && s.needsBegin) beginTurn(s);

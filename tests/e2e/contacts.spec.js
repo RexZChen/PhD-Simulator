@@ -4,6 +4,7 @@ import { readUntil } from '../reader-helpers.js';
 import { activityWho } from '../../src/engine/agenda.js';
 import { canPlan } from '../../src/data/agenda.js';
 import { sealedPaper } from '../../src/data/story.js';
+import { openFeed } from './feed-helper.js';
 
 test.use({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
 
@@ -41,7 +42,8 @@ const saved=page=>page.evaluate(async()=>{
 });
 
 async function book(page,from='file') {
-  await button(page,from).tap();
+  if(from==='inbox') await openFeed(page,button(page,from));
+  else await button(page,from).tap();
   await page.locator('.p-book > summary').tap();
   await expect(page.locator('.p-book')).toHaveAttribute('open','');
 }
@@ -100,7 +102,9 @@ test('dossier · a long-neglected professor keeps the appointment through cancel
   const pending=page.locator('.j-pending');
   await expect(pending).toContainText(surname(who,'zh'));
   await pending.tap();
+  await button(page,'revise').tap();
   await expect(await recipient(page,who)).toHaveAttribute('aria-pressed','true');
+  await button(page,'revise').tap();
   await button(page,'repeat').tap();
   const copies=await saved(page);
   expect(copies.plans.length).toBeGreaterThan(1);
@@ -129,7 +133,7 @@ test('notifications · change the addressee, move the time, then edit just one r
   const s=atBus(),[first,other]=others(s);
   await open(page,s);
   const original=await saved(page);
-  await book(page,'feed');
+  await book(page,'inbox');
   await fits(page);
   await person(page,first).tap();
   await recipient(page,first);
@@ -147,6 +151,7 @@ test('notifications · change the addressee, move the time, then edit just one r
   await button(page,'agenda').tap();
   await button(page,'agenda-switch').tap();
   await page.locator('.j-pending').nth(1).tap();
+  await button(page,'revise').tap();
   await recipient(page,other);
   await picker(page).selectOption(first.id);
   const replacement=await recipient(page,first);

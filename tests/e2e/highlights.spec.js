@@ -3,15 +3,17 @@ import { readUntil,scene } from '../reader-helpers.js';
 import { drawApplicant } from '../../src/engine/state.js';
 import { prepareRun } from '../../src/engine/game.js';
 import { newJourney } from '../../src/engine/journey.js';
+import { openFeed } from './feed-helper.js';
 
 const button=(p,name,id)=>p.locator(`[data-action="journey-${name}"]${id?'[data-id="'+id+'"]':''}`);
 const read=p=>p.evaluate(async()=>{
   const {loadSave}=await import('/src/engine/save.js');
+  const {lastDecision}=await import('/src/data/journey.js');
   const {run,meta,error}=loadSave(localStorage);
   if(error) throw Error(error);
   return {pace:run.journey.pace,pages:run.journey.pages.length,stamps:meta.paperStamps,
     headwear:meta.settings.headwear,handMail:meta.settings.handMail,prior:run.journey.starterStamps,
-    last:run.journey.pages.at(-1),cash:run.player.stats.money};
+    last:lastDecision(run),cash:run.player.stats.money};
 });
 
 async function visit(page,key,lang,stamps=0) {
@@ -53,7 +55,8 @@ test('new draw · quick admission, real shortcuts and contextual speaker colours
   await expect(page.locator('.j-tools button:enabled')).toHaveCount(3);
   for(const name of ['agenda','wallet','inbox']) {
     await expect(button(page,name)).toBeInViewport({ratio:1});
-    await button(page,name).tap();
+    if(name==='inbox') await openFeed(page,button(page,name));
+    else await button(page,name).tap();
     await expect(page.getByRole('dialog')).toBeVisible();
     await button(page,'close').tap();
   }
@@ -76,6 +79,7 @@ test('advisor deal · negotiate, open the dated notes, then reload the same sign
   await expect(page.locator('.j-vitals')).toContainText('开题后');
   await expect(button(page,'choose','cut')).toContainText(n+' 篇');
   await button(page,'choose','cut').tap();
+  await button(page,'skip').tap();
   await expect(page.locator('.j-deal')).toContainText(n+' 篇录用 + '+(need-n)+' 篇在投');
   await expect(page.locator('.j-vitals')).toContainText('/'+need);
   await page.locator('.j-deal').tap();

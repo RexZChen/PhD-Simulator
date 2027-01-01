@@ -276,7 +276,7 @@ function reports(s,p,f,index) {
     return `<article><b>${esc(name)}</b><strong>${esc(r.score)}/10</strong><p>${esc(text)}</p></article>`;
   }).join('');
   const waiting=f.outcome==='Under review'?tr('No reports yet.','审稿人还没交意见。'):tr('No reports attached.','未附审稿意见。');
-  return `<section class="pa-attempt">
+  return `<section class="pa-attempt" data-attempt="${index+1}" tabindex="-1">
     <strong>${tr('Submission #'+(index+1),'第 '+(index+1)+' 次投稿')} · ${esc(f.venue)}</strong>
     <p>${shortLabel(f.month,s)} · ${esc(status)}</p>
     ${due?`<p>${tr('Decision expected ','预计出结果 ')+shortLabel(p.timeline.decision,s)}</p>`:''}
@@ -319,7 +319,7 @@ function resultLine(s,result) {
     if(a) text=esc(companyName(a.name))+' · '+(a.why==='sponsorship'?tr('Rejected · no visa sponsorship','已拒绝 · 不提供签证担保'):
       tr('Application sent · Track it under Jobs','申请已发出，可在「职位」查进度'));
   } else if(result.week!==undefined) {
-    const a=planAt(s,result.week);
+    const a=planAt(s,result.week,result.day,result.slot);
     if(a) text=tr('On your calendar · ','已加入日历 · ')+esc(taskName(s,a))+' · '+shortLabel(monthFor(a.week),s)+' · '+a.day+' · '+slots[a.slot];
   } else if(s.history[result.note]) {
     text=esc(entryText(s,s.history[result.note]))+'<div>'+tags(result.changes)+'</div>';
@@ -335,18 +335,111 @@ export function appScreen(s,item,name,{lines,ask,response,...controls},warning) 
   const k=item?.key;
   const archive=group(tr('Earlier DMs','之前的私聊'),lines?.map(([m,pair])=>stamp(s,m)+pair).join(''));
   const page=item?pages[k](s,item,{...controls,ask,archive}):tr('Return to notifications.','回到消息页再试。');
-  const back=tr('Back to notifications','返回消息页');
-  const close=tr('Back to the story','回到故事');
-  return `<div class="modal j-phone-app" data-service="${k||''}">
+  return phoneFrame(k,name,controls,`${warning}${item?resultLine(s,controls.result):''}${response||''}${page}
+    ${k==='slack'?'':(ask||'')+archive}`);
+}
+
+const previewCopy={
+  outlook:[
+    ['Inbox','收件箱'],
+    ['Start your statement of purpose to open your inbox','开始写个人陈述（SOP），就能收邮件了'],
+    ['Enjoy this moment. It’s the last time you’ll have inbox zero.','珍惜现在。以后想清空收件箱，最快的办法是毕业。'],
+  ],
+  slack:[
+    ['Workspace','实验室群聊'],
+    ['Join a lab to see your channels','入学后就能进实验室群'],
+    ['One channel for what the PI said. One for figuring out what the PI meant.','组会几点开，看大群。导师那句“随便做做”是什么意思，去小群问。'],
+  ],
+  openreview:[
+    ['Author console','作者中心'],
+    ['Submit your first PhD paper to track it here','读博后投出第一篇论文，就能在这里查进度'],
+    ['For now, only your PI can ask for one more experiment.','趁二号审稿人还没上班，先睡一觉。'],
+  ],
+  scholar:[
+    ['My profile','我的主页'],
+    ['Your first acceptance in grad school unlocks citation tracking','读博后第一篇论文被录用，就能查引用'],
+    ['Your parents can download the PDF all they want. It still won’t count as a citation.','家族群里的转发，暂时不计入被引次数。'],
+  ],
+  linkedin:[
+    ['My network','我的人脉'],
+    ['Pass your prelim or get a PhD paper accepted to join','通过预考，或读博后有论文被录用，就能加入'],
+    ['You can draft “I’m humbled and thrilled” now. Fill in the news later.','可以先把“很荣幸地宣布”打好。后半句等有事了再填。'],
+  ],
+  sealed:[
+    ['Previews off','预览已关闭'],
+    ['Open the decision letter first','先拆信，再看消息'],
+    ['Head back to the story when you’re ready. Even the notification dots are sworn to secrecy.','准备好了就回到故事，亲手拆开论文回信。连小红点都得保密。'],
+  ],
+  moving:[
+    ['Workspace on hold','群聊暂停开放'],
+    ['Finish the conversation about your lab','先谈妥实验室的安排'],
+    ['Once that’s settled, check back here. Nobody needs a group chat for this part.','回到故事里把去留谈清楚，再来看群聊。这事暂时不用全组旁听。'],
+  ],
+  pending:[
+    ['Account setup','账号开通中'],
+    ['Check back after your next choice','回到故事，做完下一次选择再来'],
+    ['You’ve done your part. For once, nobody needs another form.','你该做的都做了。难得，这次不用再填表。'],
+  ],
+};
+
+// The illustrations are stationery, not blurred copies of private records.
+const envelope=`<rect x="45" y="35" width="82" height="52" rx="6" fill="var(--paper)"/>
+  <path d="m47 84 34-28h10l34 28" fill="var(--pa-wash)"/>
+  <path d="m47 38 35 27q4 3 8 0l35-27" fill="var(--shade)"/>`;
+const previewArt={
+  outlook:envelope+`<path d="M37 48H21m12 9H15m24 9H28"/><circle cx="126" cy="33" r="13" fill="var(--spark)"/>
+    <path d="M126 26v8l5 3"/>`,
+  slack:`<path d="M72 44h56q8 0 8 8v22q0 8-8 8h-4v12l-15-12H72q-8 0-8-8V52q0-8 8-8Z" fill="var(--shade)"/>
+    <path d="M47 24h48q8 0 8 8v23q0 8-8 8H66L51 75V63h-4q-8 0-8-8V32q0-8 8-8Z" fill="var(--paper)"/>
+    <path d="M58 43h.2M71 43h.2m13 0h.2" stroke-width="6"/><path d="M112 54h14m-14 9h9"/>`,
+  openreview:`<g transform="rotate(-7 81 57)"><path d="M51 17h45l15 15v58H51Z" fill="var(--paper)"/>
+    <path d="M96 17v15h15" fill="var(--shade)"/><path d="M61 35h23m-23 9h38m-38 9h25m-25 9h32m-32 9h16"/></g>
+    <path d="m92 85 5-15 33-33 10 10-33 33Z" fill="var(--spark)"/><path d="m97 70 10 10m16-36 10 10"/>`,
+  scholar:`<path d="M49 81h70v10H49q-8-5 0-10Zm13-10h64v10H62q-8-5 0-10Z" fill="var(--paper)"/>
+    <path d="M54 43v18q23 10 45 0V43Z" fill="var(--shade)"/>
+    <path d="m34 38 42-16 42 16-42 16Z" fill="var(--paper)"/><path d="M41 41v20"/><circle cx="41" cy="64" r="3" fill="var(--spark)"/>
+    <path d="m121 66 16 17" stroke-width="7"/><circle cx="110" cy="56" r="16" fill="var(--spark)"/>
+    <path d="M102 55q2-7 9-7" stroke="white" stroke-width="4"/>`,
+  linkedin:`<rect x="72" y="23" width="28" height="20" rx="5" fill="none" stroke-width="5"/>
+    <rect x="43" y="35" width="86" height="54" rx="6" fill="var(--shade)"/>
+    <path d="M43 40q0-5 5-5h76q5 0 5 5v19q-43 13-86 0Z" fill="var(--paper)"/>
+    <rect x="79" y="58" width="14" height="14" rx="3" fill="var(--spark)"/><path d="M86 63v3"/>`,
+  sealed:envelope+`<path d="M108 68V57a10 10 0 0 1 20 0v11" fill="none" stroke-width="5"/>
+    <rect x="101" y="64" width="34" height="28" rx="5" fill="var(--spark)"/><path d="M118 74v7" stroke-width="4"/>`,
+};
+function previewPicture(key,reason) {
+  return `<svg viewBox="0 0 172 110" aria-hidden="true">
+    <ellipse cx="86" cy="54" rx="68" ry="48" fill="var(--pa-wash)"/>
+    <ellipse cx="86" cy="94" rx="50" ry="4" fill="var(--shade)" opacity=".32"/>
+    <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M26 25h10m-5-5v10m112 40h8m-4-4v8" stroke="var(--spark)" stroke-width="3.5"/>
+      ${reason==='sealed'?previewArt.sealed:previewArt[key]}
+    </g></svg>`;
+}
+
+// Preview pages have the real app shell but no access to the run.
+export function appPreview(key,name,reason) {
+  const text=previewCopy[reason]||previewCopy[key];
+  return phoneFrame(key,name,{fromFan:true},`<section class="pa-preview" data-state="${reason}">
+      ${previewPicture(key,reason)}
+      <small>${esc(local(text[0]))}</small>
+      <h3>${esc(local(text[1]))}</h3>
+      <p>${esc(local(text[2]))}</p>
+    </section>`);
+}
+export function phoneFrame(k,name,controls,body) {
+  const back=controls.fromBook?tr('Back to yearbook','返回年鉴'):controls.fromExtra?tr('Back to the previous app','返回上一个应用'):controls.fromFan?tr('Back to apps','返回应用菜单'):
+    controls.fromTimeline?tr('Back to my PhD timeline','回到读博时间轴'):tr('Back to notifications','返回消息页');
+  const close=controls.fromBook?tr('Close travel log','收起足迹簿'):tr('Back to the story','回到故事');
+  return `<div class="modal j-phone-app${controls.extra?' j-extra-app':''}" data-service="${k||''}">
     <section class="j-phone-page" role="dialog" aria-modal="true" aria-labelledby="pa-heading">
       <header class="pa-top"><div>
         <button type="button" data-action="journey-phone-back" aria-label="${back}" title="${back}"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <h2 id="pa-heading">${k && k!=='scholar'?appMark(k):''}${brand(k,name)||back}</h2>
         <button type="button" data-action="journey-close" aria-label="${close}" title="${close}">×</button>
       </div></header>
-      <div class="j-sheet-body pa-scroll"><div class="pa-content">
-        ${warning}${item?resultLine(s,controls.result):''}${response||''}${page}
-        ${k==='slack'?'':(ask||'')+archive}
+      <div class="j-sheet-body ${controls.extra?'xa-scroll':'pa-scroll'}"><div class="${controls.extra?'xa-content':'pa-content'}">
+        ${body}
       </div></div>
     </section>
   </div>`;

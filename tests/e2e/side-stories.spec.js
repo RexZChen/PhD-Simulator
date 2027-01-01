@@ -37,7 +37,7 @@ for(const [seed,lang,art,chapter,choice,word,count] of [
   await expect(page.locator('[data-scene="sideStory"]')).toHaveCount(0);
   await page.reload();
   await start.tap();
-  await page.locator('[data-action="journey-journal"]').tap();
+  await page.locator('[data-action="journey-journal"]:visible').first().tap();
   const notes=page.locator('.j-side-story');
   await expect(notes.locator('summary')).toContainText('1 / '+count);
   await notes.locator('summary').tap();

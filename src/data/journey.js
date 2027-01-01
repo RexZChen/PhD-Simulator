@@ -26,9 +26,9 @@ export const sceneSetCount=2*7*3;
 export const isReading = s => !!s?.journey?.active;
 export const quickRead = s => s.journey?.pace === 'quick';
 export const hasPlayed = (s,kind) => !!s.journey?.pages.some(p => p.kind === kind);
-export const lastPage = s => s.journey?.pages.at(-1);
+export { lastPage, lastDecision, lastSpan } from './journey-pages.js';
 export const kinds = [
-  ...petKinds,
+  ...petKinds,'campus',
   'proof','lastYear','audit','hearing','negotiate','pushback','interval',
   'circle','payday','sighting','mixer','podium','floor','byline','figure',
   'together','confide','reachOut','setback','paperwork','lease','flatmate',
@@ -60,6 +60,7 @@ const validPage = (s,p,i) => p && kinds.includes(p.kind) && code(p.key) && code(
       p.venues.includes(p.choice) && p.venues.every(id=>code(id) && Object.hasOwn(venueById,id)))
   && (p.april===undefined || typeof p.april==='boolean')
   && (p.rng===undefined || (natural(p.rng) && p.rng<=0xffffffff))
+  && (p.cinema===undefined || p.cinema===true)
   && (p.mode===undefined || (natural(p.mode) && p.mode<=15))
   && (p.replyEdits===undefined || p.kind==='review' && [1,2].includes(p.replyEdits))
   && validSpecial(s,p,i)

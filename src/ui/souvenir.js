@@ -3,6 +3,7 @@
 import { playerName } from '../i18n/people.js';
 import { calendarOf } from '../data/calendar.js';
 import { schools, topics } from '../data/catalog.js';
+import { schoolName } from '../i18n/companies.js';
 import { deskObjects } from '../data/desk-objects.js';
 import { endingCopy } from './ending-copy.js';
 import { past, totalCites } from '../data/degree.js';
@@ -116,7 +117,7 @@ function title(s) {
 export function souvenirDetails(s) {
   if(!printable(s)) return null;
   const name=knownName(s)?playerName(s):tr('Anonymous','匿名');
-  const school=schools.find(sc=>sc.id===s.program?.id)?.name;
+  const school=schoolName(s.program?.id==='northquay'?'North Quay University':schools.find(sc=>sc.id===s.program?.id)?.name);
   const place=school || (s.program?tr('Computer Science','计算机系'):tr('Admissions','申请季'));
   const start=calendarOf(s.program?0:-11,s.program?s:null);
   const objects=deskObjects(s);

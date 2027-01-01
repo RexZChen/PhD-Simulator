@@ -1,3 +1,4 @@
+import { schoolName } from '../../i18n/companies.js';
 import { playerName } from '../../i18n/people.js';
 import { activityControls } from '../activity.js';
 import { esc, btn, group, tag, money, note, bar } from '../helpers.js';
@@ -54,7 +55,7 @@ function talkIntro(s, selfPaced) {
   const p = tripProject(s), venue = tripVenue(s);
   return `<div class="trip talk-intro">
     <div class="trip-head"><h1>${t('Your session')}</h1><p class="muted">${t('“{title}” · {venue} · a room whose name is a number', { title: p?.title || '', venue: venue?.name || '' })}</p></div>
-    <div class="stage-strip"><div class="stage-screen">${esc(p?.title || '')}<small>${esc(playerName(s).toUpperCase())} · ${esc(s.program.name.toUpperCase())}</small></div><div class="stage-seats">${Array.from({ length: 18 }, (_, i) => `<i class="${i % 5 === 3 ? 'empty' : ''}"></i>`).join('')}</div><span class="scene-caption">${t('TWELVE MINUTES. THEN QUESTIONS.')}</span></div>
+    <div class="stage-strip"><div class="stage-screen">${esc(p?.title || '')}<small>${esc(playerName(s).toUpperCase())} · ${esc(schoolName(s.program.name).toUpperCase())}</small></div><div class="stage-seats">${Array.from({ length: 18 }, (_, i) => `<i class="${i % 5 === 3 ? 'empty' : ''}"></i>`).join('')}</div><span class="scene-caption">${t('TWELVE MINUTES. THEN QUESTIONS.')}</span></div>
     ${note(selfPaced ? t('Build six slides at your own pace. Phrase choices still affect the talk and the questions afterward.') : t('You have twelve minutes and six slides. Build the talk by picking the phrase that belongs in each section before the clock runs out. Hype words play well in the room and badly in the Q&A.'))}
     <div class="row" style="margin-top:8px">${btn(t('Take the podium →'), 'talk-start', { cls: 'primary', attrs: 'data-default="1"' })}</div>
   </div>`;

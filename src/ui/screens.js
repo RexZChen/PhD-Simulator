@@ -3,6 +3,9 @@ import { playerName } from '../i18n/people.js';
 import { welcomeSky, nightEnding, nightCollection, outgoingNote, pinnedTranscript } from './pocket.js';
 import { storyStart, tableEnding, replayOption } from './story.js';
 import { statement } from './statement.js';
+import { footprint } from '../data/footprint.js';
+import { travelStats,routeList } from './footprint.js';
+import { tr } from './reader-text.js';
 import { endingCopy } from './ending-copy.js';
 export { savesDialog, confirmDialog } from './save-dialogs.js';
 import { esc, btn, bar, group, tag, money, note, dots, band } from './helpers.js';
@@ -74,6 +77,7 @@ export function endingApp(s, meta) {
   const [title, desc] = personality(s);
   const papers = s.projects.flatMap(p => p.submissionHistory.map(h => ({ p, h })));
   const timeline = s.history.filter(h => !h.routine).slice(-40);
+  const travel=footprint(s);
   const epilogues = { phd_faculty: t('Five years later, you are writing a grant at 2 a.m. and a student has just asked whether the change is small. You say yes.'), phd_industry: t('Five years later, you lead a team. Your calendar has a color for “thinking.” Nobody has ever booked it.'), phd_postdoc: t('Two years later, you are on the market again. You are better at it. The market is not.'), phd_startup: t('Three years later, the startup pivots to something adjacent to your thesis. The thesis is cited in the pitch deck, in a footnote.'), phd_open: t('That September, an offer arrives from a place you had not considered. You take it. It is fine. It is, honestly, more than fine.'), ...Object.fromEntries(Object.entries(ordinaryExitEpilogues).map(([id, text]) => [id, t(text)])) };
   // Current career runs already contain the player's five-year verdict. Do not append
   // a legacy two-year prediction after it (notably for the still-current postdoc ID).
@@ -88,6 +92,9 @@ export function endingApp(s, meta) {
   ${statement(s,true)}${nightEnding(s)}${pinnedTranscript(s)}${outgoingNote(s,meta)}
   <div class="cols two"><div><div class="persona"><span class="tiny muted">${t('YOUR ACADEMIC ALTER EGO')}</span><h2>${esc(title)}</h2><p style="margin:0">${esc(desc)}</p></div>
   ${group(t('Final stats'), `<table class="grid"><tr><td>${t('Hope')}</td><td class="num">${Math.round(s.player.stats.hope)}</td><td>${t('Papers accepted')}</td><td class="num">${s.counts.accepted}</td></tr><tr><td>${t('Confidence')}</td><td class="num">${Math.round(s.player.stats.confidence)}</td><td>${t('Rejections')}</td><td class="num">${s.counts.rejected}</td></tr><tr><td>${t('Money')}</td><td class="num">${money(s.player.stats.money)}</td><td>${t('Deadlines made / missed')}</td><td class="num">${s.counts.deadlinesMade} / ${s.counts.deadlinesMissed}</td></tr><tr><td>${t('Academic capital')}</td><td class="num">${Math.round(s.player.stats.academicCapital)}</td><td>${t('Advisor requests done / declined / ignored')}</td><td class="num">${s.counts.requestsDone} / ${s.counts.requestsDeclined} / ${s.counts.requestsExpired}</td></tr><tr><td>${t('Advisor relationship')}</td><td class="num">${relationship}</td><td>${t('Meetings held / cancelled')}</td><td class="num">${s.meetingStats.held} / ${s.meetingStats.cancelled}</td></tr><tr><td>${t('Holidays actually taken')}</td><td class="num">${s.counts.holidaysTaken}</td><td>${t('Preprints')}</td><td class="num">${s.counts.preprints}</td></tr><tr><td>${t('Years in the program')}</td><td class="num">${(s.month / 12).toFixed(1)}</td><td>${t('Milestones')}</td><td class="num">${['prelim', 'proposal', 'defense'].filter(k => s.milestones?.[k] === 'pass').map(k => t(k)).join(', ') || '—'}</td></tr></table>`)}
+  ${travel.regions.length?group(tr('Places you went','读博足迹'),`<table class="grid">${travelStats(travel).map(([,n,label])=>
+    `<tr><td>${label}</td><td class="num">${n}</td></tr>`).join('')}</table>
+    <details class="xa-stamps"><summary>${tr('See places','看足迹')}</summary>${routeList(travel)}</details>`):''}
   ${group(t('Papers'), papers.length ? `<table class="grid"><tr><th>${t('Project')}</th><th>${t('Venue')}</th><th>${t('Outcome')}</th></tr>${papers.map(({ p, h }) => `<tr><td>${esc(deskTitle(p.title))}</td><td>${esc(h.venue)} <span class="muted tiny">${esc(h.date || '')}</span></td><td>${tag(t(h.outcome), /Accept|Spotlight|Oral|Award/.test(h.outcome) ? 'ok' : /Reject/.test(h.outcome) ? 'bad' : 'info')}</td></tr>`).join('')}</table>` : `<p class="muted small">${t('No submissions. The reviewers never knew what they missed.')}</p>`)}
   ${group(t('Achievements this run'), s.achievements.length ? s.achievements.map(id => `<div class="achv">${icon('star', 18)}<div><b>${esc(achievements[id]?.name || id)}</b><div class="small muted">${esc(achievements[id]?.desc || '')}</div></div></div>`).join('') : `<p class="muted small">${t('No badges this time. The experience still happened.')}</p>`)}</div>
   <div>${group(t('A record of being here'), `<div class="timeline">${timeline.map(h => `<div><time>${esc(entryDate(h))}</time><span>${esc(entryText(s, h))}</span></div>`).join('')}</div>`)}
