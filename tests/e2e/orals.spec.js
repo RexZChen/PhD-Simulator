@@ -162,7 +162,7 @@ test('a vote survives reload, opens the door only for a pass and still leads to 
   const before=await run(page);
   await tap(page,'oral-start');
   await expect(readout(page)).toHaveText('15');
-  await expect(page.locator('#j-title')).toContainText('diet one');
+  await expect(page.locator('#j-title')).toContainText('Diet Coke');
   await answer(page,'b');
   await expect(page.locator('#j-title')).toContainText('can hisses');
   await answer(page,'b');
@@ -230,7 +230,7 @@ test('reduced motion is a complete still and the keyboard can play at the reader
   await expect(page.locator('#j-title')).toContainText('Four vertices');
   await page.keyboard.press('2');
   await expect(page.locator('#j-title')).toBeFocused();
-  await expect(page.locator('#j-title')).toContainText('A short answer');
+  await expect(page.locator('#j-title')).toContainText('one thing you know for sure');
   await page.keyboard.press('Escape');
   await step(page,'pause');
   await page.keyboard.press('Enter');
@@ -338,8 +338,12 @@ for(const [key,film,lang,width,height] of [
 ]) {
   test(`quick ${key} · an automatic short film, replay and skip cost no answer or time`,async({page})=>{
     await page.setViewportSize({width,height});
-    await page.clock.install();
+    // Reading the save and canvas can take longer than the 1.4 seconds
+    // left in the film after the jump. Only the test advances the projector.
+    await page.clock.install({time:new Date('2030-01-01T00:00:00Z')});
+    await page.clock.pauseAt(new Date('2030-01-01T00:01:00Z'));
     await open(page,key,{current:true,policy:{deal:'cut'},lang});
+    await page.clock.runFor(100); // afterPaper starts on the next animation frame.
     const before=await run(page);
     const filmPage=page.locator(`[data-exam-film="${film}"]`);
     await expect(filmPage).toBeVisible();

@@ -39,8 +39,8 @@ const locks={
 };
 const results={
   rest:['Rest instead','临时改为休息'],
-  lost:['Your advisor took this slot','导师临时加会，没做成'],short:['Kept the meeting short · done','会议缩短，按计划完成'],
-  trip:['Away at conference','出差，未完成'],leave:['On leave','休假，已暂停'],hearing:['Committee booking','考核占用'],
+  lost:['Your PI booked this time','导师临时加会，没做成'],short:['Meeting finished early','会议缩短，按计划完成'],
+  trip:['Away at conference','出差，未完成'],leave:['On leave','休假，已暂停'],hearing:['Committee meeting','考核占用'],
   moved:['Postponed','待重新安排'],done:['Done','已完成'],closed:['Retired','已归档'],
 };
 const weekdays=()=>tr(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],['日','一','二','三','四','五','六']);
@@ -55,7 +55,7 @@ export function planSummary(s) {
   if(!recent.length) return '';
   const hit=recent.find(a=>a.result==='lost');
   if(hit) return tr('Meeting took ','导师临时加会，取消了 · ')+taskName(s,hit);
-  if(recent.some(a=>a.result==='rest')) return tr('Your plan gave way to rest','原计划没办成，改为休息');
+  if(recent.some(a=>a.result==='rest')) return tr('You needed rest more than this block','原计划没办成，改为休息');
   if(recent.length===1) return taskName(s,recent[0])+' · '+local(results[recent[0].result]);
   const done=recent.filter(a=>['done','short'].includes(a.result)).length;
   return tr(`Calendar · ${done}/${recent.length} done`,`日程 · 完成 ${done}/${recent.length} 项`);
@@ -136,7 +136,7 @@ function monthGrid(s,m,selected) {
     const same=w===weekFor(m,selected) && !past;
     const dots=(event?' busy':'')+(own?' own':'')+(here?' today':'')+(holiday?' holiday':'')+
       (same?' j-week':'')+(same && (day===firstDay(w) || here)?' j-start':'')+(same && day===lastDay(s,w)?' j-end':'')+venues.classFor(day);
-    const label=calendarName(s,m,day)+(event?tr(' · reserved',' · 有固定安排'):'')+(own?' · '+taskName(s,a):'')+
+    const label=calendarName(s,m,day)+(event?tr(' · booked',' · 有固定安排'):'')+(own?' · '+taskName(s,a):'')+
       (holiday?' · '+t(holiday.name):'')+venues.labelFor(day);
     return nav('day',label,`<span>${day}</span><i></i>`,dateAttrs(m,day),
       `class="j-day${dots}" aria-pressed="${selected===day}" ${here?'aria-current="date"':''} ${past?'disabled':''}`);
@@ -203,7 +203,7 @@ function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite}={}) 
   if(item) {
     const when=calendarName(s,monthFor(w),item.day)+' · '+range(item.slot);
     const text=lockOld?tr('Locked by the organizer','固定日程，不能改'):
-      lockedAt(s,w,item.day,item.slot)?tr('Conflict · pick another time','有冲突，另选空档'):tr('Scheduled','已安排');
+      lockedAt(s,w,item.day,item.slot)?tr('Already booked · pick a new time','有冲突，另选空档'):tr('Scheduled','已安排');
     notice=`<div class="j-set${lockOld?' j-held':''}" role="status"><div><b>${text} · ${esc(taskName(s,item))}</b><small>${when}</small></div>
       ${lockOld?lock:nav('schedule',tr('Remove this block','取消这项安排'),tr('Remove','取消'),buttonData(s,w,item.day,item.slot,'clear'))}
       ${prediction(s,item)}
@@ -215,8 +215,8 @@ function selectedDay(s,{month:m,day:d,slot},{added,applied,category,invite}={}) 
   const pi=reserved.includes('summons')?'summons':reserved.find(kind=>['lab','advisor'].includes(kind));
   const owner=pi?`<p class="j-organizer">${lock} ${esc(prof(s.advisor))} · ${tr('Organizer','组织者')}${pi==='summons'?tr(' · New invitation',' · 临时邀请'):''}</p>`:'';
   if(slot<0 || lockOld || booked?.result) return top+owner+notice+`<p class="j-plan-note">${lockOld?
-    tr('Return to the story to answer this invitation. Other weeks are still yours.','回到故事里回复导师。其他周照常排。'):
-    tr('This block is reserved. Pick another date.','这段时间已被占用，换个日期看看。')}</p>`;
+    tr('Go back to the story to answer this invite. You can still plan other weeks.','回到故事里回复导师。其他周照常排。'):
+    tr('This time is taken. Pick another date.','这段时间已被占用，换个日期看看。')}</p>`;
   const note=holiday?.note?`<p class="j-holiday">${esc(t(holiday.note))}</p>`:'';
   return top+owner+notice+taskPicker(s,{m,d,w,slot},item,category,invite)+note;
 }
@@ -290,7 +290,7 @@ export function clashCopy(s) {
   if(!a) return '';
   const name=taskName(s,a);
   const date=calendarName(s,monthFor(a.week),a.day);
-  return tr(`${date} at ${slots[a.slot]}. You’d booked two hours for “${name}.” The new invitation has no end time.`,
+  return tr(`${date} at ${slots[a.slot]}. You’d set aside two hours for “${name}.” The invite lists a start time. That’s it.`,
     `${date}，${slots[a.slot]}。原本排了两小时「${name}」，导师又约你开会。结束时间那一栏，空着。`);
 }
 
@@ -347,7 +347,7 @@ export function agenda(s,ui,settings={}) {
   const recent=rows.filter(a=>a.result).reverse();
   const latest=focusDates(s).find(a=>a.result==='lost')||recent[0];
   if(ui.calendarList || !canPlan(s)) {
-    const empty=tr('Pick a free block on the calendar. It will show up here.','点月历上高亮的日期，加一项日程。');
+    const empty=tr('Pick a free block on the calendar to add a plan here.','点月历上高亮的日期，加一项日程。');
     return `<section class="j-planner j-checklist">
       ${canPlan(s)?(list(s,pending,false)||`<p class="j-plan-note">${empty}</p>`):''}
       ${canPlan(s)?reminders(s):''}
@@ -367,11 +367,11 @@ export function agenda(s,ui,settings={}) {
   return `<section class="j-planner">
     ${backToPresets(s)}${digest}
     ${monthGrid(s,selected.month,selected.day)}${selectedDay(s,selected,ui.calendar||{})}
-    <label class="j-item j-personal"><span>${tr('Ask me about each free block','每段空档都让我选')}
-      <small>${tr('Choose my main task at normal speed. Fast-forward handles routine work.',
+    <label class="j-item j-personal"><span>${tr('Let me plan each free block','每段空档都让我选')}
+      <small>${tr('Pick my main task at normal speed. Fast-forward still handles routine work.',
         '平时自己选这段时间做什么，快进时自动安排。')}</small></span>
       <input type="checkbox" data-comfort="handsOn" ${settings.handsOn?'checked':''}></label>
-    <p class="j-plan-note">${tr('Pick one extra block per shaded week. Repeats help less in the same month.',
+    <p class="j-plan-note">${tr('Pick one extra activity per shaded week. Repeats do less for you in the same month.',
       '选高亮日期，每周可排一项。同月重复做，收益会递减。')}</p>
     <div class="j-legend"><span>${tr('Reserved','固定安排')}</span><span>${tr('Mine','我的安排')}</span><span>${tr('Campus dates','校历')}</span></div>
   </section>`;

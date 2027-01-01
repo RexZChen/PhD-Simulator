@@ -35,7 +35,7 @@ async function open(page,gift=false) {
 test('small phone · three draws, reload, cancel, edit and commit without choosing an application route',async({page})=>{
   await open(page);
   const dive=button(page,'dive'),edit=button(page,'custom');
-  await expect(dive).toContainText('跳水');
+  await expect(dive).toContainText('重抽背景');
   for(let n=1;n<=3;n++) {
     await expect(edit).toHaveCount(0);
     const previous=await dive.getAttribute('data-turn');

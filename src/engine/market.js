@@ -1,5 +1,6 @@
 // How a file is read. One scorer, used by the market preview and by the offers screen,
 // so nothing the game tells you in year five is contradicted at commencement.
+import { patentCredit } from '../data/patent-credit.js';
 import { t } from '../i18n/index.js';
 import { packetStrength, letterGate } from './letters.js';
 import { fundingBoost } from './funding.js';
@@ -66,6 +67,7 @@ export function boosts(s, e, effort = 'standard') {
     // Funding is the ace on an academic search — a candidate who already brings money costs the
     // department less — and is close to invisible everywhere else.
     + fundingBoost(s, e)
+    + (['industry_research','product_eng'].includes(e.track) ? patentCredit(s)*.04 : 0)
     + Math.min(.05, (s.conferenceConnections || 0) * .004)
     + skillGap
     + (e.internPref && s.flags.internDone ? .07 : 0)
@@ -80,15 +82,15 @@ export function boosts(s, e, effort = 'standard') {
 // A hard no is a hard no, and the posting says so before you spend anything on it.
 export function gateFor(s, e) {
   if (e.gate === 'citizen' && s.player.profile.international && !s.flags.permanentResident)
-    return { blocked: true, why: t('This position requires US citizenship. The posting says so in the second line.') };
+    return { blocked: true, why: t('This job requires US citizenship.') };
   if (e.sponsors === false && s.player.profile.international && !s.flags.permanentResident)
-    return { blocked: true, why: t('This employer does not sponsor work visas. The form asks; the form is the whole conversation.') };
+    return { blocked: true, why: t('This employer doesn’t sponsor work visas.') };
   if (e.gate === 'teachingProof' && (s.counts.taSemesters || 0) < 2 && !s.flags.extraTA)
-    return { blocked: true, why: t('They want evidence you have taught. Two semesters of it, minimum, and you have none.') };
+    return { blocked: true, why: t('This job requires two semesters of teaching experience.') };
   const lg = letterGate(s, e.track);
   if (lg.blocked) return lg;
   if (e.gate === 'topVenue' && !s.projects.some(p => p.status === 'Accepted'))
-    return { blocked: true, why: t('The search asks for a publication record. You do not have one yet.') };
+    return { blocked: true, why: t('You need at least one accepted paper to apply.') };
   return { blocked: false, why: '' };
 }
 
@@ -114,11 +116,11 @@ export function drawWeather(s) {
 }
 export const weatherLine = s => {
   const w = s.jobs?.weather || 0;
-  return w < -.06 ? t('Searches are down this year. Four postings you bookmarked in October were cancelled in November.')
-    : w < -.02 ? t('A thinner year than last year. Everyone says so, in the way people say it when they are hoping to be contradicted.')
-      : w > .06 ? t('Everyone is hiring. This will not be true in eighteen months and everyone knows it and nobody says it.')
-        : w > .02 ? t('An ordinary year. The postings go up in October and the good ones close before you have finished the statement.')
-          : t('A flat year. No wave to ride and none to be caught under.');
+  return w < -.06 ? t('A rough year. Four jobs you bookmarked in October disappeared in November. The application fees cleared just fine.')
+    : w < -.02 ? t('Fewer openings this year. Every search committee thanks you for applying to “an unusually competitive pool.”')
+      : w > .06 ? t('Everyone’s hiring. Even your advisor has started forwarding job ads.')
+        : w > .02 ? t('A typical year. Jobs go up in October and the best ones close while you’re still on page one of the research statement.')
+          : t('About as many jobs as last year. The department still calls every hire “an exciting expansion.”');
 };
 
 // Applicant counts and the things a posting will not tell you until later.

@@ -15,15 +15,15 @@ export const counter=[
     ['There’s a new cook. You hear someone tell him, “That one eats here.”','店里来了个新师傅。后厨有人喊了一声，“这位在店里吃。”'],
     ['He sees you at the door and moves his paper off the window seat.','老板看你进门，把窗边座位上的报纸收了起来。'],
   ]}},
-  {id:'wash',price:32,every:3,name:['Wash, dry & fold','洗衣店代洗烘干'],effects:{energy:13,stress:-4},notes:[
-    ['The dryer downstairs still says 14 minutes. Your shirts come back folded.','衣服送回来，连袜子都叠好了。楼下那台烘干机还剩十四分钟。'],
+  {id:'wash',price:32,every:3,name:['Wash, dry and fold','洗衣店代洗烘干'],effects:{energy:13,stress:-4},notes:[
+    ['Your shirts come back folded. Downstairs, the dryer still says “14 minutes.”','衣服送回来，连袜子都叠好了。楼下那台烘干机还剩十四分钟。'],
     ['The sheets are still warm. Your phone rings. You’ve tucked it under the fitted sheet.',
       '床单铺好还有点热。你往上一躺，手机在床笠底下响了。'],
   ],regular:{effects:{energy:8,stress:-3},notes:[
     ['The claim ticket has your name on it. They finally got the spelling right.','取衣条上印着你的名字。这回拼对了。'],
     ['A paper clip comes back in its own little bag.','店里把你口袋里的回形针单独装了个小袋子。'],
   ]}},
-  {id:'pool',price:27,every:3,name:['Evening swim pass','夜场游泳票'],effects:{stress:-10,health:5,energy:-3},notes:[
+  {id:'pool',price:27,every:3,name:['Evening pool pass','夜场游泳票'],effects:{stress:-10,health:5,energy:-3},notes:[
     ['A sign on the locker says “No phones on deck.” You check how late they stay open.',
       '柜门上写着“严禁携带手机进入泳池”。你去前台问，最晚能游到几点。'],
     ['The woman at the desk hands you the goggles you left behind. “I knew you’d be back.”',
@@ -34,20 +34,20 @@ export const counter=[
     ['“Lane three’s free.” You haven’t even asked.','“三号道空着呢。”你还没开口问。'],
     ['The lane ropes come out. You stay in the water one more minute.','分泳道的浮线都收起来了。你又在水里泡了一分钟。'],
   ]}},
-  {id:'compute',price:135,every:8,name:['Overnight cloud run','租云主机跑一晚'],effects:{progress:10,evidence:4,energy:-4},notes:[
-    ['The results are in. Back on the lab server, you’ve moved up from 43rd to 42nd in line.',
+  {id:'compute',price:135,every:8,name:['Overnight cloud computing','租云主机跑一晚'],effects:{progress:10,evidence:4,energy:-4},notes:[
+    ['You have results. In the lab queue, your job just moved from 43rd to 42nd.',
       '云端的结果出来了。实验室那台服务器上，你从队伍里的第 43 位排到了第 42 位。'],
     ['The new plot lands on top of the old one. You change the line to dashes so people can see both.',
       '新曲线跟上次那条严丝合缝。你把其中一条改成虚线，免得大家看不出来跑了两次。'],
   ]},
-  {id:'mock',price:89,every:0,name:['A mock interview','约一次模拟面试'],effects:{career:6,communication:4,energy:-3},notes:[
+  {id:'mock',price:89,every:0,name:['Practice job interview','约一次模拟面试'],effects:{career:6,communication:4,energy:-3},notes:[
     ['“What part did you do?” You answer. “Good. Put that sentence at the top.”','“哪一部分是你做的？”你答了。“很好。把刚才那句话放第一行。”'],
   ]},
   {id:'pin',price:6,every:0,keep:true,name:['Red dot pin','定做一枚未读消息徽章'],effects:{hope:3,stress:-2},notes:[
-    ['The print shop centers the dot. You ask them to move it back up and to the right.',
+    ['The print shop centers the dot. You ask them to put the outlier back where it belongs.',
       '图文店把红点印在了正中间。你说要印右上角，看着才有半夜收到导师消息那种心慌。'],
   ]},
-  {id:'print',price:18,every:0,keep:true,name:['Two bound reprints','把自己的第一篇论文印两本'],effects:{hope:4,loneliness:-5},notes:[
+  {id:'print',price:18,every:0,keep:true,name:['Two bound reprints of my paper','把自己的第一篇论文印两本'],effects:{hope:4,loneliness:-5},notes:[
     ['You keep one. The other goes home with a faint pencil line under your name on the first page.',
       '自己留一本，寄一本回家。怕他们找不着，你用铅笔在首页自己名字底下轻轻划了一道。'],
   ]},
@@ -56,12 +56,12 @@ export const counter=[
 // Just one of these fits beside the till. The printed name and price
 // stay fixed for old receipts. The invitation above it can be personal.
 export const specials=[
-  {id:'parcel',price:54,every:6,name:['A box of essentials','寄一箱日用品'],occasion:['Postage home included','包邮到家'],
+  {id:'parcel',price:54,every:6,name:['Care package for home','寄一箱日用品'],occasion:['Postage home included','包邮到家'],
     effects:{hope:3,loneliness:-5},notes:[
       ['“Don’t waste money on postage.” A minute later Dad sends the size of the socks again, just in case.',
         '“别乱花钱，邮费多贵啊。”过了一分钟，爸又把袜子的尺码发了一遍。'],
     ],regular:{effects:{hope:2,loneliness:-3},notes:[
-      ['They send a photo of the parcel by the door. Your last box is in the background, full of onions.',
+      ['They send a photo of the package by the door. Your last box is in the background, full of onions.',
         '家里发了张包裹到门口的照片。上次那个箱子也在，搁在墙角装洋葱。'],
       ['“The towel you sent last time was lovely. Do they make a big one?” You order two.',
         '“上回那条毛巾挺好，有大点儿的吗？”你下单买了两条。'],
@@ -70,7 +70,7 @@ export const specials=[
       ['Dad calls to say you’ve sent enough for a year. Right before he hangs up he asks what the stuff with the blue lid is called.',
         '爸打电话说这一箱够用一年了。临挂电话又问，那个蓝盖子的叫什么来着？'],
     ]}},
-  {id:'sofa',price:920,every:0,name:['A new sofa','给家里换沙发'],occasion:['The loan is settled','家里的借款还清了'],
+  {id:'sofa',price:920,every:0,name:['A new sofa','给家里换沙发'],occasion:['Loan paid off','家里的借款还清了'],
     effects:{hope:5,loneliness:-6},notes:[
       ['They send a picture of the new sofa under the old throw. “Come home and try the end that used to sag.”',
         '新沙发上搭着旧沙发巾，乍一看没换。“等你回来坐坐看，原来塌下去那头。”'],
@@ -96,7 +96,7 @@ export const specials=[
     ]}},
   {id:'chair',price:640,every:0,name:['Adjustable desk chair','买把可调节的办公椅'],occasion:['For the home desk','在家办公用'],
     effects:{health:5,stress:-5},notes:[
-      ['The chair has a six-year warranty. The registration card asks for a permanent address. You put it back in the box.',
+      ['The chair comes with a six-year warranty. The registration card asks for a permanent address. You put the card back in the box.',
         '椅子保修六年。保修卡第一栏要填永久住址。你把卡塞回了纸箱。'],
     ]},
 ];

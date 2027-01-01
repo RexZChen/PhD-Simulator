@@ -1,4 +1,6 @@
-export const epilogueStoryZh = {
+import { withCareerCopy } from './career-terms.js';
+
+export const epilogueStoryZh = withCareerCopy({
   "Hi — I found your paper and then your page. I am applying this year and everyone tells me something different. Was it worth it? You can be honest. I would rather know.": "您好，我今年申请博士，读完您的论文找到了这个邮箱。想听句实话，读博值得吗？",
   "Share the materials": "把作业题和讲义发给学生",
   "You send the editable files. Someone else will improve them, and someone else will remove your name from the footer. Both are possible.": "你把可以编辑的版本也发过去了。想了想，又把自己的名字从页脚挪到了第一页。",
@@ -89,4 +91,4 @@ export const epilogueStoryZh = {
   "Your first student": "你的第一位学生",
   "A first-year sits in your office and says they have an idea, and it is not good yet, and they are braced for you to say so.": "第一个学生坐在你办公室里，把想法说到一半，先替你评价了一句。“我知道，可能还不太成熟……”",
   "The record ends here. The next decision belongs to you.": "聊完，你关上邮箱。今天的日历上没有下一项了。"
-};
+});

@@ -12,7 +12,7 @@ export function applicationChecklist(s,scene) {
   const docs=[['cv','CV'],['statement','SOP'],['writer',tr('Letters','推荐信')],['route',tr('Schools','选校单')]];
   const count=docs.filter(([kind])=>!pending.has(kind)).length;
   const title=s.flags.secondCycle?tr('Reapply','再申一次'):
-    scene.kind==='cv'?tr('Gather these four','凑齐这四样就能投'):tr('Application file','申请材料');
+    scene.kind==='cv'?tr('Get these four things ready','凑齐这四样就能投'):tr('Application file','申请材料');
   const progress=docs.map(([kind,label])=>{
     const active=scene.kind===kind;
     const done=!pending.has(kind);
@@ -48,7 +48,7 @@ export function delegationReceipt(s) {
   if(filed) notes.push(tr(`${filed.value} filed for ${money(filed.paid)}`,`投了 ${filed.value} 所，花了 ${money(filed.paid)}`));
   const n=calls.size;
   if(n) notes.push(tr(`${n} interview${n===1?'':'s'}`,`代答 ${n} 场面试`));
-  if(!notes.length) return tr('The cat gives you back the keyboard.','猫把键盘还给你了。');
+  if(!notes.length) return tr('The cat lets you have the keyboard back.','猫把键盘还给你了。');
   const mail=s.phase==='admissions'?tr('. Your turn to open the mail.','。拆信得你来。'):tr('.','。');
   return tr('Cat report · ','猫猫汇报 · ')+notes.join(tr(' · ','，'))+mail;
 }
@@ -63,11 +63,11 @@ const cat=`<svg aria-hidden="true" width="23" height="23" viewBox="0 0 20 20" fi
 export function delegateButton(s,scene,compact=false) {
   if(!canDelegate(s,scene)) return '';
   const filing=s.phase==='prep';
-  const text=filing?tr('Auto-apply & interview','让猫代投申请、代答面试'):tr('Let the cat finish interviews','让猫代答剩余面试');
-  const label=compact?tr('Cat takes over','让猫代答'):text;
+  const text=filing?tr('Let the cat apply and interview','让猫代投申请、代答面试'):tr('Let the cat finish my interviews','让猫代答剩余面试');
+  const label=compact?tr('The cat takes over','让猫代答'):text;
   return `<button class="j-auto-apply" type="button" data-action="journey-auto-apply" data-turn="${esc(scene.token)}"
-    ${compact?`aria-label="${tr('Cat takes over the remaining interviews','让猫代答剩余面试')}"`:''}
-    title="${tr('Paws on the keyboard. You open the mail.','键盘交给猫，回信你来拆。')}">
+    ${compact?`aria-label="${tr('The cat handles the remaining interviews','让猫代答剩余面试')}"`:''}
+    title="${tr('The cat gets the keyboard. You get to open the mail.','键盘交给猫，回信你来拆。')}">
     ${cat}<span>${esc(label)}</span>${filing?`<strong>${filingFee(s)}</strong>`:''}
   </button>`;
 }

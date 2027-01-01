@@ -1,6 +1,7 @@
 import { contactsBook } from './circle.js';
 import { appMark } from './app-marks.js';
 import { avatar } from './avatars.js';
+import { storyAt } from '../data/phone-stories.js';
 import { unlockedPhones } from '../data/phone.js';
 import { canPlan, planToken, plans } from '../data/agenda.js';
 import { sealedPaper } from '../data/story.js';
@@ -14,6 +15,7 @@ import { outlook, linkedin, networkAction } from './phone-network.js';
 import { everydayMail } from './everyday-mail.js';
 import { slack, labAction } from './phone-lab.js';
 import { openreview, scholar, researchAction } from './phone-research.js';
+import { workFor } from './phone-work.js';
 import { appDock, appScreen } from './phone-pages.js';
 import { tr, local, prof, rotate } from './reader-text.js';
 import { esc } from './helpers.js';
@@ -34,7 +36,7 @@ function introduction(s,scene,ids) {
   const k=ids.find(k=>s.journey.phone?.first[k]===s.journey.pages.length);
   if(k && (!sealedPaper(s) || k==='openreview') && !(k==='slack' && relocating(scene))) return k;
 }
-const answeredHere=s=>['actions','threads'].some(key=>s.journey?.phone?.[key]?.at(-1)?.page===s.journey?.pages.length);
+const answeredHere=s=>['actions','followups','threads'].some(key=>s.journey?.phone?.[key]?.at(-1)?.page===s.journey?.pages.length);
 const seenHere=(s,scene,ui)=>ui.phoneRead===scene.token || answeredHere(s);
 
 // The first message predates the lab. Its sender is a prospective reference,
@@ -156,6 +158,7 @@ function button(service,scene,id,label,hint,cls='',face='') {
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h14m-6-6 6 6-6 6"/></svg></button>`;
 }
 const invitation=(s,scene,k,v)=>canRespond(s,scene) && v.action &&
+  !s.journey.phone?.followups?.some(a=>a.service===k && a.month===s.month) &&
   !s.journey.phone?.actions.some(a=>a.service===k && (a.month===s.month || a.id===v.action.id));
 
 // The strip and the shade must agree, especially while a paper is sealed.
@@ -171,16 +174,18 @@ function inbox(s,scene,enabled) {
     const v=view(s,key,scene);
     if(!v) continue;
     const action=invitation(s,scene,key,v)?v.action:null;
-    const recent=s.journey.phone?.actions.findLast(a=>a.service===key);
+    const follow=canRespond(s,scene) && !sealedPaper(s) && storyAt(s,key);
+    const latest=s.journey.phone?.followups?.findLast(a=>a.service===key);
+    const recent=latest?.month===s.month?latest:s.journey.phone?.actions.findLast(a=>a.service===key);
     const last=s.journey.phone?.threads.findLast(a=>a.service===key);
-    cards.push({key,v,action,recent,last});
+    cards.push({key,v,action,recent,last,follow});
   }
   const available=cards.filter(c=>c.action);
-  const count=available.length+Number(!!send && !!cards.length);
+  const count=available.length+Number(!!send && !!cards.length)+cards.reduce((n,c)=>n+(c.follow?.choices?.length||0),0);
   // Lab invitations can disappear by the next month. Rotate the other
   // opportunities so an untouched post doesn't sit on top for years.
   const pick=list=>list.length?list[(s.seed+s.month)%list.length]:null;
-  const lead=cards.find(c=>c.key===first) ||
+  const lead=cards.find(c=>c.key===first) || cards.find(c=>c.follow) ||
     available.find(c=>c.action.id==='pastExam') || available.find(c=>c.action.id==='keepsake') || available.find(c=>c.key==='slack') || pick(available) ||
     (send && pick(cards.filter(c=>c.recent?.month!==s.month))) ||
     cards.find(c=>c.last?.month===s.month || c.recent?.month===s.month) || pick(cards);
@@ -204,6 +209,13 @@ const teasers={
   reply:[['Alumni ping','校友群喊你'],['One sentence?','一句话讲清楚']],
 };
 const teaser=(s,action)=>rotate(teasers[action.id],s.month);
+// The lock-screen message has room for seven Han characters or fifteen
+// Latin letters. Keep the full subject line inside the app.
+const replyTeasers={
+  payroll:['Payday again?','工资到账没？'],sheet:['Rejection log','小群拒稿表'],
+  reviewer:['Public now?','私评公开了'],home:['Family chat','家里看引用了'],
+  alumni:['Paywall','读论文要付钱'],outtakes:['Failed runs','没写进论文的图'],
+};
 const topics={
   outlook:['Mail frozen?','邮箱又卡了？'], slack:['Lab gossip','去小群吃瓜'],
   openreview:['Review dreams','梦见打分没？'], scholar:['Refresh again?','又刷引用了？'],
@@ -214,7 +226,7 @@ export function phoneCue(s,scene,ui={},enabled=true) {
   const {lead,count,first,send}=inbox(s,scene,enabled);
   if(!lead) return null;
   const {key:service,action,last,recent}=lead;
-  const line=action?teaser(s,action):sealedPaper(s)?tr('Still sealed','还没拆信'):
+  const line=lead.follow?local(replyTeasers[lead.follow.key]):action?teaser(s,action):sealedPaper(s)?tr('Still sealed','还没拆信'):
     send?local(topics[service]):last?.month===s.month?tr('DM received','同学回你了'):
     recent?.month===s.month?tr('See reply','看对方怎么回'):tr(apps[service][0],'查看消息');
   const fresh=!seenHere(s,scene,ui) && !!(first || sealedPaper(s) ||
@@ -264,7 +276,23 @@ function exchange(s,k,last) {
     <p><strong>${esc(personName(last))}</strong> ${esc(asideText(last))}</p></div>`;
 }
 
-function controls(s,scene,{key:k,action,recent,last},send) {
+function followup(k,scene,arc) {
+  if(!arc) return '';
+  const effect={
+    skill:['Skills','技能'],readiness:['Exam prep','备考'],career:['Job prep','求职准备'],
+    confidence:['Confidence','信心'],hope:['Hope','希望'],stress:['Stress','压力'],
+    research:['Research','研究能力'],coding:['Coding','编程'],writing:['Writing','写作'],
+    communication:['Speaking','表达'],teaching:['Teaching','教学'],networking:['Networking','人脉'],
+  };
+  return `<section class="pa-callback">
+    <strong>↩ ${esc(local(arc.title))}</strong>
+    ${arc.previous?'<small>'+tr('Last time · ','上回 · ')+esc(local(arc.previous))+'</small>':''}
+    <p>${esc(local(arc.body))}</p>
+    ${arc.choices.map(o=>button(k,scene,o.id,local(o.label),
+      Object.entries({...o.effects,...o.effects.skill}).filter(([id])=>id!=='skill')
+      .map(([id,value])=>local(effect[id])+(value>0?' ↑':' ↓')).join(' · '))).join('')}</section>`;
+}
+function controls(s,scene,{key:k,action,recent,last,follow},send) {
   const now=last?.month===s.month;
   const pair=last && exchange(s,k,last);
   const ask=send?button(k,scene,'ask',tr('DM ','私聊 ')+givenName(send),
@@ -273,7 +301,7 @@ function controls(s,scene,{key:k,action,recent,last},send) {
   const update=recent?.month===s.month?`<p class="j-feed-receipt">${esc(castText(s,entryText(s,s.history[recent.note])))}</p>`:'';
   const response=`<div class="j-feed-response" role="status">${update}${now?pair:''}</div>
     ${now?coffee(s,scene,last):''}`;
-  return {now,pair,ask,reply,update,response};
+  return {now,pair,ask,reply,update,response:response+followup(k,scene,follow)};
 }
 
 function card(s,scene,item,first,send,open) {
@@ -282,7 +310,7 @@ function card(s,scene,item,first,send,open) {
   const who=k===first && !update && !now && guide(s,scene,k);
   const greeting=who?`<blockquote><strong data-voice="${who.faculty?'faculty':'friend'}">${esc(who.name)}${who.role?' · '+esc(who.role):''}</strong>
     ${esc(intro(s,k,action?.id,send)[1])}</blockquote>`:'';
-  const status=action?teaser(s,action):now?tr('Replied','已回复'):update?tr('Done','已处理'):'';
+  const status=item.follow?local(item.follow.title):action?teaser(s,action):now?tr('Replied','已回复'):update?tr('Done','已处理'):'';
   const badge=status?`<small class="j-feed-tag">${esc(status)}</small>`:'';
   // A review, list of papers or chart can fill a whole small screen.
   // Leave the actual conversation or invitation near the top.
@@ -301,7 +329,7 @@ function card(s,scene,item,first,send,open) {
 export function notifications(s,enabled=true,focus) {
   const scene=journeyMoment(s);
   const {cards,lead,count,first,send}=inbox(s,scene,enabled);
-  const dock=appDock(cards.map(c=>[c.key,apps[c.key][0]]));
+  const dock=appDock(cards.map(c=>[c.key,apps[c.key][0],!!(c.action||c.follow)]));
   const active=cards.find(c=>c.key===focus) || lead;
   // Retain the response on the screen even if another app now has priority.
   // A fresh visit leads with the next opportunity.
@@ -325,12 +353,13 @@ export function phonePage(s,ui,enabled=true,warning='') {
   const lines=sealedPaper(s)?[]:(s.journey.phone?.threads||[])
     .filter(a=>a.service===k && a.month!==s.month)
     .map(a=>[a.month,exchange(s,k,a)]);
-  return appScreen(s,item,apps[k][0],{...parts,lines,sort:ui.phoneSort},warning);
+  return appScreen(s,item,apps[k][0],{...parts,lines,sort:ui.phoneSort,tab:ui.phoneTab,record:ui.phoneRecord,result:ui.phoneResult,work:workFor(s,k,scene)},warning);
 }
 
 export function respond(s,data,enabled=true) {
   const scene=journeyMoment(s);
   const {service,id}=data, v=unlockedPhones(s).includes(service) && view(s,service,scene);
+  if(v && id?.startsWith('story-')) return phoneChoice(s,data);
   if(!v || (id==='ask'? !enabled || !correspondent(s,scene) :
     !invitation(s,scene,service,v) || id!==v.action.id)) throw new Error(t('That action is unavailable.'));
   return phoneChoice(s,data,sealedPaper(s)?fingersCrossed:apps[service][2]);

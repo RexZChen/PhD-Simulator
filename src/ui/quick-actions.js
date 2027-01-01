@@ -29,7 +29,7 @@ const blocked={
   filed:['Grades are in. This GPA is final.','成绩已归档，GPA 定下来了。'],
 };
 const improves=(key,n)=>key==='stress'?n<0:n>0;
-const tags=changes=>changes.map(([key,n])=>
+export const tags=changes=>changes.map(([key,n])=>
   `<b class="${improves(key,n)?'bonus':'price'}">${statName(key)} ${n>0?'+':'−'}${statValue(key,Math.abs(n))}</b>`).join('');
 
 function choiceButton({turn,idea,risk,changes}) {

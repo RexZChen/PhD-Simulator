@@ -1,3 +1,4 @@
+import { companyText } from './companies.js';
 // Display names belong to the view. A sentence may be localized long
 // after it was stored, or when the person in it has moved away.
 import { getLanguage } from './index.js';
@@ -228,13 +229,14 @@ export function localizePeople(root,s) {
   if(!reader && !zh) return;
   const translate=castTranslator(s);
   const mark=reader && castHighlights(s);
+  const keep=zh && credits(s).exact;
   const doc=root.ownerDocument;
   const walker=doc.createTreeWalker(reader||root,NodeFilter.SHOW_TEXT);
   const marked=[];
   for(let n=walker.nextNode();n;n=walker.nextNode()) {
     if(!/\S/.test(n.data) || !mark && !/[A-Z]/.test(n.data)) continue;
     if(n.parentElement.closest(skip) || zh && n.parentElement.closest('[lang="en"]')) continue;
-    const text=translate(n.data);
+    const text=translate(zh ? companyText(n.data,keep) : n.data);
     if(text!==n.data) n.data=text;
     if(!mark || n.parentElement.closest('[class^=ink-],option')) continue;
     const spans=mark(text);

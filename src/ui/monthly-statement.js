@@ -42,18 +42,18 @@ function context(s,paid,next) {
     const moving=s.history?.find(h=>h?.phase==='playing' && h.month===0 && Number.isFinite(h.i18n?.v?.moving))?.i18n.v.moving;
     return moving?tr(`Moving cost ${money(moving)}. The boxes got here before payroll.`,
       `搬家花了 ${money(moving)}。纸箱到了，第一笔工资还没到。`):
-      tr('Your first payslip has yet to arrive.','第一张工资条还没来。');
+      tr('Your first paycheck still hasn’t shown up.','第一张工资条还没来。');
   }
   const internship=s.internship;
   if(next?.interning || (paid && internship && paid.month>=internship.start && paid.month<=internship.end))
-    return tr('During the internship, salary replaces the stipend.','实习期间只领实习工资，学校暂停发津贴。');
-  if(next?.summerGap) return tr('Summer TA gap. The base stipend drops to 40%.','暑期没排满助教工作，基础津贴只发四成。');
+    return tr('Your internship salary replaces the stipend.','实习期间只领实习工资，学校暂停发津贴。');
+  if(next?.summerGap) return tr('Summer TA gap. You get 40% of your usual stipend.','暑期没排满助教工作，基础津贴只发四成。');
   if(next && s.flags.fundingGap && !next.transferCovered)
-    return tr('A funding gap cuts the base stipend by 30%.','经费缺口让基础津贴少了三成。');
+    return tr('You lose 30% of your base stipend while funding is on hold.','经费缺口让基础津贴少了三成。');
   if(paid?.refund || next?.refund)
-    return tr('April gives back some of the tax withheld from earlier checks.','四月那笔退税，来自工资条上每个月预扣的钱。');
+    return tr('April tax refund. You’re getting some of the withheld money back.','四月那笔退税，来自工资条上每个月预扣的钱。');
   if(paid?.fees || next?.fees)
-    return tr('The waiver covers tuition. The invoice says “fees.”','减免通知上写的是「学费」。账单上写的是「杂费」。');
+    return tr('The waiver says “tuition.” The bill says “fees.”','减免通知上写的是「学费」。账单上写的是「杂费」。');
   const b=next||paid;
   if(b.net>0 && b.rent>=.4*b.net) {
     const share=Math.round(b.rent/b.net*100);
@@ -69,7 +69,7 @@ function card(s,paid) {
   if(paid?.repaid)
     notes.push(tr(`${money(paid.repaid)} paid down the card. Only interest is a new expense.`,
       `月底还了 ${money(paid.repaid)} 卡债。这是还旧账，本月支出只算利息。`));
-  else if(s.debt>0) notes.push(tr('A shortfall uses cash first, then the card.','现金不够付账时，差额记在卡上。'));
+  else if(s.debt>0) notes.push(tr('If you’re short, you use your savings before charging the card.','现金不够付账时，差额记在卡上。'));
   return notes.join(' · ');
 }
 
@@ -98,7 +98,7 @@ export function monthlyStatement(s) {
   const held=payrollIncident(s)?.outstanding;
   const notes=[context(s,paid,next),card(s,paid),
     held>0 && Number.isFinite(held) && tr(`Payroll still owes you ${money(held)}.`,`还有 ${money(held)} 没到账。等于你借了学校一笔钱，免息。`),
-    next && tr('Estimate uses current arrangements. One-off spending is separate.','按现有安排估算，临时花销另计。')];
+    next && tr('Estimate based on current pay and bills. One-time purchases are separate.','按现有安排估算，临时花销另计。')];
   return `<details class="j-ms">
     <summary><span>${caption}</span><b${tone(head.margin)}>${esc(signed(head.margin))}</b></summary>
     <table aria-label="${tr('Pay and bills in US dollars','工资与账单，单位美元')}">

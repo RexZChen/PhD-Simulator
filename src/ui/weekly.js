@@ -7,9 +7,9 @@ import { tr, local, prof } from './reader-text.js';
 import { esc } from './helpers.js';
 
 export const tasks={
-  paper:['Research','推进论文'],study:['Study','复习功课'],jobs:['Interview prep','模拟求职面试'],
-  practice:['PI update','给导师写进度邮件'],break:['Time off','休息两小时'],friend:['Catch up','联系亲友'],
-  crunch:['Crunch week','熬夜赶论文'],shift:['Campus shift','校内打工'],
+  paper:['Research','推进论文'],study:['Study','复习功课'],jobs:['Mock interview','模拟求职面试'],
+  practice:['Email my PI','给导师写进度邮件'],break:['Time off','休息两小时'],friend:['Call a friend','联系亲友'],
+  crunch:['Work late','熬夜赶论文'],shift:['Campus shift','校内打工'],
   ...Object.fromEntries(Object.entries(extraActivities).map(([id,a])=>[id,a.name])),
 };
 
@@ -18,7 +18,7 @@ export function taskName(s,block) {
   if(person?.name) {
     const name=person.kind==='prof'?prof(person):firstName(person.name);
     if(block.id==='coffee') return tr('Coffee with '+name,'和 '+name+' 喝咖啡');
-    if(block.id==='exchange') return tr('Write to '+name,'给 '+name+' 写信');
+    if(block.id==='exchange') return tr('Email '+name,'给 '+name+' 写信');
   }
   return local(tasks[block.id]);
 }
@@ -42,10 +42,10 @@ export function blockExplanation(b,reason) {
     health:tr('Health below '+limits.health,'健康不足 '+limits.health),
     energy:tr('Energy below '+limits.energy,'精力不足 '+limits.energy),
     money:tr('Not enough cash','余额不足'),
-    context:tr('No longer available this week','本周无法参加'),
-    paper:tr('Needs a paper you can edit','先得有一篇能改的稿子'),
-    streak:tr('No consecutive crunch weeks','不能连续两周爆肝'),
-    expired:tr('That week has passed','这一周已经过去了'),
+    context:tr('Unavailable this week','本周无法参加'),
+    paper:tr('Start a paper first','先得有一篇能改的稿子'),
+    streak:tr('No back-to-back crunch weeks','不能连续两周爆肝'),
+    expired:tr('This week has passed','这一周已经过去了'),
   })[reason]||'';
 }
 
@@ -78,9 +78,9 @@ export function prediction(s,a) {
     return '<span class="'+(good>0?'better':good<0?'worse':'steady')+'">'+label+
       '<b aria-label="'+meaning+amount+'">'+arrows[d+1]+amount+'</b></span>';
   });
-  const title=tr('Estimate for this block only. Meetings and later changes can interrupt it.',
+  const title=tr('Estimate for this block only. Your PI may have other plans.',
     '只估算这项安排带来的变化。临时会议和身体状态可能打乱计划。');
-  return '<div class="j-projection" title="'+title+'"><strong>'+tr('If kept','完成后预计')+'</strong>'+
+  return '<div class="j-projection" title="'+title+'"><strong>'+tr('If it happens','完成后预计')+'</strong>'+
     chips.join('')+'</div>';
 }
 
@@ -105,8 +105,8 @@ export function allWeeks(s,item,applied) {
   if(!copies.length) return '';
   const n=copies.length;
   const title=applied?tr('✓ Added '+n+' weeks','✓ 已安排 '+n+' 周'):
-    item?tr('Apply to all free weeks ('+n+')','其余空周都排上（'+n+'）'):
-    tr('Use last plan · '+n+' weeks','沿用上次的安排 · '+n+' 周');
+    item?tr('Fill all free weeks ('+n+')','其余空周都排上（'+n+'）'):
+    tr('Repeat last plan · '+n+' weeks','沿用上次的安排 · '+n+' 周');
   const label=applied?tr('Undo','撤销'):tr('Apply','确认安排');
   const what=item?'':esc(taskName(s,example))+' · '+slots[example.slot]+' · ';
   return '<button type="button" class="j-series" data-action="journey-'+(applied?'unfill':'fill')+

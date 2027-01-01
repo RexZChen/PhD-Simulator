@@ -37,7 +37,7 @@ export function internScore(s) {
 // Apply. Most applications produce nothing; the ones that land, land in December.
 export function applyInternships(s) {
   ensureIntern(s);
-  if (!canApplyIntern(s)) throw new Error(t('Applications are not open, or you have already been through this cycle.'));
+  if (!canApplyIntern(s)) throw new Error(t('This internship cycle is closed or you’ve already applied.'));
   s.intern.season = seasonOf(s);
   s.intern.applied = true;
   effects(s, { energy: -8, stress: 3 });
@@ -63,14 +63,14 @@ export function applyInternships(s) {
   }
   s.intern.offers = offers;
   if (!offers.length) {
-    log(s, t('Nothing came back. Forty applications, six automated rejections, and thirty-four silences. This is the ordinary outcome and nobody posts about it.'));
+    log(s, t('Forty applications. Six automated rejections. Thirty-four companies still “reviewing your materials.” You close the tab with everyone’s summer announcements.'));
     effects(s, { hope: -5 });
     return [];
   }
-  log(s, t('{n} internship offer(s), for the summer. Now the harder conversation.', { n: offers.length }));
+  log(s, t('Summer offers in your inbox · {n}. Next up, telling your advisor.', { n: offers.length }));
   for (const o of offers) {
-    message(s, o.employer, t('Offer — summer internship'),
-      t('We would like to offer you the summer internship: {label}. Twelve weeks from {from}, at ${salary} a month. The formal paperwork is attached; it is nineteen pages and four of them matter.', { label: t(internTypes[o.typeId].label), from: dateLabel(o.start, s), salary: o.salary }),
+    message(s, o.employer, t('Summer internship offer'),
+      t('We’d like to offer you a summer position. {label}. The internship runs twelve weeks starting {from} and pays ${salary} a month. Please sign all nineteen pages. The pay is on page four.', { label: t(internTypes[o.typeId].label), from: dateLabel(o.start, s), salary: o.salary }),
       'dashboard', 'inbox', null);
   }
   if (s.player.profile.international) log(s, t(CPT_NOTE));
@@ -135,7 +135,7 @@ export function openInternTalk(s, offerId, surprise = 0) {
   }
   s.intern.talk = { offerId, stance, line, used: [], settled: stance === 'bless', collisions: cols.map(c => c.kind) };
   effects(s, { energy: -3, stress: stance === 'bless' ? -4 : 6 });
-  log(s, joined(t('You told them about the internship.'), ' ', line));
+  log(s, joined(t('You told your advisor about the internship.'), ' ', line));
   if (stance === 'bless') { s.intern.talk.outcome = 'blessed'; accept(s,offer); award(s, 'blessedsummer'); }
   return s.intern.talk;
 }
@@ -163,7 +163,7 @@ export function playInternMove(s, id) {
   const ty = internTypes[offer.typeId];
   const move = internMoves[id];
   if (!move) throw new Error(t('That is not something you could say.'));
-  if ((talk.used || []).includes(id) && !['go', 'decline'].includes(id)) throw new Error(t('You have tried that.'));
+  if ((talk.used || []).includes(id) && !['go', 'decline'].includes(id)) throw new Error(t('You’ve already tried that argument.'));
   talk.used = [...(talk.used || []), id];
 
   if (id === 'decline') {
@@ -182,7 +182,7 @@ export function playInternMove(s, id) {
     if (cost >= 2) { s.flags.internWentAnyway = true; s.letterDrag = (s.letterDrag || 0) + cost; }
     s.player.personality.boundarySetter++;
     accept(s, offer);
-    const line = cost >= 2 ? joined(t(move.line), ' ', t('They say “fine.” The word does no work at all.')) : t(move.line);
+    const line = cost >= 2 ? joined(t(move.line), ' ', t('“Fine.” They close the calendar without adding your dates.')) : t(move.line);
     log(s, line);
     if (cost >= 2) award(s, 'wentanyway');
     return { id, line, outcome: talk.outcome };
@@ -242,7 +242,7 @@ function accept(s, offer) {
       && !(s.eventQueue || []).some(id => ['cpt', 'cpt_late'].includes(id))) {
     s.scheduled.push({ id: 'cpt', week: (s.month + 1) * 4 });
   }
-  log(s, t('Internship confirmed at {company} for {from}–{to}. Summer has a salary now.', { company: offer.employer, from: dateLabel(offer.start, s), to: dateLabel(offer.end, s) }));
+  log(s, t('You’re spending {from}–{to} at {company}. You check the monthly pay twice to make sure it isn’t the summer total.', { company: offer.employer, from: dateLabel(offer.start, s), to: dateLabel(offer.end, s) }));
 }
 
 // The end of the summer, where the deltas land and one of them takes research away.
@@ -269,7 +269,7 @@ export function endInternship(s) {
   const line = t(returnLines[key]);
   log(s, line);
   chat(s, 'advisor', s.advisor.name, line);
-  if (ty.skills.research < 0) log(s, t('The research skill you had in May is not the research skill you have in September. It comes back. It takes until about February.'));
+  if (ty.skills.research < 0) log(s, t('In May you could explain every line of this code. In September you’re searching your own commit history for clues. Give it until February.'));
   s.internship = null;
   s.intern.talk = null;
   s.intern.offers = [];

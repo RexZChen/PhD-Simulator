@@ -122,7 +122,7 @@ test('a callback warns about the shorter round before starting either timer',asy
   const second=readUntil(newJourney(prepareRun(drawApplicant(6))),'returnCall');
   await resume(page,second,{quiet:true});
   await expect(clock(page)).toContainText('Round 2 · 2 questions');
-  await expect(page.locator('.j-call-progress')).toContainText('School 1 · Callback');
+  await expect(page.locator('.j-call-progress')).toContainText('School 1 · Round 2');
   await expect(clock(page)).toContainText('25s');
   await page.clock.fastForward(61000);
   await expect(readout(page)).toHaveCount(0);
@@ -141,9 +141,9 @@ test('one compact handoff finishes all calls and leaves the sealed mail waiting'
   await resume(page,first);
   await answers(page).first().tap();
   const progress=page.locator('.j-call-progress');
-  await expect(progress).toContainText('School 1/2 · First call');
+  await expect(progress).toContainText('School 1/2 · Round 1');
   const delegate=action(page,'auto-apply');
-  await expect(delegate).toHaveAccessibleName('Cat takes over the remaining interviews');
+  await expect(delegate).toHaveAccessibleName('The cat handles the remaining interviews');
   expect(await delegate.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   expect(await progress.evaluate(el=>el.scrollWidth<=el.clientWidth+1 &&
     el.querySelector('span').getBoundingClientRect().height<24)).toBe(true);

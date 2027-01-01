@@ -100,7 +100,7 @@ for (const event of ['meet_mid_drift', 'meet_mid_recalibrate']) {
     await expect(page.locator('.meeting-routine')).toBeVisible();
     await expect(page.locator('.meeting-tense, [data-scene-timer]')).toHaveCount(0);
     await page.clock.runFor(20_000);
-    await expect(page.getByRole('dialog')).toContainText(event === 'meet_mid_drift' ? 'asked mildly' : 'rather than sceptical');
+    await expect(page.getByRole('dialog')).toContainText(event === 'meet_mid_drift' ? 'the next six months' : 'genuinely curious');
     await expect(page.locator('[data-action="choice"]').first()).toBeEnabled();
   });
 }
@@ -128,7 +128,7 @@ for (const mode of ['quiet', 'system']) {
 
 test('a cancelled appointment does not animate an advisor entering the room', async ({ page }) => {
   await meeting(page, 'meet_cancel_sick');
-  await expect(page.getByRole('dialog')).toContainText('They are ill');
+  await expect(page.getByRole('dialog')).toContainText('Your PI calls in sick');
   await expect(page.locator('.meeting-cancelled')).toContainText('Meeting not held');
   await expect(page.locator('.call-bar, .portrait-avatar')).toHaveCount(0);
   const titlebar = page.locator('[data-meeting-missed] > .titlebar');

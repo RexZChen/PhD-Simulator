@@ -105,7 +105,7 @@ test('the signed addendum fills only missing slots, distinguishes review credit,
       const before=structuredClone(s);
       const view=goalTrack(s);
       assert.match(view,/3\/3/);
-      assert.ok(view.includes(zh?'含 1 章':'Incl. 1 ch.'));
+      assert.ok(view.includes(zh?'含 1 章':'Includes 1 ch.'));
       assert.match(view,/class="full credit"/);
       assert.match(view,/class="full chapter"/);
       assert.ok(dossier(s).includes(zh?'计入 1 章':'1 counted'));
@@ -114,7 +114,7 @@ test('the signed addendum fills only missing slots, distinguishes review credit,
       assert.deepEqual(s,before);
       s.counts.accepted++;
       assert.equal(progressOf(s).chapters,0);
-      assert.doesNotMatch(goalTrack(s),/full chapter|含 0 章|Incl\. 0 ch/);
+      assert.doesNotMatch(goalTrack(s),/full chapter|含 0 章|Includes 0 ch/);
     }
   } finally {setAppLanguage('en');}
 });

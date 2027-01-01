@@ -151,9 +151,28 @@ Earlier saves and runs started on the classic desktop keep their original calend
 
 旧档和从经典桌面开局的角色沿用原学制。从新人生切到完整桌面，续期仍然有效。
 
-## One more application
+## One more application · 再投一家
 
 A faculty search can end before a video call. If you get one, it might lead to a campus visit. A student at lunch is taking notes. So is your advisor.
+
+Pick a first choice and a region. **Apply for all three** keeps faculty, postdoc and industry searches open together. Check **Inbox → LockedIn → Jobs** for interviews, offers and start dates. Tell a PI about the grant you helped write. Even the one the panel “encouraged you to resubmit.”
+
+选好求职意向和地区，点 **教职、博后和业界一起投**。去 **消息 → LockedIn → 职位** 看面试、录用和入职期限。给博后导师发邮件时，记得提那份你帮忙写过的基金。没中也算，毕竟评委还鼓励你明年再写一遍。
+
+<details>
+<summary><b>From a patent to the end of a postdoc · 专利、面试和博后出站，含一种可能的结局</b></summary>
+
+<p align="center">
+<img src="docs/screens/journey-patent.png" width="31%" alt="A granted patent on Gaggle Scholar with the inventors and a link to the paper.">
+<img src="docs/screens/journey-jobs.png" width="31%" alt="A PI asks about a failed pilot study while an industry interview is on the calendar.">
+<img src="docs/screens/journey-postdoc.png" width="31%" alt="After a two-year postdoc, the player can compare faculty and industry offers.">
+</p>
+
+Filed a patent? Open **Gaggle Scholar** to follow it back to the paper and its reviews. A postdoc lasts one to three years. Pick a project, then decide where to go when the contract ends. Papers help on the faculty market. A patent can give you an edge in industry.
+
+专利申请递交后，在 **Gaggle Scholar** 点开专利，能一路翻回原论文和审稿意见。博后合同一到三年，入职选课题，出站选去向。论文多了，找教职更有底气。专利拿去面企业岗也能加分。
+
+</details>
 
 <details>
 <summary><b>Inside the yearbook · 年鉴和拆信，轻微剧透</b></summary>

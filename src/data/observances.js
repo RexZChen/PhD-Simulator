@@ -76,10 +76,10 @@ export const observances={
     line:['Once a month everyone finds a time to call. The youngest one has a loose tooth to show you.',
       '全家每月凑出一次都方便的视频通话。最小的那位有颗松动的牙，想给你看看。'],
     missed:['You miss the call. A photo comes through. The tooth is gone.','没接到电话。发来的照片里，那颗牙已经掉了。'],
-    echo:['Last time you missed a very important tooth.','上回全家视频，你错过了小朋友掉牙。'],
+    echo:['You missed the call about the tooth last time. It’s still a sore subject.','上回全家视频，你错过了小朋友掉牙。'],
   },
   potluck:{
-    name:['A potluck for those staying','留校生聚餐'],
+    name:['Potluck for everyone stuck on campus','留校生聚餐'],
     line:['Every break, the people who stay in town push two tables together. This time you promised to bring chairs.',
       '每逢放假，留在城里的人都会把两张桌子拼起来。这次说好由你带椅子。'],
   },
@@ -115,7 +115,7 @@ export const observances={
   },
   labor:{
     name:['Labor Day','劳动节'],
-    line:['A cabin for the long weekend. You’re still down for groceries.',
+    line:['The cabin’s booked for the long weekend. Your name is still on the grocery run.',
       '朋友趁长周末订了小木屋。采购清单里还有你的名字。'],
   },
   thanksgiving:{

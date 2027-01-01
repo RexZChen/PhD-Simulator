@@ -16,33 +16,33 @@ import { tr, local, chapter, prof } from './reader-text.js';
 // don't know the admissions results, the family file or the committee's odds.
 const comments={
   undergrad:{
-    note:['“Your thesis starts on page four. What’s on the first three?”','“第四页才讲毕业论文？前三页你写了啥？”'],
-    edit:['Your thesis makes page one. Your childhood goes.', '毕业论文挪到了第一页。“从小就”那段没了。'],
+    note:['“Your thesis is on page four. What were you doing for three pages?”','“第四页才讲毕业论文？前三页你写了啥？”'],
+    edit:['Your thesis bumps your childhood off page one.', '毕业论文挪到了第一页。“从小就”那段没了。'],
   },
   masters:{
-    note:['“This bit looks familiar. Didn’t we edit it for your master’s?”','“这段眼熟。你申硕士那会儿我就改过吧？”'],
+    note:['“Didn’t I edit this paragraph for your master’s application?”','“这段眼熟。你申硕士那会儿我就改过吧？”'],
     edit:['They find the old file. Same opening. Same typo.', '朋友翻出两年前的文档。开头一模一样，连拼写错误都还在。'],
   },
   industry:{
     note:['“‘We’? Who else was awake when it shipped?”','“‘我们’？上线那晚还有谁没睡？”'],
-    edit:['They put your name back on three things you did.', '有三件你一个人做完的事，朋友都帮你把“们”字删了。'],
+    edit:['They change “we” to “I” in three places. You check the commit history. Fair.', '有三件你一个人做完的事，朋友都帮你把“们”字删了。'],
   },
   theory:{
-    note:['“I believe you love the problem. Is the proof necessary?”','“我信你喜欢这道题。倒也不用证明半页。”'],
-    edit:['The proof goes. In the margin, “Tell me how you thought of it.”', '证明删了。旁边留了行小字，“讲讲你当时怎么想到的。”'],
+    note:['“I believe you love this problem. Do I need the proof?”','“我信你喜欢这道题。倒也不用证明半页。”'],
+    edit:['The proof gets one comment. “How’d you come up with this?”', '证明删了。旁边留了行小字，“讲讲你当时怎么想到的。”'],
   },
   changer:{
     note:['“Try ‘interdisciplinary’ instead of ‘starting over.’”','“要不把‘从头再来’换成‘跨学科’？”'],
-    edit:['Your old job moves from a footnote to the opening paragraph.', '朋友把你上一份工作从脚注挪到了第一段。'],
+    edit:['Your old job gets promoted from footnote to opening paragraph.', '朋友把你上一份工作从脚注挪到了第一段。'],
   },
 };
 
 const motives={
-  question:['One question keeps me up. Maybe I can get paid to answer it.','有个问题想得我睡不着。听说读博能领钱接着想。'],
-  prove:['I want to prove I can. To whom? Good question.','想证明我能行。证明给谁看？好问题。'],
-  love:['I like research. I even read the footnotes.','我喜欢做研究。看到脚注还会点进去那种。'],
+  question:['There’s a question keeping me up at night. Apparently there’s funding for that.','有个问题想得我睡不着。听说读博能领钱接着想。'],
+  prove:['I want to prove I can do this. To whom? Great question.','想证明我能行。证明给谁看？好问题。'],
+  love:['I read the footnotes in papers nobody assigned.','我喜欢做研究。看到脚注还会点进去那种。'],
   visa:['I need more time in the U.S. A PhD could give me a few years.','我想留在美国。读博能多争取几年。'],
-  stuck:['Everyone asks about my five-year plan. A PhD takes about five years.','人人都问我的五年规划。读博刚好能填五年。'],
+  stuck:['People keep asking for my five-year plan. I hear this takes five years.','人人都问我的五年规划。读博刚好能填五年。'],
 };
 
 function identity(s,short=false) {
@@ -67,19 +67,19 @@ function writerLabel(s,writer) {
       break;
     case 'internship manager':
       title=tr('internship manager','实习主管');
-      note=tr('Can put a number on the impact of your work.','能把你那三个月的贡献算到小数点后两位。');
+      note=tr('Knows how many people used what you built.','能把你那三个月的贡献算到小数点后两位。');
       break;
     case 'research advisor':
       title=tr('master’s advisor','硕士导师');
-      note=tr('Two years of meetings. Plenty of material.','两年的组会，光素材就够写一本。');
+      note=tr('Two years of drafts, meetings and track changes.','两年的组会，光素材就够写一本。');
       break;
     case 'reading-group organiser':
       title=tr('reading group lead','读书会组织者');
-      note=tr('Heard you make hard papers make sense for a year.','听你讲了一年论文。大家居然听懂了。');
+      note=tr('Heard you explain a tough paper every week for a year.','听你讲了一年论文。大家居然听懂了。');
       break;
     case 'undergraduate advisor (a decade ago)':
       title=tr('undergrad advisor','本科导师');
-      note=tr('Can trace the career change back ten years. If they remember.','十年前带过你，能说清你为什么转行。前提是还记得你。');
+      note=tr('Knew you ten years ago. Might need a reminder.','十年前带过你，能说清你为什么转行。前提是还记得你。');
       break;
     case 'undergraduate thesis advisor':
       title=tr('thesis advisor','本科毕业论文导师');
@@ -87,43 +87,43 @@ function writerLabel(s,writer) {
       break;
     case 'course professor (large lecture)':
       title=tr('lecturer','大课老师');
-      note=tr('Fast. Can confirm you were there.','回信很快。能证明你来上过课。');
+      note=tr('Replies fast. Can vouch for your attendance.','回信很快。能证明你来上过课。');
       break;
     case 'thesis advisor':
-      note=tr('Checked every proof twice. Writes three very good lines.','证明看了两遍。信写三行，句句顶用。');
+      note=tr('Checks every proof twice. Writes three sentences.','证明看了两遍。信写三行，句句顶用。');
       break;
     case 'co-author on the workshop paper':
       // A workshop draft can predate the applicant's first publication.
       title=s.player.profile.publications==='yes'?tr('workshop coauthor','合写论文的搭档'):tr('coauthor on a draft','一起写过初稿的搭档');
-      note=tr('Knows the result, and whose idea it was.','知道结果，也知道主意是谁出的。');
+      note=tr('Knows the result and whose idea it was.','知道结果，也知道主意是谁出的。');
       break;
     case 'a famous professor whose class you took':
       title=tr('famous professor','上过课的名教授');
-      note=tr('A famous name. Knows you as a grade.','人人都认识教授。教授只认识你的分数。');
+      note=tr('Famous in the field. Knows you as a row in Canvas.','人人都认识教授。教授只认识你的分数。');
       break;
     case 'the professor whose lab you volunteered in':
       title=tr('lab supervisor','带你做研究的教授');
-      note=tr('Eight months of unpaid evenings. One line on your CV.','八个月的无薪夜班。简历上占一行。');
+      note=tr('Supervised eight months of unpaid lab work.','八个月的无薪夜班。简历上占一行。');
       break;
     case 'online-course instructor':
       title=tr('online instructor','网课讲师');
-      note=tr('Very keen. Little clout.','热情满分，说话分量不大。');
+      note=tr('Enthusiastic, but admissions may not know them.','热情满分，说话分量不大。');
       break;
     case 'research scientist on your team':
       title=tr('team scientist','组里的研究员');
-      note=tr('Published researcher. Knows what gets read.','读过博，发过论文，懂评委。');
+      note=tr('Publishes in the field you’re applying to.','读过博，发过论文，懂评委。');
       break;
     case 'former manager':
-      note=s.player.profile.background==='industry'?tr('Can tell them what you actually got out the door.','能说清楚那款产品到底是怎么上线的。'):
+      note=s.player.profile.background==='industry'?tr('Can say which parts of the product you shipped.','能说清楚那款产品到底是怎么上线的。'):
         tr('Knows your best work, all of it in another field.','你最拿得出手的活儿都见过，就是跟计算机不沾边。');
       break;
     case 'open-source collaborator':
-      title=tr('open source peer','开源项目的合作者');
+      title=tr('open-source collaborator','开源项目的合作者');
       note=tr('Has read all your code. May never read your email.','你的代码全读过。你的邮件就不一定了。');
       break;
     case 'course professor (advanced)':
       title=tr('seminar professor','研讨课老师');
-      note=tr('One seminar. One stellar final project.','只教过一门。你的大作业很拿得出手。');
+      note=tr('Taught you once. Loved your final project.','只教过一门。你的大作业很拿得出手。');
       break;
     case 'visiting professor you worked with':
       title=tr('visiting professor','访问教授');
@@ -145,34 +145,34 @@ const witnessNotes={
   record:['Wrote the final for the toughest course on your CV.','简历上那门硬课，期末卷就是这位出的。'],
   question:['Remembers how you found your research question.','知道你是怎么盯上那道难题的。'],
   proof:['Saw the first draft of that lemma on your CV.','简历上那个引理，第一稿就看过。'],
-  teach:['Saw you teach a roomful of exhausted people every week.','每周都听你给一屋子打瞌睡的人讲论文，还真有人听懂了。'],
+  teach:['Saw you teach a roomful of grad students after lunch.','每周都听你给一屋子打瞌睡的人讲论文，还真有人听懂了。'],
   switch:['Knew your other field before it became “interdisciplinary.”','你还没管老本行叫“跨学科”时，就带过你。'],
 };
 
 const cvLines={
-  record:['Lead with advanced coursework','先列最难的几门专业课'],
-  portfolio:['Link a project they can run','附上能直接运行的项目链接'],
-  lab:['Show how I rescued the lab experiment','写我怎么救回失败的实验'],
-  thesis:['Turn my master’s thesis into one result','只写硕士论文最重要的发现'],
-  shipped:['Show what happened after launch','亮出产品上线后的真实数据'],
+  record:['Put my hardest courses first','先列最难的几门专业课'],
+  portfolio:['Link to a working demo','附上能直接运行的项目链接'],
+  lab:['Explain how I fixed a failed experiment','写我怎么救回失败的实验'],
+  thesis:['Lead with my main thesis result','只写硕士论文最重要的发现'],
+  shipped:['Show how the product did after launch','亮出产品上线后的真实数据'],
   proof:['Lead with the lemma I proved','把自己证的引理摆在第一行'],
-  switch:['Show what my old field taught me to see','从上份工作遇到的难题写起'],
+  switch:['Lead with a problem from my old field','从上份工作遇到的难题写起'],
 };
 
 function schoolList(s) {
   const prior=s.journey.pages.find(p=>p.key==='route0')?.choice;
-  const title=s.flags.secondCycle?tr('Same password. New list.','旧密码，新名单。'):tr('Six tabs. Six towns.','六个网页，六座城。');
+  const title=s.flags.secondCycle?tr('Same password. New shortlist.','旧密码，新名单。'):tr('Six tabs. Six towns.','六个网页，六座城。');
   const body=s.flags.secondCycle?
-    (prior==='rent'?tr('Last year you sorted by rent. Your file carries over. Change the sort?',
-      '去年按房租排。材料还能用，排序要换吗？'):tr('Last year you sorted by research. Keep the file and try a new list?',
+    (prior==='rent'?tr('Last year you sorted by rent. Your letters are still on file. Change how you pick schools?',
+      '去年按房租排。材料还能用，排序要换吗？'):tr('Last year you picked by research fit. Your letters are still on file. Try a different list?',
       '去年按方向排。材料还能用，名单要换吗？')):
-    tr('Two schools at each level. Your brain votes for the lab. Your stomach votes for dinner.',
+    tr('Two reaches, two targets, two safer bets. Do you sort by research fit or by what’s left for groceries?',
       '冲刺、目标、稳妥各选两所。先按什么挑？房租每月都得交，导师每周都得见。');
   const list=id=>{
     const schools=shortlist(s,id);
     const fit=schools.filter(x=>x.fit).length;
     const net=money(Math.round(schools.reduce((n,x)=>n+x.margin,0)/schools.length));
-    const title=id==='topic'?tr('Prioritize my research area','先找方向对口的导师'):tr('Prioritize affordable cities','先挑租得起房的城市');
+    const title=id==='topic'?tr('Find labs in my research area','先找方向对口的导师'):tr('Pick cities where I can afford rent','先挑租得起房的城市');
     return [title,tr(`${fit}/6 labs fit · Avg. ${net}/mo after rent, pre-tax`,
       `${fit}/6 对口 · 扣租后月均 ${net}，税前`)];
   };
@@ -182,7 +182,7 @@ function schoolList(s) {
 export function preparationView(s,{kind,options}) {
   if(kind==='motivation') return dinnerView(s,identity(s,true));
   if(kind==='cv') return chapter('file',tr('Eight seconds','八秒钟'),
-    tr('You spent two hours picking a font. They’ll give your CV eight seconds. What goes first?',
+    tr('You spent two hours deciding between two identical fonts. They’ll give your CV eight seconds. What goes first?',
       '你选字体用了两小时。老师看简历只给八秒。第一行放什么？'),
     Object.fromEntries(options.map(({id})=>[id,local(cvLines[id])])),tr('Academic CV','学术简历 · CV'));
   if(kind==='filing') {
@@ -190,14 +190,14 @@ export function preparationView(s,{kind,options}) {
     const names=shortlist(s,route).map(x=>x.school.name);
     const n=names.length;
     return chapter('file',tr(`${n} school${n===1?'':'s'} on my list`,`我的选校单 · ${n} 所`),names.join('\n'),{
-      send:tr('Send · I’ll handle interviews','提交申请，亲自面试'),
+      send:tr('Submit and do my own interviews','提交申请，亲自面试'),
     },tr('Monthly after rent · pre-tax','税前津贴扣房租 · 每月'));
   }
   if(kind==='route') {
     if(objectiveRun(s)) return schoolList(s);
     const second=!!s.flags.secondCycle;
     const title=second?tr('“Welcome back.”','“欢迎回来。”'):s.player.name;
-    const body=second?tr('Your old password works. Your letters are still here. So are you.',
+    const body=second?tr('Your password still works. Your letters are on file. The portal even remembers your old typo.',
       '去年的密码还能用。推荐信还在。你也还在。'):identity(s);
     return chapter('file',title,body,{
       topic:tr('Find labs that fit my research','先看方向，找对口的导师'),
@@ -208,17 +208,17 @@ export function preparationView(s,{kind,options}) {
     const comment=local(comments[s.player.profile.background]?.note);
     const label=objectiveRun(s)?tr('Statement of purpose · SOP','个人陈述 · SOP'):tr('A friend left a comment','朋友留下了一条批注');
     return chapter('lab',tr('Statement_final_v7','个人陈述_终版7'),comment,{
-      specific:tr('Read their papers. Lead with a question.','读导师的论文，从研究问题写起'),
-      friend:tr('Let my friend cut the fluff','请朋友帮忙删掉套话'),
-      reread:tr('Proofread, then chase my letters','自己改一遍，腾出时间催推荐信'),
+      specific:tr('Open with a question about their work','读导师的论文，从研究问题写起'),
+      friend:tr('Let my friend edit the statement','请朋友帮忙删掉套话'),
+      reread:tr('Proofread it and follow up on letters','自己改一遍，腾出时间催推荐信'),
     },label);
   }
-  if(kind==='writer' && objectiveRun(s)) return chapter('lab',tr('One more witness','第三封推荐信找谁写？'),
-    tr('Two people agreed to write. Who can tell them something your CV can’t?',
+  if(kind==='writer' && objectiveRun(s)) return chapter('lab',tr('Who should write the third letter?','第三封推荐信找谁写？'),
+    tr('Two people said yes. Who else can tell the committee something your CV can’t?',
       '已有两人答应写信。第三位，谁能讲点简历上没有的？'),
     Object.fromEntries(options.map(({id,detail})=>[id,writerLabel(s,detail)])),tr('Recommendation letters','推荐信'));
-  if(kind==='writer') return chapter('lab',tr('Confidential','仅招生办可见'),
-    tr('The school gets the letter. You get a green check mark.','学校能读到三封信。你能看到三个绿勾。'),
+  if(kind==='writer') return chapter('lab',tr('Confidential recommendation','仅招生办可见'),
+    tr('They get a letter about your future. You get a green check mark.','学校能读到三封信。你能看到三个绿勾。'),
     Object.fromEntries(options.map(({id,detail})=>[id,writerLabel(s,detail)])),tr('References','推荐人'));
 }
 
@@ -245,7 +245,7 @@ function listReceipt(s,p) {
       '六所里，'+best.school.name+' 扣完房租剩得最多。每月 '+net+'，税前。');
   }
   const matches=list.filter(l=>l.fit);
-  if(!matches.length) return tr('Six labs. You’ll have to explain the fit.','圈出六个组。方向都不太对口，这回得靠文书把话说圆了。');
+  if(!matches.length) return tr('None of these six labs list your field. Your statement has some explaining to do.','圈出六个组。方向都不太对口，这回得靠文书把话说圆了。');
   const lab=prof(matches.at(-1).poi);
   const count=matches.length===list.length?tr('All six labs work in your field.','六个组，方向全对得上。'):
     tr(matches.length+' of 6 labs work in your field.','六个组，'+matches.length+' 个方向对口。');
@@ -255,13 +255,13 @@ function listReceipt(s,p) {
 export function preparationReceipt(s,p) {
   if(p.kind==='motivation') return dinnerAnswer(s,p.choice);
   if(p.kind==='cv') return ({
-    record:tr('You spell out the course names. Nobody knows what CS 497 was.','你把课名写全了。谁知道 CS 497 是什么。'),
-    portfolio:tr('You test the link while logged out. Good catch.','你退出账号试了试链接。幸好试了。'),
-    lab:tr('The lab notebook gets a second life as evidence.','积灰的实验记录，今天成了呈堂证供。'),
-    thesis:tr('Two years fit into one bullet point.','两年的硕士研究，在简历里刚够写一行。'),
-    shipped:tr('The graph stays. Legal gets the company name.','增长曲线留下了。公司名被法务带走了。'),
+    record:tr('You spell out the course names. CS 497 has meant four things since you took it.','你把课名写全了。谁知道 CS 497 是什么。'),
+    portfolio:tr('You open the demo in a private tab. Good thing you checked.','你退出账号试了试链接。幸好试了。'),
+    lab:tr('Your lab notebook finally has a reader.','积灰的实验记录，今天成了呈堂证供。'),
+    thesis:tr('Two years of research fit in one bullet. With room to spare.','两年的硕士研究，在简历里刚够写一行。'),
+    shipped:tr('Legal lets you keep the graph if you remove the company name.','增长曲线留下了。公司名被法务带走了。'),
     proof:tr('You keep the lemma and spare them the twelve-page proof.','引理留着。十二页证明，先饶了老师。'),
-    switch:tr('Your old career moves from a gap to a research question.','上一份工作从“空窗期”变成了研究问题。'),
+    switch:tr('The job that looked like a gap now explains why you want to do research.','上一份工作从“空窗期”变成了研究问题。'),
   })[p.choice];
   if(p.kind==='writer' && !p.value && objectiveRun(s)) {
     const writer=s.prep.letters.find(l=>l.id===p.choice);
@@ -272,7 +272,7 @@ export function preparationReceipt(s,p) {
   if(p.kind==='statement' && !p.value) return ({
     specific:tr('The first sentence now ends in a question mark.','第一句现在以问号结尾。'),
     friend:local(comments[s.player.profile.background]?.edit),
-    reread:tr('Two apologies in one reminder. You take one out.','催信草稿里有两个“实在不好意思”。你删了一个。'),
+    reread:tr('You find two apologies in one reminder. You cut the weaker apology.','催信草稿里有两个“实在不好意思”。你删了一个。'),
   })[p.choice];
   if(!p.value) return p.kind==='route'?listReceipt(s,p):'';
   const fee=p.paid?tr(money(p.paid)+' in fees.', '申请费共 '+money(p.paid)+'。'):tr('Fees waived.','费用全免。');
@@ -294,10 +294,10 @@ export function admissionView(s,{kind,info}) {
   if(kind==='again') {
     const pulled=s.applications.some(a=>a.status==='withdrawn');
     const held=s.applications.some(a=>a.wasWaitlisted);
-    const title=pulled?tr('Nothing left to sign','没有可以签的录取了'):tr('No offers this year','今年没有录取');
-    const body=pulled?tr('The portal says “No updates.” The original offer is still in your Downloads folder.',
+    const title=pulled?tr('No offers left to sign','没有可以签的录取了'):tr('No offers this year','今年没有录取');
+    const body=pulled?tr('The portal says “No updates.” The original offer is still in Downloads.',
       '系统显示“暂无更新”。下载文件夹里，那封录取信还在。'):
-      held?tr('April runs out before the waitlist does. You delete the weather widget for a city you’ve never been to.',
+      held?tr('April ends. The waitlist doesn’t. You delete the weather widget for a city you’ve never seen.',
         '四月过完，候补没有转正。你删掉了天气预报里那座从没去过的城市。'):
         tr('You close the last tab. For the first time in months, your laptop fan stops.',
           '你关掉最后一个网页。几个月来，电脑风扇第一次安静下来。');
@@ -308,9 +308,9 @@ export function admissionView(s,{kind,info}) {
   if(kind!=='correction') return;
   const {advisor,reason,school}=info;
   const body={
-    seat:tr('“We’re sorry. This place was reserved for a student who deferred last year.” They withdraw your offer. When you sign back in, the confetti falls again.',
+    seat:tr('“We’re sorry. That seat belongs to a student who deferred last year.” They withdraw your offer. You log back in. The portal fires the confetti again.',
       '“抱歉，这个名额得留给去年延期入学的学生。”学校撤回了录取。你重新登录，网页又放了一遍礼花。'),
-    grant:tr('The grant fell through. “You’re still very welcome to enroll.” Without the stipend and tuition waiver, you can’t cover even the first semester.',
+    grant:tr('The grant fell through. “We’d still love to have you.” Without the stipend and tuition waiver, you can’t cover one semester.',
       '导师的基金没批，津贴和学费减免都没了。“我们仍然欢迎你入学。”你算了算，第一学期的钱都凑不齐。'),
     section:tr('The department canceled the class you were going to teach. Your stipend and tuition waiver went with it. The subject line still says “Congratulations.”',
       '你原本要带的课没开成，助教工资和学费减免也跟着没了。邮件标题还是“恭喜”。'),
@@ -321,9 +321,9 @@ export function admissionView(s,{kind,info}) {
     s.applications.some(a=>a.waitlisted && !a.resolved)?tr('Stay on the waitlist','继续等候补'):
     s.flags.secondCycle?tr('End my search','结束申请'):tr('Apply again in October','十月再申请');
   return chapter('letter',seatTitle(reason),body,{
-    chair:tr('Ask the chair for a teaching position','找系主任争取一个助教岗'),
+    chair:tr('Ask the chair for a TA slot','找系主任争取一个助教岗'),
     lab:tr(`Ask ${prof(advisor)} about another grant`,`问问 ${prof(advisor)} 有没有其他项目经费`),
-    release:[tr('Let this place go','放弃这个名额'),elsewhere],
+    release:[tr('Decline this offer','放弃这个名额'),elsewhere],
   },school.name);
 }
 

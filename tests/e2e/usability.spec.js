@@ -764,7 +764,7 @@ test('a Chinese-created lab message keeps its reply choices and can be answered'
   await page.locator('[data-action="language"][data-id="zh"]').click();
   expect(await options.evaluateAll(nodes => nodes.map(n => n.dataset.kind))).toEqual(english);
   const help = page.locator(`[data-action="chat-reply"][data-id="${messageId}"][data-kind="help"]`);
-  await expect(help).toContainText('提出帮个实在的忙');
+  await expect(help).toContainText('问能不能帮忙看看');
   await help.click();
   await expect(options).toHaveCount(0);
   const result = await page.evaluate(async id => {

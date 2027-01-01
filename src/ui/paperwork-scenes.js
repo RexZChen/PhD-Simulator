@@ -15,26 +15,26 @@ export function paperworkView(s,scene) {
     case 'digits': {
       const name=scene.info?.friend;
       const labels={
-        desk:tr('Take the paper form across campus','带着纸质表格跑一趟国际处'),
-        hold:tr('Stay on hold while you work','打电话排队等接通，开免提干活'),
+        desk:tr('Walk the paper form across campus','带着纸质表格跑一趟国际处'),
+        hold:tr('Stay on hold while I work','打电话排队等接通，开免提干活'),
       };
-      if(name) labels.friend=[tr(`Ask ${name} over coffee`,`请 ${name} 喝咖啡，问问愿不愿当联系人`),cost(5)];
+      if(name) labels.friend=[tr(`Ask ${name} to be my emergency contact`,`请 ${name} 喝咖啡，问问愿不愿当联系人`),cost(5)];
       return chapter('lab',title,tr(
-        'The international office wants an emergency contact. You enter the number back home, country code and all. When you reopen the form, the last few digits are gone.',
+        'You enter your emergency contact’s number, country code and all. The international office’s form cuts off everything after the tenth digit.',
         '国际处催你更新紧急联系人。填好家里的电话，带上国家区号，点保存。再打开，号码末尾少了几位。'),
       labels,tr('Emergency contact','紧急联系人'));
     }
     case 'badge': return chapter('campus',title,tr(
       'The international office put your family name first. Card Services put it last. One account has access to the lab. Your card is linked to the other one.',
       '刷卡，嘀，门没开。国际处录姓名时把姓放在前面，校园卡中心放在后面。两个账号，一个有门禁，另一个绑着你手里的卡。'),{
-      queue:[tr('Have the accounts merged on Friday','周五去排队合并账号'),tr('Free · allow half a day','免费 · 得空出半天')],
-      rush:[tr('Get the right card printed now','当场补一张能用的卡'),cost(18)],
+      queue:[tr('Spend Friday merging the accounts','周五去排队合并账号'),tr('Free · allow half a day','免费 · 得空出半天')],
+      rush:[tr('Get a replacement card now','当场补一张能用的卡'),cost(18)],
     },tr('Card services','校园卡中心'));
     case 'supplier': return chapter('lab',title,tr(
-      'You earn $50 for a ten-minute Q&A with new international students. Finance sends a sixteen-page overseas vendor form. “When was your company founded?”',
+      'The university owes you $50 for ten minutes of Q&A with new international students. Finance sends a sixteen-page vendor form. “When was your company founded?”',
       '国际处请你给新生答疑，讲了十分钟，酬金五十美元。财务发来十六页《境外供应商登记表》。第一栏，贵公司成立于哪一年？'),{
       claim:[tr('Take the form to Accounts Payable','带表格去财务处领钱'),tr('One morning · +$50','花一上午 · +$50')],
-      pass:tr('Call it volunteering. Sleep in.','不领这 50 美元，明早多睡会儿'),
+      pass:tr('Skip the $50 and sleep in','不领这 50 美元，明早多睡会儿'),
     },tr('Accounts Payable','财务处'));
   }
 }

@@ -1,3 +1,5 @@
+import { employers } from './employers.js';
+import { companyName } from '../i18n/companies.js';
 import { past,took,exposure,connection } from './degree.js';
 import { say } from '../engine/state.js';
 import { LETTERS_REQUIRED, supervisorSigned } from './letters.js';
@@ -26,16 +28,85 @@ const sites={
   asia:['Harbour East','Tidal Logic',.94],
   pacific:['Southern Sound','Kea Systems',.87],
 };
+export const regionalSalary=(salary,region='us')=>Math.round(salary*(sites[region]?.[2]??1)/1000)*1000;
 export const regionsFor=s=>Object.keys(destinations).filter(id=>id!=='home'||s.player.profile.international);
 export const boardSearch=s=>s.jobs?.track==='tenure_track' && !s.jobs.faculty &&
   (s.jobs.apps||[]).some(a=>a.track==='tenure_track');
+export function searchLanes(s) {
+  const plan=past(s,'searchPlan');
+  if(!plan) return [];
+  const main=industryTracks.includes(plan.key)?'industry':plan.key==='postdoc'?'postdoc':'faculty';
+  const lanes=plan.choice==='all'?[main,...['faculty','postdoc','industry'].filter(l=>l!==main)]:
+    plan.choice==='focus'?[main]:[main,plan.choice];
+  if(past(s,'shortlist')?.choice==='labs') lanes.push('postdoc');
+  return lanes;
+}
+export const facultySearch=s=>s.jobs?.track==='tenure_track' ||
+  (s.jobs?.track!=='teaching_faculty' && searchLanes(s).includes('faculty'));
 export function disputedOffer(s) {
   const clock=past(s,'clock');
   if(clock?.result!=='refused' || past(s,'refusal') || s.grad?.settled) return;
-  return [s.jobs.regional,...(s.jobs.apps||[])].find(o=>o?.stage==='offer' &&
+  return [s.jobs.regional,...(s.jobs.searches||[]),...(s.jobs.apps||[])].find(o=>o?.stage==='offer' &&
     o.employerId===clock.ref && !(s.month>o.startBy));
 }
+const monthsOnContract=[12,24,36];
+// "months" in the employer catalog is paid months per year, not the
+// contract length. Show this same term before and after signing.
+export function postdocTerm(s,offer) {
+  if((offer?.kind||offer?.track)!=='postdoc' || s.journey?.searchFrom==null) return;
+  return offer.term ?? employers.find(e=>e.id===offer.employerId)?.term ?? 24;
+}
+const calendarMonth=(n,s)=>Number.isSafeInteger(n) && n>=0 && n<=s.month;
+function validSearch(s,a) {
+  if(!a || typeof a.employerId!=='string' || typeof a.orgName!=='string' || !a.orgName ||
+      !Number.isFinite(a.salary) || a.salary<=0 || !calendarMonth(a.month,s)) return false;
+  const pd=a.track==='postdoc';
+  const region=past(s,'region')?.choice;
+  if(!regionsFor(s).includes(region) || (a.region!==undefined && a.region!==region)) return false;
+  if(pd) {
+    if(!['pd-research','pd-frontier','pd-regional'].includes(a.employerId) ||
+       !monthsOnContract.includes(a.term) || !a.region) return false;
+  } else if(!industryTracks.includes(a.track) || !employers.some(e=>e.id===a.employerId && e.track===a.track)) return false;
+
+  const pages=s.journey.pages;
+  const filed=pages.find(p=>p.kind===(pd?'labList':'companyList') && p.choice===a.employerId);
+  const call=pages.find(p=>p.kind===(pd?'labCall':'companyCall') && p.key===a.employerId);
+  if(!filed || filed.month!==a.month || a.due!==a.month+(pd?1:2)) return false;
+  if(a.stage==='interview') return !call && a.resolved===undefined;
+  if(!call || !calendarMonth(a.resolved,s) || call.month<a.month) return false;
+  // Expiry starts the two-month wait for a new application. The original
+  // interview date stays on the page even as resolved moves to that week.
+  if(a.stage==='expired'?a.resolved<=a.startBy:call.month!==a.resolved) return false;
+  if(call.result==='rejected' || call.result==='withdrawn') return a.stage===call.result;
+  return call.result==='offer' && ['offer','expired','withdrawn'].includes(a.stage) && a.kind===a.track &&
+    Number.isSafeInteger(a.startBy) && a.startBy>=call.month &&
+    Number.isSafeInteger(a.deadlineMonth) && a.deadlineMonth>=call.month;
+}
+
+function validPostdoc(s) {
+  const pd=s.jobs.postdoc;
+  const project=past(s,'pdProject'),sign=past(s,'pdSign');
+  if(!project) return !sign && pd==null;
+  const first=pd?.first||s.jobs.taken;
+  if(first?.kind!=='postdoc' || !monthsOnContract.includes(first.term) ||
+     !['publish','demo','team'].includes(project.choice) || !Number.isSafeInteger(project.valueAdded) ||
+     project.valueAdded<0 || project.valueAdded>first.term/12) return false;
+  if(!sign) return !pd && s.jobs.chosen==='postdoc';
+  if(!pd || pd.first?.kind!=='postdoc' || typeof pd.first.name!=='string' ||
+      pd.months!==first.term || sign.value!==pd.months/12 || pd.published!==project.valueAdded ||
+      pd.choice!==sign.choice || !Array.isArray(pd.offers) || ![1,2].includes(pd.offers.length) ||
+      !pd.offers.every(o=>o && typeof o.name==='string' && Number.isFinite(o.salary) && o.salary>0 &&
+        employers.some(e=>e.id===o.employerId && e.track===o.kind))) return false;
+  if(pd.choice==='continue') return s.jobs.chosen==='unplaced';
+  return pd.offers.some(o=>o.employerId===pd.choice && o.kind===s.jobs.chosen && s.jobs.taken?.employerId===o.employerId);
+}
+
 export function validPlacement(s) {
+  if(!validPostdoc(s)) return false;
+  const rows=s.jobs.searches;
+  if(rows!==undefined && (!Array.isArray(rows) || rows.length>4 || s.journey?.searchFrom==null ||
+      !past(s,'searchPlan') || !rows.every(a=>validSearch(s,a)) ||
+      new Set(rows.map(a=>a.employerId)).size!==rows.length)) return false;
   const o=s.jobs.regional;
   if(o==null) return true;
   if(!regionsFor(s).includes(o.region)) return false;
@@ -97,8 +168,8 @@ const rolesPay={tenure_track:105000,teaching_faculty:82000,postdoc:68000,industr
 export function placement(s,kind=s.jobs.track) {
   const region=past(s,'region').choice;
   const academic=academicTracks.includes(kind);
-  const [university,company,factor]=sites[region];
-  const salary=Math.round(rolesPay[kind]*factor/1000)*1000;
+  const [university,company]=sites[region];
+  const salary=regionalSalary(rolesPay[kind],region);
   const referred=kind===s.jobs.track && hasReferral(s);
   const expires=s.month+2;
   return {kind,track:kind,region,stage:'offer',employerId:'placement-'+region+'-'+kind,
@@ -110,13 +181,13 @@ export function placement(s,kind=s.jobs.track) {
 export function placementView(s,o) {
   const line=pair=>say(s,'',{pair});
   const region=line(destinations[o.region]);
-  const name=o.orgName+' · '+region;
-  const note=o.referred?['Your advisor’s former student will be on the other end of the weekly call.',
+  const name=companyName(o.orgName)+' · '+region;
+  const note=o.term?[`Funding for ${o.term} months. Ask who writes the next grant.`,`经费能发 ${o.term} 个月。记得问下一笔基金谁来写。`]:o.referred?['Your advisor’s former student will be on the other end of the weekly call.',
     '每周的例会上，电话另一端坐着导师以前的学生。']:
     ['They accepted your start date. They would like the final diploma by then.',
       '对方接受了你的入职日期，希望届时也能见到你的毕业证。'];
   return {...o,name,org:line(roles[o.kind]),where:region,catch:line(note),hook:line(note)};
 }
 
-export const timelyOffers=s=>[s.jobs?.regional,...(s.jobs?.apps||[])]
+export const timelyOffers=s=>[s.jobs?.regional,...(s.jobs?.searches||[]),...(s.jobs?.apps||[])]
   .filter(a=>a?.stage==='offer' && (a.deadlineMonth??99)>=s.month);

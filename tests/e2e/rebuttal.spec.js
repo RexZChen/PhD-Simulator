@@ -36,7 +36,7 @@ for (const lang of ['en', 'zh']) test(`${lang}: rebuttal addresses four actual r
   await page.locator('[data-action="rebut-option"][data-id="careful"]').click();
   await expect(page.locator('[data-action="rebut-send"]')).toBeEnabled({ timeout: 5000 });
   const text = await page.locator('[data-compose-text]').innerText();
-  expect(text).toMatch(lang === 'en' ? /code, configuration/ : /代码、配置/);
+  expect(text).toMatch(lang === 'en' ? /code, configuration/ : /代码、参数/);
   expect(text).not.toContain('404'); // The review remains visible above; the reply need not repeat it.
   expect(text).toMatch(lang === 'en' ? /Reviewer 4/ : /评审.*4|审稿.*4/);
   expect(text).not.toMatch(/added the missing baseline|rerun every experiment|Table 6/);

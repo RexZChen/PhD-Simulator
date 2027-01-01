@@ -2002,7 +2002,7 @@ test('the sponsorship checkbox closes the application in the same afternoon', ()
   const dom = marketReady(802, s => { s.player.profile.international = false; });
   ensureJobs(dom);
   assert.ok(!listingsFor(dom, 'linkedout').some(e => e.sponsorBlocked));
-  assert.throws(() => setWorkAuth(dom, 'no'), /does not apply/i);
+  assert.throws(() => setWorkAuth(dom, 'no'), /don’t need sponsorship for this application/i);
   // Answering "no" clears the screen. It does not make the clause go away.
   setWorkAuth(intl, 'no');
   assert.ok(!sponsorBlocked(intl, closed));
@@ -2488,8 +2488,14 @@ test('the outcome of a choice is actually shown, and it is shown in Chinese', as
   s.fired = { id: 'lab-0', name: 'Ingrid Ashdown', month: 20, kept: false };
   const run = dispatch({ ...s, event: 'fired_after' }, { type: 'CHOICE', id: 'message' });
   const line = entryText(run, run.history[run.history.length - 1]);
-  assert.ok(line.includes('nine minutes'), 'the outcome prose is dropped on re-read');
-  assert.ok(line.length > 120, 'the log line is only the title and the choice');
+  const outcome = events.find(e => e.id === 'fired_after').choices.find(c => c.id === 'message').result;
+  assert.ok(outcome && line.includes(outcome), 'the outcome prose is dropped on re-read');
+  try {
+    setAppLanguage('zh');
+    const translated = entryText(run, run.history.at(-1));
+    assert.ok(translated.includes(zhEvents.fired_after.choices.message.result));
+    assert.ok(!translated.includes(outcome));
+  } finally { setAppLanguage('en'); }
 });
 
 test('each thing on the desk says its own line, including when it has nothing to say', async () => {

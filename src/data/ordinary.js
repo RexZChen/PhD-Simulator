@@ -16,20 +16,20 @@ export function applicantMail(s) {
     ['Sorry for the cold email. I’m deciding whether to take a PhD offer.',
       '冒昧打扰。我收到博士录取了，马上得决定去不去。'];
   return {
-    subject:['Quick question about the asterisk','六年真能读完吗？'],
+    subject:['About the asterisk next to “six years”','六年真能读完吗？'],
     body:[opening[0]+'\nProgram Details says six years “under ordinary circumstances.” What’s ordinary? Would you do it again?',
       opening[1]+'\n招生简章上写着“六年毕业*”，底下小字写着“在一切正常的情况下”。您读的那几年，正常吗？再选一次，您还读吗？'],
     labels:{
-      honest:['“I would.” Tell them why.','回信说“还会读”，讲讲理由'],
-      different:['“I’d do something else.”','坦白说“再选一次，我不读了”'],
-      short:['Send a screenshot of an ordinary week','发一张自己平时的日程截图'],
+      honest:['Explain why I’d do it again','回信说“还会读”，讲讲理由'],
+      different:['Tell them I’d choose another path','坦白说“再选一次，我不读了”'],
+      short:['Send a screenshot of my weekly calendar','发一张自己平时的日程截图'],
     },
   };
 }
 
 export function applicantReply(s,id) {
   if(id==='short') return [
-    'You send an ordinary week. “Thanks! Sorry, I meant a week when you weren’t up against a deadline.”',
+    'You send a typical week. “Thanks! Sorry, I meant a week when you didn’t have a deadline.”',
     '你挑了个平常的星期发过去。“谢谢老师！不好意思，我想问的是平时，不赶稿的时候。”'];
   if(id==='different') return took(s,'photoExit','list')?
     ['“I don’t think so. Do you know what I did ten minutes after I passed?” You attach the empty to-do list.',
@@ -61,11 +61,11 @@ export function firstDay(s) {
       board?
       ['Your first student emails to confirm what you agreed to. You reply all before you leave the room.',
         '第一个学生给你写了封会后确认邮件。你还没走出会议室，就点了「全部回复」。']:
-      ['Your first student asks, “Are we expected to come in on weekends?” You type “Up to you,” backspace twice and start over.',
+      ['A student asks, “Are we expected to come in on weekends?” You type “Up to you,” remember what that meant in your old lab and start over.',
         '第一个学生问，“老师，咱们组周末要来吗？”你打了个“自愿”，按了两下退格。'],
-    teaching_faculty:['A student asks if you can move office hours. You turn the timetable round. “When does your shift end?”',
+    teaching_faculty:['A student asks you to move office hours. You flip your calendar around. “What time does your shift end?”',
       '学生来问能不能挪挪答疑时间。你把课表转向对方。“你几点下班？”'],
-    postdoc:['On your first morning the printer asks when your appointment expires. You look it up. It’s a Tuesday.',
+    postdoc:['On your first day the printer asks when your appointment expires. You look it up. It’s a Tuesday.',
       '入职第一天，开通打印权限要填合同到期日。原来你和打印机的合同，是同一个星期二到期。'],
     industry_research:['Same model, same bug. This time when you ask for another GPU, a person named Sam writes back, “How many?”',
       '还是那个模型，还是那个 bug。你试着申请一张显卡。对面回，“一张够吗？”'],

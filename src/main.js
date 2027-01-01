@@ -50,6 +50,9 @@ import { journeyScreen, needsSignature } from './ui/journey.js';
 import { savesDialog, confirmDialog } from './ui/save-dialogs.js';
 import { rewind,forks } from './ui/rewind.js';
 import { respond } from './ui/phone.js';
+import { applyAppTask, handlesScene } from './engine/app-work.js';
+import { unlockedPhones } from './data/phone.js';
+import { filterAppRows } from './ui/phone-pages.js';
 import { downloadSouvenir } from './ui/souvenir.js';
 import { downloadYearbook } from './ui/yearbook-poster.js';
 import { paintReader } from './ui/pixel-campus.js';
@@ -320,6 +323,10 @@ function followThreads() {
     log.scrollTop = log.scrollHeight;
   }
 }
+
+root.addEventListener('input',e=>{
+  if(e.target.matches('[data-app-search]')) filterAppRows(e.target);
+});
 
 function render({ restoreTyping = false, preserveScroll = true, fresh = false } = {}) {
   oral?.close();
@@ -662,7 +669,7 @@ async function advanceReader(target,{id=target.dataset.id,answers,delegate=false
   stage.setAttribute('aria-busy','true');
   try {
     const settings={pace:ui.pace,buddyEnabled:meta.settings.buddy!==false,handsOn:meta.settings.handsOn===true,handMail:meta.settings.handMail===true,paperWork:meta.settings.paperWork!==false,answers};
-    const opening=stage.querySelector('.pf-opening');
+    const opening=target.closest('.pa-live')?.querySelector('.pf-opening')||stage.querySelector('.pf-opening');
     if(opening) settings.replyEdits=Number(opening.dataset.version);
     const turn=delegate?delegateApplications(before,target.dataset.turn,settings):
       playPage(before,target.dataset.turn,id,settings);
@@ -1185,7 +1192,7 @@ root.addEventListener('click', event => {
     case 'journey-phone':
       if(ui.readerPanel!=='feed' || !target.isConnected) return;
       ui.phoneFocus=target.dataset.service;
-      ui.phoneSort='cites';
+      Object.assign(ui,{phoneSort:'cites',phoneTab:null,phoneRecord:null,phoneResult:null,readerError:null});
       ui.readerPanel='phone';
       render({preserveScroll:false});
       root.querySelector('.j-phone-app')?.classList.add('j-phone-enter');
@@ -1196,6 +1203,48 @@ root.addEventListener('click', event => {
       render({preserveScroll:false});
       root.querySelector(`.j-app-dock [data-service="${ui.phoneFocus}"]`)?.focus({preventScroll:true});
       return;
+    case 'journey-app-view': {
+      if(ui.readerPanel!=='phone'||!target.isConnected) return;
+      const service=target.dataset.service||ui.phoneFocus;
+      if(!unlockedPhones(run).includes(service)) return;
+      const changed=service!==ui.phoneFocus;
+      Object.assign(ui,{phoneFocus:service,phoneTab:id,phoneRecord:target.dataset.record,phoneResult:null,readerError:null});
+      render({preserveScroll:false});
+      if(changed) root.querySelector('.j-phone-app')?.classList.add('j-phone-enter');
+      const record=ui.phoneRecord ? root.querySelector('[data-linked-record][open], .pa-record[open]') : null;
+      const focus=record?.querySelector('summary') || root.querySelector('.pa-tabs [aria-pressed=true]');
+      focus?.focus({preventScroll:true});
+      if(record) record.scrollIntoView({block:'start'});
+      return;
+    }
+    case 'journey-app-task': {
+      if(ui.readerPanel!=='phone'||!target.isConnected||target.dataset.service!==ui.phoneFocus) return;
+      const before=run;
+      try {
+        run=applyAppTask(run,target.dataset);
+        ui.readerError=null;
+        ui.phoneResult=target.dataset.kind==='apply'?{employer:id}:target.dataset.kind==='book'?{week:Number(target.dataset.week)}:
+          {note:run.journey.boosts.at(-1).note,changes:boostChanges(before,run)};
+        persist();
+      } catch(error) {
+        ui.phoneResult=null;
+        ui.readerError=error.message||t('That action is unavailable.');
+      }
+      render({preserveScroll:false});
+      const result=root.querySelector('.pa-result');
+      result?.focus({preventScroll:true});
+      play(ui.readerError?'error':target.dataset.kind==='book'?'pencil':'send');
+      return;
+    }
+    case 'journey-app-choose': {
+      if(ui.readerPanel!=='phone'||!target.isConnected||target.dataset.service!==ui.phoneFocus) return;
+      const scene=journeyMoment(run);
+      if(scene.token!==target.dataset.turn||!handlesScene(run,ui.phoneFocus,scene)||
+        !scene.options.some(o=>o.id===id)||needsSignature(scene,id)) return;
+      ui.readerPanel=null;
+      void advanceReader(target);
+      return;
+    }
     case 'journey-sort':
       if(ui.readerPanel!=='phone' || ui.phoneFocus!=='scholar' || !target.isConnected) return;
       ui.phoneSort=id;
@@ -1205,6 +1254,7 @@ root.addEventListener('click', event => {
       if(!['feed','phone'].includes(ui.readerPanel) || !target.isConnected) return;
       const {service}=target.dataset;
       try {
+        ui.phoneResult=null;
         run=respond(run,target.dataset,meta.settings.buddy!==false);
         ui.phoneFocus=service;
         ui.readerError=null;

@@ -34,9 +34,9 @@ export const storyName = () => tr('My story','我的故事');
 export function storyStart(saved) {
   const resume = saved && saved.phase !== 'ending';
   return `<div class="story-start">${btn(
-    resume ? tr('Continue my story →','继续这段人生 →') : tr('Draw a life & play →','抽一份人生，开始 →'),'story-start')}
+    resume ? tr('Continue my story →','继续这段人生 →') : tr('Play a random applicant →','抽一份人生，开始 →'),'story-start')}
     <small>${resume ? esc(playerName(saved)) + ' · ' + esc(dateLabel(saved))
-      : tr('Random applicant · fictional people and schools · autosaved here', '随机身份 · 人物和学校均为虚构 · 自动存档在本机')}</small></div>`;
+      : tr('Random applicant · fictional people and schools · saves on this device', '随机身份 · 人物和学校均为虚构 · 自动存档在本机')}</small></div>`;
 }
 
 export function tableEnding(s) {
@@ -51,9 +51,9 @@ export function replayOption(s) {
   if (!previousDraft(s)) return '';
   return `<details class="story-replay">
     <summary>${tr('Same applicant, another path','用同一份背景重新申请')}</summary>
-    <p>${tr('Keep the same starting file. When you face a familiar decision, see what you chose last time. Starting replaces the autosave. Save this ending in a slot first if you want to revisit it.',
+    <p>${tr('Start over with the same applicant. At familiar decisions you’ll see what you picked last time. This replaces your autosave. Save this ending in another slot first if you want to keep it.',
       '带着相同的入学档案回到申请季。再到熟悉的路口，能看到上次做的选择。重新开始会覆盖自动存档，要保留这个结局可以先另存到存档位。')}</p>
-    ${btn(t('Saved runs'),'saves')} ${btn(tr('Reopen the file →','用这个人物重开 →'),'story-replay',{cls:'primary'})}
+    ${btn(t('Saved runs'),'saves')} ${btn(tr('Replay with this applicant →','用这个人物重开 →'),'story-replay',{cls:'primary'})}
   </details>`;
 }
 
@@ -75,14 +75,14 @@ function inMargin(s,where) {
 }
 
 function prepare(s) {
-  return question(tr('What goes in the first column?', '选校表格的第一列，填什么？'),
+  return question(tr('What comes first on your spreadsheet?', '选校表格的第一列，填什么？'),
     s.flags.secondCycle
-      ? tr('One year later. Your recommenders still have the file. You have a little more money and one more December.',
+      ? tr('A year later, your recommenders still have your letters. You have a little more cash and another December to lose.',
            '一年后。推荐人还留着那份文件。你多攒了一点钱，又迎来了十二月。')
-      : tr('You have a blank statement and six tabs open. Pick a priority. We’ll draft, ask for letters and build a shortlist. You pay only when you apply.',
+      : tr('Six tabs open. One blank statement. Pick a priority and we’ll draft your statement, ask for letters and build a shortlist. Fees are due when you apply.',
            '文书还是空的，浏览器已经开了六个标签页。选个方向，自动写文书、请人推荐、列出六所学校。递交时才扣费。'),
     shortcut(tr('Find people working on ', '找研究方向相近的导师 · ')+t(topics[s.player.profile.topic]),'prepare','topic') +
-    shortcut(tr('What’s left of the stipend after rent?', '按扣完房租剩下的钱选校'),'prepare','rent'),inMargin(s,'prep'));
+    shortcut(tr('Rank schools by stipend after rent', '按扣完房租剩下的钱选校'),'prepare','rent'),inMargin(s,'prep'));
 }
 
 function applications(s) {
@@ -100,20 +100,20 @@ function applications(s) {
   const named = s.prep.letters.filter(l=>l.asked).length;
   const label = batch.length ? tr(`Send ${batch.length} · ${money(total)} · ${energy} Energy`,`递交 ${batch.length} 份 · 共 ${money(total)} · ${energy} 精力`) : '';
   return question(route ? tr('Stipend minus rent, before tax','奖学金减房租，税前') : tr('Six labs, six versions of “passion”','六所学校，六种“热爱”'),
-    tr(`Letters requested from ${named} people. Applications sent so far · ${sent}. ${s.prep.waivers ? 'Fee waiver granted.' : 'Fees are charged one school at a time.'}`,
+    tr(`Letters requested from ${named} people. Applications sent so far · ${sent}. ${s.prep.waivers ? 'Fee waiver granted.' : 'You pay as each application goes out.'}`,
        `已请 ${named} 人写推荐信，递交了 ${sent} 份申请。${s.prep.waivers ? '申请费减免通过了。' : '每投一所才扣一次钱。'}`),
     (list ? `<ul class="story-shortlist">${list}</ul>` : '') +
     (batch.length ? shortcut(label,'file','','prominent') : '') +
-    (batch.length>1 ? `<small>${tr('Sending pauses if a new message needs you.','遇到需要你回复的消息，递交会暂停。')}</small>` : '') +
+    (batch.length>1 ? `<small>${tr('We’ll pause if a message needs a reply.','遇到需要你回复的消息，递交会暂停。')}</small>` : '') +
     (sent ? action(tr(`Close applications at ${sent} →`,`就投这 ${sent} 所，等消息 →`),'admissions') : '') +
-    (!batch.length && !sent ? open(tr('Review the application budget','查看申请预算'),'life') : ''));
+    (!batch.length && !sent ? open(tr('Check my application budget','查看申请预算'),'life') : ''));
 }
 
 function interview(s) {
   const app = pendingInterview(s);
   if (!app) return question(s.applications.some(a=>a.interview?.done)?
-    tr('The calls are over','通话结束'):tr('No interviews this cycle','这轮没有面试'),
-    tr('In March every portal updates at once. At 2 a.m.', '三月，所有申请系统约好了一起更新。凌晨两点。'),
+    tr('Interviews over','通话结束'):tr('No interviews this cycle','这轮没有面试'),
+    tr('In March every portal updates at once. At 2 a.m., as a courtesy.', '三月，所有申请系统约好了一起更新。凌晨两点。'),
     action(tr('Refresh my inbox →','刷新邮箱 →'),'decisions'));
   const q=interviewStep(app);
   const turn=interviewTurn(s,app);
@@ -121,8 +121,8 @@ function interview(s) {
   const faculty=s.advisors.find(a=>a.id===app.poiId);
   const last=app.interview.questions.at(-1);
   const stage=turn?.heading || tr(`Question ${number}/${total}`,`第${number}题（共${total}题）`);
-  const skip=turn?tr('Skip this school · use the first choices','剩下的面试题全选第一项'):
-    tr('Skip this call · use the first answers', '这场面试剩下的题都选第一项');
+  const skip=turn?tr('Skip this school · auto-pick the first options','剩下的面试题全选第一项'):
+    tr('Skip this interview · auto-pick the first answers', '这场面试剩下的题都选第一项');
   return question((turn?.byline || faculty.name)+' · '+schoolOf(app).name,q.them,
     q.options.map(o=>action(o.hint?o.label+' · '+o.hint:o.label,'interview',o.id,`data-target="${esc(app.schoolId)}"`)).join('')+
     shortcut(skip,'skip-interview','','subtle'),
@@ -143,18 +143,18 @@ function decisions(s) {
     return question(tr(`${sealed.length} sealed letter${sealed.length===1?'':'s'}`,`${sealed.length} 封未拆的信`),
       tr('One at a time, or all at once? The portal remembers where you stopped.', '一封一封拆，还是一口气读完？读到哪封，系统就存到哪封。'),
       action(tr('Open · ','拆开 · ')+schoolOf(next).name,'decision-open',next.schoolId,'','prominent') +
-      (sealed.length > 1 ? shortcut(tr('Read all at once','一次读完'),'read-rest') : '') + mail,
+      (sealed.length > 1 ? shortcut(tr('Open all the letters','一次读完'),'read-rest') : '') + mail,
       `<div class="story-envelope" aria-hidden="true">${icon('mail',42)}<span>${esc(playerName(s))}<br>c/o Graduate Admissions</span></div>`);
   }
-  if (cycleComplete(s)) return question(tr('No seat this fall','今年没拿到录取'),
-    s.flags.secondCycle ? tr('Two Decembers. The file is complete.', '连申两年，都没拿到录取。')
-      : tr('Your letters and draft stay on file. The next class starts a year later.', '推荐信和文书都留档。想赶下一届入学，得多等一年。'),
+  if (cycleComplete(s)) return question(tr('No offers this fall','今年没拿到录取'),
+    s.flags.secondCycle ? tr('Two Decembers of applications. That’s the last decision.', '连申两年，都没拿到录取。')
+      : tr('Your letters and draft stay on file. You can apply again for next year’s class.', '推荐信和文书都留档。想赶下一届入学，得多等一年。'),
     action(s.flags.secondCycle ? tr('Read the last page','结束申请，看结局') : tr('Apply again in October','十月再申请'),'close-cycle') + mail);
   const waiting = s.applications.filter(a=>a.waitlisted && !a.resolved);
   const offers = opened.filter(a=>s.offers.includes(a.schoolId));
-  return question(offers.length ? tr('Where would you live?', '接受哪所学校的录取？') : tr('On the list','候补名单'),
-    offers.length ? tr('Monthly stipend after rent, before tax. Open a reply to accept or decline.', '金额是每月扣完房租、还没交税的余额。打开回执，可以接受或婉拒。')
-      : tr('They’ll know in April. So will you.', '四月才知道候补能不能转正。'),
+  return question(offers.length ? tr('Where would you live?', '接受哪所学校的录取？') : tr('On the waitlist','候补名单'),
+    offers.length ? tr('Monthly stipend after rent, before tax. Open an offer to accept or decline.', '金额是每月扣完房租、还没交税的余额。打开回执，可以接受或婉拒。')
+      : tr('The waitlist moves in April. Meanwhile, every university on earth will email you a survey.', '四月才知道候补能不能转正。'),
     offers.map(a => {
       const sc = schoolOf(a), advisor = s.advisors.find(x => x.id===a.poiId);
       return btn(`<span><b>${esc(sc.name)} · ${money(sc.stipend - sc.rent)}</b><small>${esc(advisor.name)} · ${esc(t(topics[advisor.topic]))}</small></span>›`,
@@ -172,10 +172,10 @@ function progress(s) {
 function margin(s,p) {
   const note=fridayNote(s,p);
   if (!note) return '';
-  const title=note.shared ? tr('Friday · the circled point','周五 · 圈出的那个点') : tr('The half page you kept','留下的那半页纸');
+  const title=note.shared ? tr('Friday lunch notes','周五 · 圈出的那个点') : tr('The half page you kept','留下的那半页纸');
   const checked=note.met ? tr(`${note.peer.name} helped check this. Save 2 Energy.`,`${note.peer.name} 帮你复核了，少花 2 点精力。`) : '';
-  const verb=p.status==='Rebuttal' ? tr('Use it in my response', '写进审稿回复')
-    : note.shared ? tr('Reopen and document the failure','重开稿件，补全失败记录') : tr('Rewrite the claim around this limit','改写结论，写明在哪些情况下才成立');
+  const verb=p.status==='Rebuttal' ? tr('Cite this in my rebuttal', '写进审稿回复')
+    : note.shared ? tr('Reopen the draft and document what failed','重开稿件，补全失败记录') : tr('Revise the claim to explain its limits','改写结论，写明在哪些情况下才成立');
   const cost=` −${note.cost} ${t('Energy')}`;
   return `<aside class="story-margin"><b>${title}</b><p>${local(note.line)}</p>
     ${checked?`<small>${esc(checked)}</small>`:''}
@@ -190,8 +190,8 @@ function plan(s) {
   const other = opts.find(f=>f.id!==primary.id && ['rest','sleep','life'].includes(f.id));
   const rest = opts.filter(f=>f!==primary && f!==other);
   const fast = s.story.fast;
-  return question(tr(`What gets your time ${period}?`,`${period}，时间留给谁？`),
-    fast ? tr('Play this turn, then follow my routine until a decision or three months pass.', '先按我的选择行动，再按偏好处理日常。遇到决定，或最多三个月后停下。') : t(primary.desc),
+  return question(tr(`What will you do ${period}?`,`${period}，时间留给谁？`),
+    fast ? tr('Pick this turn’s plan. Your routine takes over until the next decision or three months pass.', '先按我的选择行动，再按偏好处理日常。遇到决定，或最多三个月后停下。') : t(primary.desc),
     shortcut(t(primary.name) + (fast ? ' »' : ' →'),'focus',primary.id,'prominent') + (other ? take(other) : '') +
     (rest.length ? more(tr('Other plans','换个安排'),rest.map(take).join('')) : ''), progress(s));
 }
@@ -203,13 +203,13 @@ function chapter(s) {
       const n = Math.round(s.player.stats[k]-before[k]);
       return n ? `${t(k)} ${n>0?'+':''}${n}` : '';
     }).filter(Boolean).join(' · ');
-    return question(tr('Close the notebook','这段时间过得怎么样？'),delta,action(tr('Keep going →','继续 →'),'dismiss-report'),progress(s));
+    return question(tr('How did that go?','这段时间过得怎么样？'),delta,action(tr('Keep going →','继续 →'),'dismiss-report'),progress(s));
   }
   if (s.stage !== 'plan' || s.event) return '';
   const beat = storyBeat(s);
   if (!beat) return plan(s);
   const { id, friday, request, project, item } = beat;
-  if (project && project.id !== s.activeProjectId) return question(tr('Another file needs you','还有一个课题没做完'),
+  if (project && project.id !== s.activeProjectId) return question(tr('Another project needs attention','还有一个课题没做完'),
     project.title+' · '+t(project.status),action(tr('Open this draft','切到这个项目'),'select-project',project.id));
   switch (id) {
     case 'references':
@@ -217,22 +217,22 @@ function chapter(s) {
       const writing = id === 'references';
       const track = trackById[s.jobs.track];
       const pause = shortcut(tr('Check back next month','下个月再说'),'job-search','later');
-      const manual = shortcut(tr('Leave this to me','之后我自己安排'),'job-search','manual');
+      const manual = shortcut(tr('Manage my own job search','之后我自己安排'),'job-search','manual');
       if (writing) {
         const n = beat.writers.length;
-        return question(tr('One more letter. Or four.','求职推荐信还差几封？'),
-          tr(`${beat.count}/${LETTERS_REQUIRED} yeses. One must come from your advisor. You once asked people to get you in. Now you need them to get out.`,
+        return question(tr('Job references','求职推荐信还差几封？'),
+          tr(`${beat.count}/${LETTERS_REQUIRED} letters lined up. One has to come from your PI. You needed letters to get in. Now you need them to get out.`,
             `已有 ${beat.count}/${LETTERS_REQUIRED} 人答应，其中必须包括导师。当年求他们写信送你进来，现在要请他们送你出去。`),
           shortcut(tr('Email ','发信给 ')+beat.writers.map(w=>w.name).join(' · ')+` (−${4*n} ${t('Energy')})`,'job-search','ask')+
-          pause + more(tr('Other options','其他选择'), open(tr('Choose writers myself','自己选推荐人'),'dashboard')+manual));
+          pause + more(tr('Other options','其他选择'), open(tr('Pick my own references','自己选推荐人'),'dashboard')+manual));
       }
       const [first] = beat.listings, n = beat.listings.length;
       const one = s.player.stats.energy >= efforts.tailored.energy ?
-        shortcut(tr('Tailor one for ','精投一家 · ')+first.name+` (−${efforts.tailored.energy} ${t('Energy')})`,'job-search','tailored') : '';
+        shortcut(tr('Tailor my application for ','精投一家 · ')+first.name+` (−${efforts.tailored.energy} ${t('Energy')})`,'job-search','tailored') : '';
       return question(t(track.name),t(first.hook),
         `<ul class="story-shortlist">${beat.listings.map(e=>`<li><b>${esc(e.name)}</b> · ${esc(t(e.where))}</li>`).join('')}</ul>`+
         shortcut(tr(`Apply to ${n} · −${n*efforts.standard.energy} Energy`,`投递 ${n} 份 · −${n*efforts.standard.energy} 精力`),'job-search','standard')+
-        one + pause + more(tr('Other options','其他选择'), open(tr('All job boards','全部招聘网站'),'browser','jobs')+manual));
+        one + pause + more(tr('Other options','其他选择'), open(tr('Browse all job postings','全部招聘网站'),'browser','jobs')+manual));
     }
     case 'friday':
       return question(tr('Friday, 12:04','周五，12:04'),local(friday.text(s.story.choices,s.story.route==='rent',s)),
@@ -243,25 +243,25 @@ function chapter(s) {
       return question(s.advisor.name + ' · LabChat',requestText(s,request),
         (s.player.stats.energy >= cost ? action(tr(`Take it on · −${cost} Energy`,`我来做 · −${cost} 精力`),'req-do',request.id) : '') +
         (!request.pushed ? action(tr('Ask for more time','商量能否延期'),'req-push',request.id) : '') +
-        action(tr('Say no','拒绝这次请求'),'req-decline',request.id));
+        action(tr('Decline the request','拒绝这次请求'),'req-decline',request.id));
     }
     case 'rebut': return question(tr('Reviewer 2 has questions','二号审稿人有些问题'),project.title,
-      reviewNotes(project.reviewers) + action(tr('Answer each point carefully · −10 Energy','逐条认真回复 · −10 精力'),'rebut','careful') + action(tr('Run the extra experiment · −18 Energy','补做实验 · −18 精力'),'rebut','experiments') + margin(s,project) + open(tr('Write in OpenRegret','打开 OpenRegret 自己写回复'),'browser','openregret'));
+      reviewNotes(project.reviewers) + action(tr('Reply point by point · −10 Energy','逐条认真回复 · −10 精力'),'rebut','careful') + action(tr('Run the extra experiment · −18 Energy','补做实验 · −18 精力'),'rebut','experiments') + margin(s,project) + open(tr('Draft my reply in OpenRegret','打开 OpenRegret 自己写回复'),'browser','openregret'));
     case 'recycle': return question(tr('“We regret to inform you…”','“很遗憾地通知您……”'),project.title,
-      reviewNotes(project.reviewers) + action(tr('Improve the evidence · −6 Energy','补实验证据 · −6 精力'),'recycle','revise') + action(tr('Tell the story differently · −4 Energy','改写论文主张 · −4 精力'),'recycle','reframe') + margin(s,project) +
-      action(tr('Put this project away','放弃这篇稿子'),'recycle','abandon'));
-    case 'submit-now': return question(tr('The draft is cleared','导师同意投稿了'),tr('Choose a venue. The four checks run when you submit.', '选好投稿去处，系统会自动走完四项检查。'),
+      reviewNotes(project.reviewers) + action(tr('Add experimental evidence · −6 Energy','补实验证据 · −6 精力'),'recycle','revise') + action(tr('Rewrite the pitch · −4 Energy','改写论文主张 · −4 精力'),'recycle','reframe') + margin(s,project) +
+      action(tr('Abandon the paper','放弃这篇稿子'),'recycle','abandon'));
+    case 'submit-now': return question(tr('Your PI approved the draft','导师同意投稿了'),tr('Pick a venue. We’ll run the four checks when you submit.', '选好投稿去处，系统会自动走完四项检查。'),
       openVenues(s,project).map(v=>shortcut(tr('Submit to ','投稿到 ')+v.name,'submit-now',v.id)).join(''),progress(s));
     case 'revise': return question(tr('Passed, with revisions','通过，须修改'),t(item.line),
       action(t(item.label)+` · ${item.done}/${item.effort} · −6 ${t('Energy')}`,'revise',item.id));
-    case 'deposit': return question(tr('One last PDF','最后一个 PDF'),tr('The committee has signed. The margins now face a higher authority.','委员会签完字了。页边距要接受更高级别的审查。'),action(tr('Deposit my dissertation','提交学位论文'),id));
+    case 'deposit': return question(tr('One last PDF','最后一个 PDF'),tr('The committee signed off. Now the library gets to reject your margins.','委员会签完字了。页边距要接受更高级别的审查。'),action(tr('Deposit my dissertation','提交学位论文'),id));
     case 'schedule-defense': return question(tr('Book a room','订一间教室'),s.program.name,action(tr('Schedule the defense','排定答辩日期'),id));
-    case 'start-thesis': return question(tr('A document of your own','一份属于自己的文件'),tr('It starts with the acknowledgments. You know those names.', '先写致谢。至少这些名字你都知道。'),action(tr('Start the dissertation','开始写学位论文'),id));
-    case 'decide-thesis': return question(tr('An afternoon without meetings','一个没有会议的下午'),tr('If these papers belong together, what question are they answering?', '如果这些论文连得起来，它们回答的究竟是哪一个问题？'),action(tr('Choose a thesis question','定下学位论文要回答的问题'),id));
+    case 'start-thesis': return question(tr('The blank dissertation','一份属于自己的文件'),tr('Start with the acknowledgments. It’s the only section of the dissertation you can write without opening a PDF.', '先写致谢。至少这些名字你都知道。'),action(tr('Start the dissertation','开始写学位论文'),id));
+    case 'decide-thesis': return question(tr('An afternoon without meetings','一个没有会议的下午'),tr('If these papers belong in one dissertation, what question do they answer?', '如果这些论文连得起来，它们回答的究竟是哪一个问题？'),action(tr('Choose a thesis question','定下学位论文要回答的问题'),id));
     case 'send-advisor': return question(tr('Ready to be read?','敢发出去了吗？'),s.advisor.name,
-      action(tr('Send the draft for comments','把初稿发给导师'),id),progress(s));
+      action(tr('Send my draft to my advisor','把初稿发给导师'),id),progress(s));
     case 'start-project': return question(tr('The lab has a “small” project','组里有个“小”课题'),s.advisor.name+' · '+t(topics[s.advisor.topic]),
-      action(tr('Find out how small','查看新课题的工作量'),id));
+      action(tr('Check the workload','查看新课题的工作量'),id));
     default: return plan(s);
   }
 }
@@ -277,7 +277,7 @@ export function recent(s,fold=false) {
   if (!entries.length || s.phase === 'prep') return '';
   const label = s.story.policy === 'highlights' ? tr('Highlights','快读') : s.story.policy === 'protect' ? tr('Time off first','优先休息') : tr('Research first','优先研究');
   const title = routine.length ? tr(`${label} · ${n} automatic step${n===1?'':'s'}`,`${label} · 自动处理了 ${n} 步`)
-    : tr('Just before this','刚刚发生的事');
+    : tr('Recent activity','刚刚发生的事');
   const previous = list => `<ol>${list.map(e=>`<li>${esc(entryText(s,e))}</li>`).join('')}</ol>`;
   if (fold) return `<div class="story-recent folded">${more(title,previous(entries))}</div>`;
   const expanded = routine.length ? more(title,previous(routine)) : '';
@@ -287,12 +287,12 @@ export function recent(s,fold=false) {
 function speedOptions(s) {
   const policies = [
     ['off',tr('1× · I’ll handle each turn','常速 · 每步自己来')],
-    ['work',tr('» Research first · take requests when I have energy','加速 · 优先研究，有精力就帮忙')],
+    ['work',tr('» Research first · accept requests if I have energy','加速 · 优先研究，有精力就帮忙')],
     ['protect',tr('» Time off first · ask for extensions sooner','加速 · 优先休息，忙不过来就申请延期')],
-    ['highlights',tr('»» Highlights · also handle campus errands, short admin meetings and starting the next project','快读 · 也代办校园杂事、临时行政会议，接着开下个课题')],
+    ['highlights',tr('»» Highlights · also handle errands, brief admin meetings and starting new projects','快读 · 也代办校园杂事、临时行政会议，接着开下个课题')],
   ];
-  return `<aside class="story-speed story-actions"><b>${tr('How should the weeks pass?','日子怎么过？')}</b>
-    <p>${tr('After enrollment, fast play handles routine meetings, requests, plans and drafts. It opens paper decisions immediately. You still choose where to publish and whether to stay. Each jump covers at most three months.',
+  return `<aside class="story-speed story-actions"><b>${tr('How fast do you want to play?','日子怎么过？')}</b>
+    <p>${tr('After enrollment, fast play handles routine meetings, requests, plans and drafts. It opens paper decisions right away. You still pick venues and decide whether to stay. Each jump covers up to three months.',
     '入学后，加速会代答日常组会、处理请求、安排行程、送审初稿，并直接拆开论文结果。投稿去向与去留仍由你决定。每次最多跳过三个月。')}</p>
     ${policies.map(([id,label])=>shortcut(label,'speed',id,(s.story.policy||'off')===id?'prominent':'')).join('')}</aside>`;
 }
@@ -313,17 +313,17 @@ export function storyScene(s) {
 
 export function examPace(s) {
   return `<label class="story-exam"><input type="checkbox" id="exam-quick" ${s.story.fast ? 'checked':''}>
-    <span><b>${tr('Skip the live exam','跳过现场口试')}</b><small>${tr('Use my record and the strategy I choose below. No performance bonus.', '按已有表现和下方所选策略判定，不计现场加成。')}</small></span></label>`;
+    <span><b>${tr('Skip the live exam','跳过现场口试')}</b><small>${tr('Your record and the strategy you pick below determine the outcome. You’ll miss the live performance bonus.', '按已有表现和下方所选策略判定，不计现场加成。')}</small></span></label>`;
 }
 
 export function quickConference(s,ui) {
   if (!s.trip || s.trip.phase === 'visa' || s.trip.caughtScene || ['intro','game','qa'].includes(ui.talkStage)) return '';
   return `<section class="story-conference"><h2>${tr('Skip ahead to the flight home?', '快进到回程航班？')}</h2>
-    <p>${tr('Pick a schedule for the remaining days. Any talk and questions left are decided by your preparation, communication and energy.',
+    <p>${tr('Pick a schedule for the remaining days. Your preparation, communication and energy determine how the rest of the talk and Q&A go.',
     '选好剩余行程。尚未完成的报告和提问，会按你的准备、表达和精力判定。')}</p>
     <div class="story-actions">${shortcut(tr('Sessions and posters','听报告，看海报'),'conference','learn')}
     ${shortcut(tr('Coffee and conversations','喝咖啡，认识同行'),'conference','meet')}</div>
-    <small>${tr('Or play each day below.','也可以在下面逐日行动。')}</small></section>`;
+    <small>${tr('Or play through each day below.','也可以在下面逐日行动。')}</small></section>`;
 }
 
 export function storyApp(s, ui) {

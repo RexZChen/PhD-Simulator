@@ -243,7 +243,8 @@ test.describe('One screen on a phone',()=>{
     const cards=page.locator('.j-feed-card');
     await expect(cards).toHaveCount(5);
     const lab=cards.filter({hasText:'LabChat'});
-    await lab.locator(':scope > summary').tap();
+    // A follow-up on a failed experiment may already have opened LabChat.
+    if(!await lab.evaluate(card=>card.open)) await lab.locator(':scope > summary').tap();
     await lab.locator('.j-feed-ask').tap();
     await expect(lab.locator('.j-feed-reply')).toBeVisible();
     await expect(page.locator('.j-feed-ask')).toHaveCount(0);

@@ -28,7 +28,9 @@ export const kinds = [
   'circle','payday','sighting','mixer','podium','floor','byline','figure',
   'together','confide','reachOut','setback','paperwork','lease','flatmate',
   'committee','retention','ride','groceries','neighbor','defenseTalk','prelimPrep','proposalTalk','sideStory',
-  'target','zoom','visit','shortlist',
+  'patentDisclosure','patentExplain','patentUse','patentClaims','patentAction','patentDecision',
+  'pdProject','pdSign',
+  'target','zoom','visit','shortlist','searchPlan','labList','companyList','labCall','companyCall','startDate',
   'motivation','temper','cv','filing','route','interviewPrep','interview','letters','offer','again','friday','event','night','buddy','review','paper',
   'revise','exam','policy','meeting','crisis','visa','trip','caught','job','after','resume','submit',
   'gift','request','defense','approval','deposit','activity','end','statement','writer','reuse',
@@ -84,6 +86,7 @@ const validPage = (s,p) => p && kinds.includes(p.kind) && code(p.key) && code(p.
   && (p.result===undefined || code(p.result))
   && [p.note,p.aside].every(i=>i===undefined || (index(i,s) && i<s.history.length))
   && (p.before===undefined || (p.before && ['hope','health','advisor','money','visibility'].every(k=>Number.isFinite(p.before[k]))))
+  && (p.valueAdded===undefined || p.kind==='pdProject' && natural(p.valueAdded) && p.valueAdded<=3)
   && (p.ref === undefined || code(p.ref)) && (p.value===undefined || Number.isFinite(p.value));
 export function validJourney(s) {
   const j=s.journey;
@@ -97,6 +100,8 @@ export function validJourney(s) {
     && (j.returning==null || (natural(j.returning.month) && j.returning.month<=s.month &&
       ['home','conference'].includes(j.returning.from) && natural(j.returning.weeks)))
     && (j.vote===undefined || ['prelim','proposal'].includes(j.vote) && s.stage==='milestone' && s.milestoneKind===j.vote)
+    && (j.patentEdition===undefined || j.objectives && j.patentEdition===1)
+    && (j.searchFrom===undefined || j.objectives && natural(j.searchFrom) && j.searchFrom<=j.pages?.length)
     && (j.interactiveFrom===undefined || (natural(j.interactiveFrom) && j.interactiveFrom<=j.pages?.length))
     && j.reconstructing===undefined
     && (j.dives===undefined || natural(j.dives) && j.dives<=3 && s.phase==='prep' &&

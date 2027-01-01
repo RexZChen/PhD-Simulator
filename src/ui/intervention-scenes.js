@@ -19,7 +19,7 @@ const signature=b=>({
 })[b?.id];
 
 export function interventionName(p) {
-  if(p.kind==='interval') return tr('Time I kept','给自己留的时间');
+  if(p.kind==='interval') return tr('Time I saved','给自己留的时间');
   const key=p.key.split('@')[0];
   return examName(key)+' · '+(p.kind==='audit'?tr('File check','材料预审'):tr('Petition','复议'));
 }
@@ -37,7 +37,7 @@ export function registrarSlip(s,scene) {
   const vote=reason==='vote';
   const date=shortLabel(g.date,s);
   const mark=vote?tr('Not passed','未通过'):g.metric==='course'?tr('Coursework','课程进度'):
-    g.chapters?tr(`Incl. ${g.chapters} ch.`,`含 ${g.chapters} 章`):
+    g.chapters?tr(`Including ${g.chapters} ch.`,`含 ${g.chapters} 章`):
     g.kind==='defense' && negotiating(s) && !openQuestion(s)?tr('Agreed with advisor','已达标的工作'):tr('Accepted','一作已录用');
   const count=vote?tr('Attempt ','第 ')+s.milestones[g.kind+'Attempts']+tr('',' 次'):
     g.kind==='defense' && openQuestion(s)?g.have:g.have+' / '+g.need;
@@ -58,48 +58,48 @@ function audit(s,b) {
   const pending=g.kind==='defense' && openQuestion(s);
   const agreed=g.kind==='defense' && negotiating(s) && !pending;
   const extended=longRun(s);
-  const title=b.final?tr('The date is in ink','最后期限快到了'):renewal?tr('What will you do with it?','延期批了，先补哪一项？'):
+  const title=b.final?tr('The deadline is set','最后期限快到了'):renewal?tr('How will you spend the time?','延期批了，先补哪一项？'):
     g.metric==='course'?tr('An incomplete','还差一门课'):
-    pending?tr('A blank on the form','答辩条件还没谈妥'):
+    pending?tr('Defense requirements still up in the air','答辩条件还没谈妥'):
     tr(d===1?'One paper short':d+' papers short','还差 '+d+' 篇');
   const body=(b.final && extended?
-    tr('The room still needs a name. Your enrollment already has an end date.','学院提醒你，答辩材料还没齐，学籍快到期了。'):
+    tr('You still haven’t booked a defense room. The registrar’s already picked your last day.','学院提醒你，答辩材料还没齐，学籍快到期了。'):
     b.final?
-    tr('The room still needs a name. The last paycheck already has a date.','学院提醒你，答辩材料还没齐，工资快停了。'):
+    tr('You still haven’t booked a defense room. Payroll’s already picked your last payday.','学院提醒你，答辩材料还没齐，工资快停了。'):
     renewal && extended?
-    tr('The room booking moved. The enrollment deadline didn’t.','考试可以推迟。教务员提醒你，学籍到期日没变。'):
+    tr('The room booking changed. Your enrollment deadline didn’t.','考试可以推迟。教务员提醒你，学籍到期日没变。'):
     renewal?
-    tr('The room booking moved. The last paycheck didn’t.','考试可以推迟。财务提醒你，最后一笔工资照旧发到原定月份。'):
+    tr('The room booking changed. Your last payday didn’t.','考试可以推迟。财务提醒你，最后一笔工资照旧发到原定月份。'):
     unbooked?tr('“When are you defending?” You ask the department. They ask you the same thing.',
       '答辩还没排上。你问系里等谁签字。系里说，等你把材料补齐。'):
     pending?tr('“What did your advisor say?” You show them an empty inbox.','教务员问：“在审的论文也能算吗？”你给导师发的那封邮件还没等到回复。'):
     agreed?tr('“What did you two agree on?” You unfold your copy.','教务员帮你核对开题后完成的论文。“咱们按你和导师谈好的条件算。”'):
     tr('The registrar circles the number in red. “Everyone misses the small print.”','教务员在材料清单上圈出你没达标的那一项。“这行小字，年年都有人漏看。”'))+
-    (g.metric==='course'?tr(' You need the credits to sit the prelim.',' 学分不够，进不了预考。'):
+    (g.metric==='course'?tr(' You need those credits to take the prelim.',' 学分不够，进不了预考。'):
       pending && extended?tr(' Settle the terms with your advisor before enrollment ends.',' 学籍到期前，得和导师谈妥答辩条件。'):
       pending?tr(' Settle the terms with your advisor before funding runs out.',' 资助到期前，得和导师谈妥答辩条件。'):
-      g.agreed && g.minAccepted<g.need?tr(` At least ${g.minAccepted} must be accepted. A review receipt can cover the rest.`,
+      g.agreed && g.minAccepted<g.need?tr(` At least ${g.minAccepted} must be accepted. Papers under review count toward the rest.`,
         ` 至少 ${g.minAccepted} 篇得录用。剩下的可以用在审论文凑齐。`):
       tr(' Only acceptances count. Miss the cutoff and you could leave with an MS.',
         ' 只有录用的论文才算数。到期还差论文，可能只能拿硕士离校。'));
   const ready=draft && ['Ready','Advisor Review'].includes(draft.status);
   const immature=draft && !ready && (draft.draft+20<60 || draft.progress+15<40);
-  const note=immature?tr('Research '+Math.floor(draft.progress)+'/40 · draft '+Math.floor(draft.draft)+'/60. Still needs work after the cut.',
+  const note=immature?tr('Research '+Math.floor(draft.progress)+'/40 · draft '+Math.floor(draft.draft)+'/60. Even a short paper needs more work.',
     '研究 '+Math.floor(draft.progress)+'/40 · 初稿 '+Math.floor(draft.draft)+'/60，改成短文也得补实验或写作'):
-    ready?tr('Once cleared, a one-month review · less prestige','改成短文，投出后一个月出结果，曝光少'):
-      tr('Cut scope and sleep · one month after submission','熬夜删成短文，投出后一个月出结果');
+    ready?tr('Decision a month after submission · less exposure','改成短文，投出后一个月出结果，曝光少'):
+      tr('Lose sleep cutting pages · decision in one month','熬夜删成短文，投出后一个月出结果');
   const labels={
-    plan:g.metric==='course'?[tr('Protect the lab time','照常做实验，暂不补交作业'),tr('Keep the usual study schedule','照旧修课')]:
-      draft?[tr('Keep the full paper','继续写长文，不改投短文'),tr('More exposure if accepted · reviews can run late','录用后曝光更多，结果可能赶不上截止日')]:
-      b.pending.length?[tr('Wait for the reviews','先等审稿结果'),tr('Leave my work schedule alone','手头的事照旧做')]:
-      [tr('Keep my research time','把时间留给课题'),tr('No new commitments','暂时不接别的事')],
-    study:[tr('Redo the missing assignment','补交作业'),tr('10 course points · less time in the lab','课程进度 +10，少做一轮实验')],
-    short:draft && [label(s,draft)+tr(' · Aim for the workshop',' · 改成短文投研讨会'),note],
-    together:b.partner && [tr('Write it tonight with ','今晚和')+givenName(b.partner)+tr('','合写短文投出去'),
-      tr('Lead author · decision in one month · health −7, energy −19','你当一作 · 一个月出结果 · 健康 −7，精力 −19')],
-    back:signer && [tr('Get a signature now','提前办好延期申请的签字'),signature(signer)+tr(' · less friction if I appeal',' · 以后申请延期，少和导师起冲突')],
-    rest:[tr('Take the weekend off','这周末，先不碰邮箱'),tr('Recover energy · costs trust','恢复精力，损失信任')],
-    practice:[tr('Rehearse with the lab','找同门排练'),tr('Get ready for questions · costs energy','多练几轮问答，消耗精力')],
+    plan:g.metric==='course'?[tr('Do my lab work and leave the assignment','照常做实验，暂不补交作业'),tr('Keep my class schedule','照旧修课')]:
+      draft?[tr('Stick with the full-length paper','继续写长文，不改投短文'),tr('More visibility if accepted · reviews could come too late','录用后曝光更多，结果可能赶不上截止日')]:
+      b.pending.length?[tr('Wait for the reviews','先等审稿结果'),tr('Keep working as planned','手头的事照旧做')]:
+      [tr('Reserve the time for research','把时间留给课题'),tr('No new commitments','暂时不接别的事')],
+    study:[tr('Turn in the missing assignment','补交作业'),tr('Course progress +10 · less lab time','课程进度 +10，少做一轮实验')],
+    short:draft && [label(s,draft)+tr(' · Cut it to a workshop paper',' · 改成短文投研讨会'),note],
+    together:b.partner && [tr('Write and submit tonight with ','今晚和')+givenName(b.partner)+tr('','合写短文投出去'),
+      tr('First author · decision in a month · health −7, energy −19','你当一作 · 一个月出结果 · 健康 −7，精力 −19')],
+    back:signer && [tr('Get my extension form signed now','提前办好延期申请的签字'),signature(signer)+tr(' · less pushback if I appeal',' · 以后申请延期，少和导师起冲突')],
+    rest:[tr('Take the weekend off','这周末，先不碰邮箱'),tr('Recover energy · lose trust','恢复精力，损失信任')],
+    practice:[tr('Practice Q&A with my lab','找同门排练'),tr('Sharpen my answers · costs energy','多练几轮问答，消耗精力')],
   };
   const cutoff=extended?tr('Enrollment ends','学籍到期'):tr('End of funding','资助截止');
   return chapter('report',title,body,labels,(unbooked?cutoff:examName(g.kind))+' · '+tr('File check','材料预审'));
@@ -111,56 +111,56 @@ function hearing(s,b) {
     canContinue?tr('Before you sign','还有一次机会'):tr('The other side of the form','离校前，还能做一件事');
   let body;
   if(!canContinue) {
-    const why=reason==='vote'?tr('No further sitting was approved.','重考申请没再获批。'):
+    const why=reason==='vote'?tr('The department denied your request for a retake.','重考申请没再获批。'):
       reason==='clock' && !b.shortfall && longRun(s)?tr('Enrollment ended before you could defend.','没能赶在学籍到期前答辩。'):
       reason==='clock' && !b.shortfall?tr('The room was never booked. The funding ran out.','答辩室没订上，经费先到期了。'):
-      tr('The deadline has passed. No further extension was approved.','已经过了截止日，学院没再批延期。');
+      tr('You missed the deadline. The department denied your extension.','已经过了截止日，学院没再批延期。');
     body=why+(degree?tr(' Your PhD ends with an MS.',' 博士读到这里，能领一张硕士文凭。'):
       tr(' You leave without a degree.',' 学分不够，没能拿到学位。'))+
-      tr(' The back of the form asks what to forward.',' 教务员问：“走之前，想先把手上的论文安排好，还是找人帮你看看简历？”');
+      tr(' The coordinator offers to help with one last thing. “Your paper or your résumé?”',' 教务员问：“走之前，想先把手上的论文安排好，还是找人帮你看看简历？”');
   } else if(reason==='vote') {
-    body=tr('The committee voted no. Someone has already filled in your exit date in pencil. You can ask for one more sitting.',
+    body=tr('The committee voted no. Someone’s already penciled in your exit date. You can still ask for one last retake.',
       '委员会没让你过。离校日期已经有人替你填了，用的是铅笔。还能争取最后一次重考。');
   } else if(reason==='clock') {
-    body=tr('The last defense slot just opened up. The professor who canceled left the sandwiches.',
+    body=tr('The last defense slot just opened up. “Can you go on now? We still have the sandwiches.”',
       '今天最后一场答辩临时取消了。教务员问：“现在能上吗？连三明治都给你留着。”');
   } else if(reason==='condition') {
-    body=tr('Your conditional pass expires without an acceptance. The registrar holds the envelope open. “Anything to add?”',
+    body=tr('Your conditional pass is expiring. No acceptance email yet. The coordinator says you can still ask for an extension.',
       '预考时答应补交的论文录用通知，到期还没拿到。教务员提醒你，还能申请一次延期。');
   } else {
-    body=tr('You’re off the list for today. The registrar turns the form over. “There’s a box back here.”',
+    body=tr('Your paperwork was incomplete. You’re off today’s exam list. The coordinator flips the form over. “You can request an extension here.”',
       '因为材料不齐，你没排上今天的考试。教务员翻到表格背面：“这儿可以申请延期。”');
   }
   const ends=degree?tr('Leave with an MS','拿硕士离校'):tr('Leave without a degree','离校，不授予学位');
   return chapter('office',title,body,{
-    room:[tr('Take the room today','接下空出的名额，今天就答辩'),tr('No rehearsal','来不及排练了')],
-    wait:review && [tr('File my submission receipt','用投稿回执申请延到审稿结束'),tr('Hold until ','等到 ')+next(s,review)+tr(' · still needs acceptance','，仍须录用')],
-    file:b.draft && [label(s,b.draft)+tr(' · Send four pages tonight',' · 今晚改成四页短文投出去'),
-      tr('Workshop · a month to get accepted · lose sleep and trust','一个月内必须录用 · 伤身体，导师也会不满')],
+    room:[tr('Defend today','接下空出的名额，今天就答辩'),tr('No time to rehearse','来不及排练了')],
+    wait:review && [tr('Request an extension with my submission receipt','用投稿回执申请延到审稿结束'),tr('Wait until ','等到 ')+next(s,review)+tr(' · still needs acceptance','，仍须录用')],
+    file:b.draft && [label(s,b.draft)+tr(' · Submit a four-page version tonight',' · 今晚改成四页短文投出去'),
+      tr('Workshop decision in a month · lose sleep and trust','一个月内必须录用 · 伤身体，导师也会不满')],
     cosign:signer && [signer.name?tr('Ask '+signature(signer)+' to co-sign','请 '+signature(signer)+' 签字帮我延期'):
       tr('Appeal with ','凭')+signature(signer)+tr('','申请延期'),
-      shortLabel(extra,s)+tr(' · ',' · ')+(filed?tr('Already signed','已提前签字'):tr('Strain with my advisor','导师关系受损'))],
-    teach:extra!=null && [tr('Take another class as TA','再当一门课的助教，换取延期'),tr('Until ','延至 ')+shortLabel(extra,s)+tr(' · costs energy','，消耗精力')],
-    master:[ends,tr('Decline the appeal · ends the PhD','不再申请延期，结束博士生涯')],
+      shortLabel(extra,s)+tr(' · ',' · ')+(filed?tr('Already signed','已提前签字'):tr('Risk upsetting my advisor','导师关系受损'))],
+    teach:extra!=null && [tr('TA another course','再当一门课的助教，换取延期'),tr('Until ','延至 ')+shortLabel(extra,s)+tr(' · costs energy','，消耗精力')],
+    master:[ends,tr('Decline to appeal · leave the PhD','不再申请延期，结束博士生涯')],
     fail:[ends,tr('Close my file','放弃延期，办理退学')],
-    credit:[tr('Keep my name on the work','保留论文署名，留下私人邮箱'),ends],
+    credit:[tr('Protect my authorship credit','保留论文署名，留下私人邮箱'),ends],
     job:[b.friend?tr('Ask '+givenName(b.friend)+' for a job lead','请'+givenName(b.friend)+'帮我内推'):
-      tr('Take the last careers appointment','约一次就业咨询'),ends],
+      tr('Book the last career center appointment','约一次就业咨询'),ends],
   },examName(g.kind)+' · '+tr('Graduate Studies','研究生院'));
 }
 
 const plan={
-  write:[['Finish the draft','接着写论文初稿'],['Writing · less energy','推进写作，消耗精力'],['You find a cleaner way to say “more work is needed.”','“有待进一步研究”终于换了种写法。']],
-  research:[['Keep the lab time','把时间用来跑自己的实验'],['Run the experiments · less energy','做实验，消耗精力'],['A new row in the table. You know how long a row takes.','表格多了一行。只有你知道一行要花多久。']],
-  career:[['Practice interviewing','练习面试'],['Prepare for jobs · put the lab on hold','准备求职，暂缓研究'],['The interviewer in your bathroom mirror has a follow-up.','浴室镜子里的面试官还有一个追问。']],
-  network:[['Go to the seminar lunch','参加研讨会午餐'],['More visibility · travel costs','增加曝光，有出行开销'],['Someone waves at you in the corridor and you know why.','走廊里有人向你挥手。这回你认得了。']],
-  coursework:[['Catch up on class','补上落下的课'],['Course credit and exam prep','补学分，备考'],['You put the lecture notes in order. Lecture six is missing.','按顺序理好讲义。第六讲失踪了。']],
-  rest:[['Catch up on sleep','把觉补回来'],['Recover energy · my advisor may notice','恢复精力，导师可能不满'],['You wake up before the alarm and let it ring anyway.','你比闹钟醒得早。第一次有空听完了整段铃声。']],
-  life:[['Get the errands done','处理生活杂事'],['Recover and reduce stress','喘口气，缓解压力'],['The refrigerator contains a vegetable you bought on purpose.','买菜、洗衣、收快递。冰箱里终于有了不靠微波炉也能吃的东西。']],
+  write:[['Finish the draft','接着写论文初稿'],['Writing · less energy','推进写作，消耗精力'],['You find a fourth way to say “more work is needed.”','“有待进一步研究”终于换了种写法。']],
+  research:[['Run experiments','把时间用来跑自己的实验'],['Research · costs energy','做实验，消耗精力'],['Three weeks of work fit in one row of Table 2.','表格多了一行。只有你知道一行要花多久。']],
+  career:[['Practice job interviews','练习面试'],['Job prep · lab work on hold','准备求职，暂缓研究'],['Even your reflection asks about the gap in your résumé.','浴室镜子里的面试官还有一个追问。']],
+  network:[['Go to the seminar lunch','参加研讨会午餐'],['More visibility · travel costs','增加曝光，有出行开销'],['A professor waves at you in the hallway. You check behind you. Nobody there.','走廊里有人向你挥手。这回你认得了。']],
+  coursework:[['Catch up on coursework','补上落下的课'],['Course credit and exam prep','补学分，备考'],['You put your lecture notes in order. Lecture six appears to have been a personal day.','按顺序理好讲义。第六讲失踪了。']],
+  rest:[['Catch up on sleep','把觉补回来'],['Recover energy · my advisor might notice','恢复精力，导师可能不满'],['You wake up before the alarm and let it ring anyway.','你比闹钟醒得早。第一次有空听完了整段铃声。']],
+  life:[['Run errands','处理生活杂事'],['Recover and reduce stress','喘口气，缓解压力'],['You open the fridge. There’s a vegetable in there and you bought it on purpose.','买菜、洗衣、收快递。冰箱里终于有了不靠微波炉也能吃的东西。']],
 };
 export function intervalReceipt(p) {
   if(p.result==='summons') return tr('You block the time. A meeting invite lands on top of it.','刚排好日程，临时会议的邀请就来了。正好撞上。');
-  return local(plan[p.choice]?.[2])||tr('You make time for it.','你把时间腾了出来。');
+  return local(plan[p.choice]?.[2])||tr('You’ve blocked off the time.','你把时间腾了出来。');
 }
 function interval(s,scene) {
   const {elapsed,season,manual}=scene.info;
@@ -172,7 +172,7 @@ function interval(s,scene) {
     (file && ['Idea','Prototype','Experiments','Drafting'].includes(project.status)?
       draft?tr(file+' is '+draft+'% written. What gets your time?',file+' 写到 '+draft+'%。这阵子先忙什么？'):
         tr(file+' has a title and a blinking cursor. Where do you start?',file+' 目前只写了标题。这阵子先忙什么？'):
-      tr('There’s a gap in your calendar. Quick, before anyone spots it.','日历上居然有空。趁导师还没发现，先安排点自己的事。'));
+      tr('Your calendar’s clear. Quick, before anyone checks your availability.','日历上居然有空。趁导师还没发现，先安排点自己的事。'));
   const choices=scene.options.map(({id,detail})=>[id,plan[id]?plan[id].slice(0,2).map(local):[t(detail.name),t(detail.desc)]]);
   return chapter('lab',title,body,Object.fromEntries(choices),tr('Calendar','日历')+
     (manual?tr(' · My schedule',' · 自己排期'):''));

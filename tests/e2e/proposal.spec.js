@@ -45,7 +45,7 @@ for(const [width,height,lang] of [[320,568,'zh'],[568,320,'en'],[390,844,'zh']])
       await page.reload();
       await start(page);
       await expect(page.locator('.j-prose')).toContainText(date);
-      await expect(button(page,'test')).toContainText(lang==='zh'?'找反例':'Find a counterexample');
+      await expect(button(page,'test')).toContainText(lang==='zh'?'找出反例':'Find a counterexample');
       for(const id of ['test','bridge','field']) await expect(button(page,id)).toBeVisible();
       expect(await page.locator('.reader,.j-prose,.j-choice,.j-choices').evaluateAll(elements=>
         elements.every(e=>e.scrollWidth<=e.clientWidth+1))).toBe(true);

@@ -5,8 +5,8 @@
 export const channelActions = {
   general: [
     {
-      id: 'offer_help', label: 'Offer to help whoever is closest to a deadline', cooldown: 6,
-      draft: 'if anyone is up against a deadline this week and needs a second pair of eyes on a figure or a proof, I have a couple of hours. genuinely, not politely.',
+      id: 'offer_help', label: 'Offer to check a draft before deadline', cooldown: 6,
+      draft: 'anyone submitting this week? i can check a figure or a proof tonight. yes this is a real offer',
       cost: { energy: 4 }, effects: { labBond: 8, hope: 3 }, personality: 'peoplePleaser',
       reply: () => 'Two people react. One of them takes you up on it at 11 p.m.',
     },
@@ -17,14 +17,14 @@ export const channelActions = {
       reply: () => 'Four reactions in ninety seconds. Nobody admits to the job. The job keeps running.',
     },
     {
-      id: 'coffee', label: 'Suggest a coffee run', cooldown: 5,
-      draft: 'coffee run in ten minutes. i am going regardless, this is a courtesy notification.',
+      id: 'coffee', label: 'Invite the lab out for coffee', cooldown: 5,
+      draft: 'coffee run in ten. accepting orders until i get to the elevator',
       cost: { energy: 2 }, effects: { labBond: 6, stress: -4, money: -12 },
-      reply: () => 'Three people come. The conversation is about work for four minutes and then, mercifully, it is not.',
+      reply: () => 'Three people come along. Four minutes in, someone changes the subject to rent. Somehow that\'s a break.',
     },
     {
-      id: 'ask_lab', label: 'Ask the lab how they handled a reviewer like this', cooldown: 6,
-      draft: 'has anyone dealt with a reviewer who wants a baseline that has no public code? asking for a paper i am currently losing to.',
+      id: 'ask_lab', label: 'Ask how to answer a reviewer', cooldown: 6,
+      draft: 'reviewer wants a baseline with no public code. anyone ever get out of this without writing a second paper?',
       cost: { energy: 2 }, effects: { labBond: 5, evidence: 4, writingQuality: 2 },
       reply: () => 'The senior student answers with three sentences that would have saved you a week.',
     },
@@ -32,25 +32,25 @@ export const channelActions = {
   cohort: [
     {
       id: 'study', label: 'Organize a study group', cooldown: 6, conditions: { season: 'teaching' },
-      draft: 'study group for the problem set? tonight, 9pm, the room that smells like 9pm. i will bring the bad snacks.',
+      draft: 'pset tonight? 9 in the seminar room. i have leftover colloquium chips',
       cost: { energy: 4 }, effects: { peerBond: 8, coursework: 6 }, personality: 'networker',
       reply: () => 'Five people say yes. Three show up. Problem four is still unsolved at midnight, but collectively.',
     },
     {
-      id: 'commiserate', label: 'Commiserate about the qualifier', cooldown: 5,
-      draft: 'does anyone else feel like the qualifier is less an exam and more a personality test that nobody has published the rubric for',
+      id: 'commiserate', label: 'Vent about the qualifier', cooldown: 5,
+      draft: 'does anyone have a rubric for the prelim or do we find out which personality traits they were grading afterward',
       cost: {}, effects: { stress: -6, peerBond: 6, hope: 2 },
-      reply: () => 'Eleven replies. Everyone feels exactly this. Nobody had said it out loud.',
+      reply: () => 'Eleven replies, zero rubrics. At least it isn\'t just you.',
     },
     {
-      id: 'market', label: 'Ask who else is on the job market', cooldown: 8, conditions: { minMonth: 44 },
-      draft: 'quietly: who else is applying this cycle? i would like to compare notes on which places actually reply to emails.',
+      id: 'market', label: 'Ask who\'s applying for jobs', cooldown: 8, conditions: { minMonth: 44 },
+      draft: 'anyone else on the market this year? want to compare notes on which places have ever replied to an email?',
       cost: { energy: 2 }, effects: { peerBond: 6, career: 6, academicCapital: 2 },
       reply: () => 'A private thread forms within the hour. It is more useful than any careers seminar.',
     },
     {
-      id: 'rent', label: 'Ask what everyone pays in rent', cooldown: 10,
-      draft: 'possibly rude question: what is everyone paying in rent? i want to know whether i am being taken for a ride or whether this is simply the city.',
+      id: 'rent', label: 'Compare rent with your cohort', cooldown: 10,
+      draft: 'what’s everybody paying in rent? trying to figure out if my landlord’s a crook or just using the city average',
       cost: {}, effects: { peerBond: 4, hope: -2 },
       reply: () => 'The range is wider than you expected. You are, it turns out, in the middle. This is somehow worse.',
     },
@@ -63,16 +63,16 @@ export const socialStories = {
     "prelim": {
       "exchanges": [
         [
-          "does anyone else feel like the qualifier is less an exam and more a personality test that nobody has published the rubric for",
-          "Eleven replies. Everyone feels exactly this. Nobody had said it out loud."
+          "does anyone have a rubric for the prelim or do we find out which personality traits they were grading afterward",
+          "Eleven replies, zero rubrics. At least it isn't just you."
         ],
         [
-          "the reading list has acquired three more papers since i printed it. is it reproducing",
-          "Someone shares their annotated list. The annotations include “ask someone else” seven times. Still useful."
+          "the prelim reading list grew by three papers since i hit print. can someone unplug it",
+          "A classmate shares their notes. Seven entries just say “ask someone else.” The rest might save your weekend."
         ],
         [
-          "practiced saying “i do not know” without adding a five-minute theory of why i should know. mixed results",
-          "A classmate offers to practice together. One difficult sentence gets easier in an empty seminar room."
+          "practiced saying “i don’t know” without giving a five-minute talk on why i should. personal best is two minutes",
+          "You practice with a classmate in an empty seminar room. By round three you can say it and stop."
         ]
       ]
     },
@@ -80,50 +80,50 @@ export const socialStories = {
       "label": "Compare proposal doubts",
       "exchanges": [
         [
-          "passed prelims. now apparently i have to propose something that does not already exist. small escalation",
-          "“One question, not a field,” someone replies. You delete two arrows from the diagram. It helps."
+          "prelim done. next they want me to propose a thing nobody's done yet. feels like an escalation",
+          "“Pitch one question. You don't have to fix the field.” You erase two arrows from the diagram."
         ],
         [
           "my proposal currently promises three dissertations and a minor improvement to civilization. working on scope",
-          "Someone shares the slide their committee crossed out. The entire slide. You feel less alone."
+          "A classmate shares the slide their committee crossed out. One big X, corner to corner. You feel better about the arrows."
         ],
         [
           "does “future work” become “proposed work” if i move it six slides earlier",
-          "“Only if you explain which experiment could prove you wrong.” Annoyingly good advice, freely given."
+          "“Sure. What experiment would prove you wrong?” You open a blank slide."
         ]
       ]
     },
     "thesis": {
-      "label": "Compare dissertation survival notes",
+      "label": "Ask for dissertation writing tips",
       "exchanges": [
         [
-          "the committee approved the plan. the plan has now become a folder called thesis and i am afraid to open it",
-          "Someone suggests starting with the methods you already know. “The introduction is allowed to arrive last.”"
+          "committee approved the plan. the plan is now a folder called thesis. does anyone know how to make myself open it",
+          "“Start with methods. You're allowed to figure out what your dissertation's about later.”"
         ],
         [
           "wrote the same paragraph three times today. do the discarded versions count toward the degree",
           "“No, but lunch counts as lunch.” A classmate saves you a seat. You take it."
         ],
         [
-          "my thesis has five chapters and one transition sentence doing the work of a suspension bridge",
-          "Two people admit to the same bridge. You trade outlines instead of pretending the structure was inevitable."
+          "i have five chapters and the phrase “more generally” is all that’s holding them together",
+          "Two classmates confess to the same thing with “in this context.” You trade outlines."
         ]
       ]
     },
     "deposit": {
-      "label": "Compare the paperwork after passing",
+      "label": "Ask about paperwork after the defense",
       "exchanges": [
         [
-          "defense passed. the remaining antagonist appears to be a PDF with the wrong margins",
-          "Someone sends the format checklist they wish they had read. You pin it. This is what the channel is for."
+          "passed my defense. currently failing the margin check",
+          "Someone posts the formatting checklist they found one rejection too late. You pin it."
         ],
         [
-          "the committee says doctor. the upload portal says required field missing. negotiating between institutions",
-          "“Use the title on the signed form, character for character.” A tiny piece of institutional folklore saves an afternoon."
+          "my committee calls me doctor. the submission portal calls me missing required field",
+          "“Copy the title off your signed form. Even the punctuation.” You get your afternoon back."
         ],
         [
           "anyone else spending the week after defending renaming files and returning keys",
-          "A graduate replies from their new city: “Keep a copy of the final receipt.” They stay in the channel for a reason."
+          "A grad replies from three time zones away. “Download the receipt. Trust me.”"
         ]
       ]
     }
@@ -140,7 +140,7 @@ export const socialStories = {
       "exchanges": [
         [
           "proposal swap? one page each. please circle the first sentence you do not believe",
-          "You each cut one claim and rescue one question. The proposals get smaller and more defensible."
+          "You each cut one claim. Turns out “to our knowledge” can only do so much."
         ]
       ]
     },
@@ -154,8 +154,8 @@ export const socialStories = {
       },
       "exchanges": [
         [
-          "practice talk? ten minutes each. ask the obvious question i have become unable to see",
-          "They ask why the baseline is fair. You answer it badly here, then work out how to answer it in the room."
+          "mock defense? ten minutes each. please ask me whatever seems way too obvious to ask",
+          "They ask why your comparison is fair. Your first answer is awful. That's what practice is for."
         ]
       ]
     }
@@ -168,12 +168,12 @@ export const socialStories = {
           "Four reactions in ninety seconds. Nobody admits to the job. The job keeps running."
         ],
         [
-          "the queue estimate is now longer than the conference review period. impressive commitment to uncertainty",
-          "Someone offers a smaller GPU overnight. The model will fit if you stop pretending batch size is a principle."
+          "at this rate i’ll get the reviews back before i get a GPU",
+          "Someone has a smaller GPU free overnight. You lower the batch size and quietly delete the word “essential.”"
         ],
         [
-          "the cluster status page says operational. would love to meet the optimist who maintains it",
-          "The admin reacts with a tired face. You send a thank-you. The status page remains aspirational."
+          "cluster status page says operational. would love to have that kind of confidence",
+          "The admin reacts with a tired face. You say thanks. The page still says operational."
         ]
       ]
     }
@@ -182,16 +182,16 @@ export const socialStories = {
     "any": {
       "exchanges": [
         [
-          "coffee run in ten minutes. i am going regardless, this is a courtesy notification.",
-          "Three people come. The conversation is about work for four minutes and then, mercifully, it is not."
+          "coffee run in ten. accepting orders until i get to the elevator",
+          "Three people come along. Four minutes in, someone changes the subject to rent. Somehow that's a break."
         ],
         [
-          "leaving the building for something served in a cup. anyone who has been staring at the same line since lunch may join",
-          "You learn someone has a dog. You have shared an office for eight months. The dog is excellent."
+          "leaving the building for caffeine. if you’ve been staring at the same line since lunch this is your sign",
+          "Your officemate has a dog. You've shared a desk for eight months and this is the first photo you've seen. You ask for six more."
         ],
         [
-          "coffee, tea, or just walking somewhere with windows. ten minutes. no slides",
-          "Nobody solves anything. Two people laugh. It still counts as a good use of the afternoon."
+          "coffee? tea? ten minutes near a window? no slides required",
+          "You spend ten minutes outside and solve absolutely nothing. Everyone votes to do it again."
         ]
       ]
     }
@@ -206,6 +206,6 @@ const hints = {
   "study": "Work through the problem set · +6 Coursework",
   "commiserate": "Less stress · stronger cohort bonds",
   "market": "Compare leads · +6 Career, +2 Academic capital",
-  "rent": "Compare rent · solidarity, some unwelcome perspective"
+  "rent": "Compare rent · feel less alone, possibly worse off"
 };
 for (const actions of Object.values(channelActions)) for (const action of actions) action.hint = hints[action.id];

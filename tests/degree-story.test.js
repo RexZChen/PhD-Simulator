@@ -61,8 +61,10 @@ test('advisor funding and the oral change the opening terms',()=>{
 });
 
 test('one live offer can reopen the paper count. Getting a date is a separate, informed conversation',()=>{
-  const ready=readUntil(newJourney(prepareRun(drawApplicant(3))),(s,m)=>m.kind==='defenseTalk' && m.key==='offer',
-    {ask:'sample',proof:'work',deal:'agree'});
+  const cohort=newJourney(prepareRun(drawApplicant(3)));
+  delete cohort.journey.patentEdition;
+  const ready=readUntil(cohort,(s,m)=>m.kind==='defenseTalk' && m.key==='offer',
+    {ask:'sample',proof:'work',deal:'agree',patentDisclosure:'ignore',searchPlan:'focus'});
   assert.equal(ready.jobs.faculty.stage,'offered');
   assert.equal(timelyOffers(ready).length,1);
   assert.equal(agreement(ready).value,2);

@@ -167,7 +167,7 @@ test('desktop handoffs include partial preparation, application filing and old i
     const app=s.applications.find(a=>a.interview);
     s=dispatch(s,{type:'INTERVIEW',schoolId:app.schoolId,id:interviewStep(app).options[0].id});
   }
-  assert.match(storyApp(s,{}),/The calls are over/);
+  assert.match(storyApp(s,{}),/Interviews over/);
   assert.match(progress(enterJourney(s)).goal,/March/);
 });
 

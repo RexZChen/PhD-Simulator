@@ -1,4 +1,8 @@
 export const crisisAftermathZh = {
+  'Thank them and skip the work update': '道谢，暂不汇报工作',
+  "Thanks for checking in. I'm going to leave the work stuff for another day.": '谢谢你关心我。工作的事改天再说吧。',
+  'Of course. No need to reply.': '应该的。不用再回了。',
+  // Keep the earlier wording for messages stored in existing saves.
   'Thank them; no work update': '道谢，暂不汇报工作',
   'Thank you. I do not have a work update to add right now.': '谢谢你。我现在还顾不上汇报工作。',
   'No need to answer again now.': '现在不用再回复了。',

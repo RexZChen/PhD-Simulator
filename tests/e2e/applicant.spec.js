@@ -32,7 +32,7 @@ for(const [width,height,lang,manual] of [[320,568,'zh',false],[568,320,'en',true
         await expect(list.locator('li.complete')).toHaveCount(count);
         await expect(list.locator('li[aria-current]')).toHaveCount(Number(!['motivation','temper'].includes(kind)));
         if(kind==='cv') {
-          await expect(page.locator('.j-trait-card')).toContainText(lang==='zh'?'原型':'prototype');
+          await expect(page.locator('.j-trait-card')).toContainText(lang==='zh'?'给同门试用':'prototype');
           await expect(action(page,'choose','proof')).toHaveCount(0);
         }
         await fits(page);

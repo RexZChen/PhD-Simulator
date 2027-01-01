@@ -7,7 +7,7 @@ import { turningPoint } from '../data/yearbook.js';
 const lines={
   revision:[
     ['Please disregard','请以此封为准'],
-    ['You remember the first sentence of both emails by heart.','那两封邮件的第一句话，你到现在都背得出。'],
+    ['You can still recite the first line of both emails.','那两封邮件的第一句话，你到现在都背得出。'],
   ],
   withdrawn:[
     ['Fourteen minutes','十四分钟'],
@@ -15,15 +15,15 @@ const lines={
   ],
   answer:[
     ['The second interview','第二场面试'],
-    ['You knew the question. On the way home, a different answer came to you.','题目见过，答案也背熟了。回去的路上，你忽然想到另一种答法。'],
+    ['You’d prepped for that question. The good answer came to you on the way home.','题目见过，答案也背熟了。回去的路上，你忽然想到另一种答法。'],
   ],
   application:[
     ['Weather in another city','另一座城市的天气'],
-    ['You take it off your phone. You still know what a room costs there.','你把那座城从天气里删了。那边一间卧室的月租，你还记得。'],
+    ['You deleted the city from your weather app. You still know what a room costs there.','你把那座城从天气里删了。那边一间卧室的月租，你还记得。'],
   ],
   late:[
     ['The start date','入职那天'],
-    ['You were still a student. Somebody else was learning where they keep the coffee.','原定入职那天，你还没毕业。接了这份工作的人大概已经知道茶水间在哪儿了。'],
+    ['You were still enrolled. Someone else was finding the break room at the job you’d accepted.','原定入职那天，你还没毕业。接了这份工作的人大概已经知道茶水间在哪儿了。'],
   ],
   offer:[
     ['An opening','空出来的位置'],
@@ -35,7 +35,7 @@ const lines={
   ],
   fund:[
     ['The last paycheck','最后一张工资单'],
-    ['You used to read the number on the right. Then you started reading the dates.','以前只看最右边的数字。后来，每次都先看起止日期。'],
+    ['For years you checked the amount. Near the end you checked the pay period first.','以前只看最右边的数字。后来，每次都先看起止日期。'],
   ],
   border:[
     ['The return ticket','返程票'],
@@ -52,12 +52,12 @@ const lines={
   ],
   cutoff:[
     ['Two dates','截稿日和放榜日'],
-    ['You had the submission deadline on the fridge. The date they’d write back was in smaller type.',
+    ['You put the submission deadline on the fridge in big letters. The decision date was in fine print.',
       '冰箱上贴了截稿日期。你当初要是也把下面那行“预计公布结果”圈起来就好了。'],
   ],
   short:[
     ['A deadline in ink','最后期限'],
-    ['There was a time when this date was so far away you had to scroll to find it.','刚把这个日期存进日历的时候，往后翻了好久才翻到。'],
+    ['You used to have to scroll for a while to find this date on your calendar.','刚把这个日期存进日历的时候，往后翻了好久才翻到。'],
   ],
   masters:[
     ['One word shorter','少一个字'],
@@ -65,15 +65,15 @@ const lines={
   ],
   favor:[
     ['Still on the list','名单里还有你'],
-    ['The call got you the job. The next one got you back on the Friday rota.','一通电话，帮你找到了工作。又一通，把你排回了组会的值日表。'],
+    ['The first call got you the job. The second put you back on duty at Friday lab meetings.','一通电话，帮你找到了工作。又一通，把你排回了组会的值日表。'],
   ],
   disclosed:[
     ['Off the record','这事就咱俩知道'],
-    ['You remember which part you told your advisor. You remember which part they repeated.','那次跟导师说的悄悄话，你还记得。导师挑了哪几句讲给别人听，你记得更清楚。'],
+    ['You remember what you told your advisor in confidence. You also remember which parts they quoted.','那次跟导师说的悄悄话，你还记得。导师挑了哪几句讲给别人听，你记得更清楚。'],
   ],
   letters:[
     ['One more reminder','最后一次催信'],
-    ['You could see which box was empty. Only someone else could fill it.','系统里还差一封推荐信。催信已经发到第三封了。'],
+    ['You could refresh the portal all day. It still took a professor to check that last box.','系统里还差一封推荐信。催信已经发到第三封了。'],
   ],
   withheld:[
     ['Two signature lines','两处签名'],
@@ -87,7 +87,7 @@ const lines={
   ],
   video:[
     ['The twenty-first minute','第二十一分钟'],
-    ['You knew how to answer their first question about a minute after everybody left the call.',
+    ['About a minute after everyone left the call, you had the perfect answer to question one.',
       '六个小方框都消失了。过了一分钟，你忽然知道第一道题该怎么答。'],
   ],
   campus:[
@@ -110,7 +110,7 @@ const lines={
   ],
   call:[
     ['“After the deadline”','“等交完这篇”'],
-    ['You remember which paper you meant. Would they?','你记得当时说的是哪一篇。对方还记得吗？'],
+    ['You know exactly which paper you meant. You’re less sure they do.','你记得当时说的是哪一篇。对方还记得吗？'],
   ],
   sunday:[
     ['Sent on Sunday','发于星期天'],
@@ -118,7 +118,7 @@ const lines={
   ],
   list:[
     ['1.','一、'],
-    ['The first thing you did as a doctor was open a blank list.','当上博士以后，你做的第一件事，是新建了一张待办清单。'],
+    ['Your first act as a doctor was to start another to-do list.','当上博士以后，你做的第一件事，是新建了一张待办清单。'],
   ],
   rest:[
     ['An empty Saturday','一整个空白的周六'],
@@ -126,15 +126,15 @@ const lines={
   ],
   open:[
     ['“Other”','「其他」'],
-    ['The survey gave you one line. The rest of your life is apparently supposed to fit.','去向调查只给“其他”留了一行。你删了三遍，还是没把打算干的事写完。'],
+    ['The exit survey gave you one line to describe the rest of your life.','去向调查只给“其他”留了一行。你删了三遍，还是没把打算干的事写完。'],
   ],
   elsewhere:[
     ['A different address','另一个寄件地址'],
-    ['The offer is still in your files. For years you can almost picture the view from that desk.','录用信还留着。好几年里，你都能想象出那张办公桌望出去的样子。'],
+    ['You still have the offer letter. Sometimes you picture the view from that desk.','录用信还留着。好几年里，你都能想象出那张办公桌望出去的样子。'],
   ],
   chair:[
     ['“At one.”','“一点可以。”'],
-    ['Two words bought you a seat at the table. The other reply was already typed.','导师回了“一点可以”。你把打好的“我这就来”删掉，安心吃完午饭。'],
+    ['You’d already typed “Sure, I can come now.” Changing it to “At one” got you to lunch.','导师回了“一点可以”。你把打好的“我这就来”删掉，安心吃完午饭。'],
   ],
   stairs:[
     ['A coat on a chair','椅背上的外套'],

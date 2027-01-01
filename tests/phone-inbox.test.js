@@ -26,7 +26,7 @@ test('the inbox advertises only live actions and counts one shared DM across the
         for(const enabled of [true,false]) {
           const cue=phoneCue(s,scene(s),{},enabled);
           const html=notifications(s,enabled);
-          const actions=[...html.matchAll(/data-action="journey-respond"\s+data-service="\w+" data-id="(\w+)"/g)];
+          const actions=[...html.matchAll(/data-action="journey-respond"\s+data-service="\w+" data-id="([\w-]+)"/g)];
           assert.equal(opened(html),cue.service);
           assert.equal(cue.count,new Set(actions.map(x=>x[1])).size);
           assert.ok(cue.line.length>0 && cue.line.length<=(lang==='zh'?7:15));
@@ -40,6 +40,23 @@ test('the inbox advertises only live actions and counts one shared DM across the
     assert.ok(visible(samples[0]).fresh);
     assert.ok(visible(samples.at(-1)).count>1);
   } finally {setAppLanguage('en');}
+});
+
+test('a callback and a regular invitation can share a card, but answering either clears both this month',()=>{
+  const slack=s=>[...notifications(s,false).matchAll(/data-service="slack" data-id="([\w-]+)"/g)].map(m=>m[1]);
+  const s=readUntil(readUntil(1,'target'),state=>slack(state).length===3);
+  const ids=slack(s);
+  assert.equal(ids.filter(id=>id.startsWith('story-outtakes-')).length,2);
+  assert.ok(ids.includes('quiet'));
+  const count=state=>phoneCue(state,scene(state),{},false).count;
+  for(const id of ids) {
+    const next=send(s,'slack',id);
+    assert.deepEqual(slack(next),[]);
+    assert.equal(count(next),count(s)-ids.length);
+    assert.match(notifications(next,false,'slack'),/j-feed-receipt/);
+    for(const stale of ids) assert.throws(()=>send(next,'slack',stale));
+    assert.ok(validRun(next));
+  }
 });
 
 test('a reply remains in view while the next opportunity takes over on reopening',()=>{

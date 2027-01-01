@@ -1,3 +1,4 @@
+import { searchScene } from './search-season.js';
 import { past,took,connection } from '../data/degree.js';
 import { lastMonth,longRun,PUSH_MONTH,totalMonths } from '../data/horizon.js';
 import { phdYear } from '../data/calendar.js';
@@ -16,7 +17,7 @@ import { packetStrength } from './letters.js';
 import { onSabbatical } from './advisor.js';
 import { clamp,roll } from './probability.js';
 import { facultyScene } from './faculty.js';
-import { expirePlacement } from './epilogue.js';
+import { expirePlacement,recordLateOffer } from './epilogue.js';
 
 export const careerKinds=['direction','portfolio','internSearch','practice','internOffer','summerTalk','package',
   'region','referral','clock','refusal','letterHome','alumni'];
@@ -24,12 +25,26 @@ export const careerKinds=['direction','portfolio','internSearch','practice','int
 const privateSearch=s=>took(s,'internSearch','private') && past(s,'internSearch').ref===s.advisor?.id;
 const connected=s=>contactWith(s).filter(c=>c.kind==='prof').sort((a,b)=>b.regard-a.regard)[0];
 
+// Once the player starts looking, a scheduled defense should speed up
+// interviews, not erase the opportunity to apply.
+export function applicationScene(s,final=false) {
+  if(!pathways.includes(s.jobs?.track) || s.jobs.noSearch || s.jobs.outside || boardSearch(s)) return;
+  if(!past(s,'region')) return decision('region',regionsFor(s),s.jobs.track);
+  if(!final && !past(s,'referral') && canRefer(s) && !s.jobs.regional && !s.jobs.faculty && !onSabbatical(s))
+    return decision('referral',['call','own']);
+  return facultyScene(s);
+}
+
 export function careerScene(s) {
   if(s.jobs.faculty && !s.leaveWeeks) {
     const interview=facultyScene(s);
     if(interview) return interview;
   }
-  if(s.thesis || s.leaveWeeks>0) return;
+  const search=searchScene(s);
+  if(search) return search;
+  if(s.leaveWeeks>0) return;
+  if(s.thesis || s.milestones.defenseMonth!=null)
+    return s.journey?.searchFrom!=null ? applicationScene(s) : undefined;
   const path=careerPath(s);
   const academic=path==='academic';
   const recent=past(s,'internOffer');
@@ -42,7 +57,7 @@ export function careerScene(s) {
       return decision('summerTalk',[...first,'go','decline'],{talk,offer,secret:privateSearch(s)},'talk'+talk.used.length);
     }
   }
-  if(s.month<24 || s.milestones.defenseMonth!=null) return;
+  if(s.month<24) return;
   if(!past(s,'direction') && s.month<43 && !s.jobs.track)
     return decision('direction',['academic','industry','open']);
   if(s.month<43 && academic && !past(s,'portfolio') && s.month>=28)
@@ -61,15 +76,8 @@ export function careerScene(s) {
     return decision('package',academic?['polish','external','delay']:['polish','alumni','delay'],
       {academic,contact:connected(s),intro:academic?undefined:introduction(s)});
   if(!pathways.includes(s.jobs?.track)) return;
-  if(!boardSearch(s)) {
-    if(!past(s,'region')) return decision('region',regionsFor(s),s.jobs.track);
-    if(!past(s,'referral') && canRefer(s) && !s.jobs.regional && !s.jobs.faculty && !onSabbatical(s))
-      return decision('referral',['call','own']);
-    if(!s.jobs.faculty && s.jobs.track==='tenure_track' && !s.jobs.regional) {
-      const search=facultyScene(s);
-      if(search) return search;
-    }
-  }
+  const application=applicationScene(s);
+  if(application) return application;
   const offer=timelyOffers(s)[0];
   const clock=past(s,'clock');
   if (disputedOffer(s)) {
@@ -84,7 +92,7 @@ export function careerScene(s) {
 // A regional placement is an additional application with explicit requirements.
 // No bonus roll on graduation. Its offer goes through the real defense negotiation.
 export const placementDue=s=>s.jobs?.regional?.stage==='offer' ? s.month>s.jobs.regional.startBy :
-  !!past(s,'region') && pathways.includes(s.jobs?.track) && s.jobs.track!=='tenure_track' && !s.jobs.regional &&
+  (!past(s,'searchPlan') || s.jobs.track==='teaching_faculty') && !!past(s,'region') && pathways.includes(s.jobs?.track) && s.jobs.track!=='tenure_track' && !s.jobs.regional &&
   (s.month>=past(s,'region').month+4 || !!s.thesis || s.month>=totalMonths(s)-6);
 export function placementResult(s) {
   const page=s.journey.pages.at(-1),receipt={};
@@ -105,15 +113,16 @@ export function placementResult(s) {
   if (missed) {
     s.jobs.regional={stage:'rejected',region:past(s,'region').choice,missing:missing.map(g=>g.id)};
     effects(s,{hope:-5});
-    if(short) narrate(s,receipt,'The search closes before your reference packet is complete. The last reminder goes to you.',
+    if(short) narrate(s,receipt,'The search closes before all your letters arrive. The portal sends one last reminder to the only person who can’t upload them.',
       '招聘截止时，推荐信还没凑齐。系统把最后一封催信发给了你。');
-    else narrate(s,receipt,'The local search ends without an offer. Other applications are still on file.',
+    else narrate(s,receipt,'No offer in your chosen region. Your other applications are still in the system.',
       '目标地区没拿到录用。其他渠道投出的申请还在。');
   } else {
     s.jobs.regional=placement(s);
+    recordLateOffer(s,s.jobs.regional);
     effects(s,{hope:11,confidence:6});
     award(s,'anoffer');
-    narrate(s,receipt,hasReferral(s)?'A job offer. The hiring manager calls your advisor by their first name.':
+    narrate(s,receipt,hasReferral(s)?'You got the job. The hiring manager asks you to say hi to your advisor and uses a nickname you’ve never dared say out loud.':
       'An offer arrives with a start date. You still need a defense date.',
       hasReferral(s)?'录用了。招聘负责人直呼你导师的小名。':'录用了。入职日已经敲定，答辩日还没有。');
   }
@@ -129,7 +138,7 @@ function prepare(s,p) {
         '你建了个叫“独立研究”的文件夹。它自动同步到了导师的共享盘。'],
       industry:['You start a résumé. The last time it fit on one page, you were applying here.',
         '新建了一份简历。上次能写到一页里的时候，你正在申请来这里。'],
-      open:['You leave the box blank. No doors close today.','你暂时没选求职方向。两场讲座的报名邮件倒是都留着。'],
+      open:['You decide to keep both options open and RSVP to two career panels at the same time.','你暂时没选求职方向。两场讲座的报名邮件倒是都留着。'],
     }[id];
     narrate(s,p,...line);
   } else if (p.kind==='portfolio') {
@@ -150,11 +159,11 @@ function prepare(s,p) {
       }
     }
     const line={
-      research:['Your statement has a question you could still work on in a different lab. You keep that sentence.',
+      research:['Halfway through the research statement you find a question you could take to a new lab. You move it to the first line.',
         '你把研究计划从头读了一遍，终于有个题目换了实验室也能接着做。'],
       teach:['You write about the student who came back to explain recursion to you. You still have their diagram.',
         '你写到教递归的那堂课。讲到一半，是学生画了张图把你教会了。'],
-      peer:['A professor reads your job talk and crosses out every “we.” You have a portfolio now.',
+      peer:['A professor crosses out every “we” in your job talk. “The rest of the lab isn’t applying.” You add the revised slides to your portfolio.',
         '一位教授看了你的试讲稿，把每个“我们”都划掉了。你的个人作品集成形了。'],
     }[id];
     narrate(s,p,...line);
@@ -162,7 +171,7 @@ function prepare(s,p) {
     const academic=careerPath(s)==='academic';
     if(id==='delay') {
       effects(s,{progress:9,draft:6,stress:-3});
-      narrate(s,p,'The paper gets another figure. The application folder keeps its empty name.',
+      narrate(s,p,'The paper now has a Figure 6. Your job application folder still has zero files.',
         '论文多了一张图。求职文件夹还是空的。');
       return;
     }
@@ -211,12 +220,12 @@ function prepare(s,p) {
       id==='external' && p.result==='lukewarm'?
       ['“I can confirm that we met.” You reread the word “confirm.”','“我可以证明我们见过面。”你又读了一遍“证明”两个字。']:
       id==='external' && p.result==='no'?
-      ['“I’d ask someone who knows your work better.” It takes a minute to recognize a kindness.',
+      ['“I’d ask someone who knows your work better.” It takes a second to realize you’ve just dodged a very short recommendation letter.',
         '“建议找更了解你研究的人写。”至少你及时知道，这封信有多短。']:
-      ['The portfolio goes out. Research, teaching, service. You write the last section on a Sunday.',
+      ['You send off the research, teaching, and service statements. You wrote the one about service on a Sunday. It seemed appropriate.',
         '材料备齐。研究、教学、服务。最后一项写在周日。']));
     else narrate(s,p,...(id==='alumni'?
-      ['A former student forwards the résumé to an actual person.','毕业的师兄帮你把简历递给了招聘经理。终于绕开了自动筛选。']:
+      ['An alum forwards your résumé straight to a hiring manager. For once you know a human has the file.','毕业的师兄帮你把简历递给了招聘经理。终于绕开了自动筛选。']:
       ['One page and forty practice problems. “Reverse a linked list” is now a reflex.',
         '一页简历，四十道题。反转链表已经成了条件反射。']));
   }
@@ -231,11 +240,11 @@ function summer(s,p) {
       narrate(s,p,'“Of course. As long as summer doesn’t interfere with our summer plans.”',
         '“当然可以。只要暑假不影响我们暑假的安排。”');
     } else if(id==='private') {
-      narrate(s,p,'The recruiter calls your personal number. Nothing appears on the lab calendar.',
+      narrate(s,p,'The recruiter calls your cell. On the shared lab calendar you’re at the dentist.',
         '招聘方拨的是你的私人号码。组里的日历上什么都没有。');
     } else {
       effects(s,{progress:9,stress:-3});
-      narrate(s,p,'You leave the summer for the paper.','今年夏天留给论文。');
+      narrate(s,p,'You skip the internship search and block off the summer to finish the paper.','今年夏天留给论文。');
     }
     return;
   }
@@ -246,20 +255,20 @@ function summer(s,p) {
       const offers=applyInternships(s);
       p.result=offers.length?'interview':'miss';
       if(offers.length) {
-        narrate(s,p,'You take the video interview in a windowless study room. The whiteboard is the size of a postcard.',
+        narrate(s,p,'You take the video interview in a library study room. Halfway through your answer someone holds a reservation slip up to the glass.',
           '在没窗户的自习室里参加了视频面试。白板只有明信片那么大。');
         return;
       }
-      narrate(s,p,'Forty applications, six automated replies. You still have the résumé.',
+      narrate(s,p,'Forty applications. Six automated replies. You save the résumé for next year.',
         '投了四十份，收了六封自动回复。至少简历留下来了。');
-    } else narrate(s,p,'The job folder is finally larger than its icon.','简历写好了。求职文件夹从 0 字节变成了 78 KB。');
+    } else narrate(s,p,'You finish the résumé and save it as a PDF. The application form will now ask you to type it all in again.','简历写好了。求职文件夹从 0 字节变成了 78 KB。');
     return;
   }
   if(p.kind==='internOffer') {
     if(id==='decline') {
       s.intern.offers=[];
       effects(s,{hope:-4,stress:-4});
-      narrate(s,p,'You close the email. It doesn’t make the lab agenda.','你关掉邮件。它从未出现在组会议程上。');
+      narrate(s,p,'You close the offer email without bringing it up at lab meeting.','你关掉邮件。它从未出现在组会议程上。');
       return;
     }
     const secret=privateSearch(s);
@@ -298,7 +307,7 @@ function clock(s,p) {
     p.ref=offer.employerId;
     if(p.choice==='wait') {
       p.result='wait';
-      if(offer===s.jobs.regional) offer.startBy=lastMonth(s);
+      if(offer===s.jobs.regional || s.jobs.searches?.includes(offer)) offer.startBy=lastMonth(s);
       effects(s,{stress:4,pressure:5});
       narrate(s,p,'The employer holds the start date. You leave your advisor off the thread.',
         '对方同意等一等。邮件里没抄送导师。');
@@ -354,7 +363,8 @@ function clock(s,p) {
       '你谢绝了这份工作。人事回了封信，比导师那封客气得多。');
   } else {
     if(timelineMoves(s).some(o=>o.id==='accept')) playTimelineMove(s,'accept');
-    if(s.jobs.regional?.employerId===past(s,'clock').ref) s.jobs.regional.startBy=lastMonth(s);
+    const offer=[s.jobs.regional,...(s.jobs.searches||[])].find(a=>a?.employerId===past(s,'clock').ref);
+    if(offer) offer.startBy=lastMonth(s);
     effects(s,{satisfaction:6,hope:-5});
     narrate(s,p,'HR agrees to a later start. The word “final” appears twice in their reply.',
       '人事同意延后入职。回信里“最后一次”出现了两次。');
@@ -437,12 +447,12 @@ export function playCareer(s,p) {
     case 'summerTalk': return summer(s,p);
     case 'region':
       p.ref=s.jobs.track;
-      if(s.jobs.track==='tenure_track') {
-        narrate(s,p,'The job board remembers the filter. Every new tab opens on the same part of the map.',
+      if(s.journey.searchFrom!=null || s.jobs.track==='tenure_track') {
+        narrate(s,p,'You save your location filter. The job board will keep showing you openings in that region.',
           '招聘网站记住了筛选条件。新开的每个标签页，地图都停在同一片地方。');
         return;
       }
-      narrate(s,p,'You send the first application. Its status changes immediately to “in progress.”',
+      narrate(s,p,'You send your first application. It moves to “In progress” before the confirmation email arrives. A promising start for the software.',
         '你投出了第一份申请。系统秒回“处理中”。');
       return;
     case 'referral':

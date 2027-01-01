@@ -24,6 +24,9 @@ import { setbackScene,playSetback } from './setbacks.js';
 import { paperworkScene,playPaperwork } from './paperwork.js';
 import { flatmateScene,playFlatmate } from './flatmates.js';
 import { committeeScene,playCommittee } from './committee.js';
+import { patentKinds,patentScene,playPatent } from './patent-story.js';
+import { postdocKinds,postdocScene,playPostdoc } from './postdoc-career.js';
+import { searchKinds,searchScene,playSearch } from './search-season.js';
 import { facultyKinds,playFaculty,facultyResult,nextRound } from './faculty.js';
 import { careerPath,disputedOffer } from '../data/placements.js';
 import { retentionScene,playRetention } from './retention.js';
@@ -46,7 +49,7 @@ import { supportScene, playSupport } from './support.js';
 import { submissionScene,playDeadline,submitWorkshop } from './deadlines.js';
 import { termScene, requirementScene, playTerm, panelDue, resolvePanel } from './terms.js';
 import { callback, callbackKinds, answerAdvisor } from './callbacks.js';
-import { careerScene,careerKinds,placementDue,placementResult,playCareer,graduateScene } from './careers.js';
+import { careerScene,applicationScene,careerKinds,placementDue,placementResult,playCareer,graduateScene } from './careers.js';
 import { alternatives, nextLife, chooseLife } from './elsewhere.js';
 import { travelScene, travelChoice, crossing } from './travel.js';
 import { fridays, sealedPaper, paperLetters } from '../data/story.js';
@@ -92,6 +95,9 @@ export function newJourney(s,settings={},starterStamps=0) {
   s.journey.objectives=true;
   s.journey.extraYear=true;
   s.journey.interviewEdition=1;
+  s.journey.patentEdition=1;
+  // A board or same-lab offer can arrive without a region selection.
+  s.journey.searchFrom=0;
   s.milestones.proposalMonth=null;
   if(starterStamps) s.journey.starterStamps=starterStamps;
   return s;
@@ -116,9 +122,12 @@ export function pendingTransition(s) {
       p.ref===s.trip?.projectId && p.month===s.month)) return true;
   if(s.jobs.outside && !s.jobs.nextLife || page?.kind==='job' && page.choice==='elsewhere') return true;
   if(s.jobs.faculty && !['passed','offered'].includes(s.jobs.faculty.stage)) return true;
+  if(s.jobs.searches?.some(a=>a.stage==='interview') ||
+      s.jobs.chosen==='postdoc' && s.jobs.taken?.term && !s.jobs.postdoc) return true;
   if(s.phase==='playing' && !s.thesis && s.milestones.defenseMonth==null && disputedOffer(s)) return true;
   const {kind}=next(s);
-  return ['hearing','departure','successor','mediation','corridor','photoExit','correction','returning'].includes(kind);
+  return searchKinds.includes(kind) || postdocKinds.includes(kind) ||
+    ['hearing','departure','successor','mediation','corridor','photoExit','correction','returning'].includes(kind);
 }
 
 // Background answers are a fixed list. Decisions about work ownership,
@@ -349,6 +358,15 @@ function playing(s,allowBuddy) {
       return stop('exam',approaches.map(id=>option(id,wait?null:story('exam',id))),null,s.milestoneKind);
     }
     case 'commencement': {
+      if(!hasPlayed(s,'job') && s.journey.searchFrom!=null) {
+        // A deposit can preempt the last planning week. Finish the actual
+        // applications before asking the graduate to sign a contract.
+        if(nextRound(s)) return onward({type:'FACULTY'});
+        const remaining=searchScene(s,true) || applicationScene(s,true);
+        if(remaining) return remaining;
+        if(s.jobs.track==='teaching_faculty' && !s.jobs.regional && hasPlayed(s,'region'))
+          return onward({type:'PLACEMENT'});
+      }
       const actual=s.jobs.market.filter(o=>o.kind!=='unplaced');
       if (!actual.length || hasPlayed(s,'job') && s.journey.pages.at(-1)?.choice==='elsewhere') return alternatives(s);
       return stop('job',[...actual.map(o=>{
@@ -358,7 +376,7 @@ function playing(s,allowBuddy) {
     }
     case 'epilogue': {
       const b=currentBeat(s);
-      const personal=firstSunday(s,b) || graduateScene(s,b) || nextLife(s,b);
+      const personal=firstSunday(s,b) || postdocScene(s,b) || graduateScene(s,b) || nextLife(s,b);
       if(personal) return personal;
       return stop('after',b.choices.map(c=>option(c.id,act('EPILOGUE',c.id),c)),b,b.id);
     }
@@ -400,7 +418,7 @@ function playing(s,allowBuddy) {
       if(nextRound(s) && b?.id!=='references') return onward({type:'FACULTY'});
       if (!['rebut','deposit','revise','friday','submit-now'].includes(b?.id)) {
         const scheduled=fileCheck(s) || classScene(s) || termScene(s) || committeeScene(s) || promiseScene(s) ||
-          retentionScene(s) || careerScene(s) || tableScene(s) || sideStoryScene(s) || petScene(s) || personalScene(s) ||
+          retentionScene(s) || careerScene(s) || patentScene(s) || tableScene(s) || sideStoryScene(s) || petScene(s) || personalScene(s) ||
           flatmateScene(s) || blockScene(s) || setbackScene(s) || paperworkScene(s) || followUp(s) || supportScene(s);
         if(scheduled) return scheduled;
       }
@@ -447,7 +465,7 @@ function next(s,allowBuddy=true) {
     }
     if(s.event==='job_market') {
       const blank=option('blank',act('CHOICE','later'),{});
-      if(careerPath(s)==='open') options.unshift(blank);
+      if(s.journey.searchFrom==null && careerPath(s)==='open') options.unshift(blank);
       else options.push(blank);
     }
     // Keep an exit visible, but never make it the default if the player
@@ -562,6 +580,9 @@ function advance(s,action,page,scene) {
     else if(page.kind==='paperwork') playPaperwork(s,page);
     else if(page.kind==='lease' || page.kind==='flatmate') playFlatmate(s,page);
     else if(page.kind==='committee') playCommittee(s,page);
+    else if(patentKinds.includes(page.kind)) playPatent(s,page,scene);
+    else if(postdocKinds.includes(page.kind)) playPostdoc(s,page,scene);
+    else if(searchKinds.includes(page.kind)) playSearch(s,page,scene);
     else if(facultyKinds.includes(page.kind)) playFaculty(s,page);
     else if(page.kind==='retention') playRetention(s,page);
     else if(blockKinds.includes(page.kind)) playBlock(s,page);
@@ -631,7 +652,7 @@ export function pageChoice(scene,id) {
   return scene.options.find(o=>o.id===id);
 }
 
-export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan}={}) {
+export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn=false,handMail=false,paperWork=false,replyEdits=0,schoolPlan,replaying=false}={}) {
   const scene=journeyMoment(state);
   const choice=pageChoice(scene,id);
   if (token!==scene.token || !choice) return blocked();
@@ -657,6 +678,8 @@ export function* playPage(state,token,id,{pace,buddyEnabled=true,answers,handsOn
     s.journey.pace=pace;
   }
   delete s.journey.prior;
+  // Opt in on a real choice, never during an old replay or while reading a save.
+  if(!replaying && s.journey.objectives && page.kind==='region') s.journey.searchFrom??=s.journey.pages.length;
   if(agency(s)) s.journey.interactiveFrom??=s.journey.pages.length;
   delete s.journey.dives;
   // Save the preference on the turn that advances time. Opening Settings

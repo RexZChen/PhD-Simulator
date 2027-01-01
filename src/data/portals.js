@@ -3,30 +3,30 @@
 
 export const portals = {
   linkedout: {
-    id: 'linkedout', name: 'LinkedOut', tagline: 'The professional network, and the word professional is load-bearing.',
+    id: 'linkedout', name: 'LinkedOut', tagline: 'Find a job. Congratulate your old roommate on theirs.',
     tracks: ['product_eng', 'industry_research', 'quant', 'founder'],
     opens: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],   // industry hires all year and means it about half the time
     minMonth: 30, needsLetters: false,
-    chrome: 'A feed of people you went to undergrad with announcing that they are humbled and excited.',
-    empty: 'Nothing new that fits. Someone you met once has posted a carousel about resilience.',
-    applyNote: 'Four clicks, one of which uploads a résumé it then asks you to retype into nine boxes.',
+    chrome: 'Your entire graduating class is humbled and excited. Two of them just bought houses.',
+    empty: 'No new matches. Someone you met at orientation has posted a twelve-slide guide to handling rejection.',
+    applyNote: 'Upload your résumé, then enter the same information into nine boxes. Estimated time saved by autofill: negative six minutes.',
   },
   crab: {
-    id: 'crab', name: 'CRAB — Computing Research Announcement Board', tagline: 'One page, no styling, and the entire academic job market.',
+    id: 'crab', name: 'CRAB — Computing Research Announcement Board', tagline: 'Every faculty opening in CS. Some of these links still turn purple.',
     tracks: ['tenure_track', 'teaching_faculty', 'abroad'],
     opens: [9, 10, 11, 12],                            // the faculty season, and it is short
     minMonth: 44, needsLetters: true,
-    chrome: 'HTML from 1998, sorted by posting date, and every faculty job in the field is on it.',
-    empty: 'The season has not opened. In September the whole thing appears at once and then it is October.',
-    applyNote: 'A cover letter, research statement, teaching statement, diversity statement, and four letters. Per application.',
+    chrome: 'Sorted by date. Last redesigned when our newest assistant professor was in preschool.',
+    empty: 'Check back in September. By October you\'ll be wishing you started in August.',
+    applyNote: 'Cover letter, research plan, teaching statement, diversity statement, four letters. The next department would like those as separate PDFs.',
   },
   pipeline: {
-    id: 'pipeline', name: 'The Pipeline', tagline: 'University HR software. It will ask for your high school.',
+    id: 'pipeline', name: 'The Pipeline', tagline: 'Apply for a postdoc. Have your high school graduation date handy.',
     tracks: ['postdoc', 'soft_money', 'national_lab', 'policy'],
     opens: [1, 2, 3, 4, 9, 10, 11, 12],
     minMonth: 40, needsLetters: true,
-    chrome: 'A portal per institution, each one a different vintage of the same underlying product.',
-    empty: 'Nothing posted. Postdoc hiring happens when a grant lands, which is not a season.',
+    chrome: 'If you have an account at another university, you\'ll recognize the software. It won\'t recognize you.',
+    empty: 'Nothing posted. Postdocs open when a PI gets funded. Refresh after the next panel meeting.',
     applyNote: 'Create an account. Confirm the account. The account already exists. Reset the password.',
   },
 };
@@ -35,39 +35,39 @@ export const portalFor = track => Object.values(portals).find(p => p.tracks.incl
 
 // How much you put into one application, and what it costs.
 export const efforts = {
-  easy: { id: 'easy', label: 'One-click apply', energy: 1, delta: -.05, hint: 'The button exists. So does the pile it lands in.' },
-  standard: { id: 'standard', label: 'A normal application', energy: 4, delta: 0, hint: 'The letter names the department correctly.' },
-  tailored: { id: 'tailored', label: 'Tailored, properly', energy: 9, delta: .05, hint: 'You read three of their papers and it shows, to the one person who checks.' },
+  easy: { id: 'easy', label: 'Send a quick application', energy: 1, delta: -.05, hint: 'Spend the least energy. Your résumé goes straight into the big pile.' },
+  standard: { id: 'standard', label: 'Send the standard package', energy: 4, delta: 0, hint: 'Your usual materials, with the right department in the first paragraph.' },
+  tailored: { id: 'tailored', label: 'Tailor this application', energy: 9, delta: .05, hint: 'Read up on the team and explain why you\'d fit. Costs more energy and helps at screening.' },
 };
 
 // The work-authorisation question. It is two checkboxes and it decides more than the CV does.
-export const AUTH_QUESTION = 'Are you legally authorised to work in the United States?';
+export const AUTH_QUESTION = 'Are you legally authorized to work in the United States?';
 export const SPONSOR_QUESTION = 'Will you now or in the future require sponsorship for employment visa status?';
-export const SPONSOR_NOTE = 'There is no third box. There is no field for “yes, but the university does this constantly and it is four forms.”';
+export const SPONSOR_NOTE = 'There is no third box for “Your university sponsored my advisor, my committee, and the person who wrote this form.”';
 
 // What comes back, and how fast. The fastest rejection you will ever receive is the honest one.
 export const rejections = {
   sponsorship: [
-    'Dear Applicant, thank you for your interest. Unfortunately we are unable to consider candidates who require visa sponsorship for this position. We wish you every success. — sent forty-one minutes after you pressed submit, by something that did not read the rest of it.',
-    'Thank you for applying. After reviewing your application we have decided not to move forward. This decision was based on work authorisation requirements for the role. Please do not reply to this message.',
+    'Dear Applicant, we\'re unable to sponsor a visa for this position. Thank you for your interest. The email arrives 41 minutes after you applied. According to the portal, nobody has opened your CV.',
+    'We can\'t move forward because of the work authorization requirements for this role. Please do not reply to this message.',
   ],
   form: [
     'Thank you for your interest in this position. We received a large number of qualified applicants and have decided to move forward with other candidates.',
-    'We have filled this position. The posting will remain up for six more weeks, for reasons internal to the company.',
+    'We\'ve filled this position. You\'ll still see the listing for six weeks, including in tomorrow\'s personalized job alert.',
   ],
   screen: [
     'Thank you for taking the time to speak with us. We have decided to move forward with candidates whose experience more closely matches the role.',
-    'The committee has completed its first review and your application is no longer under consideration. We received over three hundred applications for one position, which we say as though it is a compliment.',
+    'Your application did not advance past the committee\'s first review. We received over 300 applications for one position. Your advisor calls this “useful data.”',
   ],
   onsite: [
-    'It was a pleasure to host you. The search was extraordinarily strong and the committee has made an offer to another candidate. Several members asked me to say that they hope our paths cross again, and they meant it, which somehow makes it worse.',
-    'Thank you for visiting. We have made an offer elsewhere. I want to be clear that this was not a close call in the way that phrase is usually used — it was genuinely close, and that is not a consolation, and I am telling you anyway.',
+    'Thanks for visiting. We\'ve offered the position to another candidate. Several people here asked me to say they\'d love to see you again. They meant it. You wish they hadn\'t.',
+    'We offered the job to someone else. I know every chair says it was close. We spent two hours on the last vote. I thought you should know.',
   ],
   internal: [
-    'The search has been closed without an appointment. — Everyone on the shortlist knew by week two that there was an internal candidate. Nobody could say so, including the people who wished they could.',
+    'The search has closed without a hire. The entire shortlist knew about the internal candidate by week two. You still had to submit original receipts for parking.',
   ],
   cancelled: [
-    'We regret to inform you that the position has been cancelled due to changes in departmental funding. We appreciate your interest and hope you will consider us in future cycles. — There will not be a future cycle for this line.',
+    '“Due to changes in departmental funding, this position has been canceled. Please consider applying again next year.” The department just lost the line.',
   ],
   ghost: null,   // there is no mail. That is the entire mechanic.
 };
@@ -75,33 +75,33 @@ export const rejections = {
 // Interview stages, in the voice of the people running them.
 export const stageLines = {
   screen: [
-    'A thirty-minute video call. Two people, one of whom has clearly not read the file and one of whom has read all of it.',
-    'A phone screen scheduled for 8:00 a.m. their time, which is 5:00 a.m. yours, which nobody mentions.',
+    'Thirty minutes on Zoom. One interviewer has your methods section annotated. The other is trying to open your CV.',
+    'They scheduled the phone screen for 8 a.m. Eastern. Your alarm is set for 4:45 Pacific.',
   ],
   onsite: [
-    'Two days. A job talk, eleven half-hour meetings, a dinner where the wine is a test, and a chalk talk where they interrupt on purpose.',
-    'A campus visit. You will explain your work to nine people in eleven hours and the ninth will ask the question the first one asked.',
+    'Two days on campus. One job talk, eleven half-hour meetings, a dinner where ordering wine feels like a test, and a chalk talk with a two-minute head start before the interruptions.',
+    'Nine meetings in eleven hours. By the ninth “Can you give me a quick overview?” you have it down to the length of the elevator ride.',
   ],
   offer: [
-    'An offer, with a deadline that is shorter than the time it took them to reply to your last email.',
+    'They need an answer faster than they answered your last email.',
   ],
 };
 
 // When the advisor finds out you have been applying without telling them.
 export const tells = {
   recruiter: 'A recruiter cc’d your advisor on a scheduling email “to make it easier for everyone.”',
-  seminar: 'Someone at another department mentioned your job talk to your advisor at a seminar, warmly, as a compliment.',
-  labmate: 'A labmate saw the tab. They did not mean anything by it and they said something anyway.',
-  referee: 'A search chair emailed your advisor for a reference you had not told them they were giving.',
-  calendar: 'Three cancelled meetings in one month, all on Thursdays, all with the same non-explanation.',
-  slip: 'You said “when I move” instead of “if I move,” in a corridor, and then watched them hear it.',
+  seminar: 'A professor at another school tells your advisor how much they enjoyed your job talk. Your advisor didn\'t know you gave one.',
+  labmate: 'A labmate sees the Jobs tab on your laptop. By group meeting, your advisor knows.',
+  referee: 'A search chair asks your advisor for a reference. That\'s how your advisor finds out you\'ve been applying.',
+  calendar: 'You missed three Thursday meetings in one month. Apparently “a thing came up” has a sample size limit.',
+  slip: 'You tell your advisor “when I move.” Too late to change it back to “if.”',
 };
 
 export const reactions = {
-  ally: '“Why didn’t you tell me? I would have made calls.” They are hurt, briefly, and then they are on the phone. Within a week two people you did not apply to have emailed you.',
-  professional: '“Right. Well. Send me the list so I know what I am writing for.” It is not warm. It is not a problem either, and by the following month it is simply a fact about the year.',
-  chill: '“I see.” That is the whole response. The next four weeks are correct and cold and every email is signed with their full name.',
-  punitive: '“I had to hear it from someone else.” The one-on-ones become fortnightly. Your draft comes back in nineteen days. Nothing is said and everything is different, and the letter — which you will never read — is written in this mood.',
+  ally: '“Why didn\'t you tell me? I\'d have made some calls.” Your advisor makes them anyway. By Friday two departments you never applied to are asking for your CV.',
+  professional: '“Email me your list so I know who I\'m writing to.” A little chilly. Next month you\'re back to arguing about figure captions.',
+  chill: '“I see.” For the next four weeks, every email ends with your advisor\'s full name, title, and departmental mailing address.',
+  punitive: '“I had to find out from somebody else?” Weekly meetings turn into every other week. Your draft sits for nineteen days. Somewhere in those nineteen days, your advisor writes your letter.',
 };
 
-export const DISCLOSE_LINE = 'You tell them you are on the market. It costs a bad ten minutes and buys back something you were spending every week without noticing.';
+export const DISCLOSE_LINE = 'You tell your advisor you\'re applying for jobs. Ten awkward minutes now, and no more pretending you have a dentist appointment in Chicago.';

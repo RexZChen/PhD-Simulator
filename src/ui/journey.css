@@ -499,3 +499,13 @@
   .reader.j-life .j-date { font-size:11px; gap:1px; padding:0 2px; overflow-wrap:anywhere; }
   .reader.j-life .j-elapsed { display:none; }
 }
+/* A reminder of a visible detail, separated from the costs on the next line. */
+.j-reason {
+  display:inline-block; margin-inline-start:.55em; color:#bbf6ef;
+  font-size:.78em; font-weight:550; letter-spacing:0; line-height:1.28;
+}
+.j-reason i { font-style:normal; }
+.j-reason[data-why=fit] {color:#ffd799}
+.j-reason[data-why=now] {color:#ffc7ab}
+.j-reason[data-why=past] {color:#d5c6ff}
+.j-go .j-reason {color:#55330e}

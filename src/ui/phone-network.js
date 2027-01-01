@@ -99,8 +99,8 @@ export function outlook(s) {
     const mail=card(tr('Practice midterm · Marked up','期中样卷 · 带批注'),line(tr('Classmate','同学'),
       tr('“I got my exam back. Want the scan? Don’t study the coffee stains. They’re new.”',
         '“卷子发回来了。要扫描件吗？褐色那圈别背，刚洒的咖啡。”')));
-    mail.action={id:'pastExam',label:tr('Annotate the practice paper together','和同学一起在样卷上做批注'),
-      hint:tr('Energy −3 · Less work on the midterm','精力 −3 · 提前准备期中考')};
+    mail.action={id:'pastExam',label:tr('Mark up the practice midterm together','和同学一起在样卷上做批注'),
+      hint:tr('Energy −3 · Get ahead on midterm prep','精力 −3 · 提前准备期中考')};
     return mail;
   }
   const first=firstTable(s),reply=replyToTable(s);
@@ -131,7 +131,7 @@ export function outlook(s) {
   if(s.month>=12 && !forms) {
     const mail=card(tr('New grad list · First paycheck','新生邮件组 · 第一笔工资'),
       line(s.program.name,local(payrollMail[s.month%payrollMail.length])));
-    if(planning(s,done)) mail.action={id:'forms',label:tr('Send the one form that matters','圈出领工资要填的表，回信给新生'),
+    if(planning(s,done)) mail.action={id:'forms',label:tr('Send the new student the right payroll form','圈出领工资要填的表，回信给新生'),
       hint:tr('Networking +2 · Hope ↑','人脉 +2 · 希望 ↑')};
     return mail;
   }
@@ -172,7 +172,7 @@ export function linkedin(s) {
     const feed=card(tr('Alumni group · Can we feature you?','校友群 · 想给你写个介绍'),
       line(tr('Alumni volunteer','校友会志愿者'),tr('“I’m putting together a list of people our students can reach out to. What do you work on, in one sentence?”',
         '“在整理一份校友通讯录，方便学弟学妹找人请教。能用一句话说说你在做什么吗？”')));
-    if(planning(s,done)) feed.action={id:'reply',label:tr('Send the version I use at home','给校友会回一句家里人都听得懂的介绍'),
+    if(planning(s,done)) feed.action={id:'reply',label:tr('Describe my research in one plain sentence','给校友会回一句家里人都听得懂的介绍'),
       hint:tr('Job prep +3 · Communication +2 · Networking +1','求职准备 +3 · 沟通 +2 · 人脉 +1')};
     return feed;
   }

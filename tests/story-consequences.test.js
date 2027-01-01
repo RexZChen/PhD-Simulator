@@ -216,7 +216,7 @@ test('home celebrations stay optional and charge once only after a real deposit,
       assert.equal(s.player.stats.money, money - (choice === 'go' ? 900 : 0));
       assert.equal(s.achievements.includes('hoodedathome'), choice === 'go');
       assert.equal(s.familyVisit.outcome, choice === 'go' ? 'celebrated' : 'deferred');
-      assert.match(result, lang === 'zh' ? /[\u4e00-\u9fff]/ : /family|photograph/);
+      assert.match(result, lang === 'zh' ? /[\u4e00-\u9fff]/ : /family|photo/i);
       assert.equal(reload(s).familyVisit.completed, true);
     }
   } finally { setAppLanguage('en'); }

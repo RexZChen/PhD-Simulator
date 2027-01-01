@@ -32,6 +32,11 @@ export function previewRun(stop) {
   // reaches the extension without fabricating a single paper or exam.
   const extended=id==='renewal' || id==='overtime';
   let run=newJourney(prepareRun(drawApplicant(seed)));
+  // Replay these two archived examples with the original 7th-year path.
+  if(extended) {
+    delete run.journey.patentEdition;
+    delete run.journey.searchFrom;
+  }
   for(let turn=0;turn<180;turn++) {
     const scene=journeyMoment(run);
     if((scene.key===key || scene.kind===key) && (key!=='defense' || scene.kind==='exam')) {
@@ -43,7 +48,7 @@ export function previewRun(stop) {
       !extended && scene.kind==='defenseTalk' && scene.key==='deal' && scene.options.find(o=>o.id==='cut') ||
       scene.options.find(o=>!o.detail?.ending && !o.detail?.endingOnFail) || scene.options[0];
     if(!option) break;
-    run=choosePage(run,option.id);
+    run=choosePage(run,option.id,{replaying:extended});
   }
   throw Error('This story no longer reaches '+key);
 }

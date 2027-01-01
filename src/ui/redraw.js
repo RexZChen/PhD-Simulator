@@ -34,7 +34,7 @@ export function diveLink(s,scene) {
     '" data-turn="'+esc(scene.token)+'">'+text+'</button>';
   return '<div class="j-dives">'+btn('dive',tr('↻ Draw again','↻ 重抽背景'))+
     (count<3?'<small>'+tr('Customize after '+(3-count)+' more '+(count===2?'draw':'draws'),
-      '再跳 '+(3-count)+' 次可自定义')+'</small>':btn('custom',tr('Customize applicant','自定义申请人')))+'</div>';
+      '再抽 '+(3-count)+' 次可自定义')+'</small>':btn('custom',tr('Customize applicant','自定义申请人')))+'</div>';
 }
 
 export function customForm(s,scene) {

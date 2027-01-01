@@ -3,7 +3,8 @@ import { sealedPaper } from '../data/story.js';
 import { journeyMoment } from './journey.js';
 import { buddy, generate, localLine } from './buddy.js';
 import { tokens, voices } from './buddy-language.js';
-import { firstName, log } from './state.js';
+import { storyAt } from '../data/phone-stories.js';
+import { firstName, log, effects } from './state.js';
 import { t } from '../i18n/index.js';
 
 const blocked=()=>{throw new Error(t('That action is unavailable.'));};
@@ -51,7 +52,18 @@ export function phoneChoice(state,{turn,service,id},apply) {
   const phone=s.journey.phone;
   if(id==='ask') {
     sendAside(s,scene,service,phone);
+  } else if(id?.startsWith('story-')) {
+    if(!canRespond(s,scene) || sealedPaper(s)) return blocked();
+    const arc=storyAt(s,service);
+    const pick=arc?.choices.findIndex(a=>a.id===id)??-1;
+    if(pick===-1) return blocked();
+    const {effects:delta,note:pair}=arc.choices[pick];
+    effects(s,delta);
+    const note=s.history.length;
+    log(s,localLine(pair),false,{pair});
+    (phone.followups??=[]).push({service,id,key:arc.key,pick,month:s.month,page:s.journey.pages.length,note});
   } else {
+    if(phone.followups?.some(a=>a.service===service && a.month===s.month)) return blocked();
     if(!canRespond(s,scene) || (sealedPaper(s) && (service!=='openreview' || id!=='pray')) ||
       phone.actions.some(a=>a.service===service && (a.id===id || a.month===s.month))) return blocked();
     const pair=apply?.(s,service,id);

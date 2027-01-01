@@ -1,10 +1,11 @@
 import { facultyTargets, merit, payFor,rankFile,rankTalk,rankVisit } from '../data/faculty.js';
 import { LETTERS_REQUIRED,supervisorSigned } from '../data/letters.js';
-import { placement,hasReferral,placementGoals } from '../data/placements.js';
+import { placement,hasReferral,placementGoals,facultySearch,searchLanes } from '../data/placements.js';
 import { past,took } from '../data/degree.js';
 import { packetStrength,closeLetters } from './letters.js';
 import { effects,award,lastName } from './state.js';
 import { localAlly } from './network-echo.js';
+import { recordLateOffer } from './epilogue.js';
 import { decision,narrate } from './terms.js';
 import { circumstance } from './callbacks.js';
 
@@ -13,10 +14,11 @@ const archived=f=>f.stage==='passed'||f.stage==='offered';
 export function nextRound(s) {
   const f=s.jobs.faculty;
   return !!f && ['sent','waiting','voting'].includes(f.stage) &&
-    (f.due<=s.month || s.month>=65 || !!s.thesis || s.milestones.defenseMonth!=null && s.milestones.defenseMonth<=s.month+1);
+    (s.stage==='commencement' || f.due<=s.month || s.month>=65 || !!s.thesis || s.milestones.defenseMonth!=null && s.milestones.defenseMonth<=s.month+1);
 }
 
 function alternatives(s,f) {
+  if(s.journey.searchFrom!=null && !searchLanes(s).includes('postdoc')) return ['labs','leave'];
   if(!f.packet.complete) return ['leave'];
   const teach=took(s,'portfolio','teach') || ((s.counts.taSemesters||0)>=2 &&
     (took(s,'evaluation','hours') || took(s,'evaluation','rubric')));
@@ -24,12 +26,12 @@ function alternatives(s,f) {
     (took(s,'portfolio','peer') && past(s,'package')?.result==='yes');
   const list=[];
   if(teach) list.push('teach');
-  if(sponsor) list.push('lab');
+  if(sponsor && s.journey.searchFrom==null) list.push('lab');
   return [...list,'leave'];
 }
 
 export function facultyScene(s) {
-  if(s.jobs.track!=='tenure_track' || s.jobs.regional || !past(s,'region')) return;
+  if(!facultySearch(s) || s.jobs.regional || !past(s,'region')) return;
   const f=s.jobs.faculty;
   if(!f) {
     if(s.jobs.apps?.some(a=>a.track==='tenure_track')) return;
@@ -101,6 +103,7 @@ function consolation(s,p,f) {
   f.stage='passed';
   const missing=placementGoals(s).filter(g=>!g.met).map(g=>g.id);
   s.jobs.regional={stage:'rejected',region:f.region,missing};
+  if(id==='labs') return narrate(s,p,'Three labs list start dates. Two have already posted the grant number.','三家实验室写了入职时间，两家连基金编号都贴了。');
   if(id==='leave') {
     if(!f.packet.complete && !missing.includes('letters')) s.jobs.regional.missing.push('letters');
     narrate(s,p,...(f.round==='campus'?
@@ -127,6 +130,7 @@ function consolation(s,p,f) {
   }
   const offer=placement(s,lab?'postdoc':'teaching_faculty');
   s.jobs.regional=offer;
+  recordLateOffer(s,offer);
   award(s,'anoffer');
   effects(s,{hope:6,confidence:4});
   if(ally) return narrate(s,p,
@@ -174,11 +178,12 @@ export function facultyResult(s) {
   } else if(f.stage==='voting') {
     f.vote=rankVisit(f,f.visitBonus);
     if(f.vote!==1) return miss(s,f,'campus');
-    const offer=placement(s);
+    const offer=placement(s,'tenure_track');
     Object.assign(offer,{orgName:f.org,prestige:f.prestige,salary:Math.round(payFor(f.level)*offer.salary/105000000)*1000,
       referred:f.referred,advisorId:f.referred?f.packet.advisorId:null});
     f.stage='offered';
     s.jobs.regional=offer;
+    recordLateOffer(s,offer);
     effects(s,{hope:15,confidence:8});
     award(s,'anoffer');
     const receipt={};

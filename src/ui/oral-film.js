@@ -95,33 +95,33 @@ export function projectExam(canvas,s,key,settings,{turn,status,update}) {
 // examiner uses the pen they used that day, even after a later acceptance.
 export function filmLines(s,key,status,again) {
   if(key==='welcome') return [
-    tr('The handle turns.','门把手动了。'),
+    tr('The doorknob turns.','门把手动了。'),
     tr('“Come back in, Doctor.”','“博士，进来吧。”'),
   ];
   if(key==='prelim') {
     if(status==='accepted') return [
-      tr('They pass your acceptance letter around.','录用信在桌上传了一圈。'),
+      tr('Your acceptance email makes the rounds.','录用信在桌上传了一圈。'),
       tr('“Which part did you do?”','“这张图里，哪部分是你做的？”'),
     ];
     if(status==='rejected') return [
-      tr('They open the rejection letter.','委员当众打开了你的拒信。'),
-      tr('“Pass me a pen. Let’s fix this.”','“笔给我。咱们一起改。”'),
+      tr('Someone prints the rejection email.','委员当众打开了你的拒信。'),
+      tr('“Hand me a marker. Let’s fix this.”','“笔给我。咱们一起改。”'),
     ];
     return [
-      again?tr('They kept the old draft.','他们还留着上次的稿子。'):tr('The pen stops at Figure 1.','笔尖停在了图一。'),
+      again?tr('They kept the old draft.','他们还留着上次的稿子。'):tr('The red pen stops at Figure 1.','笔尖停在了图一。'),
       tr('“Explain that red dot.”','“这个红点，解释一下。”'),
     ];
   }
   if(key==='proposal') return [
-    again?tr('This time you hide the last slide.','这回你把最后一页藏了起来。'):
-      tr('You reach the future work slide.','你刚翻到「未来工作」。'),
+    again?tr('This time you’ve hidden the last slide.','这回你把最后一页藏了起来。'):
+      tr('You click through to Future Work.','你刚翻到「未来工作」。'),
     objectiveRun(s)?tr('“Could that be a fourth paper?”','“这还能再写第四篇吧？”'):
       tr('Three hands go up at once.','台下同时举起三只手。'),
   ];
   return [
     again?tr('You open the revised chapter.','你翻到重写的那一章。'):
       tr('“This is my main finding.”','“这是我最重要的发现。”'),
-    tr('A committee member checks email. Again.','委员又刷新了一次邮箱。'),
+    tr('A committee member starts answering email.','委员又刷新了一次邮箱。'),
   ];
 }
 

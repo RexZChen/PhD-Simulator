@@ -15,7 +15,7 @@ export const employers = [
     weights: { publications: 2, people: 1.5 }, ignores: ['teaching'],
     ignoreLine: 'Nobody on this committee will read your teaching statement. It is required.',
     prestigeMatters: 1.4, networkMatters: 1.2, letterMatters: 1.2, prestigeFloor: 85,
-    catch: 'Nine-month salary, so you spend each summer writing grants to pay yourself for the summer you spent writing grants. Tenure is decided by people outside your field reading letters from twelve people inside it, which is six years of being extremely pleasant to everyone, everywhere.',
+    catch: 'Nine months of salary. Spend the other three writing grants to pay yourself for writing grants. A dozen people in your field get a say in your tenure case. Time to start saying hello at conferences.',
     hook: 'The dean’s welcome packet includes a one-page summary of the tenure standard and a footnote clarifying that it is not a contract.' },
 
   { id: 'alder_state', track: 'tenure_track', name: 'Alder State University',
@@ -110,7 +110,7 @@ export const employers = [
     prestige: 4, difficulty: 3, permanence: 1, ceiling: 3, salary: [100000, 135000], months: 12, equity: 'none',
     gate: 'teachingProof', sponsors: true, cap: 6, slots: 1, applicants: [140, 250],
     wants: { teaching: 60, publications: 45, talks: 45, people: 40 }, weights: { teaching: 2 },
-    catch: 'Not tenure-track. A three-year renewable contract, renewed without incident for a decade, which everyone describes as “effectively permanent” in exactly the tone people use for things that are not. The salary is real and the security is not.',
+    catch: 'You get a three-year contract with no path to tenure. The department has renewed it for a decade. Everyone says it’s “basically permanent.” HR left “basically” out of the letter. They left “permanent” out too.',
     hook: 'You own the intro sequence: fourteen hundred students a year, forty TAs, and an autograder written by someone who left in 2029 and documented none of it.' },
 
   { id: 'brightline_cc', track: 'teaching_faculty', name: 'Brightline Community College',
@@ -128,7 +128,7 @@ export const employers = [
     prestige: 2, difficulty: 2, permanence: 0, ceiling: 3, salary: [66000, 82000], months: 9, equity: 'none',
     gate: 'none', sponsors: true, cap: 6, slots: 1, applicants: [50, 120],
     wants: { teaching: 25, publications: 20, people: 40 },
-    catch: 'One year, renewable once, and the search that would make it permanent is the search you will be applying to next fall while teaching three preps. This is the most common thing that actually happens to a person with no offer in May, and nobody puts it on the department website.',
+    catch: 'One year. One possible renewal. You can apply for the permanent job next fall, right around the time you’ll be writing three different midterms.',
     hook: 'They tell you in the offer call that they hope to convert the line. They mean it. It is also not up to them.' },
 
   { id: 'signal_academy', track: 'teaching_faculty', name: 'the National Signal Academy',
@@ -140,7 +140,7 @@ export const employers = [
     hook: 'Page two asks for a teaching philosophy in five hundred words. Nobody has ever written a good one, and they read every single submission anyway.' },
 
   // ── POSTDOC ───────────────────────────────────────────────────────────────
-  { id: 'pd_same_lab', track: 'postdoc', name: 'the Institute for Slightly Later Research',
+  { id: 'pd_same_lab', track: 'postdoc', term:24, name: 'the Institute for Slightly Later Research',
     kind: 'postdoc, in place', where: 'the same building, one floor up, a door code you already know',
     prestige: 1, difficulty: 2, permanence: 0, ceiling: 2, salary: [64000, 76000], months: 12, equity: 'none',
     gate: 'none', sponsors: true, cap: 1, slots: 1, applicants: [1, 1],
@@ -150,28 +150,28 @@ export const employers = [
     catch: 'Two years, and your advisor calls it a bridge. Every bridge has a far side: the same desk, the same problem, a new payroll code, and a search committee next cycle asking what exactly changed.',
     hook: 'HR cannot open the appointment without your diploma, which has not been printed yet, so you email a scan of a signed form to a person three doors down.' },
 
-  { id: 'pd_abroad', track: 'postdoc', name: 'Maxwell–Planck Institute for Complicated Things',
+  { id: 'pd_abroad', track: 'postdoc', term:24, name: 'Maxwell–Planck Institute for Complicated Things',
     kind: 'famous group abroad', where: 'a leafy campus an hour from a city, on a bus route that stops at eight',
     prestige: 4, difficulty: 3, permanence: 0, ceiling: 4, salary: [68000, 84000], months: 12, equity: 'none',
     gate: 'topVenue', sponsors: true, cap: 4, slots: 1, applicants: [40, 90],
     wants: { publications: 70, citations: 58, talks: 45, people: 72 }, letterMatters: 1.6, networkMatters: 1.4,
-    catch: 'The group is the reason you applied, and there are nineteen of you in it; the director’s calendar opens in March. Two years, a residence permit renewed in four-month increments, and a language you will learn precisely to the depth of the supermarket.',
+    catch: 'Two years with the group you came here for. Nineteen people share a director whose next opening is in March. Your first appointment at the immigration office is sooner. You renew your permit every four months.',
     hook: 'You need a registered address to open a bank account and a bank account to sign a lease. A postdoc who arrived last year explains, over lunch, the order these have to be done in, from memory.' },
 
-  { id: 'pd_fellowship', track: 'postdoc', name: 'the National Fellowship for Uninterrupted Thought',
+  { id: 'pd_fellowship', track: 'postdoc', term:36, name: 'the National Fellowship for Uninterrupted Thought',
     kind: 'named federal fellowship', where: 'a host department of your choosing, chosen mostly by who answered email in August',
     prestige: 5, difficulty: 5, permanence: 0, ceiling: 5, salary: [92000, 112000], months: 12, equity: 'none',
     gate: 'citizen', sponsors: false, cap: 2, slots: 1, applicants: [400, 700],
     wants: { publications: 83, citations: 75, talks: 78, awards: 48, people: 72 }, weights: { awards: 1.6 },
-    catch: 'Three funded years, portable, and a title people begin using in place of your name. It also fixes the expectation permanently: the fellowship was supposed to be the hard part, so any outcome after it that is not a faculty job comes with an explanation you will give at parties for a decade.',
+    catch: 'Take three years of funding to the lab of your choice. At conferences people will introduce you by the name of the fellowship, then ask which schools are recruiting you.',
     hook: 'The eligibility page has one line about citizenship or permanent residency, no appeals process, and it is the shortest paragraph on the site.' },
 
-  { id: 'pd_industry', track: 'postdoc', name: 'the Bay Area Fellowship in Applied Optimism',
+  { id: 'pd_industry', track: 'postdoc', term:24, name: 'the Bay Area Fellowship in Applied Optimism',
     kind: 'industry postdoc', where: 'a floor of an office where the badge readers log which rooms you entered',
     prestige: 3, difficulty: 4, permanence: 0, ceiling: 4, salary: [145000, 180000], months: 12, equity: 'meaningful',
     gate: 'topVenue', sponsors: true, internPref: true, cap: 3, slots: 1, applicants: [200, 380],
     wants: { publications: 70, citations: 58, talks: 45, people: 40 },
-    catch: 'Roughly triple what a university would pay, for two years, with publication approval that usually clears in six weeks — minus the dataset, so what you publish is a smaller true version of what you did. Everyone mentions conversion to full-time and nobody puts it in the letter.',
+    catch: 'Two years at triple the university rate. Legal takes six weeks to clear a paper and asks you to cut the dataset. Everyone mentions a permanent job except the person writing the offer.',
     hook: 'Nobody in the interview loop can say whether the role is exempt from the visa lottery. The immigration team can, in nine business days.' },
 
   // ── SOFT MONEY ────────────────────────────────────────────────────────────
@@ -180,7 +180,7 @@ export const employers = [
     prestige: 2, difficulty: 2, permanence: 0, ceiling: 3, salary: [108000, 134000], months: 12, equity: 'none',
     gate: 'none', sponsors: true, cap: 3, slots: 1, applicants: [20, 60],
     wants: { publications: 45, citations: 40, awards: 29, people: 72 }, letterMatters: 1.8, skills: { research: 55 },
-    catch: 'No tenure clock, which reads as safety until you reach the sentence about annual renewal contingent on funding — and the funding is the proposals you write. University rules require a faculty PI, so the line item that pays your salary sits under somebody else’s name.',
+    catch: 'You write the grant that pays your salary. University policy says only faculty can lead it, so someone else signs as PI. Repeat every year you’d like to keep getting paid.',
     hook: 'If you are on a visa, its end date is copied from the grant’s end date, so your status is renewed by a program officer who has never met you.' },
 
   { id: 'rse_university', track: 'soft_money', name: 'the Groundwork Research Software Group',
@@ -207,7 +207,7 @@ export const employers = [
     prestige: 4, difficulty: 4, permanence: 2, ceiling: 4, salary: [128000, 155000], months: 12, equity: 'none',
     gate: 'none', sponsors: true, cap: 4, slots: 1, applicants: [70, 150],
     wants: { publications: 70, citations: 58, awards: 29, people: 40 },
-    catch: 'Unclassified, internationally staffed, internationally used — the machine is open to the world and the building next door is not. You become the world authority on an interconnect that is scheduled for decommissioning in seven years, and the science that ran on it thanks you in the acknowledgements.',
+    catch: 'Scientists around the world use the machine. You keep it running. The hardware gets seven years before retirement, and you get a very long list of papers that thank you on page twelve.',
     hook: 'The maintenance window is the second Tuesday of the month, and four time zones of people plan their lives around it.' },
 
   { id: 'reference_values', track: 'national_lab', name: 'the National Bureau of Reference Values',
@@ -233,7 +233,7 @@ export const employers = [
     prestige: 3, difficulty: 4, permanence: 0, ceiling: 4, salary: [92000, 112000], months: 12, equity: 'none',
     gate: 'citizen', sponsors: false, cap: 2, slots: 1, applicants: [250, 450],
     wants: { publications: 45, talks: 60, people: 72, awards: 29 }, skills: { writing: 60, communication: 60 },
-    catch: 'You will stop publishing within about eighteen months, and nobody warns you that the stopping is usually permanent. In exchange, everyone in your old subfield answers your emails inside the hour — you sit on the panel that says yes to eleven proposals out of two hundred, and all of them know it.',
+    catch: 'You’ll probably stop publishing within eighteen months. On the upside, people who sat on your papers for a year now answer your email by lunch. Your panel funds eleven proposals out of two hundred.',
     hook: 'A program officer is not an entry-level job. This is the door into that job, and it is one year long.' },
 
   { id: 'meridian_standards', track: 'policy', name: 'the Meridian Standards Council',
@@ -276,7 +276,7 @@ export const employers = [
     gate: 'topVenue', sponsors: true, internPref: true, cap: 4, slots: 2, applicants: [400, 700],
     wants: { publications: 83, citations: 75, talks: 60, awards: 48, people: 40 }, ignores: ['teaching'],
     ignoreLine: 'The teaching axis is weighted at zero here. A teaching-heavy file is not rejected; it is invisible.',
-    catch: 'You will do the most interesting work of your life and be unable to describe it to a customs officer, who will ask. Everything you are allowed to publish is eighteen months behind what you already know, and the good version of the paper exists as a thread with fourteen people in it.',
+    catch: 'You can publish work that’s eighteen months out of date. The best paper of your career will circulate as a private thread among fourteen engineers. Three will react with a thumbs-up.',
     hook: 'Onboarding includes a two-hour session on what you may and may not say at conferences, delivered by someone who used to be a researcher here. Base salary is the band above; the equity is not in it.' },
 
   { id: 'bellhaven', track: 'industry_research', name: 'Bellhaven Laboratories',
@@ -284,7 +284,7 @@ export const employers = [
     prestige: 5, difficulty: 4, permanence: 1, ceiling: 4, salary: [220000, 285000], months: 12, equity: 'meaningful',
     gate: 'none', sponsors: true, internPref: true, cap: 4, slots: 1, applicants: [250, 420],
     wants: { publications: 70, citations: 58, talks: 60, awards: 29, people: 40 },
-    catch: 'The freedom is real — you still pick your own problem, which almost nowhere else offers. There are also a quarter as many of you as there are people in the photographs along the corridor, and once a year the parent company asks the lab to explain what it is for, on one slide.',
+    catch: 'You pick your own research question. The annual review has just one slide. Explain why the parent company still needs a lab. The group photos down the hall used to have four times as many people in them.',
     hook: 'The internal memo archive goes back to 1951 and is fully searchable. Everyone in the building cites it. Nobody outside the building has ever read a line of it.' },
 
   { id: 'trellis', track: 'industry_research', name: 'Trellis Applied Science',
@@ -292,7 +292,7 @@ export const employers = [
     prestige: 3, difficulty: 3, permanence: 1, ceiling: 4, salary: [230000, 290000], months: 12, equity: 'meaningful',
     gate: 'none', sponsors: true, internPref: true, cap: 5, slots: 2, applicants: [180, 340],
     wants: { publications: 58, citations: 40, awards: 19, people: 40 },
-    catch: 'Your work will reach a hundred million people, which almost no academic can say, and the paper about it will have nine authors and the interesting part in the appendix. You have a research agenda; it has a roadmap; the roadmap has an owner and it is not you.',
+    catch: 'A hundred million people will use your work. Nine people will coauthor the paper. One product manager gets to decide what you work on next.',
     hook: 'Publication approval is a form with a field marked “competitive sensitivity” and a stated ten-business-day turnaround, counted from whenever someone finally opens it.' },
 
   { id: 'fenwick', track: 'industry_research', name: 'Fenwick Grain Systems Research',
@@ -336,7 +336,7 @@ export const employers = [
     gate: 'none', sponsors: 'unlikely', cap: 5, slots: 2, applicants: [120, 280],
     wants: { education: 25, people: 25 }, skills: { coding: 45 }, ignores: ['publications', 'citations', 'talks', 'awards'],
     ignoreLine: 'The résumé screen here is a phone call from a hiring manager who has been here nineteen years and asks what you like working on.',
-    catch: 'Nothing here is ever urgent, and it takes about a year to stop hearing that as an insult and start sleeping. The salary buys a house rather than a lifestyle, and the cost is slow: by year six your résumé is a document about this company rather than about the field.',
+    catch: 'You can afford a house and sleep through the night. By year six half the words on your résumé are internal tool names. You need a glossary to apply anywhere else.',
     hook: 'The scheduler you maintain moves nine percent of the country’s frozen food. There is no demo video. There has never been a demo video.' },
 
   { id: 'eng_basalt', track: 'product_eng', name: 'Basalt Semiconductor',
@@ -345,7 +345,7 @@ export const employers = [
     gate: 'none', sponsors: true, cap: 4, slots: 2, applicants: [200, 420],
     wants: { education: 40, people: 25 }, skills: { coding: 70, math: 55 }, ignores: ['citations', 'teaching', 'awards'],
     ignoreLine: 'No fellowship, no citation count, no venue name gets you past the first hour. There is a whiteboard and a cache hierarchy on it.',
-    catch: 'Physics does not do sprints. The bug you find in March ships in a car in 2038 or does not ship at all, and either way the feedback loop is eighteen months long — you will learn to hold an opinion for a year and a half with no evidence either way.',
+    catch: 'It takes eighteen months to find out if your fix worked. It could end up in a car in 2038. In the meantime, twice a week, somebody will ask for an update.',
     hook: 'In your first week you are handed a bug in a chip that taped out before you started your PhD. Two people still here understand that block, and one of them retires in June.' },
 
   { id: 'eng_chesapeake', track: 'product_eng', name: 'Chesapeake Applied Research',
@@ -390,7 +390,7 @@ export const employers = [
     prestige: 2, difficulty: 2, permanence: 0, ceiling: 4, salary: [140000, 175000], months: 12, equity: 'lottery',
     gate: 'none', sponsors: 'unlikely', cap: 4, slots: 1, applicants: [40, 110],
     wants: { publications: 45, talks: 30, people: 40 }, skills: { coding: 55 },
-    catch: 'The 0.6% in your offer letter is 0.6% of the company as it exists today, and you will do the dilution arithmetic exactly once, at 1 a.m., in a spreadsheet you close without saving. The gap between this salary and the one down the road is what the ticket costs.',
+    catch: 'You get 0.6% of the company as it stands today. Try adding two rounds of funding to the spreadsheet. That much smaller number is what you’re taking a pay cut for.',
     hook: 'Every all-hands ends on the same slide: one number, months of runway. It goes up once a year, the week after a raise, and everyone in the room photographs it. They have never filed a visa petition and their lawyer quoted a number.' },
 
   { id: 'chapter_four', track: 'founder', name: 'Chapter Four, Inc.',
@@ -399,7 +399,7 @@ export const employers = [
     gate: 'none', sponsors: false, cap: 1, slots: 1, applicants: [1, 1],
     wants: {}, skills: { coding: 50 }, noSelection: true,
     ignoreLine: 'Nobody selects you for this. There is no committee, no screen, and no rejection letter. What is hard is month fourteen.',
-    catch: 'The research is finished — that was the fun part — and the next four years are payroll, a security questionnaire from someone else’s lawyer, and a Tuesday demo for people who will not invest. Your name is on the lease, the bank account, and the health plan that covers your two friends.',
+    catch: 'The research is done. Next up, payroll, a security questionnaire, and a Tuesday demo for investors who already passed once. You’re also in charge of health insurance for two close friends.',
     hook: 'If you are not a US citizen the company has to be able to fire you — a work petition needs a real employer — so your co-founders take the board seats and the formal power to do it, everyone signs on a Tuesday, and then you all go to lunch.' },
 
   { id: 'nightjar_systems', track: 'founder', name: 'Nightjar Systems',

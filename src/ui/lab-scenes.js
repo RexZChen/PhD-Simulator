@@ -17,17 +17,17 @@ import { tr, local, chapter, paperTitle, visits, rotate } from './reader-text.js
 const quotes=p=>tr('“'+p.title+'”','《'+paperTitle(p.title)+'》');
 
 const replyTitles=[
-  ['A chance to reply','还来得及回信'],
+  ['The reviews are in','还来得及回信'],
   ['“We thank the reviewers…”','“感谢审稿人的宝贵……”'],
-  ['The polite draft, please','请上传礼貌版'],
-  ['One last word','最后一次申辩'],
+  ['The draft I can actually send','请上传礼貌版'],
+  ['The rebuttal deadline','最后一次申辩'],
 ];
 const revisionTitles=[
   ['Keep this paper alive?','这篇还救吗？'],
-  ['Your PDF is home again','稿子又回家了'],
-  ['Back to the source file','又见面了，源文件'],
-  ['The folder marked “Final”','打开「终稿」文件夹'],
-  ['A second life for Figure 2?','图二还救得回来吗？'],
+  ['Guess who’s back in Drafts','稿子又回家了'],
+  ['Back to the .tex file','又见面了，源文件'],
+  ['Reopening “Final”','打开「终稿」文件夹'],
+  ['Can we save Figure 2?','图二还救得回来吗？'],
   ['New draft or new project?','改稿，还是换题？'],
 ];
 
@@ -44,24 +44,24 @@ export function reviewScene(s,{kind,info:p,options}) {
   const n=p.submissionHistory.length;
   const title=rotate(review?replyTitles:revisionTitles,visits(s,kind));
   const glance=review?memory(s,p,n):unsent(s,p,n);
-  const status=review?tr('Tap a score to read the review. How will you reply?','点分数看原评语。这轮怎么回？'):
-    reports.length?tr('Which criticism can you fix before the next deadline?', '截稿前改哪儿？'):
-    tr('The paper came back without any reports. What now?', '稿子被退回，没附评语。接下来怎么办？');
+  const status=review?tr('Tap a score to see the comments. How do you respond?','点分数看原评语。这轮怎么回？'):
+    reports.length?tr('What can you fix by the next deadline?', '截稿前改哪儿？'):
+    tr('Rejected without reviews. What now?', '稿子被退回，没附评语。接下来怎么办？');
   const body=quotes(p)+'\n'+(glance?glance+' ':'')+status+
     (note?tr('\nFriday notes · ','\n周五笔记 · ')+local(note.line):'');
   const cost=n=>tr('−'+n+' energy','精力 −'+n);
   const reply=(id,en,zh)=>{
     const n=rebuttals.find(a=>a.id===id).energy;
-    return cost(n)+' · '+(s.player.stats.energy<n?tr('Running on fumes · weaker reply','精力透支，回复效果打折'):tr(en,zh));
+    return cost(n)+' · '+(s.player.stats.energy<n?tr('Too tired to make a strong case','精力透支，回复效果打折'):tr(en,zh));
   };
   return chapter('report',title,body,{
-    note:note && [note.met?tr('Use the lunch note together',review?'和饭搭子一起回评语':'和饭搭子一起改稿'):tr('Use my Friday notes',review?'照周五笔记回评语':'照周五笔记改稿'),cost(note.cost)],
-    revise:[tr('Test it again and resubmit','补一组实验再投'),cost(6)+tr(' · stronger evidence',' · 证据更扎实')],
-    reframe:[tr('Rewrite the introduction','重写引言，再投一次'),cost(4)+tr(' · clearer pitch, bigger claims',' · 更好读，也更容易夸大')],
-    abandon:[tr('Shelve this project','封存这篇稿子，换课题'),tr('Less stress · end this project','封存课题 · 压力下降')],
-    careful:[tr('Reply point by point','逐条回应，每条附上原文页码'),reply('careful','Writing and stamina matter','越有精力，越有说服力')],
-    experiments:[tr('Run one more experiment','连夜补实验，用新结果回信'),reply('experiments','Stronger evidence','补强证据')],
-    weakest:[tr('Focus on '+(critic?.name||'the lowest score'),critic?'只回打分最低的'+critic.name:'只回给分最低的审稿人'),reply('weakest','Skip the other reviews','其他意见先不回')],
+    note:note && [note.met?tr(review?'Draft a reply together':'Revise together',review?'和饭搭子一起回评语':'和饭搭子一起改稿'):tr(review?'Reply from my Friday notes':'Revise from Friday notes',review?'照周五笔记回评语':'照周五笔记改稿'),cost(note.cost)],
+    revise:[tr('Rerun the test for the next draft','补一组实验再投'),cost(6)+tr(' · stronger evidence',' · 证据更扎实')],
+    reframe:[tr('Rework the introduction for the next draft','重写引言，再投一次'),cost(4)+tr(' · clearer pitch, riskier claims',' · 更好读，也更容易夸大')],
+    abandon:[tr('Shelve the paper and move on','封存这篇稿子，换课题'),tr('Less stress · project ends','封存课题 · 压力下降')],
+    careful:[tr('Answer each reviewer point by point','逐条回应，每条附上原文页码'),reply('careful','Depends on writing and energy','越有精力，越有说服力')],
+    experiments:[tr('Run a new test for the rebuttal','连夜补实验，用新结果回信'),reply('experiments','Stronger evidence','补强证据')],
+    weakest:[tr('Reply only to '+(critic?.name||'the lowest scorer'),critic?'只回打分最低的'+critic.name:'只回给分最低的审稿人'),reply('weakest','Skip the other reviews','其他意见先不回')],
   },['OpenRegret',fileName(s,p),attempt?.venue,!review && t(attempt?.outcome||'')].filter(Boolean).join(' · '));
 }
 
@@ -74,10 +74,10 @@ const questions={
   hci:['“Three seconds?”','“三秒就做完了？”'],
 };
 const mystery={
-  theory:['Your proof holds for every graph except this one. Four vertices.','你写了十页证明。反例只用了四个点。'],
+  theory:['Your proof works on every graph you’ve tried. Except this one. Four vertices.','你写了十页证明。反例只用了四个点。'],
   ml:['One seed beats the published result. The other nineteen suggest a different career.','二十个随机种子，一个打破纪录。其余十九个劝你转行。'],
   systems:['One request in ten thousand takes eleven seconds. Guess which one the demo picked.','万分之一的请求要等十一秒。刚才演示，抽中了。'],
-  nlp:['Two annotators are arguing over the same review. “It’s fine.” One marked it positive, the other negative.','两位标注员为一句「挺好的」吵起来了。一位标好评，一位标差评。'],
+  nlp:['Two annotators are fighting over a review that says “It’s fine.” One marked it positive. The other has met the reviewer.','两位标注员为一句「挺好的」吵起来了。一位标好评，一位标差评。'],
   robotics:['The arm drops the cup at 4 p.m. Every day. You’re running out of cups.','每天下午四点，机械臂准时摔杯子。组里快没杯子了。'],
   hci:['One participant finishes in three seconds without touching the screen.','有位受试者三秒通关。录像里，手都没碰过屏幕。'],
 };
@@ -85,8 +85,8 @@ const mystery={
 const nextStep={
   theory:['You draw those four vertices again on a napkin. You missed an edge.','你在餐巾纸上重画了一遍。四个点都在，少了一条边。'],
   ml:['A new student asks for your seed. You send all twenty.','新生来问随机种子。你发了二十个过去。'],
-  systems:['The eleven seconds are back. This time there’s a timestamp on both machines.','又是十一秒。这次两台机器上都有时间戳了。'],
-  nlp:['A reviewer writes “fine” in the box marked “Overall assessment.”','评审在「总体评价」里填了句“挺好的”。'],
+  systems:['Eleven seconds again. This time both machines left timestamps.','又是十一秒。这次两台机器上都有时间戳了。'],
+  nlp:['A reviewer writes “fine” under Overall Assessment. You owe both annotators an apology.','评审在「总体评价」里填了句“挺好的”。'],
   robotics:['The sun hits the lens at four. You fold the last cup into a little hat for the camera.','四点，阳光刚好打在镜头上。你把最后一个纸杯剪成了遮光罩。'],
   hci:['The three-second participant is back. “You can just press Enter, right?”','那位三秒做完的受试者回来了。“直接按回车就行了吧？”'],
 };
@@ -95,7 +95,7 @@ function revisiting(s,previous,partner) {
   const prior=s.projects.find(x=>x.id===previous.ref);
   const loops=s.journey.pages.filter(p=>p.kind==='labLoop');
   const repeats=loops.filter(p=>p.choice===previous.choice).length;
-  if(previous.choice==='rush' && repeats===1) return tr('You open last time’s “Future Work”. It’s due now.',
+  if(previous.choice==='rush' && repeats===1) return tr('You open the “Future Work” section of your last paper. It’s due today.',
     '点开上回的「未来工作」。未来到了。');
   if(previous.choice==='rush' && repeats===2) return tr('The building unlocks at six. Lately you hear the click from inside.',
     '楼门早上六点解锁。最近几次，你都是在楼里听见那声响的。');
@@ -106,24 +106,24 @@ function revisiting(s,previous,partner) {
         `翻页笔没电了。坐在最后一排的 ${name} 替你说完了后半句。`);
     if(name && previous.result===partner?.id) return tr(`${name} highlights line 34. You open the file history to see who wrote it. Both of you.`,
       `${name} 标黄了第 34 行。你查了下谁写的。你俩一人一半。`);
-    if(name) return tr(`${name}’s cursor is gone. Their last comment still says “back in five”.`,
+    if(name) return tr(`${name}’s cursor disappears. Their last comment says “back in five.”`,
       `${name} 的光标不见了。最后一条批注还在，“五分钟就回”。`);
   }
   if(prior?.submissionHistory?.length>1 && loops.length<3) return tr('You can recite the last submission ID. Nobody in the room remembers the title.',
     '上篇的投稿编号你倒背如流。问起标题，满屋子都在翻记录。');
   const times=loops.length;
   if(times===1) return local(nextStep[s.player.profile.topic]);
-  if(times===2) return tr('Your first slide turns up in a new student’s talk. They call it the standard baseline.',
+  if(times===2) return tr('A new student uses your first paper as the baseline to beat.',
     '新生用上了你博一的图。介绍词是“传统方法”。');
   if(times===3) return tr('The projector dies on slide twelve. You redraw the whole thing from memory, typo included.',
     '讲到第十二页，投影仪坏了。你凭记忆把图画在白板上，拼错的单词也照旧。');
-  if(times===4) return tr('A student asks what you’d do with another year. Your advisor looks interested. “Hypothetically?”',
+  if(times===4) return tr('A student asks what you’d do with another year. Your advisor looks up. You say “hypothetically” twice.',
     '新生问：“再给你一年，想做什么？”导师好像听进去了。你赶紧确认：“假设啊？”');
-  if(times===5) return tr('You change the date in the corner. The template still says “First-year rotation”.',
+  if(times===5) return tr('You change the date. The slide master still says “First-year rotation.”',
     '你改了改右下角的日期。母版上还写着「新生轮转汇报」。');
   if(times===6) return tr('The new student is sitting where you sat. You pass them the pointer, batteries and all.',
     '新生坐的是你当年的位子。你把翻页笔递过去，连同那两节备用电池。');
-  return times%2?tr('The room has had three Wi-Fi passwords. You can recite the current one in your sleep.',
+  return times%2?tr('The lab has had three Wi-Fi passwords. Your hands remember all of them.',
     '这间会议室换过三次密码。新生来找你，你闭着眼报出了最新的那个。'):
     tr('You ask the new student, “If you did it twice, would you get the same answer?” You know where you got that one.',
       '你问新生：“照这个办法做两次，结果会一样吗？”问出口才发现，连语气都和导师一样。');
@@ -136,7 +136,7 @@ const labTitles=[
   ['“Let’s call this a pilot.”','“这就算预实验吧。”'],
   ['“Any progress?”','“有进展吗？”'],
   ['“One more for the thesis?”','“毕业论文再加一章？”'],
-  ['“Should be quick by now.”','“熟练了，很快的。”'],
+  ['“You’ve done this before. How long could it take?”','“熟练了，很快的。”'],
   ['“Last one. Probably.”','“最后一个。应该吧。”'],
 ];
 function labObjective(s,first) {
@@ -144,9 +144,9 @@ function labObjective(s,first) {
   if(!g) return '';
   if(g.kind==='prelim') {
     if(first) return s.story?.choices[0]===1?
-      tr('“Remember what we circled? Find out why. Submit a paper before your prelim and keep your GPA at 3.5 or above.”',
+      tr('“Find out why the part we circled keeps happening. I need a submission before your prelim. Keep your GPA at 3.5 or above.”',
         '“还记得我圈的那句吗？把原因查清楚，预考前投出一篇。GPA 别低于 3.5。”'):
-      tr('“There’s your first paper. Get it submitted before the prelim. And keep your GPA at 3.5 or above.”',
+      tr('“There’s your first paper. Submit it before the prelim. And keep your GPA at 3.5 or above.”',
         '“第一篇就写这个，预考前投出去。课也得上，GPA 别低于 3.5。”');
     return g.submitted?g.note:tr('“The committee wants a submission receipt. Please stop sending me screenshots of the PDF.”',
       '“委员要看投稿回执。PDF 的截图，不用再发我了。”');
@@ -154,7 +154,7 @@ function labObjective(s,first) {
   if(g.kind==='proposal') {
     const n=g.need-g.have;
     if(g.condition || n<=0) return g.note;
-    return n===1?tr('“One more first-author acceptance. Forward me that email and we’ll pick a date for your qual.”',
+    return n===1?tr('“Get one more first-author acceptance. Forward me the email and we’ll schedule your qual.”',
       '“还差一篇一作。下封录用信直接转给我，咱俩就能约资格考了。”'):
       tr(`“Two things I look at before we set a date. Is your name first? Is it accepted? You’re ${n} short.”`,
         `“约资格考，我就看两件事。你名字排第一吗？录用了吗？还差 ${n} 篇。”`);
@@ -163,7 +163,7 @@ function labObjective(s,first) {
   const n=Math.max(0,g.minAccepted-g.accepted);
   return n?tr(`“Since the qual, ${g.accepted} accepted and ${g.review} under review. I still need ${n} more accepted.”`,
     `“开题后中了 ${g.accepted} 篇，在审 ${g.review} 篇。我还得看见 ${n} 封录用信。”`):
-    tr(`“Of the ${g.need} we agreed on, ${g.have} count so far. Bring the review receipts.”`,
+    tr(`“Of the ${g.need} we agreed on, ${g.have} count so far. Bring the submission receipts.”`,
       `“说好的 ${g.need} 篇，现在能算 ${g.have} 篇。在审的，别忘了留回执。”`);
 }
 
@@ -180,18 +180,18 @@ export function labView(s,{gate,partner,previous,instinct}) {
     first?tr(`“You need ${gate.need} accepted lead papers to defend. Can you make this the first?”`,
     `“答辩要有 ${gate.need} 篇你主导的论文被录用。第一篇就写这个，怎么样？”`):
     stack?tr(`${stack} in review. You still need ${n} more accepted.`,`${stack} 篇在审，离答辩还差 ${n} 篇录用。`):
-    n===1?tr('One acceptance short. You’re already on next term’s cleaning rota.',
+    n===1?tr('One acceptance short. You just got added to next semester’s lab cleanup schedule.',
       '还差一封录用信。下学期的值日表已经排上了你。'):
     tr(`“How many left?” You write ${n} in the corner of the whiteboard.`,`“还差几篇？”你在白板角落写了个 ${n}。`);
   const repeat=visits(s,'labLoop');
   const name=firstName(partner?.name||'');
-  const check=first?tr('Check it from scratch','从头排查，找出原因'):tr('Run the full study','按原计划，做完全部实验');
-  const rush=previous?.choice==='rush'?tr('Cut scope and stay late again','再少做一部分，今晚接着熬'):tr('Cut scope and work late','缩小研究范围，熬夜抢进度');
+  const check=first?tr('Recheck the result from scratch','从头排查，找出原因'):tr('Run the full study','按原计划，做完全部实验');
+  const rush=previous?.choice==='rush'?tr('Cut scope and pull another late night','再少做一部分，今晚接着熬'):tr('Cut scope and stay late','缩小研究范围，熬夜抢进度');
   const pair=partner && previous?.result===partner.id?tr(`Team up with ${name} again`,`再和 ${name} 搭档`):tr(`Team up with ${name}`,`拉上 ${name} 一起做`);
   const title=first?local(questions[s.player.profile.topic]):rotate(labTitles,repeat);
   return chapter('labSlide',title,question+'\n'+guide,{
     ...(instinct?{instinct:['✦ '+local(instinct.task),local(instinct.hint)]}:{}),
-    check:[check,tr('Full scope · regular hours','按部就班 · 正常作息')],
+    check:[check,tr('Full study · regular hours','按部就班 · 正常作息')],
     rush:[rush,tr('Faster start · health −7 · energy −9','抢进度 · 健康 −7 · 精力 −9')],
     pair:[pair,tr('You lead · easier to reproduce · energy −7','你主导 · 更易复现 · 精力 −7')],
   },tr(`Wednesday · 10:00 a.m. · Lab meeting ${repeat+1}`,`周三 10:00 · 第 ${repeat+1}次选题组会`));
@@ -202,26 +202,26 @@ export const fileName=(s,p)=>tr('Paper ','稿件 ')+folio(manuscriptNo(s,p));
 // None of these previews depends on the decision. A sequel gets another
 // attempt number, not a year of the same "thank you for submitting".
 const envelopes=[
-  ['“We are…”','“我们很……”','Your lock screen stops there. That adjective could change your year.','锁屏就显示到这儿。“高兴”和“遗憾”，字数都一样。'],
-  ['“Dear authors,”','“尊敬的作者”','You set your coffee down. The laptop has enough problems.','先把咖啡放稳。电脑已经够遭罪了。'],
+  ['“We are…”','“我们很……”','Your lock screen stops there. Pleased? Sorry? Experiencing technical difficulties?','锁屏就显示到这儿。“高兴”和“遗憾”，字数都一样。'],
+  ['“Dear authors,”','“尊敬的作者”','You move the coffee away from the laptop. Whatever happens, it’s out of warranty.','先把咖啡放稳。电脑已经够遭罪了。'],
   ['“On behalf of…”','“谨代表……”','You could recite the first paragraph. They all use the same one.','第一段你会背。所有会议都用这套。'],
-  ['“Your submission…”','“您的论文……”','You mute the lab chat. You’d like to find out directly.','你把组群静音了。想亲自看结果。'],
-  ['“Thank you for…”','“感谢您……”','You wonder how many people have stared at those three words today.','今天有多少人和你一样，盯着这三个字发呆？'],
-  ['“Please log in.”','“请先登录”','Your password manager offers to invent a stronger password. You could use a stronger stomach.','浏览器劝你先改密码。你都快想不起自己叫什么了。'],
+  ['“Your submission…”','“您的论文……”','You mute the lab chat. Nobody’s breaking this news to you with a reaction GIF.','你把组群静音了。想亲自看结果。'],
+  ['“Thank you for…”','“感谢您……”','You check how many words the preview shows. Exactly one too few.','今天有多少人和你一样，盯着这三个字发呆？'],
+  ['“Please log in.”','“请先登录”','Your password manager offers to generate a strong password. You could use a strong stomach.','浏览器劝你先改密码。你都快想不起自己叫什么了。'],
   ['“After careful…”','“经过慎重……”','You’ve never scrolled so fast past the word “careful.”','“经过慎重”后面隔了半行。你先看有几个感叹号。'],
-  ['“The committee…”','“评审委员会……”','You turn the phone over. Then back. The email is still there.','手机扣下去，又翻过来。邮件还在。'],
-  ['“A decision…”','“结果已……”','You switch off screen sharing. Excellent timing.','先关掉屏幕共享。好险。'],
+  ['“The committee…”','“评审委员会……”','You flip your phone facedown. Then back. The email has made no effort to leave.','手机扣下去，又翻过来。邮件还在。'],
+  ['“A decision…”','“结果已……”','You stop sharing your screen. Good timing.','先关掉屏幕共享。好险。'],
   ['“This is an automated…”','“这是一封自动……”','Your watch suggests a breathing exercise.','手表恰到好处地提醒你，做一次深呼吸。'],
-  ['“Regarding paper…”','“关于稿件……”','Your thumb covers the next line. It’s in no hurry.','拇指挡住了下一行。拇指比你沉得住气。'],
-  ['“Following review…”','“经同行评议……”','Your laptop is down to 2%. You’re fairly evenly matched.','电脑还剩 2% 的电。你跟它差不多。'],
+  ['“Regarding paper…”','“关于稿件……”','You cover the next line with your thumb. You read the first line again.','拇指挡住了下一行。拇指比你沉得住气。'],
+  ['“Following review…”','“经同行评议……”','Your laptop’s at 2%. That sounds about right.','电脑还剩 2% 的电。你跟它差不多。'],
 ];
 export function envelopeView(s,letters) {
   const {project:p,attempt,file}=letters[0];
   const count=visits(s,'paper');
   if(letters.length>1) {
     const stack=letters.map(({project,file})=>fileName(s,project)+' · '+file.venue);
-    return chapter('letter',tr('In the same minute','同一分钟'),stack.join('\n')+'\n'+
-      tr('Your phone buzzes before you can turn it over. Then it buzzes again.',
+    return chapter('letter',tr('Back-to-back decisions','同一分钟'),stack.join('\n')+'\n'+
+      tr('A second notification lands before you can clear the first one.',
         '手机震了一下。还没来得及翻面，又震了一下。'),
       {open:tr('Read all decisions','拆开所有决定信')},'OpenRegret × '+letters.length);
   }
@@ -238,7 +238,7 @@ export function submissionView(s,{info:p,options}) {
     tr('Where to submit?','这篇投哪儿？');
   const first=objectiveRun(s) && s.journey.pace==='quick' && !s.journey.pages.some(x=>x.venues);
   const body=submissionBody(s,quotes(p),venues)+(first?'\n'+tr(
-    'Quick remembers repeat choices. Switch to Full to place each paper.',
+    'Quick reuses your submission choices. Switch to Full to pick every venue.',
     '精简模式会记住投哪儿。想每篇都亲自选，点上方切到细玩。'):'');
   const labels=Object.fromEntries(venues.map(v=>[v.id,[v.name,venueHint(s,v)]]));
   return chapter('report',title,body,labels,fileName(s,p));
@@ -260,7 +260,7 @@ const difficulty={
 export function submissionBody(s,title,venues) {
   const {gate,none,split,receipts}=submissionWindow(s,venues);
   if(receipts && venues.some(v=>v.id==='longread')) return title+'\n'+tr(
-    'Your advisor forwarded a journal call for thesis chapters. A receipt counts while it’s in review. A rejection reopens the slot.',
+    'Your PI forwarded a call for thesis chapters. A submission counts while it’s in review. If they reject it, you’ll need a replacement.',
     '导师转来一份学位论文特刊征稿。“在审时回执就算数，要是答辩前被拒，还得补。”');
   if(!gate || !split && !none && !venues.some(v=>replyMonth(v,s.month)===gate.date)) return title;
   const left=gate.need-gate.have,date=shortLabel(gate.date,s);
@@ -296,18 +296,18 @@ export function venueHint(s,v,posted) {
 }
 
 const rejections=[
-  ['You close the email and open the source file.','关掉邮件。打开源文件。'],
-  ['The decision fits in one word. You needed thousands.','你写了几千字。他们用了两个字。'],
-  ['“We encourage you to submit again.” You take a walk first.','“欢迎再次投稿。”你决定先下楼走走。'],
-  ['The form asks if this email was helpful.','邮件底下有个按钮。“这封信对您有帮助吗？”'],
+  ['You close the email and open the LaTeX file.','关掉邮件。打开源文件。'],
+  ['They needed one word. You needed eight pages plus references.','你写了几千字。他们用了两个字。'],
+  ['“We encourage you to submit again.” You take a lap around the building first.','“欢迎再次投稿。”你决定先下楼走走。'],
+  ['The email asks you to rate your experience.','邮件底下有个按钮。“这封信对您有帮助吗？”'],
   ['You find the typo in “meticulous review.”','你在“经严谨评审”这句话里找到了一个错别字。'],
 ];
 
 const acceptances=[
-  ['You read the subject twice before forwarding it.','转发之前，你把标题又读了一遍。'],
-  ['For a whole minute you forget to open the calendar.','整整一分钟，你都没想起来要看日历。'],
+  ['You check the paper ID twice before you forward it.','转发之前，你把标题又读了一遍。'],
+  ['You forget to check the camera-ready deadline for a full minute.','整整一分钟，你都没想起来要看日历。'],
   ['There’s a “Congratulations!” in the lab chat. Then twelve more.','群里有人发了句“恭喜”。消息瞬间变成了接龙。'],
-  ['You add one line to your CV. You leave a little space around it.','简历多了一行。你特意给它上下各空了一点。'],
+  ['One new line on your CV. You hit Save three times.','简历多了一行。你特意给它上下各空了一点。'],
   ['You take a screenshot. Then another, with the time showing.','你截了张图。又截了一张，带时间的。'],
 ];
 
@@ -322,9 +322,9 @@ export function openedMail(s,page,f) {
   const rejected=f.outcome.endsWith('Reject');
   const lead=f.venue+' · '+t(f.outcome)+' · ';
   const count=page.papers==null?null:page.papers+(page.accepted||0);
-  if(f.outcome==='Desk Reject') return lead+tr('The score boxes are blank. You check the page limit again.',
+  if(f.outcome==='Desk Reject') return lead+tr('No scores. You check the page limit again.',
     '评分栏是空的。你又去看了一遍页数限制。');
-  if(f.outcome==='Phase-One Reject') return lead+tr('The second round will proceed without you.',
+  if(f.outcome==='Phase-One Reject') return lead+tr('You made it to the end of round one. The paper didn’t.',
     '第二轮名单上没有你。');
   if(rejected) {
     const n=s.journey.pages.filter(p=>p.kind==='paper' && p.start<page.start && !p.accepted && !p.batch).length;
@@ -343,34 +343,34 @@ export function openedMail(s,page,f) {
 const responses={
   careful:[
     ['One reply per point. You thank them four times and mean it twice.','逐条回复。你每条都写了“感谢”，有两条是真心的。'],
-    ['You replace “as we already said” with a page number.','把“我们早就说过了”替换成了页码。'],
+    ['You replace “as we already said” with “see page 4.”','把“我们早就说过了”替换成了页码。'],
     ['The final draft contains zero exclamation marks. A personal best.','回复里一个感叹号都没剩。个人最好成绩。'],
   ],
   experiments:[
-    ['The new result fits on one line. It took the entire night.','新结果只有一行。写这一行花了一整夜。'],
+    ['The new result fits on one line. Getting it took a whole night.','新结果只有一行。写这一行花了一整夜。'],
     ['You add the new run to the table and sleep through breakfast.','表里补了一组实验。早饭直接睡过去了。'],
     ['At dawn you get the number. At 6:01 you check it again.','天亮时拿到了结果。一分钟后，你又核了一遍。'],
   ],
   weakest:[
-    ['You spend the last character on the lowest score. The other tabs stay open.','最后一个字也留给了最低分。其他几个标签页还开着。'],
+    ['You spend the last characters on the lowest score. To make room, you thank everyone a little less profusely.','最后一个字也留给了最低分。其他几个标签页还开着。'],
     ['One reviewer gets an essay. The others get a group thank-you.','最低分收到一篇小作文。其他几位共享一句感谢。'],
     ['You run out of space just as you reach the second review.','回完最低分，还剩两个字的空间。谢谢。'],
   ],
   revise:[
-    ['One more check.','又补了一组对照。'],
-    ['The new table needs a smaller font.','表格又长了，字号又小了。'],
-    ['One less entry in “Future Work.”','“未来工作”少了一项。'],
-    ['The appendix needs a contents page.','附录长到需要目录了。'],
+    ['Another control goes into the table.','又补了一组对照。'],
+    ['You add a row. The table spills onto the next page.','表格又长了，字号又小了。'],
+    ['You cross one thing off “Future Work.”','“未来工作”少了一项。'],
+    ['The appendix needs its own table of contents.','附录长到需要目录了。'],
   ],
   reframe:[
-    ['Same numbers. A new opening paragraph.','数字没变，第一段重写了。'],
-    ['You move the point of the paper up six paragraphs.','把重点往前挪了六段。'],
-    ['The title just got considerably braver.','标题里多了个“首次”。你决定再搜一遍。'],
+    ['Same numbers. The introduction now explains why they matter.','数字没变，第一段重写了。'],
+    ['The point of the paper moves up six paragraphs.','把重点往前挪了六段。'],
+    ['The title makes a promise the abstract is nervous about.','标题里多了个“首次”。你决定再搜一遍。'],
   ],
   expand:[['You pencil in another experiment.','多加了一组实验。']],
   abandon:[
-    ['Shelved. You keep the folder.','封存了。文件夹没舍得删。'],
-    ['Shelved. A small gap opens in your calendar.','封存了。日历上空出一小块。'],
+    ['You move the project into “Archive.” You keep the backup.','封存了。文件夹没舍得删。'],
+    ['You shelve it. For once you can see the color of your calendar.','封存了。日历上空出一小块。'],
   ],
 };
 

@@ -7,6 +7,10 @@ new systems or content and a PATCH means fixes and balance.
 ## [Unreleased]
 
 ### Added
+- Pursue faculty jobs, postdocs and industry openings in parallel. Pick labs, interview with PIs and company teams, negotiate start dates and compare the offers you earned. After a one- to three-year postdoc, one project choice and one job decision take you to the next chapter.
+- The original patent process now fits into the story. File a disclosure, meet the attorney and answer the examiner. Both Scholar profiles show filed applications, outcomes, inventors and the paper behind the invention.
+- Six conversations in the phone apps return after several months. Earlier replies, coursework, teaching, grant writing and other experiences can now surface as short reminders beside relevant choices.
+- The five phone apps share real calendars, contacts, paper records, edits, interviews and applications with the rest of the game. A reply or an application made inside an app survives a reload and a rewind.
 - Four dinner conversations with a friend lead into the application. Suggested names account for home region and family traditions. A custom name stays as entered.
 - Edits that affect the submitted paper, individual reviewer comments, rewritable rebuttal openings and replayable films for writing, reviews, responses and decisions.
 - Five full-screen apps behind the Inbox icons. Browse past submissions and private notes in OpenRegret, or sort papers on Gaggle Scholar.
@@ -22,6 +26,8 @@ new systems or content and a PATCH means fixes and balance.
 - A development-only scene gallery at `?demo=1`. Its sixteen starts use temporary storage and actual choices from the simulation.
 
 ### Changed
+- Revised English dialogue, choices and outcomes across graduate admissions, research, teaching, exams, lab life and job searches. Chinese screens use localized company names, including in older messages.
+- A scheduled defense no longer cuts off a late job search. All earned offers stay on the signing screen, and a declined interview or expired offer can lead to another opening.
 - Simplified Chinese choices now name the action first. Revised dialogue, hints, and follow-ups cover applications, coursework, lab meetings, peer review, exams, and the job search.
 - Fresh story draws start in Quick unless the player has chosen Full or hands-on scheduling. The first paper decision waits for the player, with an option to open every letter. Old bookmarks retain their original pacing and graduation rules.
 - Shorter English and Chinese scenes, varied replies and manuscript titles, and role-coloured names with icons in the story and journal. Chinese name puns now follow professors, friends and guests across scenes. Player-entered names are preserved.

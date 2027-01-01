@@ -55,7 +55,7 @@ function invitation(s,room) {
   // well. No one has to burn out to see this part of the story.
   const close=kind || friend.bond>=45 || used.some(a=>a.id==='rejections' && a.month>(s.formerAdvisors?.at(-1)?.departedMonth??-1));
   if(close && !has('quiet') && s.month>=12 && (s.month%12===2 || (tired && s.month%3===0))) {
-    return {friend,action:{id:'quiet',label:tr('Join '+name+' on mute','进语音房，陪 '+name+' 安静待会儿'),
+    return {friend,action:{id:'quiet',label:tr('Join '+name+'’s call on mute','进语音房，陪 '+name+' 安静待会儿'),
       hint:tr('Loneliness −7 · Stress −3 · Closer ties','孤独 −7 · 压力 −3 · 交情 ↑')},
       ...thread(tr('#general2 · One person in the huddle','#general2 · 语音房里有 1 人'),
         line('#general2',name,tr('I’m leaving the call open while I write. Cameras off.','我赶稿，语音房就开着吧。进来关麦就行，摄像头也不用开。'),'00:41'),
@@ -69,7 +69,7 @@ function invitation(s,room) {
       hint:tr('Private channel · Stress −4 · Closer ties','只发小群 · 压力 −4 · 交情 ↑')},
       ...thread(tr('#general2 · A copy of the lab spreadsheet','#general2 · 实验室投稿统计表'),
         line('#papers',name,tr('The lab website lists every paper we got in.','咱们组的主页上只有录用记录。')),
-        line('#general2',name,tr('I copied the sheet and took our names off. Anyone want to put the rest back in?',
+        line('#general2',name,tr('I made an anonymous copy. Want to add our rejections? The PI’s not in this channel.',
           '我把表复制过来，名字都删了。有没有人想把被拒的也补上？放心，导师不在这个群。')))};
   }
 }

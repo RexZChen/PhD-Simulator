@@ -8,7 +8,7 @@ import { esc } from './helpers.js';
 
 const titles={
   study:['Stay enrolled','学习科研，保住学籍'],rest:['Keep breathing','休息回血，活到答辩'],
-  cash:['Pay for dinner','打工给饭卡续命'],social:['See actual humans','约人见面，重返人类社会'],
+  cash:['Earn dinner money','打工给饭卡续命'],social:['See other humans','约人见面，重返人类社会'],
 };
 const art={
   study:`<path fill="#799ce4" d="M1 4h13v9H1z"/><path fill="#ffefbc" d="M2 3h4v1h1v7H6v-1H2zm11 0H9v1H8v7h1v-1h4z"/>
@@ -76,14 +76,14 @@ export function quickPlanner(s,state,cash,clock) {
   const name=monthName(s,month);
   const turn=planToken(s);
   const label=free.length?tr(free.length+' free '+(free.length===1?'week':'weeks'),free.length+' 周有空'):
-    booked.length?tr('Booked','已排满'):tr('No openings','暂无空档');
+    booked.length?tr('Booked','已排满'):tr('No free weeks','暂无空档');
   const more=free.length?preset('shuffle',turn,tr('↻ Shuffle','↻ 换一批'),'j-preset-link'):'';
   const undo=applied?preset('undo',seriesToken(s,added),tr('Undo','撤销'),'j-preset-link'):'';
-  const intro=free.length?tr('Tap to book 2h per free week. Estimates below.',
+  const intro=free.length?tr('Tap a plan to book 2 hours each free week. Estimates below.',
     '选一套，排满这个月的空周。每周占 2 小时。'):
-    booked.length?tr('Tap a row to change or cancel. Your advisor may also have plans.',
+    booked.length?tr('Tap a booking to edit or cancel. Your PI has calendar access, too.',
       '点日程可修改或取消。当心导师临时加会。'):
-    tr('Even your calendar is out of office.','日历也开了自动回复，这个月排不进去了。');
+    tr('Even your calendar has an out-of-office reply.','日历也开了自动回复，这个月排不进去了。');
   const headline=applied?'✓ '+local(titles[state.id]):name;
   const stamp=applied?name+' · '+tr(added.length+' added','已加 '+added.length+' 项'):label;
   const ahead=month>s.month?tr('Planning starts in ','最快可安排 · ')+name:'';

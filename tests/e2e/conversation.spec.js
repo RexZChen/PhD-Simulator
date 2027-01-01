@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-const englishUpdate = 'Here is my current status, what remains unresolved, and what I plan to try next. Please let me know if the priority should change.';
+const englishUpdate = "Quick update on what I finished, where I'm stuck, and what I'm trying next. Let me know if you'd change the order.";
+const chineseUpdate = '做完的、卡住的和接下来要试的，都在这儿了。您看哪项得先做？';
 
 for (const lang of ['en', 'zh']) test(`advisor history and unavailable updates remain truthful at 320px (${lang})`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
@@ -53,10 +54,7 @@ for (const lang of ['en', 'zh']) test(`advisor history and unavailable updates r
   await update.click();
   await page.locator('.composer-input[data-action="compose-skip"]').click();
   const composed = page.locator('[data-compose-text]');
-  if (lang === 'zh') {
-    await expect(composed).toContainText(/\p{Script=Han}/u);
-    await expect(composed).not.toContainText('Here is my current status');
-  } else await expect(composed).toHaveText(englishUpdate);
+  await expect(composed).toHaveText(lang === 'zh' ? chineseUpdate : englishUpdate);
   const draft = await composed.innerText();
   await expect(page.locator('[data-action="chat-send"]')).toBeEnabled();
   await page.locator('[data-action="chat-send"]').click();
@@ -80,8 +78,7 @@ for (const lang of ['en', 'zh']) test(`advisor history and unavailable updates r
     await page.locator('[data-action="start-menu"]').click();
     await page.locator('.start-menu [data-action="language"][data-id="zh"]').click();
     const sent = page.locator('.sl-msg.mine .sl-body > p').last();
-    await expect(sent).toContainText(/\p{Script=Han}/u);
-    await expect(sent).not.toContainText('Here is my current status');
+    await expect(sent).toHaveText(chineseUpdate);
     const translated = await sent.innerText();
     await page.reload();
     await page.locator('.boot').click();

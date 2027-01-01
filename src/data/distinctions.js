@@ -42,7 +42,7 @@ function papers(s,add) {
       '投稿网址刚敲三个字母，浏览器已经列出了往届大会。'],same(streak));
   const sealedWins=hidden.filter(h=>won(s.projects?.find(p=>p.id===h.id)?.submissionHistory?.[h.attempt-1])).length;
   const lead=s.counts?.accepted==null?winners.length:Math.max(0,s.counts.accepted-sealedWins);
-  const paperCount=n=>[n+' lead papers accepted','主导论文录用满 '+n+' 篇'];
+  const paperCount=n=>[n+' first-author papers accepted','主导论文录用满 '+n+' 篇'];
   if(lead>=5) add('appendix','paper',82,['See attached','详见附件'],
     ['The application has four boxes for publications. You’ve always liked this form.',
       '网申只留了四行。这是你头一回嫌表格短。'],paperCount(5));
@@ -76,9 +76,9 @@ function network(s,pages,blocks,add) {
   if(contact) add('personal','star',100,['Figure 3','图三那个点'],
     ['You’ve typed that name into a bibliography a hundred times. Today it goes in the “To” field.',
       '这个名字在参考文献里敲过好多次。头一回填进收件人那一栏。'],
-    [contact.ref+' · exchanged details',contact.ref+' · 留了联系方式']);
+    [contact.ref+' · swapped contact info',contact.ref+' · 留了联系方式']);
   if(answer) add('oneLine','bubble',75,['Office seconds','答疑十秒'],
-    ['You write down the answer before you tell anyone who said it.',
+    ['You write down the answer. Then you write down who told you, in case your PI asks.',
       '先掏手机把那句话记下来，再去群里说碰见了谁。'],same(answer.ref));
   if(photo) add('photo','camera',74,['Related work','本人及相关工作'],
     ['A very good photo of the two of you looking at somebody else’s camera.',
@@ -94,7 +94,7 @@ function network(s,pages,blocks,add) {
   if(joint && s.counts?.collabPapers) add('middle','pen',65,['In the middle','合作论文抢先一步'],
     ['Your own draft is still anonymous. Their PDF has your name on it.',
       '自己的稿子还在匿名评审。合作那篇已经能搜到你的名字了。'],
-    ['Collaboration before a lead acceptance','有合作论文时，主导论文还没中']);
+    ['Coauthored a paper before your first lead acceptance','有合作论文时，主导论文还没中']);
   const work=pages.find(p=>p.ref && people.has(p.ref) && (p.kind==='joint' && p.choice==='paper' || p===credit) &&
     blocks.some(a=>a.id==='exchange' && a.ref===p.ref && Math.floor(a.week/4)<p.month));
   if(work) add('correspondence','mail',90,['Re: Re: Re:','回复：回复：回复'],
@@ -132,15 +132,15 @@ function nights(pages,blocks,add) {
   if(streak) add('nightTrain','moon',86,['Night classes','夜大连读'],
     ['You know which vending machine takes cards after midnight.',
       '自动售货机凌晨补货，课表上没有，你知道。'],
-    ['Three weeks working late, including a crunch week','连续三周熬夜，其中一周熬夜冲论文']);
+    ['Worked late for three weeks, including a crunch week','连续三周熬夜，其中一周熬夜冲论文']);
   if(late.some(a=>a.id==='crunch') || pages.some(p=>p.kind==='term' && p.choice==='sprint' && p.result==='alone'))
     add('twoAM','moon',45,['2 AM','凌晨两点'],
       ['The motion sensor needs a little wave every twenty minutes. You’re on good terms.',
         '隔一会儿就得跟感应灯招一下手。今晚它理你的次数最多。'],
-      ['Still in the lab at two','凌晨两点还在实验室']);
+      ['Stayed in the lab until 2 a.m.','凌晨两点还在实验室']);
   const holidays=pages.filter(p=>p.kind==='deadline' && p.choice==='work').length;
   if(holidays>=2) add('observed','clock',53,['Observed','法定截稿日'],
-    ['You learn when the holidays are from the building access notices.',
+    ['The campus ID reader is how you find out it’s a federal holiday.',
       '看门禁调整通知才知道，原来又放假了。'],
     [holidays+' holidays spent submitting papers','赶稿过了 '+holidays+' 个节']);
   if(pages.some(p=>p.kind==='term' && p.choice==='sprint' && p.result==='printer') &&
@@ -151,7 +151,7 @@ function nights(pages,blocks,add) {
       ['Sunday at the printer · 11:47 pm at the door','周日偶遇打印登机牌 · 深夜替导师开门']);
   if(pages.some(p=>p.kind==='nextPaper' && p.result==='overruled'))
     add('minutes','pen',41,['Unanimous','全票通过'],
-      ['You find out what you volunteered for when the minutes arrive.',
+      ['You check the minutes to find out what you volunteered for.',
         '收到会议纪要，你才知道自己还挺主动。'],
       ['Your advisor answered for you','下一篇做什么，导师替你答了']);
 }
@@ -161,7 +161,7 @@ function home(s,pages,blocks,add) {
   if(times('storytime')>=2) add('bedtime','paper',83,['Read it again','原稿重投'],
     ['You skip one word. Your youngest reviewer immediately spots it.',
       '想少念一句早点睡。小评审说，漏了一句。'],
-    ['Two story times with your child','陪孩子读了两回故事']);
+    ['Read your child two bedtime stories','陪孩子读了两回故事']);
   if(times('parentcall')>=3) add('tomato','sprout',72,['Field notes','番茄周报'],
     ['You can tell how things are going at home by which pot the camera points at.',
       '到第三次连线，你先问了句，“番茄呢？”'],
@@ -169,7 +169,7 @@ function home(s,pages,blocks,add) {
   if(times('distance')>=2) add('credits','camera',66,['Still there?','你挂吧'],
     ['The movie ended a while ago. You’re both listening to the other person type.',
       '字幕都走完了。耳机里是对方敲键盘的声音。'],
-    ['Two movie dates across the distance','异地一起看了两场电影']);
+    ['Two long-distance movie dates','异地一起看了两场电影']);
   const pay=pages.find(p=>p.kind==='payday' && p.key==='paycheck');
   const settled=(key,choices)=>pages.some(p=>p.kind==='payday' && p.key===key &&
     choices.includes(p.choice) && p.month>pay.month);
@@ -187,7 +187,7 @@ function home(s,pages,blocks,add) {
     add('sofa','house',74,['One more summer','再坐一年'],
       ['You get to keep the money. They get to keep the old sofa.',
         '他们说沙发还好着呢。你知道坐哪一头会陷下去。'],
-      ['Family loan forgiven · $760','家里说那 $760 不用还了']);
+      ['Your family forgave the $760 loan','家里说那 $760 不用还了']);
   const orders=s.journey?.purchases||[];
   if(orders.some(o=>o.id==='print')) add('pencil','mail',69,['Underlined','铅笔划的'],
     ['Someone at home can open straight to the important line.',
@@ -207,7 +207,7 @@ function home(s,pages,blocks,add) {
   if(crossed(pages,p=>p.kind==='circle' && p.key==='soup' && p.choice==='trade' && p.ref,
       (q,p)=>q.kind==='circle' && q.key==='lastBus' && q.choice==='read' && q.ref===p.ref))
     add('swap','people',80,['Two reviewers','互审小组'],
-      ['There are now two people who know why slide six came first.',
+      ['Two people now know why you opened with slide six.',
         '为什么第六页要挪到最前面，世界上有两个人知道。'],
       ['Rehearsed together · later edited their résumé','一起练过报告，又帮同一位朋友改简历']);
   if(crossed(pages,p=>p.kind==='flatmate' && p.key==='keys' && p.result==='owed' && p.ref,
@@ -218,7 +218,7 @@ function home(s,pages,blocks,add) {
       ['Came back with the key · roommate returned the favor','回去给室友开过门，后来人情还上了']);
   if(pages.some(p=>p.kind==='flatmate' && p.key==='guest' && p.choice==='split'))
     add('toothbrush','house',58,['Plus one','第三位租客'],
-      ['The third toothbrush has started contributing to the household.',
+      ['The third toothbrush is finally paying rent.',
         '那位隔三差五住进来的客人，终于也开始分摊账单了。'],
       ['Roommate’s guest · $18','室友的常客 · 分摊 $18']);
 }
@@ -240,14 +240,14 @@ function desktop(ids,add) {
     ['Raised the chair 15 times','把椅子调高了 15 次']);
   if(has('theyogurt')) add('yogurt','bowl',49,['Lab culture','菌群管理'],
     ['It had a name. It needed a date.','写了名字。没写哪一年的。'],
-    ['Cleared the yogurt out of the fridge','扔掉了冰箱里那盒酸奶']);
+    ['Threw out the lab fridge yogurt','扔掉了冰箱里那盒酸奶']);
   if(has('draftsfolder')) add('drafts','mail',56,['Drafts (4)','草稿箱（4）'],
     ['Four emails. All of them still editable.','四封消息。好在每一封都还可以改。'],
     ['Wrote four messages without sending them','写了四封没发出去的消息']);
   if(has('rolodex')) add('rolodex','people',39,['A small field','圈子很小'],
-    ['Your list of people to avoid reviewing your paper is getting longer.',
+    ['Your list of people to exclude as reviewers is getting longer.',
       '投稿系统里，要回避的审稿人越来越多了。'],
-    ['Five active contacts outside the lab at once','同时和五位组外同行保持联系']);
+    ['Kept in touch with five people outside your lab','同时和五位组外同行保持联系']);
 }
 
 function earned(s) {

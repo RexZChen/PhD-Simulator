@@ -187,3 +187,10 @@
 }
 .reader.j-still .j-shade * { animation:none; }
 .reader .j-feed-line.j-other-mail { border-top:1px dashed #626989; padding-top:.9rem; margin-top:.8rem; }
+.reader .pa-callback {background:#292444; color:#f8f2ff; margin:.8rem 0; padding:1rem; border-inline-start:4px solid #e8adff; border-radius:.45rem}
+.pa-callback>strong {color:#ebc0ff}
+.pa-callback>small {display:block; margin-top:.26em}
+.pa-callback p {margin:.45rem 0; line-height:1.55}
+.pa-callback .j-feed-do {margin-top:.4rem}
+.pa-content .pa-callback {background:var(--pa-wash); border-color:var(--pa-primary); color:#172235}
+.pa-content .pa-callback>strong {color:var(--pa-primary)}

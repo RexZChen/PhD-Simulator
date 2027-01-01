@@ -45,7 +45,7 @@ for (const lang of ['en', 'zh']) {
       const feedback = page.locator('[data-tg-feedback]');
       await expect(feedback).toBeFocused();
       await expect(feedback).toContainText(phrase);
-      await expect(feedback).toContainText(lang === 'en' ? /strengthens the talk|raises the stakes|without strengthening/ : /说服力|更难应付/);
+      await expect(feedback).toContainText(lang === 'en' ? /strengthens the talk|raises the stakes|without strengthening/ : /报告更有说服力|这句把结果夸大了|听众还没听明白你做了什么/);
       await expect(page.locator('[data-tg-words]')).toBeHidden();
       await page.clock.fastForward(30_000);
       await expect(page.locator('[data-tg-slot]')).toContainText(`${i + 1}/6`);

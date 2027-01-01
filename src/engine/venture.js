@@ -38,9 +38,9 @@ export function ventureEventEligible(s, id) {
 
 export function ventureChoiceUnavailable(s, eventId, choice) {
   if (!eventId?.startsWith('spin_')) return null;
-  if (!ventureEventEligible(s, eventId)) return t('This company decision is no longer current.');
-  if (eventId === 'spin_review_legacy' && choice.id === 'restart' && !ventureProject(s)) return t('A new proposal needs an accepted research paper from this run.');
-  if (eventId === 'spin_two_jobs' && choice.id === 'tell' && s.venture.advisor.id !== s.advisor?.id) return t('The founding advisor no longer supervises you. Protect your degree work directly.');
+  if (!ventureEventEligible(s, eventId)) return t('This decision is already off the table.');
+  if (eventId === 'spin_review_legacy' && choice.id === 'restart' && !ventureProject(s)) return t('You need a paper accepted during this PhD before you can pitch a new company.');
+  if (eventId === 'spin_two_jobs' && choice.id === 'tell' && s.venture.advisor.id !== s.advisor?.id) return t('Your cofounder no longer supervises you. Set limits on how much time you’ll spend on the company.');
   return null;
 }
 
@@ -53,7 +53,7 @@ export function ventureBindings(s, id) {
 
 function begin(s, policyRead, reviewedLegacy = false) {
   const p = ventureProject(s);
-  if (!p) throw new Error(t('A new proposal needs an accepted research paper from this run.'));
+  if (!p) throw new Error(t('You need a paper accepted during this PhD before you can pitch a new company.'));
   s.venture = { id: `venture-${p.id}`, project: { id: p.id, title: p.title },
     school: { id: s.program.id, name: s.program.name }, advisor: { id: s.advisor.id, name: s.advisor.name },
     startedMonth: s.month, status: 'disclosed', policyRead, terms: null, commitment: 'exploring',
@@ -70,7 +70,7 @@ function begin(s, policyRead, reviewedLegacy = false) {
   s.flags.ipDisclosed = true;
 }
 
-export const equityLine = s => s.venture?.terms ? t('Company equity: you {you}%, advisor allocation {advisor}%, university {university}%, commercial cofounder allocation {cofounder}%.', s.venture.terms.shares) : '';
+export const equityLine = s => s.venture?.terms ? t('Equity split · you {you}%, advisor {advisor}%, university {university}%, business cofounder {cofounder}%.', s.venture.terms.shares) : '';
 
 // Called once by resolveChoice, after the check and before its result is recorded.
 export function resolveVentureChoice(s, eventId, choiceId, success) {
@@ -119,8 +119,8 @@ export function ventureOfferView(s, offer) {
   return { ...offer,
     name: t('The company from “{title}”', { title: v.project.title }), org: t('Your research spinout'),
     where: v.school.name, equity: t('{n}% company equity', { n: v.terms.shares.you }),
-    catch: t('No salary is committed. The shares are not money for rent.'),
-    hook: t('Your degree is deposited. Joining is now a choice; the funding round still needs work.') };
+    catch: t('No guaranteed salary. Your landlord won’t take stock options.'),
+    hook: t('You’ve filed the dissertation. You can join the company now, but you’ll still need to raise money.') };
 }
 
 export function chooseVentureCareer(s, offer) {
@@ -133,8 +133,8 @@ export function chooseVentureCareer(s, offer) {
 export function ventureEnding(s) {
   const v = s.venture;
   if (!v?.terms) return null;
-  return [t('Founder, with a cap table'), joined(
-    t('You leave the program to work full time on the company built around “{title}”. The doctorate remains unfinished.', { title: v.project.title }), '\n\n',
+  return [t('Cofounder, paid in shares'), joined(
+    t('You go full time at the company you started with “{title}.” Your doctorate remains unfinished.', { title: v.project.title }), '\n\n',
     equityLine(s), '\n\n',
-    t('There is no salary commitment. The next document is a budget, and the rent line cannot be paid in percentages. The agreement is signed; the company still has to be built.'))];
+    t('The agreement includes a stake in the company and no salary commitment. Your cofounder opens a spreadsheet and asks how many months you can go without a paycheck. You were hoping to ask them the same thing.'))];
 }

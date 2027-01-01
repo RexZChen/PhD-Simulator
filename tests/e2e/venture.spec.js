@@ -49,7 +49,7 @@ for (const lang of ['en', 'zh']) {
     await page.locator('[data-action="cv-all"]').click();
     const card = page.locator(`[data-action="take-offer"][data-id="${venture.employerId}"]`);
     await expect(card).toContainText('40%');
-    await expect(card).toContainText(lang === 'en' ? 'No salary is committed' : '尚无薪酬承诺');
+    await expect(card).toContainText(lang === 'en' ? 'No guaranteed salary' : '尚无薪酬承诺');
     await fits(card);
     const fallback = page.locator(`[data-action="take-offer"][data-id="${alternative.employerId}"]`);
     await expect(fallback).toContainText(lang === 'en' ? 'your apartment, your inbox' : '你的公寓、你的收件箱');

@@ -49,10 +49,10 @@ export function chart(byYear) {
 function scholarAction(s,published) {
   if(!allowed(s)) return;
   if(!used(s,'scholar','share') && published.some(({project:p})=>s.citations?.[p.id]>0)) {
-    return {id:'share',label:tr('Send a citation home','把引用截图发给家里'),hint:tr('Hope ↑','希望 ↑')};
+    return {id:'share',label:tr('Text my family a screenshot of the citation','把引用截图发给家里'),hint:tr('Hope ↑','希望 ↑')};
   }
   if(!used(s,'scholar','compare') && activePeers(s).length) {
-    return {id:'compare',label:tr('Peek at a classmate’s profile','偷偷看一眼同届的主页'),
+    return {id:'compare',label:tr('Compare my citations with a classmate’s','偷偷看一眼同届的主页'),
       hint:tr('Stress +2 · Research +1','压力 +2 · 研究能力 +1')};
   }
 }

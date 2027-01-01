@@ -5,10 +5,13 @@
 // waits, which is the honest shape of it, and means the thing shows up on the Scholar profile
 // roughly a year after they stopped thinking about it.
 import { PATENT, patentFiled, patentGranted, patentAbandoned, patentMeetings, officeAction } from '../data/patent.js';
-import { t } from '../i18n/index.js';
-import { random, roll, clamp, pick } from './probability.js';
+import { getLanguage, t } from '../i18n/index.js';
+import { inventionTopic } from '../data/invention-names.js';
+import { roll, clamp, pick } from './probability.js';
 import { calendarOf } from '../data/calendar.js';
-import { effects, log, message, award, activeProject, lastName, firstName } from './state.js';
+import { effects, log, message, award, activeProject, lastName, firstName, say } from './state.js';
+
+export const patentReader = s => s.journey?.active && s.journey.patentEdition === 1;
 
 export const ensurePatent = s => s.patent || null;
 export const patentStage = s => s.patent?.stage || null;
@@ -25,7 +28,8 @@ function recordedInventor(s) {
   const disclosures = (s.history || []).filter(h => h.month === pt.startedMonth
     && h.i18n?.ev === 'spin_disclosure' && ['file', 'read'].includes(h.i18n.ch)
     && typeof h.i18n.b?.project === 'string' && h.i18n.b.project.length > 0
-    && typeof pt.title === 'string' && pt.title.toLowerCase().includes(h.i18n.b.project.toLowerCase()));
+    && typeof pt.title === 'string' && (pt.title.toLowerCase().includes(h.i18n.b.project.toLowerCase()) ||
+      inventionTopic(h.i18n.b.project)?.some(topic=>pt.title==='Method and system for '+topic || pt.title==='一种'+topic+'的方法与系统')));
   if (disclosures.length !== 1) return null;
   const b = disclosures[0].i18n.b;
   const surname = b.advisor?.r?.s === 'Prof. {name}' ? b.advisor.r.v?.name : null;
@@ -44,10 +48,11 @@ export function normalizePatent(s) {
 export function openPatent(s, projectId) {
   if (s.patent) return s.patent;
   const p = s.projects.find(x => x.id === projectId) || activeProject(s);
+  const topic = inventionTopic(p?.title)?.[getLanguage()==='zh'?1:0];
   s.patent = {
     stage: 'meetings', meeting: 0, quality: 0,
     inventor: identity(s.advisor), project: p ? { id: p.id, title: p.title } : null, school: identity(s.program),
-    title: p ? t('Method and system for {t}', { t: (p.title || '').toLowerCase() }) : t('Method and system'),
+    title: p ? t('Method and system for {t}', { t: topic || (p.title || '').toLowerCase() }) : t('Method and system'),
     startedMonth: s.month, filedMonth: null, actionMonth: null, decidedMonth: null,
     outcome: null, share: { advisor: PATENT.advisorShare, you: 100 - PATENT.advisorShare },
   };
@@ -59,6 +64,14 @@ export function openPatent(s, projectId) {
 // The next meeting the office wants, or null if the meetings are done.
 export const nextPatentMeeting = s => (s.patent && s.patent.stage === 'meetings' ? patentMeetings[s.patent.meeting] || null : null);
 
+function patentEffects(s, delta) {
+  // The reader is usually drafting the *next* paper by now. Don't edit
+  // another manuscript's claims just because it's selected on the desk.
+  if (!patentReader(s)) return effects(s, delta);
+  const { writingQuality, hype, ...personal } = delta;
+  effects(s, personal);
+}
+
 export function doPatentMeeting(s, choiceId) {
   const pt = s.patent;
   const m = nextPatentMeeting(s);
@@ -66,16 +79,25 @@ export function doPatentMeeting(s, choiceId) {
   const opt = m.choices.find(c => c.id === choiceId);
   if (!opt) throw new Error(t('That is not one of the options.'));
   if (s.player.stats.energy < -(opt.effects.energy || 0)) throw new Error(t('Not enough Energy.'));
-  effects(s, opt.effects);
+  patentEffects(s, opt.effects);
   pt.quality += opt.gain;
   pt.meeting++;
-  log(s, t(opt.result));
+  if (!patentReader(s)) log(s, t(opt.result));
   if (pt.meeting >= PATENT.meetings) {
     pt.stage = 'drafting';
     pt.filedMonth = s.month + PATENT.fileAfter;
-    log(s, t('The innovation office has what it needs. A filing takes about a year, during which nobody will contact you about it.'));
+    if (!patentReader(s)) log(s, t('The innovation office has what it needs. A filing takes about a year, during which nobody will contact you about it.'));
   }
   return pt;
+}
+
+export const responseOdds = (pt, opt) => clamp(opt.odds + pt.quality * .07, .08, .9);
+function sendResponse(s, opt, month) {
+  const pt = s.patent;
+  pt.responded = opt.id;
+  pt.wonAction = roll(s, responseOdds(pt, opt));
+  pt.stage = 'responded';
+  pt.decidedMonth = month + PATENT.grantAfter;
 }
 
 // The office action gate: answered once, then months of silence again.
@@ -85,16 +107,43 @@ export function answerOfficeAction(s, choiceId) {
   const opt = officeAction.choices.find(c => c.id === choiceId);
   if (!opt) throw new Error(t('That is not one of the options.'));
   if (s.player.stats.energy < -(opt.effects.energy || 0)) throw new Error(t('Not enough Energy.'));
-  effects(s, opt.effects);
-  // Quality of the original claim drafting carries all the way to here, which is the point of it.
-  const odds = clamp(opt.odds + pt.quality * .07, .08, .9);
-  const won = roll(s, odds);
-  pt.responded = choiceId;
-  pt.wonAction = won;
-  pt.stage = 'responded';
-  pt.decidedMonth = s.month + PATENT.grantAfter;
-  log(s, t(won ? opt.good : opt.bad));
+  patentEffects(s, opt.effects);
+  sendResponse(s, opt, s.month);
+  if (!patentReader(s)) log(s, t(pt.wonAction ? opt.good : opt.bad));
   return pt;
+}
+
+function decidePatent(s) {
+  const pt = s.patent;
+  pt.stage = pt.outcome = pt.wonAction ? 'granted' : 'abandoned';
+  effects(s, pt.wonAction ? { academicCapital: 8, career: 6, hope: 8 } : { hope: -5, career: 2 });
+  if (patentReader(s)) {
+    const pair = pt.wonAction ?
+      ['Patent granted. Your name is on the certificate.', '专利获批。证书上有你的名字。'] :
+      ['The university closed the application. The paper stands.', '学校放弃了专利申请。论文不受影响。'];
+    log(s, say(s, '', { pair }), false, { pair });
+  } else log(s, t(pick(s, pt.wonAction ? patentGranted : patentAbandoned)));
+  if (pt.wonAction) award(s, 'patentgranted');
+}
+
+// Three years pass before this epilogue letter. Finish the record without
+// advancing the PhD clock, spending student energy or rerolling a response.
+export function finishPatentAfterDegree(s, choiceId) {
+  const pt = s.patent;
+  if (pt.stage === 'meetings') {
+    pt.stage = pt.outcome = 'abandoned';
+    return;
+  }
+  if (pt.stage === 'drafting') {
+    pt.actionMonth = pt.filedMonth + PATENT.actionAfter;
+    award(s, 'namedinventor');
+  }
+  if (pt.stage !== 'responded' && patentPending(s)) {
+    const opt = officeAction.choices.find(c => c.id === choiceId);
+    if (!opt) throw new Error(t('That is not one of the options.'));
+    sendResponse(s, opt, Math.max(pt.actionMonth, s.month));
+  }
+  if (pt.stage === 'responded') decidePatent(s);
 }
 
 // Monthly tick. This is where the waiting actually happens.
@@ -115,25 +164,14 @@ export function patentMonth(s) {
       t('The examiner has issued a non-final rejection of all claims. This is a normal step and not a reflection of the merit of the invention. Our outside counsel will prepare a response; your input on the technical distinctions would be valuable. Please respond within sixty days.'), 'portal', 'inbox', null);
     log(s, t('An office action. Forty-one pages, and it rejects every claim, and this is completely normal, and nobody tells first-time inventors that.'));
   }
-  if (pt.stage === 'responded' && s.month >= pt.decidedMonth) {
-    if (pt.wonAction) {
-      pt.stage = 'granted'; pt.outcome = 'granted';
-      effects(s, { academicCapital: 8, career: 6, hope: 8 });
-      log(s, t(pick(s, patentGranted)));
-      award(s, 'patentgranted');
-    } else {
-      pt.stage = 'abandoned'; pt.outcome = 'abandoned';
-      effects(s, { hope: -5, career: 2 });
-      log(s, t(pick(s, patentAbandoned)));
-    }
-  }
+  if (pt.stage === 'responded' && s.month >= pt.decidedMonth) decidePatent(s);
 }
 
 // What Google Scholar shows. A pending application is indexed like a paper, which is accurate and
 // is one of the stranger facts about how the record works.
 export function patentEntry(s) {
   const pt = s.patent;
-  if (!pt || !pt.filedMonth || s.month < pt.filedMonth) return null;
+  if (!pt || !pt.filedMonth || (s.month < pt.filedMonth && !(s.epilogue && pt.outcome))) return null;
   const inventor = recordedInventor(s);
   const year = calendarOf(pt.filedMonth,s).year;
   return {
@@ -142,6 +180,6 @@ export function patentEntry(s) {
     year, patent: true,
     inventors: inventor ? t('{advisor} and you, in that order', { advisor: t('Prof. {n}', { n: lastName(inventor.name) }) })
       : t('Inventor names are unavailable in this record.'),
-    n: pt.stage === 'granted' ? 1 + Math.floor(random(s) * 3) : 0,
+    n: pt.stage === 'granted' ? 1 + ((s.seed >>> 0) + pt.filedMonth) % 3 : 0,
   };
 }

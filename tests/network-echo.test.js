@@ -70,7 +70,7 @@ test('the first introduction and the résumé share a real email thread, includi
     delete past(open,'joint').result;
     assert.equal(introduction(open),undefined);
     const generic=pick(open,'alumni');
-    assert.match(receipt(generic,past(generic,'package')),/former student/);
+    assert.match(receipt(generic,past(generic,'package')),/An alum forwards/);
   }
 });
 

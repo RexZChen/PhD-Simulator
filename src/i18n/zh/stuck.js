@@ -1,8 +1,10 @@
+import { withCareerCopy } from './career-terms.js';
+
 // 卡住了，以及你会去问谁。
 //
 // 六扇门的文案。英文原文的分寸是「具体、克制、不解释笑点」，中译沿用：不加感叹号，不把
 // 「这很荒谬」说出来，让读者自己认出这是自己经历过的那个下午。
-export const stuckZh = {
+export const stuckZh = withCareerCopy({
   "They say the sentence that lets you cut it, which is a sentence only they can say.": "导师说：“这部分删了吧。”你等这句话等了一个月。",
   // 五种卡住
   "The method does not work": "这个方法不管用",
@@ -77,7 +79,7 @@ export const stuckZh = {
   "In the shower, unbidden, with shampoo in your hand: the assumption you never checked. You are back at the desk in forty minutes.": "刚挤出洗发水，你想起来了。有个前提一直没验证。四十分钟后你坐回桌前，头发还在滴水。",
   "You sleep badly and think about it the whole time, which is the worst of both and is what \"stop and go home\" usually means at this stage.": "躺在床上琢磨了一宿。没睡着，也没想通。",
   "A full night, and in the morning it is exactly as broken as it was, and you have lost the evening as well.": "一觉睡到天亮。再跑一次，昨天那行报错一字没变。",
-};
+});
 
 // 导师画像里那几行提示（funding / ambition）——这两组是后加的，而审计脚本当时够不到这里。
 export const hintsZh = {

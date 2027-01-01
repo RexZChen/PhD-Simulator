@@ -12,7 +12,7 @@ const copy = {
     download: 'Download backup',
   },
   zh: {
-    notice: '此版本无法继续这份存档',
+    notice: '有一份存档当前版本打不开，已为你保留',
     count: '保留的原始存档：1份',
     explanation: '此版本无法继续这些存档。',
     backupCount: '此备份包含的原始存档：1份',

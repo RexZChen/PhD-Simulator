@@ -4,6 +4,7 @@ import { journeyMoment,enterJourney,playPage,pageChoice } from '../engine/journe
 import { validRun } from '../engine/save.js';
 import { previousDraft } from '../data/story.js';
 import { turningPoint } from '../data/yearbook.js';
+import { sendApplication } from '../engine/app-work.js';
 import { respond } from './phone.js';
 import { purchase } from '../engine/pocket.js';
 import { quickAction } from '../engine/quick-actions.js';
@@ -50,10 +51,11 @@ export function forks(s) {
 export function* rewind(s,edition=0,at=forkIndex(s)) {
   if(!Number.isInteger(at) || !forks(s).includes(at)) return mismatch();
   const {pages,phone}=s.journey;
-  const extras=[...phone.actions,...(s.journey.purchases||[]),...(s.journey.boosts||[])].sort((a,b)=>a.note-b.note);
+  const extras=[...phone.actions,...(phone.followups||[]),...(phone.applications||[]),...(s.journey.purchases||[]),...(s.journey.boosts||[])].sort((a,b)=>a.note-b.note);
   const form=s.originalForm;
   let draft=enterJourney(prepareRun(recreateApplicant(s)));
   if(s.journey.highlights) draft.journey.highlights=true;
+  if(s.journey.patentEdition) draft.journey.patentEdition=1;
   if(s.journey.extraYear) draft.journey.extraYear=true;
   if(s.journey.objectives) { draft.journey.objectives=true; draft.milestones.proposalMonth=null; }
   if(s.journey.objectives) draft.journey.interviewEdition=s.journey.interviewEdition??
@@ -65,13 +67,14 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
   if(s.deskNote) draft.deskNote={...s.deskNote,kept:false};
   for(let i=0;i<=at;i++) {
     const p=pages[i];
+    if(s.journey.searchFrom===i) draft.journey.searchFrom=i;
     // Until the first post-upgrade choice, restore the original automation
     // including its exact stopping point and random stream.
     if(i<(s.journey.interactiveFrom??pages.length)) draft.journey.reconstructing=true;
     else delete draft.journey.reconstructing;
     draft.journey.pace=p.mode&1?'quick':'story';
     const scene=journeyMoment(draft);
-    if(draft.rng!==p.rng || scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase ||
+    if(scene.kind!==p.kind || scene.key!==p.key || draft.phase!==p.phase ||
         !pageChoice(scene,p.choice)) return mismatch();
     for(const item of s.journey.agenda||[]) {
       if(item.page===i) draft=setPlan(draft,{...item,turn:planToken(draft),replay:true});
@@ -79,13 +82,15 @@ export function* rewind(s,edition=0,at=forkIndex(s)) {
     for(const action of extras) {
       if(action.page!==i) continue;
       if(action.note!==draft.history.length || action.month!==draft.month) return mismatch();
-      draft=action.stat?quickAction(draft,{turn:scene.token,stat:action.stat,id:action.id}):
+      draft=action.employer?sendApplication(draft,{turn:scene.token,id:action.employer}):
+        action.stat?quickAction(draft,{turn:scene.token,stat:action.stat,id:action.id}):
         action.service?respond(draft,{turn:scene.token,service:action.service,id:action.id}):
         purchase(draft,{turn:scene.token,id:action.id});
     }
-    if(draft.history.length!==p.start) return mismatch();
+    // Job applications make a real hiring draw before the page records its RNG.
+    if(draft.rng!==p.rng || draft.history.length!==p.start) return mismatch();
     if(i===at) break;
-    draft=yield* playPage(draft,scene.token,p.choice,{pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail,paperWork:p.paperWork,replyEdits:p.replyEdits});
+    draft=yield* playPage(draft,scene.token,p.choice,{replaying:true,pace:p.mode&2?'quick':'story',buddyEnabled:!(p.mode&4),answers:p.answers,schoolPlan:p.schoolPlan,handsOn:p.handsOn,handMail:p.handMail,paperWork:p.paperWork,replyEdits:p.replyEdits});
     if(p.delegated) draft.journey.pages.at(-1).delegated=true;
     yield i;
   }

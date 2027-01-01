@@ -112,7 +112,7 @@ function signature(s,p) {
   p.value=Math.max(0,Math.min(p.value,latest-ready));
   if(a==='agree') {
     effects(s,{satisfaction:10,trust:7,dependency:9,health:-10,stress:13,hope:-8});
-    const offer=s.jobs.regional?.stage==='offer' || s.jobs.apps?.some(a=>a.stage==='offer');
+    const offer=s.jobs.regional?.stage==='offer' || s.jobs.searches?.some(a=>a.stage==='offer') || s.jobs.apps?.some(a=>a.stage==='offer');
     narrate(s,p,...(offer?
       ['You take over the unfinished paper. The room request goes back into the queue. HR asks whether you meant this year.',
         '你接下那篇没收尾的论文，答辩室得重新排。人事来信确认：“你说的入职日期，是今年吗？”']:

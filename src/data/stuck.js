@@ -11,101 +11,101 @@
 // position deserves.
 
 export const OBSTACLES = {
-  method: { id: 'method', label: 'The method does not work', hint: 'It runs. The numbers are wrong and you do not know why.' },
-  framing: { id: 'framing', label: 'You cannot say what the contribution is', hint: 'Three paragraphs in and it is still setup.' },
-  bug: { id: 'bug', label: 'Something is broken and it is not the obvious thing', hint: 'Eleven hours. It is not the obvious thing.' },
-  scope: { id: 'scope', label: 'It has grown past what a deadline can hold', hint: 'Every part is necessary. That cannot be true.' },
-  motivation: { id: 'motivation', label: 'You cannot make yourself start', hint: 'Nothing is wrong. You have not opened it.' },
+  method: { id: 'method', label: 'The method gives the wrong answer', hint: 'The code runs. The numbers make no sense.' },
+  framing: { id: 'framing', label: 'You can\'t explain what\'s new', hint: 'Three paragraphs in, you\'re still introducing the introduction.' },
+  bug: { id: 'bug', label: 'You can\'t find the bug', hint: 'Eleven hours in. It computed the wrong answer faster this time.' },
+  scope: { id: 'scope', label: 'Too much work for this deadline', hint: 'Everything\'s marked essential. Something has to go.' },
+  motivation: { id: 'motivation', label: 'You can\'t get started', hint: 'You\'ve cleaned your keyboard twice. The file\'s still closed.' },
 };
 
 // `fit` is which obstacles this door is actually good for. Everything else is a coin flip at best.
 export const doors = {
   advisor: {
     id: 'advisor', label: 'Ask your advisor', icon: 'user',
-    hint: 'High variance. They are not always there, and they are not always kind about it.',
+    hint: 'Good for cutting scope. They might also find you a second dissertation.',
     fit: ['framing', 'scope'], energy: 3,
     good: [
-      'Four minutes at a whiteboard and the problem is a different, smaller problem. You have been carrying it for three weeks and they put it down in four minutes and you are not sure how to feel about that.',
-      '“You are answering the wrong question.” They are right. It costs you a fortnight of work and saves you four months, and you will only be sure of the second part in the spring.',
+      'Three weeks of staring at the same diagram. Your advisor erases one arrow in four minutes. It\'s the arrow.',
+      '“You\'re asking the wrong question.” Two weeks of work go in the trash. Come spring, you\'ll know how many months that saved you.',
     ],
     bad: [
-      'They reframe it into something twice the size, get visibly excited, and you leave with a bigger problem and less time. This is the most common way an advisor makes things worse and they will never know they did it.',
-      '“Have you tried the obvious thing?” You have tried the obvious thing. You say so. “Then try it again.” This is not advice; this is a person with four minutes.',
-      'They answer a question you did not ask, at length, about their own work from 2019. It is genuinely interesting. You still have the problem.',
+      'Your advisor gets excited and doubles the size of the project. You\'re halfway back to your desk before you remember you went in to make it smaller.',
+      '“Have you tried the obvious thing?” Yes. “Try it again.” That\'s your four minutes between faculty meetings.',
+      'You get a fascinating talk about your advisor\'s 2019 paper. You leave with a citation and the exact same problem.',
     ],
   },
   labmate: {
     id: 'labmate', label: 'Ask a labmate', icon: 'people',
-    hint: 'Free, immediate, and they may not actually be listening.',
+    hint: 'Free if you can catch their attention.',
     fit: ['bug', 'method', 'scope'], energy: 2,
     good: [
-      'They look at it for eleven seconds and say “that is a version thing.” It is a version thing. This is the single highest-yield interaction available to anybody in a building.',
-      'They hit exactly the same wall in March and did not tell anybody, and now you both know, and you are quietly furious that this was not written down anywhere.',
+      'Eleven seconds. “Check your version number.” You check. You now owe somebody a very good coffee.',
+      'They had the exact same problem in March. You both stare at the empty lab wiki.',
     ],
     bad: [
-      'They say “huh, weird” and go back to their own screen. They were not being unhelpful; they were four lines into something and you were noise.',
-      'They suggest restarting it. You restart it. It does not help and now you have lost the state you were debugging.',
-      'They listen properly, ask two good questions, and have no idea. It is still the best twenty minutes of your day and you are exactly where you were.',
+      '“Huh. Weird.” They turn back to their monitor. Their terminal is just as red as yours.',
+      'They suggest restarting. You lose the state you were debugging. The bug, apparently, is persistent.',
+      'Two great questions and twenty minutes of undivided attention. Neither of you has a clue, but it\'s the best meeting you\'ve had all week.',
     ],
   },
   collab: {
     id: 'collab', label: 'Ask a collaborator', icon: 'chat',
-    hint: 'They will help in proportion to their name position, which is honest of them.',
+    hint: 'Better odds if this is someone you\'ve worked well with before.',
     fit: ['method', 'framing'], energy: 3, needsContact: true,
     good: [
-      'They are first author on the thing this feeds, so they answer in nine minutes with a working script and an apology for the variable names.',
-      'A twenty-minute call, screen shared, and they solve it live. They are enormously good at this and it is the reason you wanted the collaboration.',
+      'They\'re first author on the next paper that needs this to work. Nine minutes later you have a working script and an apology for the variable names.',
+      'Twenty minutes on a screen share and they fix it live. You remember why you wanted to work with them.',
     ],
     bad: [
-      '“Sounds like a plan!” with an exclamation mark, which is what somebody sends when they are not going to look at it.',
-      'Three days. Then two sentences that restate your own question back to you, warmly, with a suggestion to loop in somebody else.',
-      'They are not on this paper. They are lovely about it. Nothing arrives.',
+      '“Sounds like a plan!” You know that exclamation point. You\'ve sent it yourself.',
+      'Three days later they email your question back to you and suggest adding someone to the thread.',
+      'They\'re very nice about it. They\'re also on exactly zero drafts that need this fixed.',
     ],
   },
   google: {
-    id: 'google', label: 'Search for it', icon: 'browser',
-    hint: 'Mostly noise. The answer is in it about one time in five.',
+    id: 'google', label: 'Search the web', icon: 'browser',
+    hint: 'A long shot. Knowing your way around code helps.',
     fit: ['bug'], energy: 1,
     good: [
-      'Page two, a 2011 blog post with three comments, and the third comment is the answer. The person who wrote it has not posted since.',
-      'An issue thread, closed as wontfix, in which somebody describes your exact problem and somebody else describes the fix and then argues about whether it is a fix.',
+      'Page two. A blog post from 2011. The third comment fixes it. Its author has left no other trace on the internet.',
+      'The issue is closed as “wontfix.” Comment 47 contains a fix. Comments 48 through 93 dispute the definition of “fix.”',
     ],
     bad: [
-      'A question identical to yours, closed as a duplicate of a question that is not a duplicate of it, in 2014.',
-      'Nine results, four of them SEO content that restates the documentation, three of them the documentation, and two in a language you do not read.',
-      'Forty minutes. You now know a great deal about an adjacent problem you do not have.',
+      'Someone asked your exact question in 2014. It\'s marked as a duplicate of an unrelated question.',
+      'Nine results. Three copies of the docs, four rewrites of the docs with ads, two in a language you don\'t read.',
+      'Forty minutes later you\'re qualified to teach a seminar on a slightly different problem.',
     ],
   },
   ai: {
     id: 'ai', label: 'Ask ChatPHD', icon: 'chat',
-    hint: 'Fast, fluent, and occasionally confidently wrong in a way that costs you a day.',
+    hint: 'Fast and cheap. A convincing wrong answer can set your project back.',
     fit: ['bug', 'motivation'], energy: 1,
     good: [
-      'It restates your problem back in cleaner language, and the cleaner language is the answer. It did not know anything you did not; it just said it in an order you had not.',
-      'Four options, ranked, with the trade-offs. Two are wrong, one is obvious, and the fourth is a thing you would not have thought of for a month.',
+      'It restates your question in plain English. You spot the bad assumption halfway through reading it.',
+      'Of four suggestions, two are wrong and one is obvious. Number four would have taken you a month.',
     ],
     bad: [
-      'A confident, well-structured, entirely fictional API. Two functions do not exist. You find this out ninety minutes later, having built on them.',
-      'It agrees with you enthusiastically, which is worse than useless, because it is exactly what a person who is stuck wants and exactly what they should not get.',
-      'A citation that does not exist. The authors are real. The paper is not. It takes you four searches to be sure.',
+      'You spend ninety minutes building around two functions that don\'t exist. The sample code has excellent comments.',
+      'It tells you you\'re absolutely right. You were hoping one of you could figure out why it\'s still broken.',
+      'Four searches later, you confirm that the authors exist. They might like to know they\'ve written this paper.',
     ],
   },
   sleep: {
     id: 'sleep', label: 'Stop and go home', icon: 'moon',
-    hint: 'Not the month off — tonight. The one that always works and that nobody counts as work, and it still costs you a piece of the month.',
+    hint: 'Give up a little work time tonight. You get energy back even if you\'re still stuck in the morning.',
     fit: ['motivation', 'bug'], energy: 0, restore: 6,
     good: [
-      'You wake up at ten past six knowing what is wrong. Nothing happened in between. This is the least explicable and most reliable debugging technique in the field.',
-      'In the shower, unbidden, with shampoo in your hand: the assumption you never checked. You are back at the desk in forty minutes.',
+      'At 6:10 a.m. you wake up knowing exactly what\'s wrong. You consider adding “eight hours of sleep” to the methods section.',
+      'Halfway through shampooing your hair, you remember the one assumption you never checked.',
     ],
     bad: [
-      'You sleep badly and think about it the whole time, which is the worst of both and is what "stop and go home" usually means at this stage.',
-      'A full night, and in the morning it is exactly as broken as it was, and you have lost the evening as well.',
+      'You spend the night debugging in your head. The only thing you shut down was the laptop.',
+      'You get a full night\'s sleep. The problem is right where you left it.',
     ],
   },
 };
 
 export const doorOrder = ['advisor', 'labmate', 'collab', 'google', 'ai', 'sleep'];
 
-export const stuckNote = 'Nobody teaches this and everybody has to work it out: which of these to try, and in what order, and how long to give each one.';
+export const stuckNote = 'Try a different approach if the first one fails. You get one shot at each this month.';
 export const alreadyAsked = 'You have already been round this one this month.';

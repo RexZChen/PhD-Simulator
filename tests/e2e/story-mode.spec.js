@@ -49,7 +49,7 @@ test.describe('phone conveniences',()=>{
     await apply(page);
     await story(page,'friday',1).tap();
     await tap(page,'start-project');
-    await expect(page.locator('#scene-title')).toContainText('Orientation');
+    await expect(page.locator('#scene-title')).toContainText('Welcome to the department');
     const log = page.locator('.dialog .story-recent details');
     await expect(log).toContainText('automatic steps');
     await log.locator('summary').tap();
@@ -58,12 +58,12 @@ test.describe('phone conveniences',()=>{
     await page.reload();
     await page.locator('.boot').tap();
     await tap(page,'wiz-next');
-    await expect(page.locator('#scene-title')).toContainText('Orientation');
+    await expect(page.locator('#scene-title')).toContainText('Welcome to the department');
     await expect(page.locator('.story-tools')).toContainText('Rest');
     await expect(page.locator('.dialog .one-skip')).toHaveCount(0);
     await page.locator('.dialog .scene-speed summary').tap();
     await page.locator('.dialog [data-id=speed][data-value=off]').tap();
-    await expect(page.locator('#scene-title')).toContainText('Orientation');
+    await expect(page.locator('#scene-title')).toContainText('Welcome to the department');
     await expect(page.locator('.scene-speed summary')).toContainText('1×');
   });
   test('the local model samples both languages with no remote requests',async({page,browserName})=>{
@@ -231,7 +231,7 @@ for (const [width,height,lang] of [[320,640,'zh'],[390,844,'en'],[1280,800,'zh']
       await start(page,lang);
       await apply(page);
       await story(page,'friday',0).tap();
-      await expect(page.locator('.story-recent')).toContainText(lang==='zh'?'例会':'weekly meeting');
+      await expect(page.locator('.story-recent')).toContainText(lang==='zh'?'例会':'recurring meeting');
       await page.locator('.story-tools [data-app=dashboard]').tap();
       await expect(page.locator('.story')).toHaveCount(0);
       await page.locator('.desk-icon[data-app=story]').tap();

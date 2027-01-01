@@ -33,7 +33,7 @@ export function flatmateView(s,scene) {
     case 'wall': return home(
       'You don’t play this game. Through the wall you’ve learned that Tyler is out of ammo and really needs to stop going in alone.',
       '凌晨一点半，室友还在开麦打游戏。你根本没玩过这款游戏，听多了也能隔着墙指挥两句。“泰勒！等队友！别一个人冲啊！”',{
-        knock:tr('Knock and agree on quiet hours','敲门商量，以后半夜关麦'),
+        knock:tr('Ask my roommate to agree to quiet hours','敲门商量，以后半夜关麦'),
         plugs:[tr('Buy earplugs','买副耳塞'),cost(8)],
       });
     case 'guest': return home(
@@ -45,20 +45,20 @@ export function flatmateView(s,scene) {
     case 'power': return home(
       'The electric bill jumped $92. Your roommate sends a request for half. Their new home server is keeping the hallway nice and warm.',
       '本月电费多了 92 美元，室友让你付一半。你路过室友新装的服务器。走廊里暖得像开了地暖。',{
-        compare:[tr('Sit down with the meter readings','查电表，按实际用量分摊'),cost(12)+tr(' · takes all evening',' · 得搭上一晚上')],
+        compare:[tr('Use the meter readings to split the bill','查电表，按实际用量分摊'),cost(12)+tr(' · takes all evening',' · 得搭上一晚上')],
         pay:[tr('Pay half and leave it at that','不算了，平摊多出来的电费'),cost(46)],
       });
     case 'keys': return home(
       '“Locked myself out again. Any chance you could come back?”\nYour laptop is open in the lab. The apartment office charges $35 to let someone in.',
       '“我钥匙又落家里了。能回来一趟吗？”\n你刚在工位坐下。找公寓前台开门要收 35 美元。',{
-        home:[tr('Go back and let them in','回去给室友开门'),tr('An hour round trip','来回一小时')],
-        office:tr('“I’m at work. Try the office?”','请室友自费找前台开门'),
+        home:[tr('Go home and let my roommate in','回去给室友开门'),tr('An hour round trip','来回一小时')],
+        office:tr('“I’m in lab. Call the apartment office.”','请室友自费找前台开门'),
       });
     case 'favor': return home(
       'Your roommate peels the IOU off the fridge. “For the lockout. What can I take off your hands tonight?”',
       '室友撕下冰箱上那张“欠你一次”。“上回你专门回来给我开门，今晚我帮你干件事。洗衣服还是做饭？”',{
         laundry:tr('“Could you do my laundry?”','请室友帮我洗衣服'),
-        dinner:tr('“I got the groceries. Dinner’s on you?”','让室友包菜钱，做两人份晚饭'),
+        dinner:tr('“I bought groceries. Can you cook?”','让室友包菜钱，做两人份晚饭'),
       });
   }
 }

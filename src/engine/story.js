@@ -1,5 +1,6 @@
 // A shorter way through the same save. Each shortcut uses the ordinary actions,
 // so arriving at a desk mid-chapter never creates a second version of a decision.
+import { facultySearch } from '../data/placements.js';
 import { shortlist } from './school-list.js';
 import { totalMonths } from '../data/horizon.js';
 import { fridays, sealedPaper, verdicts, marginalia } from '../data/story.js';
@@ -94,7 +95,9 @@ export function openVenues(s,p) {
 // The job-market scene declares a track. A declaration is not an application.
 // The existing boards and packet rules decide which choices can actually run.
 export function careerBeat(s) {
-  const track = s.jobs?.track;
+  const parallel=isReading(s) && s.journey?.searchFrom!=null;
+  const track = parallel && facultySearch(s)?'tenure_track':s.jobs?.track;
+  if(parallel && track!=='tenure_track' && track!=='teaching_faculty') return null;
   if (!track || (s.story?.searchAfter || 0) > s.month || s.milestones.graduated ||
       (isReading(s) && track==='tenure_track' && s.jobs.faculty?.packet) ||
       s.jobs.apps?.some(a=>a.track===track)) return null;

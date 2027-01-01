@@ -1,3 +1,5 @@
+import { companyName } from '../../i18n/companies.js';
+import { local } from '../reader-text.js';
 import { totalMonths } from '../../data/horizon.js';
 import { chatphdApp as chatphd } from './chatphd.js';
 import { campusWire } from './applicant.js';
@@ -200,41 +202,41 @@ function jobsPage(s, ui) {
   const band = heatBand(s);
   const listings = portalOpen(s, pid) ? listingsFor(s, pid) : [];
 
-  const auth = intl ? `<fieldset class="group jobs-auth"><legend>${t('Work authorisation')}</legend>
-    <p class="small">${t(AUTH_QUESTION)} <b>${t('Yes')}</b> <span class="muted tiny">${t('(with a document that expires)')}</span></p>
+  const auth = intl ? `<fieldset class="group jobs-auth"><legend>${t('Work authorization')}</legend>
+    <p class="small">${t(AUTH_QUESTION)} <b>${t('Yes')}</b> <span class="muted tiny">${t('(my work permit expires)')}</span></p>
     <p class="small">${t(SPONSOR_QUESTION)}</p>
     <div class="row">${['yes', 'no'].map(v => `<button class="btn small ${s.jobs.form.sponsorship === v ? 'primary' : ''}" data-action="work-auth" data-id="${v}" ${s.stage !== 'plan' ? 'disabled' : ''}>${t(v === 'yes' ? 'Yes' : 'No')}</button>`).join('')}</div>
     <p class="tiny muted">${t(SPONSOR_NOTE)}</p>
-    ${s.jobs.form.sponsorship === 'no' ? `<p class="tiny truth-bad">${t('Answering no clears the screen and surfaces again at the I-9, in a room, with a folder.')}</p>` : ''}
+    ${s.jobs.form.sponsorship === 'no' ? `<p class="tiny truth-bad">${t('“No” gets you past this screen. HR still checks your work authorization on day one.')}</p>` : ''}
   </fieldset>` : '';
 
   const tracker = f.sent ? `<fieldset class="group"><legend>${t('applications.xls')}</legend>
     <table class="mini"><tr><th>${t('Sent')}</th><th>${t('Screens')}</th><th>${t('Visits')}</th><th>${t('Offers')}</th><th>${t('Rejected')}</th><th>${t('Silent')}</th></tr>
     <tr><td>${f.sent}</td><td>${f.screens}</td><td>${f.onsites}</td><td>${f.offers}</td><td>${f.rejected}</td><td>${f.silent}</td></tr></table>
     ${f.auto ? `<p class="tiny muted">${t('{n} of those closed inside the hour on work authorisation.', { n: f.auto })}</p>` : ''}
-    <div class="app-rows">${s.jobs.apps.slice(-8).reverse().map(a => `<div class="app-row"><b>${esc(a.name)}</b><span class="tag ${a.stage === 'offer' ? 'ok' : ['rejected', 'ghosted', 'withdrawn'].includes(a.stage) ? 'bad' : 'warn'}">${esc(t(a.stage))}</span>${!['rejected', 'ghosted', 'withdrawn', 'offer'].includes(a.stage) ? btn(t('Withdraw'), 'job-withdraw', { id: a.id, cls: 'small link', disabled: s.stage !== 'plan' }) : ''}</div>`).join('')}</div>
+    <div class="app-rows">${s.jobs.apps.slice(-8).reverse().map(a => `<div class="app-row"><b>${esc(companyName(a.name))}</b><span class="tag ${a.stage === 'offer' ? 'ok' : ['rejected', 'ghosted', 'withdrawn'].includes(a.stage) ? 'bad' : 'warn'}">${esc(t(a.stage))}</span>${!['rejected', 'ghosted', 'withdrawn', 'offer'].includes(a.stage) ? btn(t('Withdraw'), 'job-withdraw', { id: a.id, cls: 'small link', disabled: s.stage !== 'plan' }) : ''}</div>`).join('')}</div>
   </fieldset>` : '';
 
   const quiet = !s.jobs.secret.disclosed && !s.jobs.secret.discovered && s.jobs.apps.some(a => a.quiet)
-    ? `<div class="note ${band === 'loud' || band === 'obvious' ? 'warn' : ''}"><b>${t('Your advisor does not know.')}</b> ${esc(t({
-        quiet: 'Nothing has come up. Nobody has mentioned anything.',
-        noticeable: 'A recruiter used your university address once. It is probably nothing.',
-        obvious: 'Two people have asked, separately, whether you are around this spring.',
-        loud: 'It is going to come out. The only question left is who says it.',
-      }[band]))} ${btn(t('Tell them yourself'), 'job-disclose', { cls: 'small', disabled: s.stage !== 'plan' })}</div>` : '';
+    ? `<div class="note ${band === 'loud' || band === 'obvious' ? 'warn' : ''}"><b>${t('Your advisor hasn’t heard about the search.')}</b> ${esc(local({
+        quiet: ['Nobody’s asked about those new “dentist appointments” yet.', '还没人问你最近怎么老去看牙。'],
+        noticeable: ['A recruiter just emailed your university address. So much for the personal Gmail account.', '你特地留了私人邮箱。招聘经理把消息发到了学校邮箱。'],
+        obvious: ['Two labmates have asked why you need the small conference room and a blazer.', '两个同门都来问你，怎么每次借小会议室还得穿西装。'],
+        loud: ['At this rate your advisor could hear about the search from someone else any day now.', '再瞒下去，导师随时可能从别人那儿听说你在找工作。'],
+      }[band]))} ${btn(t('Tell my advisor I’m applying'), 'job-disclose', { cls: 'small', disabled: s.stage !== 'plan' })}</div>` : '';
 
   const body = !portalOpen(s, pid)
-    ? `<p class="muted">${esc(t(p.empty))}</p>${s.month < p.minMonth ? `<p class="tiny muted">${t('Opens from year {n}.', { n: Math.floor(p.minMonth / 12) + 1 })}</p>` : ''}`
+    ? `<p class="muted">${esc(t(p.empty))}</p>${s.month < p.minMonth ? `<p class="tiny muted">${t('Opens in year {n}.', { n: Math.floor(p.minMonth / 12) + 1 })}</p>` : ''}`
     : p.needsLetters && letterCount(s) < LETTERS_REQUIRED
-      ? `<p class="truth-bad">${t('{have} of {need} letters. The portal will not transmit an incomplete file, and it says so before it takes the fee.', { have: letterCount(s), need: LETTERS_REQUIRED })}</p>`
+      ? `<p class="truth-bad">${t('Letters received · {have} of {need}. You need the rest before you can submit. At least they haven’t charged you yet.', { have: letterCount(s), need: LETTERS_REQUIRED })}</p>`
       : listings.length
         ? `<div class="listings">${listings.slice(0, 8).map(e => {
             const blocked = e.gate.blocked || e.sponsorBlocked;
             return `<div class="listing ${blocked ? 'blocked' : ''}">
-              <div class="row between"><b>${esc(e.name)}</b>${tag(t(e.kind), '')}</div>
+              <div class="row between"><b>${esc(companyName(e.name))}</b>${tag(t(e.kind), '')}</div>
               <p class="small muted">${esc(t(e.where))}</p>
               ${e.applicants ? `<p class="tiny muted">${t('{n} applicants', { n: e.applicants[0] })}+</p>` : ''}
-              ${e.sponsorBlocked ? `<p class="tiny truth-bad">${t('Does not sponsor. You may still apply, and you will hear back the same afternoon.')}</p>` : ''}
+              ${e.sponsorBlocked ? `<p class="tiny truth-bad">${t('Does not sponsor work visas. Expect an automatic rejection if you apply.')}</p>` : ''}
               ${e.gate.blocked ? `<p class="tiny truth-bad">${esc(e.gate.why)}</p>`
                 : `<div class="row">${Object.values(efforts).map(x => `<button class="btn small" data-action="job-apply" data-id="${esc(e.id)}" data-effort="${x.id}" ${s.stage !== 'plan' || s.player.stats.energy < x.energy ? 'disabled' : ''} title="${esc(t(x.hint))}">${esc(t(x.label))} <span class="muted">−${x.energy}</span></button>`).join('')}</div>`}
             </div>`;

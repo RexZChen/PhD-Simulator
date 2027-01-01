@@ -50,7 +50,7 @@ export function listingsFor(s, portalId) {
   ensureJobs(s);
   const p = portals[portalId];
   if (!p) return [];
-  const applied = new Set(s.jobs.apps.map(a => a.employerId));
+  const applied = new Set([...s.jobs.apps,...(s.jobs.searches||[])].map(a => a.employerId));
   return employers
     .filter(e => p.tracks.includes(e.track) && !e.noSelection && (e.cap ?? 1) > 0 && !applied.has(e.id))
     .map(e => ({ ...e, gate: boardGate(s, e), sponsorBlocked: sponsorBlocked(s, e) }))
@@ -80,12 +80,12 @@ export const sponsorBlocked = (s, e) =>
 
 export function setWorkAuth(s, value) {
   ensureJobs(s);
-  if (!s.player.profile.international) throw new Error(t('The question does not apply to you, which is itself the point.'));
+  if (!s.player.profile.international) throw new Error(t('You don’t need sponsorship for this application.'));
   s.jobs.form.sponsorship = value;
   s.jobs.form.touched = true;
   if (value === 'no' && !s.flags.sawTheBox) {
     s.flags.sawTheBox = true;
-    log(s, t('You considered answering no. The offer letter has an I-9 clause and the clause is not decorative — it would surface on your first day, in a room, with a folder.'));
+    log(s, t('You checked “No.” HR will still ask for proof of work authorization on your first day. The I-9 has no box for “I really wanted an interview.”'));
   }
   return s.jobs.form;
 }
@@ -96,10 +96,10 @@ export function applyJob(s, employerId, effort = 'standard', quiet = null) {
   const e = employerById(employerId);
   if (!e) throw new Error(t('That posting is gone.'));
   const p = portalFor(e.track);
-  if (!p || !portalOpen(s, p.id)) throw new Error(t('That board is not open this month.'));
-  if (s.jobs.apps.some(a => a.employerId === employerId)) throw new Error(t('You have already applied there.'));
+  if (!p || !portalOpen(s, p.id)) throw new Error(t('That job board is closed this month.'));
+  if ([...s.jobs.apps,...(s.jobs.searches||[])].some(a => a.employerId === employerId)) throw new Error(t('You have already applied there.'));
   const eff = efforts[effort] || efforts.standard;
-  if (s.player.stats.energy < eff.energy) throw new Error(t('Not enough Energy for an application worth sending.'));
+  if (s.player.stats.energy < eff.energy) throw new Error(t('Not enough Energy to send this application.'));
   if (p.needsLetters) {
     const lg = letterGate(s, e.track);
     if (lg.blocked) throw new Error(lg.why);
@@ -132,13 +132,13 @@ export function applyJob(s, employerId, effort = 'standard', quiet = null) {
     message(s, e.name, t('Regarding your application'), t(pick(s, rejections.sponsorship)), 'browser', 'inbox', null);
     effects(s, { hope: -2 });
     s.jobs.autoRejects = (s.jobs.autoRejects || 0) + 1;
-    if (s.jobs.autoRejects === 4) log(s, t('Four of them now, all the same length, all inside the hour. You have started to recognise the shape of the paragraph before you read it.'));
+    if (s.jobs.autoRejects === 4) log(s, t('Four rejections in under an hour. On the fourth one you recognize the line break before “Unfortunately.”'));
     return app;
   }
   s.jobs.apps.push(app);
   if (isQuiet) s.jobs.heat = clamp(s.jobs.heat + (ACADEMIC.includes(e.track) ? 8 : 3));
   else if (!s.jobs.secret.disclosed) s.jobs.secret.disclosed = true;
-  log(s, t('Applied: {name}. {note}', { name: e.name, note: t(p.applyNote) }));
+  log(s, t('Applied to {name}. {note}', { name: e.name, note: t(p.applyNote) }));
   if (s.jobs.apps.length === 10) award(s, 'tenapps');
   return app;
 }
@@ -193,15 +193,15 @@ function advanceApp(s, a) {
     // The short window is for using the offer to negotiate a defense date.
     // Both interfaces leave the actual job choice until graduation.
     a.deadlineMonth = s.month + 1 + Math.floor(random(s) * 2);
-    message(s, e.name, t('An offer'), t('We are delighted to offer you the position. {hook} Please send an estimated defense date soon. We can wait until graduation for your signature.', { hook: t(e.hook) }), 'browser', 'inbox', null);
+    message(s, e.name, t('An offer'), t('We’d like to offer you the position. {hook} Please send us your best estimate for a defense date. We can wait until graduation for your signature.', { hook: t(e.hook) }), 'browser', 'inbox', null);
     effects(s, { hope: 14, confidence: 10, stress: -4 });
-    log(s, t('An offer from {name}. You read it standing up.', { name: e.name }));
+    log(s, t('{name} sent an offer. You scroll straight to the salary, then go back and read the rest.', { name: e.name }));
     award(s, 'anoffer');
   } else {
-    message(s, e.name, t(a.stage === 'screen' ? 'Scheduling a conversation' : 'An invitation to visit'),
+    message(s, e.name, t(a.stage === 'screen' ? 'Can we schedule a first interview?' : 'Invitation to interview on site'),
       t(pick(s, stageLines[a.stage])), 'browser', 'inbox', null);
     effects(s, { hope: 6, confidence: 4 });
-    log(s, t('{name}: through to {stage}.', { name: e.name, stage: t(a.stage === 'screen' ? 'a screen' : 'a campus visit') }));
+    log(s, t('{name} invited you to {stage}.', { name: e.name, stage: t(a.stage === 'screen' ? 'a screening interview' : 'an on-site interview') }));
     if (a.stage === 'onsite') { effects(s, { energy: -14, money: -Math.round(900 + random(s) * 700) }); if (a.quiet) s.jobs.heat = clamp(s.jobs.heat + 14); }
   }
 }
@@ -212,8 +212,8 @@ function sting(s, why) {
   const base = { form: 2, sponsorship: 5, screen: 5, internal: 9, cancelled: 8, onsite: 12 }[why] ?? 4;
   const numb = Math.max(.35, 1 - s.jobs.rejects * .06);
   effects(s, { hope: -Math.round(base * numb), stress: Math.round(base * .5 * numb), confidence: -Math.round(base * .4 * numb) });
-  if (s.jobs.rejects === 10) { log(s, t('Ten. You have stopped reading past the first line, which is the line that tells you.')); award(s, 'tenrejections'); }
-  if (s.jobs.rejects === 25) log(s, t('Twenty-five. You keep them in a folder now. You are not sure why and you are not going to stop.'));
+  if (s.jobs.rejects === 10) { log(s, t('Ten rejections. You know which way an email is going by the placement of the word “thank.”')); award(s, 'tenrejections'); }
+  if (s.jobs.rejects === 25) log(s, t('Twenty-five rejections. Your inbox now files them automatically. You still check the folder in case it got one wrong.'));
 }
 
 // Being found out. Four reactions, and the one you get is mostly about who they already were.
@@ -260,8 +260,8 @@ export function markSearchDisclosed(s) {
 // Saying it yourself, before the corridor says it for you.
 export function discloseSearch(s) {
   ensureJobs(s);
-  if (s.jobs.secret.disclosed || s.jobs.secret.discovered) throw new Error(t('They already know.'));
-  if (s.month < 30) throw new Error(t('There is nothing to disclose yet.'));
+  if (s.jobs.secret.disclosed || s.jobs.secret.discovered) throw new Error(t('Your advisor already knows you’re applying.'));
+  if (s.month < 30) throw new Error(t('You haven’t applied anywhere yet.'));
   effects(s, { energy: -3, stress: 6 });
   markSearchDisclosed(s);
   const kind = s.advisor.caring > 55 ? 'ally' : s.advisor.toxicity > 60 ? 'chill' : 'professional';
@@ -275,7 +275,7 @@ export function discloseSearch(s) {
 export function withdrawApp(s, appId) {
   ensureJobs(s);
   const a = s.jobs.apps.find(x => x.id === appId);
-  if (!a || TERMINAL.includes(a.stage)) throw new Error(t('There is nothing to withdraw.'));
+  if (!a || TERMINAL.includes(a.stage)) throw new Error(t('There’s no active application to withdraw.'));
   a.stage = 'withdrawn';
   a.history.push({ stage: 'withdrawn', month: s.month });
   s.jobs.heat = clamp(s.jobs.heat - 14);

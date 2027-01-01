@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 const KEY = 'phdsim.academic-os.v2';
 const copy = {
   en: { backup: 'Download backup', rescue: 'Download current-run rescue', restore: 'Restore current run and reload', title: 'Restore this current run?', excluded: 'Saved slots, collection, settings and preserved originals are not included.', unreadable: 'Saved slots could not be read.' },
-  zh: { backup: '下载备份', rescue: '下载当前进度救援文件', restore: '恢复当前进度并重新加载', title: '恢复这份当前进度？', excluded: '不包含存档槽、收藏、设置或保留的原始存档。', unreadable: '无法读取存档槽。' },
+  zh: { backup: '下载备份', rescue: '下载当前进度救援文件', restore: '恢复当前进度并重新加载', title: '用这份文件替换当前进度？', excluded: '不包含存档槽、收藏、设置或保留的原始存档。', unreadable: '无法读取存档槽。' },
 };
 
 async function seed(page, lang, seed, name) {

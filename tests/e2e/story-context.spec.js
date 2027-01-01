@@ -47,7 +47,7 @@ for (const lang of ['en', 'zh']) {
     await page.locator('[data-action="ask-timeline"]').click();
     const panel = page.locator('.gradtalk');
     await expect(panel).toContainText(lang === 'zh' ? '2034年3月' : 'March 2034');
-    await expect(panel).toContainText(lang === 'zh' ? '并非正式预约' : 'not a booking');
+    await expect(panel).toContainText(lang === 'zh' ? '初稿获批后要另约答辩' : 'not a booking');
     expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     const s = await saved(page);
     expect(s.grad.targetMonth).toBe(66); expect(s.grad.targetYear).toBe(6);

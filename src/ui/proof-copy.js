@@ -13,24 +13,24 @@ const claims={
   robotics:['The arm always gets a firm grip.', '机械臂一定能抓稳物体。'],
 };
 const brief={
-  abstract:[['Would you bet on “always”?','这个“一定”，你敢写吗？'],['The cursor has been sitting on one word for twenty minutes. What goes in the abstract?', '光标在这两个字后面闪了二十分钟。摘要第一句，怎么写？']],
-  revision:[['One page to win them back','上次被拒，这次先改哪儿？'],['The last rejection is open beside the draft. You have room for one change.','左边是上次的拒信，右边是新稿。腾出一页，先补什么？']],
-  figure:[['Figure 2, take nine','图二，重画第九版'],['You print the paper in black and white. All four curves look identical. What would help a reader most?', '打印机没彩墨了。四条线印出来一模一样。怎么让人看明白？']],
-  cuts:[['One line over the page limit','超了一行，整篇都交不了'],['You already tried a smaller font. It gave you a headache. What gets cut?', '你试过把字号调小。现在你自己也读不下去了。这一页怎么省？']],
+  abstract:[['Would you bet on “always”?','这个“一定”，你敢写吗？'],['Twenty minutes on one word. Your coauthors can see your cursor. What should the abstract say?', '光标在这两个字后面闪了二十分钟。摘要第一句，怎么写？']],
+  revision:[['One page to change their minds','上次被拒，这次先改哪儿？'],['Last round’s rejection is still open in the next tab. You can fit one more change.','左边是上次的拒信，右边是新稿。腾出一页，先补什么？']],
+  figure:[['Figure 2, version 9','图二，重画第九版'],['You print in grayscale. Four curves, one shade of gray. What do you fix?', '打印机没彩墨了。四条线印出来一模一样。怎么让人看明白？']],
+  cuts:[['One line over the page limit','超了一行，整篇都交不了'],['The conference checks font sizes. You’re out of tricks. What gets cut?', '你试过把字号调小。现在你自己也读不下去了。这一页怎么省？']],
 };
 const copy={
-  trim:['Cut “always”. Name the conditions.','删掉“一定”，写清适用条件','Clearer · less overclaiming','更好读，少夸口'],
+  trim:['Drop “always” and say when it works','删掉“一定”，写清适用条件','Clearer, narrower claim','更好读，少夸口'],
   range:['Report the best and worst results','把最好和最差的结果都写上','Better evidence · −6 energy','证据更扎实 · 精力 −6'],
-  lead:['Lead with the surprising result','开头就讲最出人意料的发现','More novel · invites scrutiny','突出新意，可能被质疑夸大'],
-  axes:['Label the lines directly','在每条曲线旁直接写上名称','Easier to read','读者不用来回找图例'],
-  spread:['Show the raw data as dots','把每次的结果画成散点','Better evidence · −6 energy','证据更扎实 · 精力 −6'],
-  script:['Add code to redraw each curve','附上画图代码，方便拆成四张图','Easier to reproduce · −4 energy','更容易复现 · 精力 −4'],
-  own:['Put the limitations on page one','第一页就交代方法的局限','Clearer · less overclaiming','缩小结论范围，少夸口'],
+  lead:['Put the surprise in sentence one','开头就讲最出人意料的发现','More novelty · more scrutiny','突出新意，可能被质疑夸大'],
+  axes:['Put each label next to its line','在每条曲线旁直接写上名称','Easier to read','读者不用来回找图例'],
+  spread:['Plot every data point','把每次的结果画成散点','Better evidence · −6 energy','证据更扎实 · 精力 −6'],
+  script:['Include the script that draws the plot','附上画图代码，方便拆成四张图','Easier to reproduce · −4 energy','更容易复现 · 精力 −4'],
+  own:['Admit the main limitation on page one','第一页就交代方法的局限','Clearer, narrower claim','缩小结论范围，少夸口'],
   rerun:['Add a head-to-head comparison','补上和前人方法的对比','Better evidence · −7 energy','证据更扎实 · 精力 −7'],
-  recipe:['Walk through the setup step by step','从第一步写起，教别人跑出同样的结果','Easier to reproduce · −4 energy','更容易复现 · 精力 −4'],
-  intro:['Cut the history lesson','砍掉半页背景介绍','Get to the point sooner','更早讲到自己的工作'],
+  recipe:['Add exact setup instructions','从第一步写起，教别人跑出同样的结果','Easier to reproduce · −4 energy','更容易复现 · 精力 −4'],
+  intro:['Cut the field’s backstory','砍掉半页背景介绍','Get to the point sooner','更早讲到自己的工作'],
   table:['Turn two paragraphs into one table','把两段结果合成一张表','Easier comparisons · −5 energy','方便核对数据 · 精力 −5'],
-  proof:['Cut the example. Keep the derivation.','删例子，留地方写推导','More depth · −4 energy','论证更严密 · 精力 −4'],
+  proof:['Cut the example. Keep the math.','删例子，留地方写推导','More depth · −4 energy','论证更严密 · 精力 −4'],
 };
 export function proofView(s,{key,info:p,options}) {
   const [title,body]=brief[key];
@@ -50,15 +50,15 @@ export function workTime(s,p,until=s.month) {
   return tr('Month '+n+' on this paper','动笔至今第 '+n+' 个月');
 }
 const memos={
-  trim:['You took out “always”. Why do you still hear it?','“一定”早删了。会不会还有个“显然”没删干净？'],
+  trim:['You cut “always.” Did you get the one in the conclusion?','“一定”早删了。会不会还有个“显然”没删干净？'],
   range:['You know the worst number in that table by heart.','那张表里最差的数，你倒着都能背。'],
-  lead:['Would they like it more if the abstract were a little less brave?', '摘要第一句要是再谦虚点，会不会好些？'],
+  lead:['Should you have led with the safer result?', '摘要第一句要是再谦虚点，会不会好些？'],
   axes:['You zoom in on the labels. Still legible.','你又把图例放大了一遍。明明看得清。'],
-  spread:['You count the dots again. Every last one.','你又把图上的点挨个数了一遍。'],
-  script:['Maybe you should have tried the script a third time.', '早知道把脚本再跑第三遍了。'],
+  spread:['You count the outliers again. All present and accounted for.','你又把图上的点挨个数了一遍。'],
+  script:['You ran the script three times. Four would’ve been better.', '早知道把脚本再跑第三遍了。'],
   own:['Did the limitations on page one just talk them out of it?', '把局限写在第一页，是不是把自己劝退了？'],
-  rerun:['That extra table cost a week of sleep. Did they even get to it?', '加那张表，一周没睡好。他们翻到那页了吗？'],
-  recipe:['You check step one again. It’s there.', '步骤一写了“装好环境”。光这一步，我当初装了三天。'],
+  rerun:['That table cost a week of sleep. Did they even get to it?', '加那张表，一周没睡好。他们翻到那页了吗？'],
+  recipe:['You check step one again. This time it’s there.', '步骤一写了“装好环境”。光这一步，我当初装了三天。'],
   intro:['Maybe they needed that half page of background.', '删掉的那半页背景，他们是不是正好需要？'],
   table:['You can still see the table when you close your eyes.', '闭上眼，脑子里还是那张表。'],
   proof:['What if they needed the example you cut?', '删掉的那个例子，会不会正好能解释清楚？'],
@@ -67,40 +67,40 @@ export function memory(s,p,n) {
   const edit=editFor(s,p.id,n);
   const started=s.journey.pages.find(x=>x.kind==='labLoop' && x.ref===p.id);
   if(edit) return local(memos[edit.choice]);
-  if(started?.choice==='pair') return tr('The other cursor is still in the draft. Both of you are waiting.', '合作者的光标还停在文档里。你俩都在等。');
-  if(started?.choice==='rush') return tr('You reread the paragraph you cut at two in the morning.', '你又翻出凌晨两点删掉的那段话。');
+  if(started?.choice==='pair') return tr('Your coauthor’s cursor hasn’t moved in ten minutes. Neither has yours.', '合作者的光标还停在文档里。你俩都在等。');
+  if(started?.choice==='rush') return tr('You reread the paragraph you cut at 2 a.m. It’s getting better with age.', '你又翻出凌晨两点删掉的那段话。');
   return n>1?tr('You remember exactly how the last rejection started.', '上一封拒信的开头，你记得一字不差。'):'';
 }
 export const lowestIndex=rs=>rs.reduce((i,r,n)=>r.score<rs[i].score?n:i,0);
 export const reportsOf=p=>p.reviewers?.length?p.reviewers:p.submissionHistory.at(-1)?.reviewers||[];
 const doubts={
-  repro:[['It ran on my laptop. Does that count for anything?', '在我电脑上明明能跑。等等，我上次是在哪台电脑跑的？'],
-    ['I check the link in a private window. Then I try my phone.', '用无痕窗口点开链接。又关掉 Wi-Fi，拿手机再点一次。']],
-  empirical:[['Did I stop the experiment the moment I liked the answer?', '我是不是刚好跑到自己想看的结果就停了？'],
+  repro:[['It ran on my laptop. I’m starting to think that’s the problem.', '在我电脑上明明能跑。等等，我上次是在哪台电脑跑的？'],
+    ['Private window. Phone. Campus Wi-Fi off. Please work.', '用无痕窗口点开链接。又关掉 Wi-Fi，拿手机再点一次。']],
+  empirical:[['Did I stop running seeds as soon as I got the answer I wanted?', '我是不是刚好跑到自己想看的结果就停了？'],
     ['I scroll past the good numbers and check the worst one again.', '好的结果我直接划过去。最差的那个又算了一遍。']],
-  theory:[['I wrote “obvious” here. I have been stuck here for forty minutes.', '这行是我写的“显然”。我自己卡了四十分钟。'],
-    ['If that assumption really does all the work, what have I been doing?', '要真是靠这个假设就能得出结论，那我这几个月在干吗？']],
-  mild:[['I start a sentence with “As we wrote”. I delete it. Maybe we didn’t.', '打出“正如文中所述”。删了。万一我真没写清楚呢。'],
-    ['I search my own draft for the contribution. Why is it on page four?', '在自己的论文里搜“贡献”。怎么到第四页才有？']],
+  theory:[['I wrote “obvious.” I’ve spent forty minutes trying to prove it to myself.', '这行是我写的“显然”。我自己卡了四十分钟。'],
+    ['If that one assumption does all the work, what have I been doing for a year?', '要真是靠这个假设就能得出结论，那我这几个月在干吗？']],
+  mild:[['I type “As stated in Section 3.” I check Section 3. I delete that sentence.', '打出“正如文中所述”。删了。万一我真没写清楚呢。'],
+    ['I search the PDF for “contribution.” First hit, page four.', '在自己的论文里搜“贡献”。怎么到第四页才有？']],
 };
 export function innerVoice(r,i,n) {
   const {concern}=reviewView(r,i);
-  if(r.textSource?.includes('needs to exist')) return tr('Last night I was sure this mattered. Today I can’t explain why.', '昨晚还觉得这事值得做。现在我连为什么做都快说不出来了。');
+  if(r.textSource?.includes('needs to exist')) return tr('Yesterday I could explain why this mattered. Today I’m googling my own title.', '昨晚还觉得这事值得做。现在我连为什么做都快说不出来了。');
   if(r.textSource?.includes('404')) return tr('I open the link in a private window. Please, please work.', '我开了个无痕窗口。求你了，这次一定要能打开。');
-  if(r.textSource?.includes('whether this is a paper')) return tr('I check the heading. Yes, that’s my submission number.', '我退回去看稿号。没发错，骂的就是我。');
-  if(r.score>=7) return (n+i)%2?tr('I take a screenshot in case they edit this.', '先截图。怕他改主意。'):
-    tr('I read it out loud to see if the praise sounds sarcastic.', '我念出声，听听这句夸奖像不像反话。');
+  if(r.textSource?.includes('whether this is a paper')) return tr('I check the paper ID. Right paper. Unfortunately.', '我退回去看稿号。没发错，骂的就是我。');
+  if(r.score>=7) return (n+i)%2?tr('I take a screenshot before they can change their mind.', '先截图。怕他改主意。'):
+    tr('I say “a nice result” out loud six ways. Five sound sarcastic.', '我念出声，听听这句夸奖像不像反话。');
   return local((doubts[concern]||doubts.mild)[(n+i)%2]);
 }
 export function unsent(s,p,n) {
   const answer=responseFor(s,p.id,n);
   if(!answer) return memory(s,p,n);
-  if(answer.replyEdits===2) return tr('I apologized before I answered. Did that sound like an admission?', '开头就道了歉。他们会不会以为我承认做错了？');
-  if(answer.replyEdits===1) return tr('I thanked them in the first line. I hope that read as sincere.', '开头那句“感谢”看着不会像在阴阳怪气吧？');
+  if(answer.replyEdits===2) return tr('I apologized before I answered. Did I just admit they were right?', '开头就道了歉。他们会不会以为我承认做错了？');
+  if(answer.replyEdits===1) return tr('I read “thank you” again. Does it sound passive-aggressive?', '开头那句“感谢”看着不会像在阴阳怪气吧？');
   return local({
-    experiments:['I check the number I pasted at dawn. Did I paste the right column?', '天亮时粘进去的那个数，没贴错列吧？'],
+    experiments:['I pasted that number at dawn. Please be the right column.', '天亮时粘进去的那个数，没贴错列吧？'],
     weakest:['I gave one reviewer all the space. The others got “Thank you.”', '只顾着回最低分，其他人就收到一句“感谢”。'],
-    careful:['I thanked everyone by number. Did I swap two of them?', '按编号逐个谢了一遍。没把两个人的意见写反吧？'],
+    careful:['I thanked them by reviewer number. Did I swap two?', '按编号逐个谢了一遍。没把两个人的意见写反吧？'],
     note:['The note from Friday is still taped to the screen.', '回复时用的那张周五笔记，还粘在屏幕边上。'],
   }[answer.choice]);
 }
@@ -135,9 +135,9 @@ export function proofStrip(s,p) {
 
 // Only the line submitted with this particular round goes into the journal.
 const openings=[
-  ['“We address your point below.”','“这个问题，我们在下文回答。”'],
-  ['“Thank you for pointing out where we were unclear.”','“感谢您指出我们没写清楚的地方。”'],
-  ['“We sincerely apologize for the confusion and appreciate your patience.”','“给您添麻烦了。非常感谢您耐心读到这里。”'],
+  ['“We address this point below.”','“这个问题，我们在下文回答。”'],
+  ['“Thank you for flagging this. We’ll clarify the text.”','“感谢您指出我们没写清楚的地方。”'],
+  ['“We sincerely apologize for the confusion and thank the reviewer for their patience.”','“给您添麻烦了。非常感谢您耐心读到这里。”'],
 ];
 export const openingLine=n=>local(openings[n]);
 export function editOpening(target) {
@@ -148,13 +148,13 @@ export function editOpening(target) {
   box.querySelector('p').textContent=openingLine(n);
   box.querySelector('small').textContent=local([
     ['First line · Draft','开头 · 草稿'],
-    ['Still a little cold?','会不会还是有点冲？'],
-    ['Am I apologizing for doing the work?','我到底在为什么道歉？'],
+    ['Does “thank you” sound hostile?','会不会还是有点冲？'],
+    ['Am I apologizing for doing the study?','我到底在为什么道歉？'],
   ][n]);
-  target.textContent=n===2?tr('Undo both','改回去'):tr('Soften it','再客气点');
+  target.textContent=n===2?tr('Undo both edits','改回去'):tr('Soften the wording','再客气点');
 }
-function openingEditor() {
+export function openingEditor() {
   return `<div class="pf-opening" data-version="0">
     <div aria-live="polite"><small>${tr('First line · Draft','开头 · 草稿')}</small><p>${esc(openingLine(0))}</p></div>
-    <button type="button" data-action="journey-soften">${tr('Soften it','再客气点')}</button></div>`;
+    <button type="button" data-action="journey-soften">${tr('Soften the wording','再客气点')}</button></div>`;
 }

@@ -2,25 +2,25 @@ import { tr,local } from './reader-text.js';
 import { firstName,labmateById } from '../engine/state.js';
 
 const house={
-  knock:['The walls were thin enough to hear a whispered “go left.” You fell asleep before you found out if they did.',
+  knock:['The walls were thin enough to hear somebody whisper “go left.” You fell asleep before you found out if they did.',
     '午夜过后，隔壁只剩一声气音。“往左。”那局最后赢没赢，你睡着了。'],
   plugs:['Eight dollars bought you earplugs. You could still hear the exact moment the team lost.',
     '八美元的耳塞，听不清队里怎么商量战术了。倒是听得出哪边赢了。'],
   nights:['You had a favorite day of the week. On Mondays the good towel hook was yours.',
     '一周里最喜欢周一。早上进卫生间，挂毛巾最顺手的那个钩子一定空着。'],
-  split:['Two names on the lease. Three toothbrushes. The third one paid $18.',
+  split:['Two names on the lease, three toothbrushes in the bathroom. Toothbrush number three chipped in $18.',
     '合同上两个名字，洗手台上三支牙刷。第三支牙刷本月交了 18 美元水电费。'],
-  compare:['The price of your roommate’s home server came to $12 and an evening of hearing how much cheaper it was.',
+  compare:['Your roommate’s home server cost you $12 and an entire evening of hearing how much money it saved.',
     '室友自建服务器的成本，分摊到你头上是 12 美元，外加听了一晚上它有多省钱。'],
-  pay:['For $46 you were offered half a hard drive. You’d have preferred half a shelf in the freezer.',
+  pay:['For $46 you got half a hard drive. You’d have preferred half a shelf in the freezer.',
     '花了 46 美元，室友说可以分你一半硬盘。你其实更想要一半冷冻室。'],
   home:['“I owe you one.” You tried to peel the note off the fridge in one piece.',
     '冰箱上那张“欠你一次！”是上次帮室友开门换来的。纸边卷起来了，你没舍得扔。'],
-  office:['The key hook went up the day your roommate paid $35 to get in. You remember what it cost without knowing the price of the hook.',
+  office:['You put up the key hook the day your roommate spent $35 on a lockout fee. You don’t remember what the hook cost.',
     '室友在门边装了个钥匙钩。钩子多少钱你忘了，忘带钥匙请人开门要 35 美元，你记得很清楚。'],
   laundry:['You went home to let your roommate in. They did your laundry. You still wear two different black socks together.',
     '你赶回去给室友开过一次门，室友替你洗过一次衣服。那两只不一样的黑袜子，从此就算一双了。'],
-  dinner:['For once you both ate at the table. To make room, you stacked your laptops like two closed books.',
+  dinner:['You ate at the table together for once. You had to stack your laptops to make room.',
     '那天室友做了两人份的饭。为了腾出地方，你们把两台笔记本合上，像两本书一样摞在一起。'],
 };
 
@@ -35,12 +35,12 @@ function groceries(s,p) {
     };
     if(p.choice==='dinner') return {
       title:tr('Dinner, delivered','送到工位的晚饭'),
-      body:tr(`${name} once gave you a lift. You sent dinner on rehearsal night. Of all the photos in that chat, you kept the one of the empty box.`,
+      body:tr(`${name} gave you a ride to the store. On rehearsal night, you sent dinner. You still have the photo of the empty box.`,
         `以前 ${name} 开车捎你去买米。试讲那晚，你给对方点了晚饭。聊天记录里还留着一张空饭盒的照片。`),
     };
     if(p.choice==='pass') return {
       title:tr('“No worries”','“没事没事”'),
-      body:tr(`${name} had made room for you in the car. That night you couldn’t make room in your calendar. Somebody in the group chat typed for a long time.`,
+      body:tr(`${name} made room for you in the car. You couldn’t fit their practice talk into your evening. The typing dots came and went.`,
         `当初 ${name} 特地给你腾了个座位。这回轮到你帮忙彩排，你却没空。聊天框里那句“没事没事”，对方打了两分钟。`),
     };
   }
@@ -51,7 +51,7 @@ function groceries(s,p) {
     body:tr('Delivery was $18. The first thing you did with the hour you bought was sit on the kitchen floor.',
       '配送花了 18 美元。省下来的那一个钟头，你先在厨房地上坐了一会儿。')};
   if(p.result==='full') return {title:tr('Four seats','四个座位'),
-    body:tr('There was no room in the car. There was room for a small bag of rice on your lap, all the way home.',
+    body:tr('The car was packed. You rode home with the rice on your lap.',
       '车里坐满了。回程的公交上，膝盖上刚好放得下一小袋米。')};
   if(p.result==='lift' && name) return {title:tr('The passenger seat','副驾'),
     body:tr(`${name} cleared a seat for you. You bought a bag of rice that lasted longer than some of your projects.`,
@@ -66,7 +66,7 @@ export function kitchenCopy(s,p) {
   };
   if(p.kind==='neighbor') {
     const body=p.choice==='manager' && p.result==='awake'?
-      tr('At nine the office asked if the music was still playing. In your head, yes. You knew both verses by then.',
+      tr('Management called at nine to ask if the music was still playing. In your head, yes. You knew both verses by then.',
         '早九点，物业问音乐还在放吗。还在。在你脑子里。第二段歌词也会背了。'):
       p.result==='quiet'?tr('When the music stopped you could hear the fridge again. You never knew how fond you were of that sound.',
         '音乐停了。又能听见冰箱的动静了。原来自己还挺喜欢这个声音。'):

@@ -1,10 +1,22 @@
 // The reader never boots the desktop, even offline. These pages use the
 // same run, mail, channel messages, reviews and counters as the desktop.
+import { phoneStories } from '../data/phone-stories.js';
 import { shortLabel } from '../data/calendar.js';
 import { editFor, responseFor } from '../data/proofs.js';
 import { sealedPaper } from '../data/story.js';
 import { activePeers, chatBody, entryText, mailBody, mailSender, mailSubject } from '../engine/state.js';
-import { myProfile } from '../engine/scholar.js';
+import { journeyMoment } from '../engine/journey.js';
+import { appListings } from '../engine/app-work.js';
+import { efforts,portals } from '../data/portals.js';
+import { jobTitle, searchTracker } from './search-tracker.js';
+import { companyName } from '../i18n/companies.js';
+import { planAt, monthFor, slots } from '../data/agenda.js';
+import { taskName } from './weekly.js';
+import { tags } from './quick-actions.js';
+import { activeLabmates } from '../engine/state.js';
+import { unlockedPhones } from '../data/phone.js';
+import { myProfile, otherProfiles } from '../engine/scholar.js';
+import { indexedPatent } from './patent-index.js';
 import { reviewView } from '../engine/paper.js';
 import { t } from '../i18n/index.js';
 import { personName, playerName } from '../i18n/people.js';
@@ -14,7 +26,7 @@ import { everydayMail } from './everyday-mail.js';
 import { esc } from './helpers.js';
 import { chart, submissionStatus, submissions } from './phone-research.js';
 import { unsent } from './proof-copy.js';
-import { paperTitle, tr } from './reader-text.js';
+import { paperTitle, tr, local } from './reader-text.js';
 
 const label={
   outlook:['Mail','邮件'], slack:['Chat','群聊'], openreview:['Reviews','审稿'],
@@ -23,15 +35,15 @@ const label={
 
 export function appDock(available) {
   if(!available.length) return '';
-  const row=available.map(([id,name])=>{
+  const row=available.map(([id,name,actionable])=>{
     const title=tr('Open ','打开 ')+name;
     return `<button type="button" data-action="journey-phone" data-service="${id}" aria-haspopup="dialog"
-      aria-label="${title}" title="${title}"><span>${appMark(id)}</span>${tr(...label[id])}</button>`;
+      aria-label="${title}" title="${title}"><span>${appMark(id)}${actionable?'<i aria-hidden="true"></i>':''}</span>${tr(...label[id])}</button>`;
   }).join('');
   return `<nav class="j-app-dock" aria-label="${tr('Apps','应用')}">${row}</nav>`;
 }
 
-const group=(title,body,open=false)=>body?`<details class="pa-group"${open?' open':''}>
+const group=(title,body,open=false)=>body?`<details class="pa-group" data-app-item${open?' open':''}>
   <summary>${title}</summary><div>${body}</div></details>`:'';
 const stamp=(s,m)=>`<small>${shortLabel(m,s)}</small>`;
 const player=s=>`<div class="pa-user">${avatar(s.player.name,64)}
@@ -46,45 +58,127 @@ function mail(s,kinds,limit) {
       `<p class="pa-letter">${esc(mailBody(s,m))}</p>`)).join('');
 }
 
-function outlook(s,{v},{reply}) {
+// Search is local to the visible mailbox/channel/profile. Text hidden inside
+// other services (in particular sealed decisions) never enters the index.
+export function filterAppRows(input) {
+  const box=input.closest('.pa-content');
+  const term=input.value.trim().toLowerCase();
+  let matches=0;
+  for(const row of box.querySelectorAll('[data-app-item]')) {
+    row.hidden=!!term && !row.textContent.toLowerCase().includes(term);
+    if(!row.hidden) matches++;
+  }
+  box.querySelector('.pa-zero').hidden=!term || !!matches;
+}
+const search=title=>`<label class="pa-search"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+  <input type="search" data-app-search placeholder="${title}" aria-label="${title}" autocomplete="off"></label>
+  <p class="pa-zero" role="status" hidden>${tr('No matches here.','这里没有匹配项。')}</p>`;
+const tabs=(current,items)=>`<nav class="pa-tabs" aria-label="${tr('Sections','栏目')}">${items.map(([id,text])=>
+  `<button type="button" data-action="journey-app-view" data-id="${id}" aria-pressed="${id===current}">${text}</button>`).join('')}</nav>`;
+const link=(service,id,text,record='')=>`<button type="button" class="pa-route" data-action="journey-app-view" data-service="${service}"
+  data-id="${id}" data-record="${esc(record)}">${esc(text)} →</button>`;
+const empty=text=>`<p class="pa-empty">${text}</p>`;
+function sent(s,k) {
+  const phone=s.journey.phone;
+  const replies=phone?.followups||[];
+  return [...(phone?.actions||[]),...replies].filter(a=>a.service===k).sort((a,b)=>b.note-a.note)
+    .filter((a,i)=>i<8 || a.key)
+    .map(a=>{
+      let title='';
+      if(a.key) {
+        const story=phoneStories[a.key];
+        const first=replies.find(r=>r.key===a.key);
+        const prompt=first===a?story.first:story.after[first.pick];
+        title='<b>'+esc(local(story.title))+'</b><p>'+esc(local(prompt.options[a.pick].label))+'</p>';
+      }
+      return `<article data-app-item>${stamp(s,a.month)}${title}<p>${esc(entryText(s,s.history[a.note]))}</p></article>`;
+    }).join('');
+}
+function outlook(s,{v},{reply,work:w,tab='inbox'}) {
+  tab=tab||'inbox';
+  const recent=s.phase==='playing'?mail(s,['decisionAccept','decisionReject','citation','reviewsIn','cfp'],15):'';
+  const junk=s.phase==='playing'?mail(s,['spam'],6):'';
   const other=everydayMail(s);
-  const recent=s.phase==='playing'?mail(s,['decisionAccept','decisionReject','citation','reviewsIn','cfp'],7):'';
-  const junk=s.phase==='playing'?mail(s,['spam'],3):'';
-  return `<div class="pa-mail"><h3>${tr('Inbox','收件箱')}</h3>
-    ${group(`<b>${esc(v.preview)}</b>`,`<div class="pa-note">${v.html}${reply}</div>`,true)}
-    ${other?group(tr('Campus & home','校园和生活'),other,true):''}
-    ${recent?'<h4>'+tr('Earlier research mail','之前的科研邮件')+'</h4>'+recent:''}
-    ${group(tr('Junk email','垃圾邮件'),junk)}</div>`;
+  const receipts=sent(s,'outlook')+w.history;
+  const folders=[['inbox',tr('Inbox','收件箱')],['campus',tr('Campus','校园')],['sent',tr('Activity','已处理')]];
+  if(junk) folders.push(['junk',tr('Junk','垃圾箱')]);
+  const mailout=group(`<span><small>${tr('Now','现在')}</small><b>${esc(v.preview)}</b></span>`,
+    `<div class="pa-note">${v.html}${reply}</div>`,true);
+  const inbox=`${search(tr('Search mail','搜索邮件'))}
+    <h3>${tr('Focused','重点邮件')}</h3>${mailout}${recent?'<h4>'+tr('Earlier','更早')+'</h4>'+recent:''}`;
+  const content=tab==='campus'?other||empty(tr('No campus notices.','暂无校园通知。')):
+    tab==='sent'?receipts||empty(tr('No mail actions yet. Enjoy it while it lasts.','还没处理过邮件。这种清静很短暂。')):
+    tab==='junk'?junk:inbox;
+  return `<div class="pa-mail">${tabs(tab,folders)}<main>${w.live}${content}</main><aside>${w.now}${w.calendar}</aside></div>`;
 }
 
-function chat(s,{v},{reply}) {
-  // A move to a new lab does not give the new lab access to the old one.
+function chat(s,{v},{reply,work:w,tab,ask,archive}) {
+  tab=tab||'today';
   const since=s.formerAdvisors?.at(-1)?.departedMonth??-1;
-  const rooms=[['general',tr('Lab','全组')],['papers',tr('Papers','论文')],['cohort',tr('Cohort','同届')]];
-  const history=rooms.map(([id,topic])=>{
-    const rows=(s.chatMessages||[]).filter(m=>m.channel===id && m.phase==='playing' &&
-      m.month>since && m.month<s.month && !m.buddy).slice(-8);
-    const notes=rows.map(m=>`<article>${avatar(m.sender,34)}<div><b>${esc(m.sender)}</b> ${stamp(s,m.month)}
-      <p>${esc(chatBody(s,m))}</p></div></article>`).join('');
-    return group(`#${id} · ${topic}`,notes);
+  const rooms=[['today',tr('Activity','动态')],['general','# general'],['papers','# papers'],['cohort','# cohort'],['dm',tr('DMs','私信')]];
+  const rows=(s.chatMessages||[]).filter(m=>m.channel===tab && m.phase==='playing' &&
+    m.month>since && m.month<s.month && !m.buddy).slice(-20);
+  const messages=rows.map(m=>`<article data-app-item>${avatar(m.sender,34)}<div><b>${esc(m.sender)}</b> ${stamp(s,m.month)}
+    <p>${esc(chatBody(s,m))}</p></div></article>`).join('');
+  const people=activePeers(s).map(p=>`<article data-app-item>${avatar(p.id,36)}
+    <div><b class="ink-friend">${esc(personName(p))}</b>${w.peers.get(p.id)||''}</div></article>`).join('');
+  const live=group('<span>'+esc(v.preview)+'</span>',`<div class="pa-thread">${v.html}${reply}</div>`,true);
+  const chat=tab==='dm'?(ask||'')+people+archive:tab==='today'?
+    w.live+live+(ask||'')+link('slack','dm',tr('See DMs & invite a friend for coffee','查私信，约同学喝咖啡'))+
+      group(tr('My replies','我的回复'),sent(s,'slack'))+w.history:
+    `<h3># ${esc(tab)}</h3>${messages?search(tr('Find a message','搜索本频道'))+messages:
+      empty(tr('No earlier messages here.','频道里还没有往期消息。'))}`;
+  return `<div class="pa-chat"><div class="pa-rail"><b>${esc(s.program.name)}</b>${tabs(tab,rooms)}</div>
+    <main>${chat}</main><aside>${w.now}${w.calendar}</aside></div>`;
+}
+
+function jobList(s) {
+  const effort=efforts.standard;
+  const scene=journeyMoment(s);
+  const tracker=searchTracker(s,scene);
+  if(s.milestones.graduated || s.stage==='commencement') return tracker;
+  // Sending a competing application here can redraw the shortlist under
+  // the player's finger. Keep the interview choices and tracker in view.
+  if(scene.kind==='companyList') return tracker+empty(tr(
+    'Pick a team or skip this round first. Other listings will be back after this choice.',
+    '先选一家面试，或跳过这轮。选完就能继续浏览其他职位。'));
+  const listings=appListings(s,scene);
+  const cards=listings.map(e=>{
+    const title=jobTitle(e.track)||t(e.track);
+    const reason=e.gate.blocked?e.gate.why:s.player.stats.energy<effort.energy?tr('Not enough energy','精力不足'):'';
+    const salary=e.salary?.length?tr('Base pay ','底薪 ')+'$'+Math.round(e.salary[0]/1000)+'k – $'+Math.round(e.salary[1]/1000)+'k':'';
+    return `<article data-app-item class="pa-listing"><div><b>${esc(title)}</b><p>${esc(companyName(e.name))}</p>
+      <small>${salary}</small>${e.sponsorBlocked?'<p>'+tr('Does not sponsor your work visa.','该岗位不为你提供工作签证担保。')+'</p>':''}</div>
+      ${reason?'<small>'+esc(reason)+'</small>':`<button type="button" data-action="journey-app-task" data-kind="apply"
+        data-id="${esc(e.id)}" data-turn="${esc(scene.token)}" data-service="linkedin">${tr('Send application','投递简历')}
+        <small>${tr('Energy −4 · Stress +1','精力 −4 · 压力 +1')}</small></button>`}</article>`;
   }).join('');
-  return `<div class="pa-chat"><h3>${esc(v.preview)}</h3>
-    <div class="pa-thread">${v.html}${reply}</div>
-    ${history?'<h4>'+tr('Channel history','群聊记录')+'</h4>'+history:''}</div>`;
+  const explain=s.month>=portals.linkedout.minMonth?tr('No applications available in this scene.','当前场景没有可以投递的职位。'):
+    tr('Recruiting opens in month 31. You can practice before then.','读博第 31 个月开放投递，现在可以先练面试。');
+  return `<div class="pa-post">${search(tr('Search jobs and employers','搜索职位或雇主'))}
+    ${tracker}
+    <h3>${tr('Jobs for you','推荐职位')}</h3>${cards||empty(explain)}</div>`;
 }
-
-function network(s,{v,action},{reply}) {
+function network(s,{v,action},{reply,work:w,tab}) {
+  tab=tab||'feed';
   const posts=submissions(s).filter(a=>a.project.status==='Accepted')
-    .map(({file,project})=>`<article><b>${esc(paperTitle(project.title))}</b>
+    .map(({file,project})=>`<article data-app-item><b>${esc(paperTitle(project.title))}</b>
       <p>${esc(file.venue)} · ${esc(t(file.outcome))}</p></article>`).join('');
-  const people=activePeers(s).map(p=>`<article>${avatar(p.id,38)}<div><b class="ink-friend">${esc(personName(p))}</b>
+  const people=activePeers(s).map(p=>`<article data-app-item>${avatar(p.id,38)}<div><b class="ink-friend">${esc(personName(p))}</b>
     <p>${tr('Same entering class','同届博士生')}</p></div></article>`).join('');
-  return `<div class="pa-career"><div class="pa-cover"></div>${player(s)}
-    <div class="pa-post"><h3>${esc(v.preview)}</h3>${v.html}${reply}</div>
+  const contacts=(s.contacts||[]).filter(c=>c.status==='active').map(c=>`<article data-app-item>${avatar(c.id,38)}<div>
+    <b>${esc(personName(c))}</b><p>${esc(companyName(c.org)||c.venue||'')}</p></div></article>`).join('');
+  const tabsBar=tabs(tab,[['feed',tr('Home','首页')],['contacts',tr('My Network','人脉')],['jobs',tr('Jobs','职位')]]);
+  const feed=`<div class="pa-post"><h3>${esc(v.preview)}</h3>${v.html}${reply}</div>
     ${group(tr('My publications','我的论文'),posts,action?.id!=='post')}
-    ${group(tr('My network','我的人脉'),people)}</div>`;
+    ${group(tr('My network','我的人脉'),people||contacts)}
+    ${group(tr('My activity','我的动态'),sent(s,'linkedin')+w.history)}
+    ${link('linkedin','jobs',tr('Browse jobs and track applications','找工作，查申请状态'))}`;
+  const body=tab==='jobs'?jobList(s):tab==='contacts'?`<div class="pa-post">${search(tr('Find a connection','搜索人脉'))}
+    ${contacts+people||empty(tr('No connections yet.','还没有联系人。'))}${link('slack','dm',tr('Message my cohort','联系同届同学'))}</div>`:feed;
+  return tabsBar+`<div class="pa-career"><div class="pa-profile"><div class="pa-cover"></div>${player(s)}</div>
+    <main>${w.live}${body}</main><aside>${w.now}${w.calendar}</aside></div>`;
 }
-
 // A resubmission remembers its own final edit. Private notes never become
 // part of a public profile, the citation alert, or another paper's review.
 function privateNote(s,p,n) {
@@ -96,28 +190,57 @@ function privateNote(s,p,n) {
     ${doubt?`<p>${tr('After rebuttal · ','回复评审后 · ')}${esc(doubt)}</p>`:''}</div>`;
 }
 
-function article(s,p) {
+function article(s,p,record,hasPatent) {
   const project=s.projects.find(x=>x.id===p.id);
   const venue=p.status==='Accepted'?p.venue:tr('Preprint','预印本');
   const people=[playerName(s),...(project.collaborators||[]).map(name=>personName(name))];
   const attempts=project.prior?'':project.submissionHistory.map((f,i)=>f.month>=0 && f.month<=s.month?
     `<li>${shortLabel(f.month,s)} · ${esc(f.venue)} · ${esc(t(f.outcome))}${privateNote(s,project,i+1)}</li>`:'').join('');
-  return `<details class="pa-article"><summary class="pa-paper">
+  return `<details class="pa-article"${record===p.id?' data-linked-record open':''} data-app-item><summary class="pa-paper">
     <span><b>${esc(paperTitle(p.title))}</b><small>${esc(venue)}</small></span>
     <span>${p.n}</span><span>${p.year}</span></summary>
     <div><p>${esc(people.join(tr(', ','、')))}</p>
+      ${hasPatent?link('scholar','articles',tr('View the patent filing','查看这篇论文的专利申请'),'patent'):''}
+      ${attempts && unlockedPhones(s).includes('openreview')?link('openreview','papers',tr('Read reviews in OpenRegret','在 OpenRegret 看评语'),project.id):''}
       ${attempts?`<strong>${tr('My submission history','我的投稿记录')}</strong><ol>${attempts}</ol>`:''}
       <p>${tr('Cited by '+p.n,'被引 '+p.n+' 次')}</p></div></details>`;
 }
 
-function scholar(s,item,{sort,reply}) {
+function patentRow(p,record,source) {
+  const unavailable=tr('Patent citations are not tracked','专利不统计被引次数');
+  return `<details class="pa-article pa-patent"${record==='patent'?' data-linked-record open':''} data-app-item><summary class="pa-paper">
+    <span><span class="pa-patent-tag">${esc(p.venue)}</span>
+      <b>${esc(p.title)}</b><small>${esc(p.inventors)}</small>
+      ${p.status?`<span class="pa-patent-status">${esc(p.status)}</span>`:''}</span>
+    <span aria-label="${unavailable}">—</span><span>${p.year}</span></summary>
+    <div><dl>${p.details.map(([label,value])=>`<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join('')}</dl>
+      ${source?link('scholar','articles',tr('Read the original paper record','查看原论文和投稿记录'),source.id):''}
+      <p>${tr('Only papers count toward your citation metrics.','被引总数和两个引用指数只统计论文。')}</p></div></details>`;
+}
+
+function scholar(s,item,{sort='cites',reply,work:w,tab,record}) {
+  tab=tab||'articles';
+  const sections=tabs(tab,[['articles',tr('My profile','我的主页')],['authors',tr('Authors','学者')],['alerts',tr('Alerts','引用提醒')]]);
+  if(tab==='authors') {
+    // Match the desktop numbers without creating profiles just by viewing them.
+    const all=otherProfiles({...s,scholar:{...s.scholar},peers:activePeers(s),labmates:activeLabmates(s).filter(a=>a.role!=='phantom')});
+    return sections+search(tr('Search authors','搜索学者'))+all.map(a=>`<article class="pa-author" data-app-item>
+      ${avatar(a.key,50)}<div><b>${esc(a.name)}</b><p>${esc(a.role)} · ${esc(s.program.name)}</p>
+      <small>${tr('Cited by ','被引 ')}${a.total} · h-index ${a.h} · ${a.papers} ${tr('papers','篇论文')}</small></div></article>`).join('')+reply+w.calendar;
+  }
   const me=myProfile(s);
   const heading=(id,title)=>`<button type="button" data-action="journey-sort" data-id="${id}"
     aria-pressed="${sort===id}">${title}${sort===id?' ↓':''}</button>`;
-  if(sort==='year') me.papers.sort((a,b)=>b.year-a.year);
-  const papers=me.papers.map(p=>article(s,p)).join('');
   const alerts=mail(s,['citation'],4);
-  return `<div class="pa-scholar">
+  if(tab==='alerts') return sections+(alerts||empty(tr('No earlier citation emails yet.','暂时还没有往期引用邮件。')))+
+    group(tr('My replies','我的回复'),sent(s,'scholar'))+w.history+w.now;
+  const patent=indexedPatent(s);
+  const entries=patent?[patent,...me.papers]:me.papers;
+  if(sort==='year') entries.sort((a,b)=>b.year-a.year);
+  const source=patent && me.papers.find(p=>p.id===s.patent.project?.id);
+  const papers=entries.map(p=>p===patent?patentRow(p,record,source):article(s,p,record,p===source)).join('');
+  const find=patent?tr('Search articles and patents','搜索论文和专利'):tr('Search my articles','搜索我的论文');
+  return sections+`<div class="pa-scholar">
     ${player(s)}
     <aside><div class="pa-metrics">
       <span>${tr('Citations','总被引')}<b>${me.total}</b></span>
@@ -126,8 +249,8 @@ function scholar(s,item,{sort,reply}) {
     </div>
     ${me.total?`<small>${tr('Citations by publication year','按发表年份统计被引次数')}</small>${chart(me.byYear)}`:
       `<p>${tr('No citations yet. You check that your alerts are on. For the third time today.','暂时没人引用。你检查了一下引用提醒有没有开。今天第三次。')}</p>`}
-    ${group(tr('Past citation alerts','过往引用提醒'),alerts)}</aside>
-    <section><div class="pa-paper pa-head"><span>${tr('Title','标题')}</span>
+    ${group(tr('Past citation alerts','过往引用提醒'),alerts)}${w.now}${w.calendar}</aside>
+    <section>${w.live}${search(find)}<div class="pa-paper pa-head"><span>${tr('Title','标题')}</span>
       ${heading('cites',tr('Cited by','被引'))}${heading('year',tr('Year','年份'))}</div>${papers}
     ${reply}</section>
   </div>`;
@@ -149,21 +272,48 @@ function reports(s,p,f,index) {
     ${privateNote(s,p,index+1)}${reviews || '<p>'+waiting+'</p>'}
   </section>`;
 }
-function review(s,{v,action},{reply}) {
+function review(s,{v,action},{reply,work:w,tab,record}) {
   if(sealedPaper(s)) return `<div class="pa-sealed">${appMark('openreview')}
-    <h3>${esc(v.preview)}</h3>${v.html}${reply}
-    <button type="button" data-action="journey-close">${tr('Return to the story to open it','回到故事，亲手拆信')} →</button></div>`;
+    <h3>${esc(v.preview)}</h3>${v.html}${reply}${w.live}
+    <button type="button" data-action="journey-close">${tr('Leave it sealed','先不拆，回到故事')} →</button></div>`;
+  tab=tab||'papers';
   const files=submissions(s);
-  const lead=files.find(a=>a.project.status==='Rebuttal') || files[0];
+  const sections=tabs(tab,[['papers',tr('Author console','作者中心')+' · '+files.length],['reviewer',tr('Reviewing','审稿任务')],['private',tr('Notebook','私人笔记')]]);
+  const invite=action?.id==='review'?'<p>'+tr('Review invitation · Due Sunday','审稿邀请 · 周日前提交意见')+'</p>':'';
+  if(tab==='reviewer') return sections+`<div class="pa-review"><h3>${tr('Reviewer console','审稿人中心')}</h3>
+    ${invite||empty(tr('No pending invitations.','暂无待处理的审稿邀请。'))}${invite?reply:''}${sent(s,'openreview')}</div>`;
+  if(tab==='private') return sections+(files.map(({project:p})=>{
+    const notes=p.submissionHistory.map((f,i)=>privateNote(s,p,i+1)).filter(Boolean);
+    return notes.length?group(esc(paperTitle(p.title)),notes.join('')):'';
+  }).join('')||empty(tr('Your private editing notes will appear here.','这里记录你投稿前改过的地方。')))+w.history;
+  const lead=files.find(a=>a.project.id===record)||files.find(a=>a.project.status==='Rebuttal')||files[0];
   const papers=[lead,...files.filter(a=>a!==lead)].map(({project:p,file},i)=>{
     const attempts=p.submissionHistory.map((f,n)=>f.month>=0 && f.month<=s.month?reports(s,p,f,n):'').reverse().join('');
-    return group(`<span><b>${esc(paperTitle(p.title))}</b><small>${esc(file.venue)} · ${esc(submissionStatus(p,file))}</small></span>`,attempts,!i);
+    return `<details data-app-item class="pa-group pa-record"${i?'':' open'}>
+      <summary><span><b>${esc(paperTitle(p.title))}</b>
+      <small>${esc(file.venue)} · ${esc(submissionStatus(p,file))}</small></span></summary>
+      <div>${attempts}${unlockedPhones(s).includes('scholar') && (p.status==='Accepted'||p.preprint)?
+        link('scholar','articles',tr('View in Scholar','去 Scholar 看引用'),p.id):''}</div></details>`;
   }).join('');
-  return `<div class="pa-review"><h3>${tr('Author console','作者中心')}</h3>
-    ${action?.id==='review'?'<p>'+tr('Review invitation · Due Sunday','审稿邀请 · 周日前提交意见')+'</p>':''}
-    ${reply}${papers}</div>`;
+  return sections+`<div class="pa-review"><main>${search(tr('Search submissions and reviews','搜索投稿和评语'))}
+    ${papers}</main><aside>${w.live}${invite}${reply}${w.now}${w.calendar}</aside></div>`;
 }
 
+function resultLine(s,result) {
+  if(!result || sealedPaper(s)) return '';
+  let text='';
+  if(result.employer) {
+    const a=s.jobs.apps.find(x=>x.employerId===result.employer);
+    if(a) text=esc(companyName(a.name))+' · '+(a.why==='sponsorship'?tr('Rejected · no visa sponsorship','已拒绝 · 不提供签证担保'):
+      tr('Application sent · Track it under Jobs','申请已发出，可在「职位」查进度'));
+  } else if(result.week!==undefined) {
+    const a=planAt(s,result.week);
+    if(a) text=tr('On your calendar · ','已加入日历 · ')+esc(taskName(s,a))+' · '+shortLabel(monthFor(a.week),s)+' · '+a.day+' · '+slots[a.slot];
+  } else if(s.history[result.note]) {
+    text=esc(entryText(s,s.history[result.note]))+'<div>'+tags(result.changes)+'</div>';
+  }
+  return text?'<div class="pa-result" role="status" tabindex="-1">'+text+'</div>':'';
+}
 const pages={scholar,openreview:review,outlook,slack:chat,linkedin:network};
 function brand(k,name) {
   if(k!=='scholar') return name;
@@ -171,20 +321,20 @@ function brand(k,name) {
 }
 export function appScreen(s,item,name,{lines,ask,response,...controls},warning) {
   const k=item?.key;
-  const archive=lines?.map(([m,pair])=>stamp(s,m)+pair).join('');
-  const page=item?pages[k](s,item,controls):tr('Return to notifications.','回到消息页再试。');
+  const archive=group(tr('Earlier DMs','之前的私聊'),lines?.map(([m,pair])=>stamp(s,m)+pair).join(''));
+  const page=item?pages[k](s,item,{...controls,ask,archive}):tr('Return to notifications.','回到消息页再试。');
   const back=tr('Back to notifications','返回消息页');
   const close=tr('Back to the story','回到故事');
   return `<div class="modal j-phone-app" data-service="${k||''}">
     <section class="j-phone-page" role="dialog" aria-modal="true" aria-labelledby="pa-heading">
       <header class="pa-top"><div>
         <button type="button" data-action="journey-phone-back" aria-label="${back}" title="${back}"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <h2 id="pa-heading">${brand(k,name)||back}</h2>
+        <h2 id="pa-heading">${k && k!=='scholar'?appMark(k):''}${brand(k,name)||back}</h2>
         <button type="button" data-action="journey-close" aria-label="${close}" title="${close}">×</button>
       </div></header>
       <div class="j-sheet-body pa-scroll"><div class="pa-content">
-        ${warning}${response||''}${page}
-        ${ask||''}${group(tr('Earlier DMs','之前的私聊'),archive)}
+        ${warning}${item?resultLine(s,controls.result):''}${response||''}${page}
+        ${k==='slack'?'':(ask||'')+archive}
       </div></div>
     </section>
   </div>`;

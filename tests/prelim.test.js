@@ -134,7 +134,7 @@ test('a group reply follows the actual toughest review, never a sealed or absent
   assert.equal(paper.outcome,'Reject');
   assert.equal(prelimScene(s),undefined);
   assert.match(oralQuestion(s,'prelim').line,/my machine/);
-  assert.match(oralQuestion(s,'prelim','b').line,/We agree/);
+  assert.match(oralQuestion(s,'prelim','b').line,/we agree/i);
 });
 
 test('the film marks the manuscript, the chair has the final word, and both languages keep every reply playable',()=>{
@@ -195,7 +195,7 @@ test('the live exam and a later journal agree after a decision and a change of a
 test('qual questions follow the signed plan and a fourth study comes back at the defense',()=>{
   const s=file();
   s.counts.accepted=3;
-  for(const [choice,word] of Object.entries({test:/counterexample/,bridge:/replicate/,field:/prototype/})) {
+  for(const [choice,word] of Object.entries({test:/counterexample/,bridge:/skip a step/,field:/prototype/})) {
     s.journey.pages.push({kind:'proposalTalk',key:'plan',choice});
     assert.match(oralQuestion(s,'proposal').line,word);
     for(const prefix of Object.keys(oralStyle)) assert.match(oralQuestion(s,'proposal',prefix).line,/fourth|4\?/);
@@ -206,5 +206,5 @@ test('qual questions follow the signed plan and a fourth study comes back at the
   assert.match(oralQuestion(compact,'defense','b').line,/Three studies/);
   recordScope(s,'bold','rr');
   assert.equal(s.milestones.scope.need,4);
-  assert.match(oralQuestion(s,'defense','b').line,/fourth study/);
+  assert.match(oralQuestion(s,'defense','b').line,/fourth paper we added at your proposal/);
 });

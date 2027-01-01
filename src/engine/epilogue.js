@@ -1,14 +1,16 @@
 // What you leave with, what it is worth on a market, and the twenty years after.
 import { t, provenanceOf, rememberSource } from '../i18n/index.js';
 import { applicantReply } from '../data/ordinary.js';
+import { patentReader } from './patent.js';
+import { patentEpilogue, playPatentEpilogue } from './patent-story.js';
 import { calendarOf } from '../data/calendar.js';
 import { internTypes } from '../data/internships.js';
 import { fundingLines, fundingScore } from './funding.js';
-import { placementView } from '../data/placements.js';
+import { pathways, placementView, postdocTerm } from '../data/placements.js';
 import { isReading, quickRead } from '../data/journey.js';
 import { cvSections, epilogueBeats, advisorNews } from '../data/epilogue.js';
 import { SECTION_MAX } from '../data/employers.js';
-import { employers, employersFor, slateOdds, gateFor, drawWeather, weatherLine } from './market.js';
+import { employers, employerById, employersFor, slateOdds, gateFor, drawWeather, weatherLine } from './market.js';
 import { venueById } from '../data/venues.js';
 import { random, roll, clamp, pick, shuffle } from './probability.js';
 import { effects, log, message, award, lastName, firstName, fill, activeLabmates, joined, say } from './state.js';
@@ -126,9 +128,11 @@ export const offerFor = (s, id) => (s.jobs?.market || []).find(o => o.employerId
 // Re-read wording by identity after loading or changing language, without regenerating
 // offers, changing the salary, or consuming another market draw.
 export function offerView(s, offer) {
+  const term=postdocTerm(s,offer);
+  if(term) offer={...offer,term};
   if (offer?.region && offer.orgName) return placementView(s,offer);
   if (!offer || offer.venture) return ventureOfferView(s, offer);
-  const employer = employers.find(e => e.id === offer.employerId);
+  const employer = employerById(offer.employerId);
   if (!employer) return offer;
   return { ...offer, name: t(employer.name), org: t(employer.kind), where: t(employer.where),
     catch: t(employer.catch), hook: t(employer.hook) };
@@ -137,6 +141,13 @@ export function offerView(s, offer) {
 // A negotiated start date belongs to the offer, even when the student
 // switches to the desktop. The separate deadlineMonth is for negotiations.
 export function expirePlacement(s) {
+  for(const a of s.jobs?.searches||[]) {
+    if(a.stage!=='offer' || s.month<=a.startBy) continue;
+    a.stage='expired';
+    a.resolved=s.month;
+    const pair=[a.orgName+' hired someone who could start this month.',a.orgName+' 录用了本月能入职的人。'];
+    log(s,say(s,'',{pair}),false,{pair});
+  }
   const o=s.jobs?.regional;
   if(o?.stage!=='offer' || !(s.month>o.startBy)) return false;
   o.stage='expired';
@@ -149,12 +160,21 @@ export function expirePlacement(s) {
   return true;
 }
 
+// A final interview can fall after the registrar's deposit deadline. Append
+// the resulting offer without rolling the salaries of earlier offers again.
+export function recordLateOffer(s,offer) {
+  if(s.stage!=='commencement' || s.jobs.market.some(a=>a.employerId===offer.employerId)) return;
+  s.jobs.market=[...s.jobs.market.filter(a=>a.kind!=='unplaced'),{...offerView(s,offer),name:offer.orgName}];
+  s.jobs.offers=[...new Set(s.jobs.market.map(a=>a.kind))];
+}
+
 export function generateOffers(s, cv) {
   expirePlacement(s);
   const regional=s.jobs?.regional;
   const offers=collectOffers(s,cv);
-  if(regional?.stage!=='offer') return offers;
-  s.jobs.market=[placementView(s,regional),...offers.filter(o=>o.kind!=='unplaced')];
+  const earned=[regional,...(s.jobs.searches||[])].filter(o=>o?.stage==='offer');
+  if(!earned.length) return offers;
+  s.jobs.market=[...earned.map(o=>({...offerView(s,o),name:o.orgName})),...offers.filter(o=>o.kind!=='unplaced')];
   s.jobs.offers=[...new Set(s.jobs.market.map(o=>o.kind))];
   return s.jobs.market;
 }
@@ -172,7 +192,7 @@ function collectOffers(s,cv) {
       return { kind: e.track, employerId: e.id, name: e.name, org: t(e.kind), where: t(e.where),
         salary: salary(s, e.salary), months: e.months ?? 12, equity: e.equity || 'none',
         catch: t(e.catch), hook: t(e.hook), prestige: e.prestige, permanence: e.permanence, ceiling: e.ceiling };
-    }).slice(0, 4);
+    });
     offers = includeVentureOffer(s, includePromisedPostdoc(s, offers));
     s.jobs.market = offers;
     s.jobs.offers = [...new Set(offers.map(o => o.kind))];
@@ -181,14 +201,15 @@ function collectOffers(s,cv) {
     return offers;
   }
   // A search that produced nothing is not the same as never having searched. Say which.
-  if ((s.jobs.apps || []).length >= 5 || s.jobs.regional || s.jobs.noSearch ||
+  const interviewing=isReading(s) && s.journey.searchFrom!=null && pathways.includes(s.jobs.track);
+  if (interviewing || s.journey?.pages?.some(p=>p.kind==='searchPlan') || (s.jobs.apps || []).length >= 5 || s.jobs.regional || s.jobs.noSearch ||
       s.jobs.faculty || (s.journey?.active && s.jobs.track==='tenure_track')) {
     const gap = employers.find(e => e.id === 'open_cycle');
     let offers = [{ kind: 'unplaced', employerId: gap ? gap.id : null, name: gap ? gap.name : t('nothing signed yet'),
       org: t(gap ? gap.kind : 'the cycle, still open'), where: t(gap ? gap.where : 'your apartment, your inbox'),
       salary: 0, months: 12, equity: 'none', catch: t(gap ? gap.catch : ''), hook: t(gap ? gap.hook : ''),
       prestige: 1, permanence: 0, ceiling: 5 }];
-    if(!s.jobs.noSearch) offers = includeVentureOffer(s, includePromisedPostdoc(s, offers));
+    if(!s.jobs.noSearch || s.journey?.searchFrom!=null) offers = includeVentureOffer(s, includePromisedPostdoc(s, offers));
     s.jobs.market = offers;
     s.jobs.offers = [...new Set(offers.map(o => o.kind))];
     s.jobs.weatherLine = weatherLine(s);
@@ -242,7 +263,11 @@ function collectOffers(s,cv) {
 
 // ── The years after ───────────────────────────────────────────────────────────
 export function startEpilogue(s, chosen) {
-  const offer = offerView(s, offerFor(s, chosen) || (s.jobs.market || [])[0]);
+  const selected = offerFor(s, chosen) || (s.jobs.market || [])[0];
+  const offer = offerView(s, selected);
+  // Keep the canonical employer in the save and the logged template variables.
+  const employerName = selected?.orgName || employerById(selected?.employerId)?.name;
+  if (employerName) offer.name = employerName;
   chooseVentureCareer(s, offer);
   s.jobs.chosen = offer?.kind || chosen;
   s.jobs.taken = offer || null;
@@ -264,7 +289,9 @@ function pickBeats(s) {
     familyCelebration: familyCelebrationDue(s),
     // Filed and not yet decided when you left. Thirty months is longer than anybody's last two
     // years, so this is the only place the process can honestly finish.
-    patentPending: !!s.patent && !['granted', 'abandoned'].includes(s.patent.stage),
+    patentPending: !!s.patent && (patentReader(s)
+      ? !s.journey.pages.some(p => p.kind === 'patentDecision')
+      : !['granted', 'abandoned'].includes(s.patent.stage)),
   };
   const pool = epilogueBeats.filter(b => (!b.needs || has[b.needs]) && (!b.tracks || b.tracks.includes(s.jobs.chosen)));
   const finals = pool.filter(b => b.choices.some(c => c.final));
@@ -280,7 +307,7 @@ function pickBeats(s) {
   // their own. Keep every promise, then fill only the gaps between them.
   const target=isReading(s)?(quickRead(s)?0:2):4;
   const chosen = rest.filter(b => !promised.includes(b)).slice(0, Math.max(0,target-promised.length))
-    .concat([pat, career, family].filter(Boolean)).sort((a, b) => a.when - b.when);
+    .concat([pat, career, family].filter(Boolean)).sort((a, b) => beatYear(s,a) - beatYear(s,b));
   // The hooding leads, ahead of anything else in its year: a ceremony you were not at is the first
   // thing your advisor writes to you about, and sorting it in among the other year-one beats loses
   // that. The patent takes its place in the ordinary run of years.
@@ -289,8 +316,17 @@ function pickBeats(s) {
   return [...chosen, last].filter(Boolean).map(b => b.id);
 }
 
+function beatYear(s,beat) {
+  return beat.id==='career_postdoc' && s.jobs.taken?.term ? s.jobs.taken.term/12 : beat.when;
+}
+
 export function currentBeat(s) {
   const beat = epilogueBeats.find(b => b.id === s.epilogue?.beats?.[s.epilogue.index]) || null;
+  if (beat?.id === 'patent_granted' && patentReader(s) && s.patent) {
+    const patent = patentEpilogue(s);
+    return { ...beat, patent, subject: 'Innovation Office', choices: patent.options };
+  }
+  if (beat?.id === 'career_postdoc') return {...beat,when:beatYear(s,beat)};
   if (beat?.id !== 'family_celebration') return beat;
   // A legacy save can acquire this promised visit after other years have passed.
   // Both the displayed date and the completed record use this same dated view.
@@ -328,10 +364,11 @@ export function answerBeat(s, choiceId) {
   if (!choice) throw new Error(t('That is not one of the things you could do.'));
   if (beat.id === 'family_celebration') finishFamilyCelebration(s, choiceId);
   const ep = s.epilogue;
-  const pair=beat.id==='student_email' && isReading(s) && applicantReply(s,choiceId);
+  const pair=beat.patent ? playPatentEpilogue(s,choiceId) :
+    beat.id==='student_email' && isReading(s) && applicantReply(s,choiceId);
   const line=pair?say(s,'',{pair}):fill(s,t(choice.line));
   if(pair) rememberSource(line,{pair});
-  ep.done.push({ id: beat.id, year: beat.when, subject: t(beat.subject), line });
+  ep.done.push({ id: beat.id, year: beat.when, subject: t(beat.subject), line, ...(beat.patent ? { pair } : {}) });
   if (choice.effects?.citations) ep.citations += choice.effects.citations;
   if (choice.effects?.hope) effects(s, { hope: choice.effects.hope });
   if (choice.effects?.trust) effects(s, { trust: choice.effects.trust });

@@ -1,4 +1,5 @@
 import { paperButtons } from './proof-film.js';
+import { choiceCue, cueLabel } from './choice-cues.js';
 import { temperBadge } from './temperament.js';
 import { schoolPicker } from './school-list.js';
 import metadata from '../../package.json' with {type:'json'};
@@ -27,6 +28,7 @@ import { registrarSlip } from './intervention-scenes.js';
 import { chapterView, chapterDate, historyTitle, consequence, tr, lastTime } from './chapter.js';
 import { endingEcho, wasMyOffer } from './echoes.js';
 import { endingCopy } from './ending-copy.js';
+import { searchTracker } from './search-tracker.js';
 import { esc, money } from './helpers.js';
 import { statementPages } from './statement.js';
 import { proofStrip,reportPanel } from './proof-copy.js';
@@ -141,16 +143,17 @@ function choices(s,scene,view) {
   if (!scene.options.length) return action('journey-classic',tr('Go to the desk','回到桌面')+arrow,'j-go');
   const badge=scene.kind==='trip' && scene.options.some(o=>o.id==='enter');
   const options=badge?[...scene.options].sort((a,b)=>Number(b.id==='enter')-Number(a.id==='enter')):scene.options;
+  const cue=choiceCue(s,scene);
   const list=options.map(({id},i)=>{
     const a=view.labels[id];
     const [label,hint]=Array.isArray(a)?a:[a];
     const selected=s.journey.prior?s.journey.prior.choice===id:wasMyOffer(s,scene,id);
     const cls=(scene.options.length===1 || badge && id==='enter'?'j-go':'j-choice')+(needsSignature(scene,id)?' i-exit':'');
-    return action('journey-choose',`<span>${ink(label,s)}${selected?' · '+tr('Last time','上一次'):''}${hint?`<small>${ink(hint,s)}</small>`:''}</span>`+
+    return action('journey-choose',`<span>${ink(label,s)}${cueLabel(cue,id)}${selected?' · '+tr('Last time','上一次'):''}${hint?`<small>${ink(hint,s)}</small>`:''}</span>`+
       (scene.options.length===1?arrow:chevron),cls,
       `data-id="${esc(id)}" data-turn="${esc(scene.token)}" data-hotkey="${i+1}"`+(scene.options.length===1?' data-default="1"':''));
   });
-  const primary=list.length>3 && !['review','revise','submit','interval','hearing','mixer','audit','payday','temper','labLoop','holiday'].includes(scene.kind)?2:list.length;
+  const primary=list.length>3 && !['searchPlan','labList','companyList','companyCall','job','review','revise','submit','interval','hearing','mixer','audit','payday','temper','labLoop','holiday'].includes(scene.kind)?2:list.length;
   const more=list.length-primary;
   const show=tr(`${more} other options`,`另外 ${more} 个选择`);
   return `<div class="j-choices">${list.slice(0,primary).join('')}
@@ -220,6 +223,8 @@ function reading(s,ui,scene,view,meta) {
     ${advance?`<small class="j-note">${advance}</small>`:''}
     ${echo?`<small class="j-note">${tr('Last time','上一次')} · ${esc(echo)}</small>`:''}
     ${view.letter?fold(tr('Read the forwarded email','展开转发的原邮件'),lines(view.letter)):''}
+    ${scene.kind==='pdSign'?fold(tr('LockedIn · My PhD job search','LockedIn · 回看毕业时的求职记录'),
+      '<div class="j-search-history">'+searchTracker(s,scene)+'</div>'):''}
     ${extraDetails(s,scene)}
     ${oralInvite(scene,ui.oralMode?.turn!==scene.token)}
     ${stampTarget(scene,meta,s)}
@@ -234,7 +239,9 @@ function journal(s,meta) {
   const end=s.phase==='ending';
   const gift=meta.nextNote?.from===s.player.name?meta.nextNote.id:-1;
   const pages=s.journey.pages;
-  const phone=page=>[...(s.journey.phone?.actions||[]),...(s.journey.purchases||[]),...(s.journey.boosts||[])].filter(a=>a.page===page).sort((a,b)=>a.note-b.note).map(a=>
+  const {actions=[],followups=[],applications=[]}=s.journey.phone||{};
+  const extras=[...actions,...followups,...applications,...(s.journey.purchases||[]),...(s.journey.boosts||[])].sort((a,b)=>a.note-b.note);
+  const phone=page=>extras.filter(a=>a.page===page).map(a=>
     `<blockquote>${esc(entryText(s,s.history[a.note]))}</blockquote>`).join('') || '';
   const desktop=(start,finish,title)=>{
     if(sealedPaper(s)) return '';

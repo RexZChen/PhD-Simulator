@@ -145,7 +145,7 @@ test.describe('Chinese first launch', () => {
     await start.tap();
     await expect(page.locator('.pocket-id h2')).toHaveText(name);
     await expect(page.locator('.story')).toHaveCSS('font-size',font);
-    await expect(page.locator('.story-question h2')).toHaveText('What goes in the first column?');
+    await expect(page.locator('.story-question h2')).toHaveText('What comes first on your spreadsheet?');
     expect(await page.locator('.story').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
     expect(errors).toEqual([]);
   });

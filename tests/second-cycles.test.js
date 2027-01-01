@@ -36,7 +36,7 @@ test('waiting until April is a decision, even if neither year leads to enrollmen
         assert.match(consequence(end,p),lang==='en'?/April/:/四月/);
         assert.doesNotMatch(consequence(end,p),/admitted|rejected|录取|拒信/);
       }
-      assert.equal(historyTitle(yes,yes.journey.pages.at(-1)),lang==='en'?'Enrolment':'入学');
+      assert.equal(historyTitle(yes,yes.journey.pages.at(-1)),lang==='en'?'Enrollment':'入学');
     }
   } finally {setAppLanguage('en');}
 });

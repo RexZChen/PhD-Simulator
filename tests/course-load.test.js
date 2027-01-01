@@ -8,7 +8,8 @@ import { validRun } from '../src/engine/save.js';
 import { outlook } from '../src/ui/phone-network.js';
 import { respond } from '../src/ui/phone.js';
 import { assessments,studyAhead,validClasses } from '../src/data/course-load.js';
-import { prelimRecord } from '../src/data/objectives.js';
+import { choiceCue } from '../src/ui/choice-cues.js';
+import { prelimRecord,courseworkTarget } from '../src/data/objectives.js';
 import { rewind } from '../src/ui/rewind.js';
 
 const course=readUntil(newJourney(prepareRun(drawApplicant(1))),'course');
@@ -89,4 +90,18 @@ test('a transcript below 3.50 still blocks the prelim when a draft has been sent
   assert.ok(after.gpa<3.5);
   assert.equal(after.eligible,false);
   assert.ok(after.gpa<before.gpa);
+});
+test('course reminders follow this program, practice papers and the displayed GPA forecast',()=>{
+  const near=structuredClone(course);
+  near.coursework=courseworkTarget(near)-1;
+  assert.equal(choiceCue(near,scene(course)).id,'class');
+  near.coursework++;
+  assert.notEqual(choiceCue(near,scene(course))?.text,'Credits still short');
+  const ready=respond(midterm,{turn:scene(midterm).token,service:'outlook',id:'pastExam'});
+  const exam=scene(ready);
+  for(const cost of Object.values(exam.info.costs)) cost.grade=3.50;
+  assert.equal(choiceCue(ready,exam).id,'study');
+  exam.info.costs.lab.grade=3.49;
+  assert.equal(choiceCue(ready,exam).id,'lab');
+  assert.equal(choiceCue(ready,exam).reason,'now');
 });

@@ -3,51 +3,51 @@
 export const trackEndings = {
   tenure_track: {
     title: "Assistant Professor",
-    text: "The department sends a welcome message and a spreadsheet for the startup budget. Your name is on an office door. The first student who asks to work with you wants to know what the project would involve; the spreadsheet wants to know which account will pay for it.\n\nYou begin an agenda of your own alongside the courses, proposals, and committee invitations. They cannot all be first. For the first time, someone else may organize their week around how you answer that question.",
+    text: "The dean sends a welcome letter. The department sends your startup budget. A line marked “one graduate student” costs considerably more than you remember receiving as a graduate student. You ask where the difference goes and get a link to a forty-page PDF.\n\nAt your first recruiting meeting a senior asks, “How many years of funding can you actually guarantee?” You know exactly why they said “actually.” You turn your laptop around and go through the numbers together.",
   },
   teaching_faculty: {
     title: "Teaching Professor",
-    text: "The course site contains last year’s slides, three broken links, and a welcome message addressed to someone else’s students. You start with the first class. Before it ends, a student asks a question that the inherited slides do not answer.\n\nPreparing a useful answer takes time. So do grading, office hours, and documenting the work for your next review. The workload form counts the hours in the classroom very precisely. You start a second list for the hours that make them possible.",
+    text: "Your first course comes with a Canvas site cloned from last fall. Three links are dead and the syllabus tells everyone to drop by a man’s office two states away. The chair calls this a light prep. You spend Labor Day fixing it.\n\nAt office hours a student shows you a solution that looks nothing like the answer key. You try it twice on the whiteboard. It works. You give them full credit, then go back through eighty papers looking for everyone else you owe five points.",
   },
   postdoc: {
     title: "Postdoctoral Researcher",
-    text: "Your new account works before your building access does. The PI sends a draft project plan and asks what you would change. The contract has an end date; the project plan has several arrows pointing beyond it.\n\nThere is room here to pursue the problem, and work to do before you know how much. You put research milestones and application dates in the same calendar. The calendar accepts both without asking whether the experiment will cooperate.",
+    text: "Your new PI draws a timeline on the board. The paper goes out here, the grant starts there, and somebody should have preliminary data by March. You add a line where your contract ends. It cuts straight through the experiment.\n\nThree weeks into the postdoc you ask for a morning off to work on faculty applications. Your PI offers to read your research statement. You open the file, change “I will defend in May” to “I defended in May,” and go for a very long walk.",
   },
   national_lab: {
     title: "Staff Scientist",
-    text: "The badge gets you through the front door. The instrument account requires another approval. A colleague shows you a facility you used to know from papers, then explains which part is waiting for a replacement component.\n\nThe work belongs to a larger mission, with a budget and reporting requirements attached. Before sharing a result outside the lab, you learn the release process. The experiment, the funding cycle, and the approval queue each keep their own time.",
+    text: "Your badge opens the front door. A second badge opens the lab. To get an account on the instrument you need a signature from a man on leave until October. A technician gives you the extension of the person who actually handles it. You write that one down.\n\nThe first time a pump dies at the lab, you ask which grad student usually stays late to fix it. A woman in safety glasses says, “Me. I’m on overtime.” She hands you a form to order a spare while she’s in there.",
   },
   industry_research: {
     title: "Research Scientist",
-    text: "You can launch the experiment once the compute allocation is approved. The team has people who understand the problem and a roadmap that explains why the company currently wants it solved. At the first meeting, someone asks what a useful negative result would look like.\n\nYou begin a research plan and learn the publication review process. A result may become a paper, a product change, or an internal document. Those routes need different kinds of evidence, and the roadmap can change before any of them is ready.",
+    text: "There are enough GPUs to run every experiment you cut from your dissertation. A product manager asks which result would make the team delay the release. You circle one row. The cluster finishes the job in the time it used to take to get off the waitlist.\n\nYou write up the result and send it to the team. By Friday it’s in the next build. Six weeks later legal gets back to you about the paper. Could you please remove the sentence explaining what the company does?",
   },
   product_eng: {
     title: "Software Engineer",
-    text: "Your first task is a bug with steps to reproduce it. Step three does not reproduce it. A teammate helps you find the missing condition, and your first change goes into review with a comment about a variable name.\n\nThe team needs working software, explanations other people can use, and estimates for work you have not done yet. Some research habits help; some need adjusting. The backlog contains enough unsolved problems. Deciding which ones deserve a week is now part of the job.",
+    text: "Your first ticket has four steps to reproduce a bug. Step three works fine on your machine. By lunch you’ve tracked down the old version that breaks it. During standup you explain why the bug is interesting. Nobody disputes this. They would also like it fixed.\n\nYour first code review comes back with a dozen comments. You brace for a lost weekend. One comment says “nit,” ten are from a bot, and the last one is a teammate asking if you want to pair on the test after lunch.",
   },
   quant: {
     title: "Quantitative Researcher",
-    text: "The first backtest looks promising. A colleague asks about transaction costs, and the line on the chart becomes less promising. You save both versions. The review meeting spends most of its time on the assumptions beneath the graph.\n\nThe work brings data access, confidentiality rules, and decisions with money attached. A good result in the past is not a promise about the next trade. You start learning how the team sets limits, and how to explain work that will not appear on your public page.",
+    text: "Your first backtest makes enough money to endow a chair at your old department. A colleague leans over and checks the box marked “Include transaction costs.” There goes the chair. You spend the rest of the week getting back to zero.\n\nOne evening you catch a subtle leak in a dataset the whole team uses. It’s the cleanest result you’ve had in years. You’d love to tell your old lab about it. At dinner you settle for telling them the office has a pretty good dental plan.",
   },
   founder: {
     title: "Cofounder",
-    text: "The company has a name, a demo, and a spreadsheet showing how long the money lasts. A prospective customer likes the demo and asks whether it can do something it currently cannot. Nobody asks about the theorem.\n\nYou have decisions to make about the product, ownership, and what you can afford to promise. Research still matters, but it shares the week with invoices and calls. The next milestone is getting someone to use the thing when you are not standing beside it.",
+    text: "The demo takes eleven minutes. The potential buyer has exactly one question. “Can I export it to Excel?” You try to steer the conversation back to the algorithm. They open a spreadsheet to show you why they need the button.\n\nYou put payroll on the calendar as a recurring event. Your cofounder points out that you can only afford four occurrences. By Friday the export button works. You call the buyer back, skip the slides, and ask who can sign a purchase order.",
   },
   soft_money: {
     title: "Research Scientist, university",
-    text: "The new title is in the directory. The codebase still needs a release, and two students want help before lunch. Your appointment is tied to project funding; the dependency list does not have an end date.\n\nYou begin negotiating what you can maintain, what needs another person, and how the work will be credited. New features have a place in the proposal template. Keeping old features working takes a little more explanation, usually after one stops.",
+    text: "The university lists you as a research scientist. Two students need help with the code you maintain, a collaborator wants a release by Friday, and the grant paying your salary ends in June. The department website has you under “Permanent Staff.”\n\nOn the renewal form you have to estimate the impact of the software. You start counting citations. Then you search your inbox for “Sorry to bother you, but is the server down?” and add an entire page of labs to the list.",
   },
   abroad: {
     title: "Faculty or researcher, outside the US",
-    text: "The offer becomes an address, a local account, and a folder of documents whose names you are still learning. A colleague explains how this institution works. Another colleague gives a different explanation. You keep both sets of notes.\n\nThe contract sets some expectations; the first weeks reveal others. You begin fitting the work around the commitments you brought with you, while old collaborations now require more scheduling. The move changes the practical questions. It does not supply one agreed reason for having moved.",
+    text: "To set up direct deposit you need a local bank account. To get a local bank account you need a letter from payroll. A colleague walks you over to an office that isn’t listed anywhere on the website. Fifteen minutes later you’re both getting coffee.\n\nThe old lab sends a recurring invite for two in the morning, your time. You nearly accept out of habit. Instead you propose alternating who gets the lousy slot. Your former PI replies, “Oh wow. Is that what time it is there?”",
   },
   policy: {
     title: "Research Fellow",
-    text: "The first brief needs to fit on two pages. The evidence does not. You ask who will read it, what decision it informs, and which uncertainties the deadline leaves time to investigate. The template has more room for recommendations than caveats.\n\nYour research training helps with the sources. You are learning how budgets, consultation, and implementation change what can be recommended. A careful paragraph may shape a decision or remain in an attachment. You start finding out who reads the attachments.",
+    text: "Your first policy brief is due Thursday. It has to fit on two pages. You ask what happens on Friday. Someone is voting on the budget. You go back to your draft, cut the literature review, and move the dollar figure up from page nine.\n\nAt the hearing an aide flips straight to a footnote and asks whether the estimate holds for rural counties. It doesn’t. You spend lunch working out a range with her. For once you get to find out what the person asking the question plans to do with the answer.",
   },
   unplaced: {
     title: "Kept on File",
-    text: "No position is signed when you finish. The application spreadsheet has dates, contacts, and several versions of the word pending. You check which university access ends when, and what expenses need covering next.\n\nThe degree is complete; the employment question is open. You can follow up, widen the search, ask for practical help, or reconsider what you want to pursue. Those choices have costs and constraints. None requires you to turn this interval into an inspiring story before you have lived it.",
+    text: "You finish the PhD with no signed offer. The university gives you thirty days to move your email and about six hours before the alumni office asks for a donation. You forward the job applications to a personal address first.\n\nA friend texts, “Any news?” You type the paragraph about the market you’ve been giving people at parties, then delete it. “Nothing yet. Do you still know someone on that team in Boston?” They send back a name and ask for your résumé.",
   },
 };
 
@@ -58,23 +58,23 @@ export const trackEndings = {
 import { t } from '../i18n/index.js';
 // Ordinary departures have a next page, without promising a salary, a cure, or a return.
 export const ordinaryExitEpilogues = {
-  abd: 'You save the unfinished dissertation with the code and the notes. The filename still says draft. The work has a place in the archive even without a defense date; whether you return to it is a question for another calendar.',
-  master: 'The transcript lists the master’s degree. Ordering a copy costs twelve dollars. You put it beside the work you can show and start deciding which parts belong on the next application.',
-  industry: 'The new job has its own forms, acronyms, and people who know where things are kept. When someone asks about the PhD, you give the version you want to give. Then the conversation returns to the work in front of you.',
-  burnout: 'The calendar has an empty space where group meeting used to be. At first you still check the time. There is no recovery deadline in the space, and no progress report to send about it.',
-  advisor: 'The office asks for a preferred next advisor on a form you have not yet decided to submit. You leave the field blank while asking what can transfer and what cannot. A blank field is not an agreement to start over.',
-  no_offer: 'You put the application materials in a folder with the year on it. They are available if you choose another cycle. The next calendar could contain applications, work, or something you were postponing; none of those decisions is due tonight.',
-  fail: 'You request the committee’s written decision and a record of the coursework you completed. The decision does not change. The record is more specific than the word you have been using for the whole experience.',
-  startup: 'The prototype reaches someone who was not in the lab. Their first question is about a button, not the method. You write it down. Whether there is a business here is still a question, and this is a different way of investigating it.',
+  abd: 'You back up the code, the notes, and all six drafts of the dissertation. For the first time in years you can call the folder “Archive” without adding a reminder to open it again on Monday.',
+  master: 'The registrar wants twelve dollars for proof of your master’s degree. You pay it, open your résumé, and give the project you spent two years on a little more room than the degree.',
+  industry: 'At lunch someone at the new job asks about grad school. You give the thirty-second version. They nod and ask if anyone’s shown you how to get reimbursed for the move.',
+  burnout: 'On Tuesday you still check the time at 2:55. By three you’d usually be in lab meeting, trying to remember what you did all week. Today you put your phone back down.',
+  advisor: 'The transfer form asks you to name your next advisor. You skip that box and ask the department two questions. How much funding comes with you? Who gets to keep working on the paper?',
+  no_offer: 'You put the statements, the school list, and every version of your CV in a folder marked with the year. A friend asks what you’re doing next. You tell them what you’re doing Saturday.',
+  fail: 'You ask the committee for its decision in writing and pick up a copy of your transcript. You want a record of what you finished here, too.',
+  startup: 'Your first user asks where to click to undo a mistake. There’s no button for that. You watch them do the whole task over, then move “Undo” to the top of the list.',
 };
 export const exitEndings = () => ({
-  burnout: [t('Burnout Exit'), t('You leave the program. Recovery no longer has to fit between meetings. The withdrawal form still asks for an expected return date.')],
-  startup: [t('Startup Escape'), t('You leave to work on the product. There is no committee to approve it; there are customers who may not want it.')],
-  advisor: [t('Advisor Breakdown'), t('This advising arrangement cannot continue. The department has a form for changing it, and questions the form does not answer.')],
-  industry: [t('Industry Escape'), t('You accept the offer and arrange the handover. The research files stay in the lab; you keep a permitted copy of your own work.')],
-  master: [t('Mastered Out'), t('You leave with an MS. The department changes the degree line in its records. You keep the completed work and the questions that remain open.')],
+  burnout: [t('Burnout Exit'), t('You leave the program to look after your health. The withdrawal form asks when you expect to be back. You leave that box blank.')],
+  startup: [t('Startup Escape'), t('You leave the program to try selling the product. Your first sales call is Monday.')],
+  advisor: [t('Advisor Breakdown'), t('You and your advisor are done working together. The department wants a transfer form. You want to know who’s paying you next month.')],
+  industry: [t('Industry Escape'), t('You accept the job, hand off the lab files, and check which pieces of your own work you’re allowed to take with you.')],
+  master: [t('Mastered Out'), t('You leave with a master’s. The registrar updates your degree, and you take “expected” off the education line of your résumé.')],
 
-  inherit: [t('Managing Director'), t('You are on a plane within nine days, which is the fastest you have moved on anything in four years.\n\nThe firm is smaller than the story about the firm and it is also entirely real: forty-one people, a payroll, a warehouse, and a spreadsheet your father maintains by hand and understands completely. You rebuild it in a week. Everyone is amazed. You are quietly embarrassed at how easy the first thing you did here was.\n\nWhat surprises you is that the PhD training is the part that transfers, and not the way anyone would have predicted. Not the topic. The habit of sitting in front of something that does not make sense yet, on purpose, without flinching, for as long as it takes. Nobody in that building has been trained to do that and you cannot un-know it. Two years in you fund a scholarship at your old department, anonymously, and specify that it is for the fifth year, because you remember exactly which one nobody funds.')],
+  inherit: [t('Managing Director'), t('Nine days later you’re back home running the family business. Forty-one people, a warehouse, and a payroll spreadsheet your dad updates by hand. You automate it in a week. He checks the first run with a calculator and finds a mistake.\n\nYou sit down with him and trace it to a rule about overtime nobody thought to write down. You spend the next two years finding those rules. It feels a lot like doing research, except you know all forty-one people who care whether you get the answer right.\n\nYou send your old department money for a scholarship. They offer to put your name on it. You ask them to put “Fifth Year” on it instead. You remember exactly when the guaranteed funding ran out.')],
 
   hospital: [t("Medical Withdrawal"), t("You choose to leave this programme and make room for care. The office records a withdrawal date. Your completed work does not disappear, even though the student portal puts it behind a different tab.\n\nThere are practical questions about money, housing, and what support continues. Those need answers; they do not need to become a story about your discipline. This run ends here. It does not decide whether you return to study, change direction, or need more time.")],
 

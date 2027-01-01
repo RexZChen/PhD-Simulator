@@ -64,7 +64,7 @@ for (const lang of ['en', 'zh']) {
     await action.click();
     await expect.poll(async () => (await saved(page)).activeProjectId).toBe('thesis');
     await expect(page.locator('.project-row.selected')).toContainText(before.projects.find(p => p.id === 'thesis').title);
-    await expect(page.locator('.next-step')).toContainText(lang === 'zh' ? '推进毕业论文' : 'Work on the dissertation');
+    await expect(page.locator('.next-step')).toContainText(lang === 'zh' ? '继续写毕业论文' : 'Work on the dissertation');
     await expectPhoneFit(page);
   });
 

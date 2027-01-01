@@ -1,3 +1,4 @@
+import { companyName } from '../../i18n/companies.js';
 import { lastYearView } from '../last-year-scenes.js';
 import { totalMonths, lastMonth, longRun } from '../../data/horizon.js';
 import { esc, money, btn, bar, group, tag, note, signed, band, effectPills, gauge, gaugeRow, mood, faceFor, deltaBar, voiced, rollReadout } from '../helpers.js';
@@ -206,7 +207,7 @@ export function internPanel(s) {
     const ty = internTypes[s.internship.typeId];
     return `<div class="summertalk settled">
       <div class="row between"><b>${icon('case', 14)} ${t('The summer')}</b>${tag(running ? t('in progress') : t('confirmed'), 'ok')}</div>
-      <p class="small"><b>${esc(s.internship.company)}</b>${ty ? ` — ${esc(t(ty.label))}` : ''}</p>
+      <p class="small"><b>${esc(companyName(s.internship.company))}</b>${ty ? ` — ${esc(t(ty.label))}` : ''}</p>
       <p class="tiny muted">${t('{from} to {to}. ${salary} a month, which the ledger will notice.', { from: dateLabel(s.internship.start, s), to: dateLabel(s.internship.end, s), salary: s.internship.salary || 9000 })}</p>
     </div>`;
   }
@@ -218,7 +219,7 @@ export function internPanel(s) {
     const truth = talk.knowsTruth === 'unfair' ? t('You know now: this is not about the work.') : talk.knowsTruth === 'fair' ? t('You know now: this one is about the work.') : '';
     return `<div class="summertalk ${talk.stance}">
       <div class="row between"><b>${icon('case', 14)} ${t('About the summer')}</b>${tag({ trade: t('conditional'), hijack: t('they want the summer'), forbid: t('no') }[talk.stance] || t('open'), talk.stance === 'forbid' ? 'bad' : 'warn')}</div>
-      <p class="small"><b>${esc(offer.employer)}</b> — ${esc(t(ty.label))} · ${t('${n}/mo', { n: offer.salary })}</p>
+      <p class="small"><b>${esc(companyName(offer.employer))}</b> — ${esc(t(ty.label))} · ${t('${n}/mo', { n: offer.salary })}</p>
       <p class="small summertalk-line">${esc(talk.line || '')}</p>
       ${cols.length ? `<p class="tiny muted">${t('On the calendar that summer: {list}.', { list: cols.map(c => c.venue || c.project || c.milestone).filter(Boolean).join(', ') })}</p>` : ''}
       ${truth ? `<p class="small ${talk.knowsTruth === 'unfair' ? 'truth-bad' : 'truth-ok'}">${esc(truth)}</p>` : ''}
@@ -231,7 +232,7 @@ export function internPanel(s) {
       <b>${icon('case', 14)} ${t('Summer offers')}</b>
       <div class="gradmoves">${it.offers.map(o => {
         const ty = internTypes[o.typeId];
-        return `<button class="gradmove" data-action="intern-talk" data-id="${esc(o.id)}" ${s.stage !== 'plan' ? 'disabled' : ''} title="${esc(t(ty.blurb))}"><b>${esc(o.employer)}</b><small class="muted">${esc(t(ty.label))} · ${t('${n}/mo', { n: o.salary })}</small></button>`;
+        return `<button class="gradmove" data-action="intern-talk" data-id="${esc(o.id)}" ${s.stage !== 'plan' ? 'disabled' : ''} title="${esc(t(ty.blurb))}"><b>${esc(companyName(o.employer))}</b><small class="muted">${esc(t(ty.label))} · ${t('${n}/mo', { n: o.salary })}</small></button>`;
       }).join('')}</div>
       <p class="tiny muted">${t('Pick one and take it to your advisor. That is the part that decides it.')}</p>
     </div>`;
@@ -298,7 +299,7 @@ export function journeyBar(s) {
     if (p.status === 'Accepted' && p.timeline?.conference !== null && p.timeline?.conference !== undefined && p.timeline.conference >= s.month)
       add(p.timeline.conference, 'trip', t('Conference'), p.title);
   }
-  if (s.internship) add(s.internship.start, 'summer', t('Internship'), s.internship.company);
+  if (s.internship) add(s.internship.start, 'summer', t('Internship'), companyName(s.internship.company));
   if (s.grad?.settled && Number.isFinite(agreedGraduationMonth(s))) add(agreedGraduationMonth(s), 'goal', t('Target'), graduationTargetMissed(s) ? t('The earlier target has passed') : t('year {n}', { n: Math.floor(agreedGraduationMonth(s) / 12) + 1 }));
   if (s.advisorTenure?.status === 'notice' && s.advisorTenure.advisorId === s.advisor?.id) {
     add(s.advisorTenure.departureMonth, 'goal', t('Advisor departure'), s.advisor.name);
@@ -560,8 +561,8 @@ export function agenda(s) {
   if (openVenues.length) items.push(`<li>${icon('calendar', 14)} ${t('Deadlines this month')}: ${openVenues.map(v => esc(v.name)).join(', ')}</li>`);
   for (const h of holidays(s.month, s)) items.push(`<li>${icon(m === 12 || m === 1 ? 'snow' : m >= 6 && m <= 8 ? 'sun' : 'gift', 14)} ${esc(h.name)} <span class="muted">— ${esc(h.note)}</span></li>`);
   items.push(`<li>${icon('chat', 14)} ${t('One-on-ones')}: <b>${t(s.cadence.oneOnOne)}</b> · ${t('group meeting')}: ${t(s.cadence.group)}${s.ta ? ` · ${t('TA this term')}` : ''}</li>`);
-  if (s.internship && s.month >= s.internship.start && s.month <= s.internship.end) items.push(`<li>${icon('case', 14)} ${t('Interning at {company} until {month}', { company: s.internship.company, month: dateLabel(s.internship.end, s) })}</li>`);
-  else if (s.internship) items.push(`<li>${icon('case', 14)} ${t('Internship at {company} starts {month}', { company: s.internship.company, month: dateLabel(s.internship.start, s) })}</li>`);
+  if (s.internship && s.month >= s.internship.start && s.month <= s.internship.end) items.push(`<li>${icon('case', 14)} ${t('Interning at {company} until {month}', { company: companyName(s.internship.company), month: dateLabel(s.internship.end, s) })}</li>`);
+  else if (s.internship) items.push(`<li>${icon('case', 14)} ${t('Internship at {company} starts {month}', { company: companyName(s.internship.company), month: dateLabel(s.internship.start, s) })}</li>`);
   if (s.leaveWeeks) items.push(`<li>${icon('moon', 14)} ${t('{n} week(s) of approved leave banked', { n: s.leaveWeeks })}</li>`);
   const ms = milestoneOf(s);
   // The proposal was named with a date in three separate boxes — the journey legend, the readiness

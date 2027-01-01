@@ -4,6 +4,7 @@ import { t } from '../i18n/index.js';
 import { entryText, say } from '../engine/state.js';
 import { trackEndings } from '../data/endings.js';
 import { firstDay } from '../data/ordinary.js';
+import { companyName } from '../i18n/companies.js';
 
 export function endingCopy(s) {
   const {id='',title,text='',pairs,i18nTitle,i18nBody}=s.ending;
@@ -23,6 +24,16 @@ export function endingCopy(s) {
   if(scene) {
     const tail=body.split(/\n\s*\n/).slice(1);
     body=[say(s,'',{pair:scene}),...tail].join('\n\n');
+  }
+  const pd=s.jobs?.postdoc;
+  if(pd && s.journey?.active && pd.first?.name) {
+    const org=companyName(pd.first.name),next=companyName(s.jobs.taken?.name);
+    const n=pd.months/12;
+    const path=say(s,'',{pair:[
+      'After '+n+(n===1?' year':' years')+' at '+org+', '+(next?'you signed with '+next+'.':'you kept looking.'),
+      '你在 '+org+' 做了 '+n+' 年博后，'+(next?'之后签约了 '+next+'。':'之后决定继续找工作。'),
+    ]});
+    body=[body,path].join('\n\n');
   }
   return {title:heading,text:body};
 }

@@ -1,4 +1,6 @@
-export const slackZh = {
+import { withCareerCopy } from './career-terms.js';
+
+export const slackZh = withCareerCopy({
   'Discussed ({n})': '聊过的话题（{n}）',
   'senior': '高年级同学',
   'peer': '同届同学',
@@ -65,4 +67,4 @@ export const slackZh = {
   'you have been quiet for a while. no pressure, just checking you are ok.': '你好一阵子没说话了。没有催你的意思，就是想问问你还好吗。',
   'Two days later: “thank you for asking. i am not really ok but i am dealing with it.” They come to group meeting the following week.': '两天后：“谢谢你问。我不太好，不过正在处理。”下一周，对方来参加了组会。',
   'A direct message is not a channel. Nobody else sees it, and that is the entire reason it works.': '这次只发给了对方。导师不在，连撤回键都省了。',
-};
+});

@@ -1,3 +1,4 @@
+import { companyName, companyProse } from '../i18n/companies.js';
 import { backgrounds, skillNames, advisorArchetypes, traitNames, stageWeights, schools, mutators, personalityTitles, topics } from '../data/catalog.js';
 import { priorTitles, priorVenues } from '../data/priorwork.js';
 import { t, getLanguage, provenanceOf, rememberSource, readSlot } from '../i18n/index.js';
@@ -369,10 +370,10 @@ export function say(s, text, meta) {
   return out;
 }
 export const requestText = (s, r) => say(s, r?.text, r?.i18n);
-export const entryText = (s, e) => say(s, e?.text, e?.i18n);
-export const mailSubject = (s, m) => say(s, m?.subject, m?.i18nSubject);
-export const mailBody = (s, m) => say(s, m?.body, m?.i18nBody);
-export const mailSender = (s, m) => say(s, m?.sender, m?.i18nSender);
+export const entryText = (s, e) => companyProse(s, say(s, e?.text, e?.i18n));
+export const mailSubject = (s, m) => companyProse(s, say(s, m?.subject, m?.i18nSubject));
+export const mailBody = (s, m) => companyProse(s, say(s, m?.body, m?.i18nBody));
+export const mailSender = (s, m) => m?.mine ? say(s, m.sender, m.i18nSender) : companyName(say(s, m?.sender, m?.i18nSender));
 export const chatBody = (s, m) => say(s, m?.body, m?.i18n);
 export const noticeText = s => say(s, s?.notice, s?.noticeI18n);
 

@@ -1,4 +1,6 @@
-export const socialZh = {
+import { withCareerCopy } from './career-terms.js';
+
+export const socialZh = withCareerCopy({
   "does anyone else feel like the qualifier is less an exam and more a personality test that nobody has published the rubric for": "预考到底考什么？我怎么觉得是在做一套不给评分标准的性格测试",
   "Eleven replies. Everyone feels exactly this. Nobody had said it out loud.": "十一条回复。大家都这么想，只是一直没人说出口。",
   "the reading list has acquired three more papers since i printed it. is it reproducing": "书单刚打印完又多了三篇。它自己会繁殖吗？",
@@ -54,4 +56,4 @@ export const socialZh = {
   "Less stress · stronger cohort bonds": "减轻压力 · 增进同届关系",
   "Compare leads · +6 Career, +2 Academic capital": "交换求职线索 · 职业发展 +6，学术资本 +2",
   "Compare rent · solidarity, some unwelcome perspective": "和同届比房租，看看谁当了冤大头"
-};
+});

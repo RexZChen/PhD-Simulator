@@ -21,9 +21,9 @@ function mail(s,k) {
   const count=k.schools;
   const note=k.corrected?tr('One of the people who wrote “Congratulations!” would like to recall their message.',
     '给你发过“恭喜”的人，想撤回一条消息。'):
-    k.reused?tr(`You used an old answer ${k.reused===1?'once':k.reused+' times'}. Even the pause to think was rehearsed.`,
+    k.reused?tr(`You used an old answer ${k.reused===1?'once':k.reused+' times'}. You even practiced the pause to think.`,
       `有 ${k.reused} 道题照上次答了。连“嗯，我想想”都练过。`):
-    k.interviews?tr('You learned to make eye contact with the little green light.', '练了好久，终于能深情地望着摄像头旁边的绿点。'):
+    k.interviews?tr('You learned to make eye contact with a tiny green light.', '练了好久，终于能深情地望着摄像头旁边的绿点。'):
     tr('For a while you knew the exact minute the mail app stopped syncing.', '有一阵子，你知道邮箱上一次同步是几点几分。');
   return {kind:'mail',label:tr('Sent mail','已发送'),big:count,
     title:tr(count===1?'application':'applications','份申请'),body:note,stats:[
@@ -40,7 +40,7 @@ function work(s,k) {
   const note=pin?tr('The little red dot followed you out of the building. For six dollars, they made it a pin.',
       '那个红点跟着你走出了这栋楼。花了六美元，做成了一枚徽章。'):
     studies.length>1 && s.milestones.graduated?
-      studies.some(x=>x.choice==='rush')?tr('Slide twelve. The red dot you put under “Future Work.” For once, the future is yours.',
+      studies.some(x=>x.choice==='rush')?tr('Slide twelve. The red dot under “Future Work.” For once that section can stay empty.',
         '第一次组会那张图里有个红点。你到答辩那天才把它挪进“未来工作”。'):
       tr('There it was on the last slide, the red dot from your first lab meeting. Nobody asked you about it.',
         '答辩那天，第一次组会上的红点还在。散会了，居然没人问。'):
@@ -50,13 +50,13 @@ function work(s,k) {
     revisions?
     tr(`${revisions===1?'One of them took':revisions+' of them took'} more than one try. On your CV each gets exactly one line.`,
        `其中有 ${revisions} 篇投了不止一次。写进简历，每篇刚好一行。`):
-    k.accepted && k.rejected?tr('Both kinds of emails start by thanking you for your submission.',
+    k.accepted && k.rejected?tr('Acceptances and rejections both open with “Thank you for your submission.”',
       '两种来信的第一句都一样。“感谢您的投稿。”'):
     k.accepted?tr('The final version is on your laptop. So is final_v2_USE_THIS_ONE.',
       '电脑里有个终稿。旁边还有个「终稿2_交这个」。'):
-    k.rejected?tr('You can recognize a rejection from the length of the preview now.',
+    k.rejected?tr('You can spot a rejection from the length of the email preview.',
       '后来，光看锁屏通知有几行，你就知道是拒信。'):
-    tr('You did the work. This is the box on the form that didn’t ask about it.',
+    tr('The form asked how many papers got in. It left no space for how much work you did.',
       '你做过的那些事，这一栏没问。');
   return {kind:'work',label:'OpenRegret',big:k.accepted,title:tr(k.accepted===1?'paper accepted':'papers accepted','篇录用'),
     body:note,stats:[
@@ -77,24 +77,24 @@ function unspent({id,month,day,time}) {
     '学籍已经到期。两小时后，日历提醒你去实验室。');
 }
 function meetings(k) {
-  const note=k.unspent?unspent(k.unspent):k.lost?tr(`“Five minutes?” You lost ${k.lost*2} hours you’d already put your name on.`,
+  const note=k.unspent?unspent(k.unspent):k.lost?tr(`“Five minutes?” You lost ${k.lost*2} hours you’d set aside for something else.`,
       `导师说“就五分钟”。这些年，因为这句话取消的私人安排一共 ${k.lost*2} 小时。`):
-    k.free?tr(`You kept ${k.free*2} hours for walks and time off. The calendar recorded them as busy.`,
+    k.free?tr(`You kept ${k.free*2} hours for walks and time off by marking yourself busy.`,
       `你给散步和休息留住了 ${k.free*2} 小时。日历把这几格标成了「忙碌」。`):
     k.cancelled>k.meetings?
-    tr('Your most reliable meeting was the one that got canceled.', '日历上最稳定的一项是“本周例会取消”。'):
+    tr('The meeting you could always count on was the one that got canceled.', '日历上最稳定的一项是“本周例会取消”。'):
     k.summons?tr('“Got a minute?” didn’t always make it onto the calendar.', '日历还没算上那句“现在方便吗”。'):
-    tr('In the end you could tell the day of the week by the room number.', '后来，光听会议室的门牌号，就知道星期几。');
+    tr('By the end you could tell the day of the week from the room number.', '后来，光听会议室的门牌号，就知道星期几。');
   return {kind:'time',label:tr('Your calendar','你的日历'),big:k.meetings,
     title:tr(k.meetings===1?'meeting held':'meetings held','次例会照常召开'),body:note,
-    stats:[['cancel',k.cancelled,tr('Canceled','取消例会')],['bolt',k.summons,tr('Short notice','临时召唤')],
-      k.blocks?['cup',k.keptHours,tr('Hours kept','留给自己的小时数')]:['cup',k.requests,tr('Tasks done','完成交办')]]};
+    stats:[['cancel',k.cancelled,tr('Canceled','取消例会')],['bolt',k.summons,tr('Last-minute','临时召唤')],
+      k.blocks?['cup',k.keptHours,tr('Hours saved','留给自己的小时数')]:['cup',k.requests,tr('Tasks done','完成交办')]]};
 }
 function life(s,k) {
   const pet=companion(s);
   const order=purchaseMemory(s);
   let home=tableMemory(s);
-  if(!home && order?.id==='sofa') home={title:tr('Your end of the sofa','沙发那头'),
+  if(!home && order?.id==='sofa') home={title:tr('Your end of the couch','沙发那头'),
     body:tr('They turn the phone toward the TV. “Can you read the subtitles?”',
       '家里打视频，把手机搁在你常坐的那头，镜头对着电视。“这么远看得清字幕吗？”')};
   else if(!home && order?.id==='till') home={title:tr('The next key','收银机上'),
@@ -115,14 +115,14 @@ function life(s,k) {
   const people=s.journey.pages.filter(p=>p.kind==='buddy' && p.choice==='yes').length;
   const table=fridayEnding(s.story.choices);
   const name=local(pet?.name);
-  const petText=s.flags.dog?tr('Major never learned to read a clock. At six, you got the leash anyway.',
+  const petText=s.flags.dog?tr('Major can’t read a clock. At six on the dot, there was the leash.',
     '狗子大修不会看钟。到了六点，照样把牵引绳叼给你。'):
     tr('In every photo of your desk since then, Chair has been sitting on the important part.',
       '后来每张书桌的照片里，你家的猫主任都坐在最要紧的那一页上。');
   return {kind:'life',label:tr('Left off the CV','简历上没写的事'),
     title:home?.title || (pet?tr(`Home to ${name}`,`回家，${name}在等`):table?tr('Friday, 12:04','周五，12:04'):tr('After hours','下班以后')),
     body:home?.body || (pet?petText:local(table).replace(/^Friday, 12:04\. |^周五 12:04，/,'')||tr('Your keys wore a hole in the lining of your coat pocket.', '那串钥匙，把外套口袋磨出了一个洞。')),
-    stats:[['moon',k.sprints,tr('Terms in overdrive','爆肝学期')],
+    stats:[['moon',k.sprints,tr('Crunch terms','爆肝学期')],
       k.weekends?['heart',k.kept+'/'+k.weekends,tr('Plans kept','没加班的周末')]:['ticket',k.trips,tr('Conference trips','出门参会')],
       k.dinners>=3?['cup',k.dinners,tr('Bowls of noodles','加蛋热汤面')]:['together',people,tr('Invites accepted','答应赴约')]]};
 }
@@ -152,9 +152,9 @@ function highlights(s,k) {
     take(uses('successor','departure','mediation','returning','gap','petition'),'bolt');
     take(p=>(p.kind==='together' && ['split','started'].includes(p.result)) || p.kind==='reachOut' ||
          p.kind==='roommate' && p.choice!=='post' || p.kind==='flatmate' && p.key==='favor',
-      'heart',p=>p.kind==='roommate'?tr('A new housemate','接它回家的那天'):
+      'heart',p=>p.kind==='roommate'?tr('A new roommate','接它回家的那天'):
         p.result==='split'?tr('Going separate ways','分开那天'):
-        p.result==='started'?tr('A date away from the dryers','第一次去洗衣店以外的地方约会'):
+        p.result==='started'?tr('A date outside the laundromat','第一次去洗衣店以外的地方约会'):
         p.key==='friend'?tr('Someone checked in','有人还惦记着你'):null);
     take(p=>p.kind==='corridor' && p.ref==='pass' || p.kind==='exam' && p.key==='defense' && p.ref==='pass',
       'cap',tr('“Congratulations, Doctor.”','“恭喜你，博士。”'));
@@ -173,7 +173,7 @@ function highlights(s,k) {
       if(p.choice==='work') return tr('“After this deadline”','“等我交了这篇稿就……”');
       if(p.choice!=='time') return null;
       return {parent:tr('Family news on hold','一边等转人工，一边听家里唠嗑'),near:tr('Dinner for two','一起热饭'),
-        far:tr('Two kitchens, one call','两间厨房，一通电话'),family:tr('A third bedtime story','第三遍睡前故事')}[p.key];
+        far:tr('Dinner together from two kitchens','两间厨房，一通电话'),family:tr('A third bedtime story','第三遍睡前故事')}[p.key];
     });
     if(picks.size<5) take(uses('friday','course'),'cup');
     if(picks.size<4) take(uses('exam','crisis','fund'),'paper');
@@ -207,7 +207,7 @@ export function bookPages(s) {
   if(answer) cards.push({kind:'reply',label:tr('Five years later · Sent','毕业五年后 · 已发送'),
     title:tr('“Would you do it again?”','“换您还会读吗？”'),body:local(applicantReply(s,answer.choice))});
   const echo=endingEcho(s).split('\n')[0];
-  cards.push({kind:'final',label:tr('One more thing','还有一件小事'),title:final.title,body:final.body,echo});
+  cards.push({kind:'final',label:tr('One last question','还有一件小事'),title:final.title,body:final.body,echo});
   const display=castTranslator(s);
   for(const card of cards) {
     for(const key of ['title','body','echo']) if(card[key]) card[key]=display(card[key]);

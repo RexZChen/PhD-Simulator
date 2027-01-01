@@ -73,7 +73,7 @@ test('a failed counteroffer returns to the same person in the same week, includi
   assert.equal(reply.info.advisorId,s.advisor.id);
   assert.deepEqual(ids(reply),['do','no']);
   assert.ok(chapterView(saved,reply).body.startsWith(chatBody(saved,saved.chatMessages.at(-1))));
-  assert.match(consequence(saved,p),/won’t move/);
+  assert.match(consequence(saved,p),/The deadline stands/);
   assert.throws(()=>pick(saved,'push'));
   assert.throws(()=>playPage(saved,m.token,'do').next());
   for(const id of ['do','no']) {

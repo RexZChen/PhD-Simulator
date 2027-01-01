@@ -1,5 +1,6 @@
 // The inbox is a view of one life. Only introductions, explicit choices
 // and a handful of phrase IDs are saved. Reading a card leaves no trace.
+import { validFollowups } from './phone-stories.js';
 import { examples } from '../engine/buddy-language.js';
 import { sealedPaper } from './story.js';
 
@@ -62,6 +63,13 @@ export function validPhone(s) {
     !Object.entries(p.first).every(([k,v])=>services.includes(k) && (v===-1 || within(v,s.journey.pages.length)))) return false;
   const stamp=r=>r && services.includes(r.service) && Object.hasOwn(p.first,r.service) &&
     within(r.month,s.month) && within(r.page,s.journey.pages.length) && r.page>=p.first[r.service];
+  const applications=p.applications??[];
+  if(!Array.isArray(applications) || applications.length>(s.jobs?.apps?.length||0) ||
+     new Set(applications.map(a=>a?.employer)).size!==applications.length ||
+     !applications.every((a,i)=>a && name(a.employer) && stamp({...a,service:'linkedin'}) &&
+       within(a.note,s.history.length-1) && s.history[a.note]?.month===a.month &&
+       s.jobs.apps.some(v=>v.employerId===a.employer && v.month===a.month && v.portal==='linkedout') &&
+       (!i || applications[i-1].note<a.note && applications[i-1].page<=a.page))) return false;
   const log=p.actions, chat=p.threads;
   const receipt=(a,i)=>{
     if(!stamp(a) || !actions[a.service].includes(a.id) || !within(a.note,s.history.length-1)) return false;
@@ -70,7 +78,7 @@ export function validPhone(s) {
     return h?.month===a.month && h.phase==='playing' &&
       (!i || (log[i-1].note<a.note && log[i-1].page<=a.page && log[i-1].month<=a.month));
   };
-  return Array.isArray(log) && log.length<=(s.journey.objectives?12:10) &&
+  return validFollowups(s) && (p.followups||[]).every(stamp) && Array.isArray(log) && log.length<=(s.journey.objectives?12:10) &&
     log.every(receipt) &&
     new Set(log.map(a=>a.service+'.'+a.id)).size===log.length &&
     new Set(log.map(a=>a.service+'.'+a.month)).size===log.length &&

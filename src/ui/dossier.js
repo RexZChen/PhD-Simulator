@@ -1,3 +1,4 @@
+import { companyName } from '../i18n/companies.js';
 import { lastYearNotes } from './last-year-scenes.js';
 import { temperBadge } from './temperament.js';
 import { openQuestion, negotiating } from '../data/defense-talk.js';
@@ -34,7 +35,7 @@ const labels=()=>({
   visibility:tr('Reach','曝光'),money:tr('Balance','结余'),
 });
 const roleGoals=()=>({
-  portfolio:tr('Portfolio','个人作品集'),letters:tr('References, including advisor','推荐信，含导师'),
+  portfolio:tr('Portfolio','个人作品集'),letters:tr('References including your PI','推荐信，含导师'),
   colleague:tr('Outside support','组外同行支持'),profile:tr('Research visibility','学术曝光'),
   support:tr('Advisor support or a strong letter','导师支持或强推'),
   classes:tr('Teaching terms or portfolio','助教经历或教学作品集'),cv:tr('Résumé','一页简历'),coding:tr('Coding practice','编程面试准备'),
@@ -42,7 +43,7 @@ const roleGoals=()=>({
 });
 const clock=(s,g)=>shortLabel(g.date,s);
 const metric=g=>({
-  course:tr('Coursework','课程'),papers:tr('Lead papers','主导论文'),edits:tr('Revisions','修改'),
+  course:tr('Coursework','课程'),papers:tr('First-author papers','主导论文'),edits:tr('Revisions','修改'),
 })[g.metric];
 function expectation(g) {
   if(g.desired==='submitted') return tr('a submission','投出一篇');
@@ -130,34 +131,34 @@ function objectiveFile(s) {
   if(g.kind==='prelim') {
     evidence=row(tr('One submission','投出一篇'),g.caption,yes(g.submitted),g.submitted?null:workStep(s))+
       row(tr('GPA ≥ 3.5','GPA 至少 3.5'),g.gpa.toFixed(2),g.gpa>=3.5?'j-met':'j-low','gpa');
-    why=g.gpa<3.5?tr('Keep up with classes. A GPA below 3.5 blocks the exam, even with an acceptance.',
+    why=g.gpa<3.5?tr('A paper acceptance won’t override the GPA cutoff. Keep your GPA at 3.5 or higher.',
       '课程先别落下。GPA 低于 3.5，有录用信也进不了考场。'):
-      g.submitted?tr('You can sit the exam. Your advisor’s vote still matters.',
+      g.submitted?tr('You qualify for the exam. Your PI’s vote still matters.',
         '有资格进考场了。导师肯不肯替你说话，还得看当天。'):
-        tr('Send a real submission. You can sit the exam before the reviews come back.',
+        tr('Submit a paper. You can take the prelim while it’s under review.',
           '先投出去。预考不用等审稿人回信。');
   } else if(g.kind==='proposal') {
     if(g.condition) title=tr('Conditional pass','预考有条件通过')+date;
     evidence=row(tr('First-author acceptances','一作录用'),tally,yes(g.eligible),g.eligible?null:workStep(s))+
       row(tr('Qual date','资格考排期'),g.booked?tr('Booked','已预约'):g.eligible?
-        tr('Ask your advisor','找导师约考'):tr('Not yet open','尚未开放'),yes(g.booked));
-    why=tr('Only first-author papers accepted during this PhD count. Coauthored work stays on your CV.',
+        tr('Ask my advisor','找导师约考'):tr('Not yet open','尚未开放'),yes(g.booked));
+    why=tr('Only first-author papers accepted during this PhD count. Your other publications stay on your CV.',
       '只算入学后录用的一作。合写的也能放进简历，约考时不算。');
   } else if(g.kind==='defense') {
     const ready=s.projects.some(p=>p.kind==='thesis' && p.status==='Ready');
     title=tr('Defense','答辩')+date;
-    evidence=row(tr('New work after qual','开题后新作'),tally,yes(g.have>=g.need),g.have<g.need?workStep(s):null)+
+    evidence=row(tr('New work after the qual','开题后新作'),tally,yes(g.have>=g.need),g.have<g.need?workStep(s):null)+
       row(g.minAccepted!=null?tr(`Accepted ≥ ${g.minAccepted}`,`录用至少 ${g.minAccepted} 篇`):tr('Accepted','已录用'),
         g.accepted,yes(g.bound || g.appendixDue?g.accepted>0:g.agreed && g.accepted>=g.minAccepted))+
-      row(tr('In review','在审'),g.agreed?tr(`${g.review} · ${g.credited} count`,`${g.review} 篇 · 计入 ${g.credited} 篇`):
-        tr(`${g.review} · Terms open`,`${g.review} 篇 · 待商量`),g.credited?'j-credit':'')+
+      row(tr('Under review','在审'),g.agreed?tr(`${g.review} · ${g.credited} count`,`${g.review} 篇 · 计入 ${g.credited} 篇`):
+        tr(`${g.review} · Still negotiating`,`${g.review} 篇 · 待商量`),g.credited?'j-credit':'')+
       (g.appendixDue?row(tr('Appendix','附录'),tr('In progress','待补写'),''):'')+
       (g.chapters?row(tr('Thesis chapters','附录抵扣'),tr(`${g.chapters} counted`,`计入 ${g.chapters} 章`),'j-chapter'):'')+
       row(tr('Dissertation','毕业论文'),ready?tr('Approved','已获批'):tr('Needs approval','待获批'),yes(ready),
         s.activeProjectId==='thesis'?workStep(s):null);
-    why=(g.extra?tr('Three studies proposed. The panel added one during Q&A. ','开题时提了三项，答问时委员又加了一项。'):
-      tr('Your proposal promised three new studies. ','开题报告里写了三项新工作。'))+
-      tr(`The ${g.baseline} papers already accepted at the qual stay on your CV. You start this list at zero.`,
+    why=(g.extra?tr('You proposed three new studies. The committee added one more during Q&A. ','开题时提了三项，答问时委员又加了一项。'):
+      tr('You proposed three new studies. ','开题报告里写了三项新工作。'))+
+      tr(`The ${g.baseline} papers you had at the qual stay on your CV. This count starts at zero.`,
         `当时已录用的 ${g.baseline} 篇留在履历里。新进度从零算起。`);
   } else evidence=row(tr('Revisions','修改进度'),tally,yes(g.have>=g.need));
   const limit=longRun(s) && s.month>NOTICE_MONTH && shortLabel(lastMonth(s),s);
@@ -174,26 +175,26 @@ function previousGoals(s) {
   const g=requirement(s);
   const negotiated=g.kind==='defense' && negotiating(s);
   const pending=negotiated && openQuestion(s);
-  const goal=pending?check(false,tr('Lead papers','主导论文'),g.have+' / ?'):check(g.have>=g.need,(negotiated?tr('Agreement · ','谈定条件 · '):g.lab>g.school?tr('Lab · ','课题组 · '):tr('Department · ','学院 · '))+metric(g),g.have+'/'+g.need);
+  const goal=pending?check(false,tr('First-author papers','主导论文'),g.have+' / ?'):check(g.have>=g.need,(negotiated?tr('Agreement · ','谈定条件 · '):g.lab>g.school?tr('Lab · ','课题组 · '):tr('Department · ','学院 · '))+metric(g),g.have+'/'+g.need);
   const contract=defenseRecord(s);
   const marks=transcript(s);
   const record=g.kind!=='prelim'?'':check(marks.gpa>=3,tr('Course GPA','在读 GPA'),marks.gpa.toFixed(2)+' / 3.00')+
     check(marks.example,tr('Work sample','代表作或实验报告'))+
-    (marks.assigned?check(!marks.teaching,tr('Teaching grades filed','助教成绩已提交')):'');
+    (marks.assigned?check(!marks.teaching,tr('TA grades submitted','助教成绩已提交')):'');
   const advisor=negotiated || g.advisorMet==null?'':check(g.advisorMet,prof(s.advisor)+' · '+expectation(g));
   const late=g.kind==='defense' && s.milestones.defenseMonth==null;
   const ready=late && s.projects.some(p=>p.kind==='thesis' && p.status==='Ready');
-  const note=pending?tr('Discuss a target with your advisor.','和导师商量答辩篇数。'):ready && g.have<g.need?tr('Dissertation approved. The lead paper requirement is still open. Funding ends ',
+  const note=pending?tr('Ask your PI how many papers you’ll need to defend.','和导师商量答辩篇数。'):ready && g.have<g.need?tr('Dissertation approved. The lead paper requirement is still open. Funding ends ',
     '毕业论文已获批。主导论文还没凑够。经费截止于 ')+clock(s,g):
     ready?tr('Dissertation approved. A defense date still needs to be booked. Funding ends ',
       '毕业论文已获批，答辩日期待定。经费截止于 ')+clock(s,g):
     late?tr('The committee needs an approved dissertation. Funding ends ','毕业论文先要获批。经费截止于 ')+clock(s,g):
     g.kind==='deposit'?tr('Upload the final copy after revisions.','修改完成后提交最终版。'):
-    tr('The department controls eligibility. Your advisor’s support can affect a vote or an extension.',
+    tr('The department checks eligibility. Your PI’s support can sway a vote or help you get an extension.',
       '学院先查你能不能参加答辩。到投票和申请延期时，导师的态度很重要。');
   return `<h3>${esc(deadline(s,g))}</h3><ul>${goal}${advisor}${record}</ul><p>${esc(note)}</p>
     ${contract?`<h3>${tr('Before the defense','答辩门槛')}</h3><p>${esc(contract)}</p>
-      <p>${tr('Work you joined as a coauthor and papers you arrived with stay on the CV. They don’t fill these slots.',
+      <p>${tr('Your CV keeps everything. Only first-author papers from this PhD count here.',
       '合写论文和入学前的成果都记进简历。答辩只算读博期间你主导的论文。')}</p>`:''}`;
 }
 
@@ -201,7 +202,7 @@ function extraActions(s) {
   const values=quickValues(s);
   const chips=['energy','stress','gpa','prep','experiment','research','career'].filter(key=>values[key]!=null || key==='research');
   const spent=s.journey.boosts?.at(-1)?.month===s.month;
-  const label=spent?tr('Extra action used · Back next month','本月已行动 · 下月再来'):
+  const label=spent?tr('Extra action used · Next one available next month','本月已行动 · 下月再来'):
     tr('Tap a number · One extra action per month','点数值选行动 · 每月共一次');
   return `<p class="j-stat-caption">${label}</p><div class="j-file-actions" role="group" aria-label="${label}">
     ${chips.map(key=>`<button type="button" class="j-stat-chip" data-stat="${key}" data-id="${key}" data-action="journey-stat"
@@ -222,9 +223,9 @@ function targets(s) {
     campus:['Campus visit','到校面试'],voting:['Awaiting the vote','等待投票'],closed:['Search closed','本轮招聘结束'],
   }[f.stage]):'';
   const filed=boardSearch(s)?s.jobs.apps.filter(a=>a.track==='tenure_track').length:0;
-  const search=filed?tr(`Applications already filed on the job board · ${filed}`,`已在招聘系统投递 ${filed} 份申请`):
+  const search=filed?tr(`Applications sent through the job board · ${filed}`,`已在招聘系统投递 ${filed} 份申请`):
     queue ? f.org+' · '+queue:!f && s.jobs.track==='tenure_track'?
-    tr('The checklist gets a file ready. The department picks whom to interview.','材料齐了才能参选初面，还得跟其他申请人比排名。'):'';
+    tr('This checklist gets your application ready. The department decides who gets an interview.','材料齐了才能参选初面，还得跟其他申请人比排名。'):'';
   const signed=offer?.stage==='offer' ? local(roles[offer.kind])+' · '+local(destinations[offer.region])+' · '+
     tr('Start by ','最晚入职 ')+shortLabel(offer.startBy,s):'';
   // A strong letter or a teaching portfolio can fulfill the goal on its
@@ -254,7 +255,7 @@ function advisorMemory(s,p) {
     return tr('Covered the meeting for you','生病那周替你顶了组会');
   }
   if(p.choice==='work') return tr('A thumbs-up for the 2:10 a.m. slides','凌晨 2:10 发的幻灯片只收到了一个赞');
-  if(p.choice==='quiet') return tr('Never got the sick note','没收到你的病假条');
+  if(p.choice==='quiet') return tr('Didn’t get your sick note','没收到你的病假条');
   return p.result==='ask'?tr('Told you to rest','说让你好好休息'):
     tr('Took you off the agenda','把你的汇报从议程上撤了');
 }
@@ -286,7 +287,7 @@ function personal(s) {
   }
   const recent=s.journey.pages.findLast(p=>['illness','sickDay','nextPaper','key'].includes(p.kind) && p.ref===s.advisor?.id);
   if(recent) rows.push(field(prof(s.advisor),advisorMemory(s,recent)));
-  return rows.join('')||`<p>${tr('Some things take a little time to find out.','多相处几次，就知道对方什么脾气了。')}</p>`;
+  return rows.join('')||`<p>${tr('Spend more time together to learn what they’re like.','多相处几次，就知道对方什么脾气了。')}</p>`;
 }
 
 const itemText=s=>({
@@ -298,8 +299,8 @@ const itemText=s=>({
   grant:tr('Open Door Fellowship · portable funding','独立奖学金证书 · 转学仍有效'),
   poster:tr('My first conference poster','第一张会议海报')+' · '+(s.journey.trips?.[0]?.venue||''),
   mug:tr('A conference mug that survived the flight','飞了一圈还没碎的会议杯'),
-  badge:tr('A summer badge','实习工牌')+' · '+(s.lastInternship?.company || s.internship?.company || ''),
-  photo:tr('A photograph of people I can still call','一张合照，有些人现在还能打电话'),
+  badge:tr('My internship badge','实习工牌')+' · '+companyName(s.lastInternship?.company || s.internship?.company || ''),
+  photo:tr('A photo of people I can still call','一张合照，有些人现在还能打电话'),
   key:tr('A spare key and a late-night favor','备用钥匙和半夜的人情'),
   diploma:tr('A diploma in a cheap frame','装在廉价相框里的博士证书'),
   pin:tr('A pin with a small red dot, just off center','一枚红点徽章，点偏在右上角'),
@@ -313,13 +314,13 @@ export function drawer(s) {
 }
 export function dossier(s) {
   if(!s.program) return '';
-  if(sealedPaper(s)) return `<p>${tr('Open the sealed letter to update this record.','拆信后就能看见更新后的记录。')}</p>`;
+  if(sealedPaper(s)) return `<p>${tr('Open the letter to update this record.','拆信后就能看见更新后的记录。')}</p>`;
   const visit=s.program.visiting;
   const notice=s.advisorTenure?.status==='notice'?s.advisorTenure:null;
   return `<section class="j-file">
     <p>${esc(s.program.name)} · ${esc(prof(s.advisor))}</p>
-    ${visit?field(tr('Visiting student','访问生'),visit.host+tr(' · Return home to defend',' · 回原校答辩')):''}
-    ${notice?field(tr('Advisor leaving by','导师聘期截止'),shortLabel(notice.departureMonth,s)):''}
+    ${visit?field(tr('Visiting student','访问生'),visit.host+tr(' · Return to my university to defend',' · 回原校答辩')):''}
+    ${notice?field(tr('Advisor leaves by','导师聘期截止'),shortLabel(notice.departureMonth,s)):''}
     ${targets(s)}
     ${past(s,'committee')?`<div class="j-field j-roster"><span>${tr('Committee','学位委员会')}</span>
       ${s.committee.map(name=>`<b>${esc(name)}${name===s.flags.independentChair?tr(' · Chair',' · 答辩主席'):''}</b>`).join('')}</div>`:''}
@@ -328,10 +329,10 @@ export function dossier(s) {
     <h3>${esc(s.player.name)}</h3>
     ${strip(s,true)}
     ${temperBadge(s,true)}
-    ${s.debt?`<div class="j-field">${tr('Of which debt','其中负债')}${statLink(money(s.debt),s.phase==='playing' && !s.milestones.graduated?'money':null,'debt')}</div>`:''}
+    ${s.debt?`<div class="j-field">${tr('Card debt','其中负债')}${statLink(money(s.debt),s.phase==='playing' && !s.milestones.graduated?'money':null,'debt')}</div>`:''}
     ${contactsBook(s)}${monthlyStatement(s)}${householdReceipt(s)}
     ${field(objectiveRun(s)?tr('CV totals · First author / coauthor / citations','履历累计 · 一作 / 合作 / 被引'):
-      tr('Lead papers / collaborations / citations','主导论文 / 合作论文 / 被引'),[s.counts.accepted,s.counts.collabPapers||0,totalCites(s)].join(' / '))}
+      tr('First-author papers / coauthored papers / citations','主导论文 / 合作论文 / 被引'),[s.counts.accepted,s.counts.collabPapers||0,totalCites(s)].join(' / '))}
     <h3>${tr('What I’ve learned','慢慢发现的事')}</h3>
     ${personal(s)}
     ${drawer(s)}${souvenirs(s)}
